@@ -4,12 +4,8 @@ import { BATALHAS, GOLPES } from '../pinturas-dados.js';
 import { luzDaHora } from './camadas.js';
 
 // onde os pés ficam em cada pintura (0 a 1): [rival x, y, meu x, y]
-export const TABLADOS = {
-  vila: [.735, .468, .292, .762], campo: [.76, .468, .302, .775], bosque: [.708, .508, .332, .782], lago: [.78, .533, .318, .795], pedreira: [.742, .508, .302, .785], vulcao: [.738, .42, .282, .715],
-  pico: [.745, .588, .293, .81], ruinas: [.722, .398, .298, .745], arena: [.718, .656, .262, .835], porto_arca: [.72, .42, .31, .728], praia: [.742, .588, .277, .81], mangue: [.725, .488, .322, .748],
-  bambuzal: [.75, .555, .305, .805], dunas: [.77, .463, .28, .76], turbinas: [.727, .512, .316, .78], sucata: [.738, .51, .33, .8], baia: [.725, .528, .305, .775], arena2: [.71, .478, .31, .745],
-};
-const ACESO = { vulcao: 'fogo', porto_arca: 'fogo', vila: 'fogo', ruinas: 'cristal', pedreira: 'cristal', arena: 'cristal' };
+export const TABLADOS = { campo: [.68, .48, .358, .765] };
+const ACESO = {};
 const abertas = new Map(); let pronta = null;
 const abre = dado => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/webp;base64,' + dado; });
 // abre a pintura da região (e as pilhas) antes de a cortina abrir; quem já abriu responde na hora
@@ -25,7 +21,8 @@ export function encaixe(id, Q) {
   const [ix, iy, mx, my] = TABLADOS[id] || TABLADOS.campo, folga = 66;   // folga: do alto da cena até os pés do rival
   let H = Math.max(Q.h * 1.02, Math.min(Q.h * 1.7, (Q.h - 12 - folga) / (my - iy))); if (Q.h > 236) H = Math.min(H, Q.h * 1.06);
   let W = H * Math.max(0.84, Math.min(1.22, 0.5 * Q.w / ((ix - mx) * H))); if (Q.x0 > 0) W = Math.min(H * 1.42, Math.max(W, Q.w + Q.x0 * 2));   // no computador a pintura toma a tela toda
-  let y = Q.h - 14 - my * H; if (Q.h > 236) y = Q.h - H; y = Math.min(0, Math.max(Q.h - H, y)); if (iy * H + y < folga) y = Math.min(0, folga - iy * H);
+  if (Q.h > 236) { H = Q.h * 1.25; W = Math.max(H * 0.84, Q.w + 4); if (Q.x0 > 0) W = Math.min(H * 1.42, Math.max(W, Q.w + Q.x0 * 2)); }   // em pé a câmera chega mais perto
+  let y = Q.h - 14 - my * H; if (Q.h > 236) y = Q.h * 0.445 - iy * H; y = Math.min(0, Math.max(Q.h - H, y)); if (iy * H + y < folga) y = Math.min(0, folga - iy * H);
   const x = Q.x0 + Q.w / 2 - (ix + mx) / 2 * W;
   return { x: Math.round(x), y: Math.round(y), w: Math.round(W), h: Math.round(H), ini: { x: Math.round(x + ix * W), y: Math.round(y + iy * H) }, meu: { x: Math.round(x + mx * W), y: Math.round(y + my * H) } };
 }
@@ -56,30 +53,6 @@ export function desenharPintura(c, id, Q, vw, VH, hora, pan = 0) {
   id = BATALHAS[id] ? id : 'campo'; const im = abertas.get(id); if (!im) return false;
   const L = luzDaHora('campo', hora), chave = [id, Q.w, Q.h, Q.x0, vw, VH, L.noite, L.ouro].join(); if (!pronta || pronta.chave !== chave) pronta = { chave, ...montar(id, im, Q, vw, VH, L) };
   c.drawImage(pronta.cv, -pronta.M, -pronta.M, vw + pronta.M * 2, VH + pronta.M * 2); return true;
-}
-
-// ---------- a Lumbra: uma lanterna de latão que acende com a pilha escolhida ----------
-export const COR_DA_CAIXA = { comum: ['#fff0d0', '#ff9a4a', '#c8642a'], arcana: ['#ffffff', '#bfe0ff', '#7f9fc8'], soberana: ['#fffbe0', '#ffd24a', '#e09a20'] };
-const lanternas = new Map();
-// 32×44, um desenho por pilha e por quadro: 0 fechada · 1 entreaberta · 2 aberta · 3 brilhando
-export function pintarLumbra(R, tipo, quadro) {   // R(x, y, largura, altura, cor)
-  const [claro, cor, forte] = COR_DA_CAIXA[tipo] || COR_DA_CAIXA.comum, K = '#241a2e', L = ['#fbe39a', '#d9a441', '#9a6a28', '#5e3d1c'], aceso = quadro > 1;
-  for (const [x, y, w, h] of [[12, 1, 8, 2], [9, 3, 3, 2], [20, 3, 3, 2], [7, 5, 3, 6], [22, 5, 3, 6]]) { R(x - 1, y - 1, w + 2, h + 2, K); } for (const [x, y, w, h] of [[12, 1, 8, 2], [9, 3, 3, 2], [20, 3, 3, 2], [7, 5, 3, 6], [22, 5, 3, 6]]) R(x, y, w, h, y < 4 ? L[0] : L[1]);   // a alça
-  R(11, 8, 10, 3, K); R(12, 9, 8, 2, L[1]); R(7, 11, 18, 5, K); R(9, 11, 14, 2, L[0]); R(8, 13, 16, 2, L[1]); R(18, 13, 6, 2, L[2]);   // a tampa
-  R(6, 15, 20, 21, K); R(8, 16, 16, 19, aceso ? cor : '#3b3352');   // o vidro
-  if (quadro === 0) { R(8, 16, 16, 19, L[2]); for (let x = 8; x < 24; x += 4) { R(x, 16, 3, 19, x < 12 ? L[0] : x < 20 ? L[1] : L[2]); } R(8, 24, 16, 2, K); R(9, 24, 14, 1, cor); }   // de portinha fechada, só uma fresta acesa
-  else {
-    const m = quadro === 1 ? 4 : 0; if (m) { R(8, 16, m, 19, L[0]); R(24 - m, 16, m, 19, L[2]); R(8 + m, 16, 1, 19, K); R(23 - m, 16, 1, 19, K); }
-    R(11, 19, 10, 13, aceso ? claro : forte); R(13, 21, 6, 9, aceso ? '#ffffff' : cor); R(15, 22, 2, 6, aceso ? '#ffffff' : claro); if (!m) { R(9, 17, 1, 8, '#ffffff'); R(8, 16, 1, 19, forte); R(23, 16, 1, 19, forte); }
-  }
-  R(5, 35, 22, 8, K); R(7, 36, 18, 2, L[1]); R(6, 38, 20, 4, L[2]); R(6, 38, 9, 1, L[0]); R(12, 38, 8, 4, K); R(13, 39, 6, 2, cor);   // a base, com a cor da pilha
-  if (quadro === 3) for (const [x, y] of [[3, 12], [28, 12], [2, 24], [29, 24], [5, 7], [26, 7]]) { R(x - 1, y, 3, 1, claro); R(x, y - 1, 1, 3, '#ffffff'); }
-}
-function lanterna(tipo, quadro) { const k = tipo + quadro; let cv = lanternas.get(k); if (cv) return cv; cv = Object.assign(document.createElement('canvas'), { width: 32, height: 44 }); const c = cv.getContext('2d'); pintarLumbra((x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(x, y, w, h); }, tipo, quadro); lanternas.set(k, cv); return cv; }
-// (x, y) = o meio da base; esc = tamanho; rot = giro
-export function desenharCaixa(c, tipo, quadro, x, y, esc = 1, rot = 0) {
-  const w = 32 * esc, h = 44 * esc; c.save(); c.imageSmoothingEnabled = false; c.translate(x, y - 14 * esc); if (rot) c.rotate(rot);
-  c.drawImage(lanterna(tipo, quadro), -w / 2, 14 * esc - h, w, h); c.restore(); return true;
 }
 
 // ---------- os golpes pintados: disparo (quadros 0 e 1) e acerto (2 e 3) de cada elemento ----------

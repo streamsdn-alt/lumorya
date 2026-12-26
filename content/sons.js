@@ -111,6 +111,10 @@ export const EFEITOS = {
   caixa_joga: { camadas: [c('ruido', 0, 0, 0, 0.3, 0.1, { filtro: ['bandpass', 900, 2400, 3], atk: 0.1 })] },
   caixa_fecha: { camadas: [c('sine', 170, 80, 0, 0.1, 0.34), c('ruido', 0, 0, 0, 0.04, 0.14, { filtro: ['lowpass', 1200, 600, 1] })] },
   caixa_treme: { camadas: [c('square', 150, 130, 0, 0.05, 0.1), c('square', 170, 140, 0.08, 0.05, 0.1)] },
+  lanterna_carga: { camadas: [c('square', 620, 700, 0, 0.05, 0.08), c('sine', 1240, 1400, 0, 0.07, 0.08)] },
+  lanterna_liga: { camadas: [c('ruido', 0, 0, 0, 0.03, 0.16, { filtro: ['highpass', 1800, 2400, 1] }), c('sine', 330, 660, 0.02, 0.3, 0.16, { atk: 0.04 }), c('triangle', 660, 990, 0.05, 0.32, 0.07, { vib: [7, 0.02] })] },
+  lanterna_puxa: { camadas: [c('sine', 240, 520, 0, 0.42, 0.18, { vib: [11, 0.05], atk: 0.05 }), c('ruido', 0, 0, 0, 0.4, 0.07, { filtro: ['bandpass', 900, 3200, 3], atk: 0.1 })] },
+  lanterna_apaga: { camadas: [c('square', 420, 120, 0, 0.26, 0.09, { vib: [22, 0.2] }), c('ruido', 0, 0, 0.22, 0.04, 0.16, { filtro: ['lowpass', 1400, 600, 1] })] },
   escapou: { camadas: [c('ruido', 0, 0, 0, 0.12, 0.16, { filtro: ['highpass', 1200, 2400, 1] })].concat(frase('square', [67, 62, 57], 0.09, 0.12, 0.1, 0.08)) },
   fuga: { camadas: frase('square', [60, 64, 67, 72], 0.05, 0.07, 0.09) },
   // vinhetas: o arquivo (3 a 5 segundos) toma o lugar da frase curta feita na hora

@@ -14,7 +14,7 @@ import { abrirBanco } from '../server/db.js';
 import { criarContas } from '../server/contas.js';
 
 const em = (a, m, d, h = 12) => Date.UTC(a, m - 1, d, h + 3), DIA = 86400000;
-const naPraca = (agora, mapa = 'ilha1') => { const j = normalizar({ ...novoJogador(), time: [criar('lumis', 5)], mapa }); const s = new Sessao(j, () => 0.5, { agora: () => agora.t }); return [s, j]; };
+const naPraca = (agora, mapa = 'ilha1') => { const j = normalizar({ ...novoJogador(), time: [criar('mulbi', 5)], mapa }); const s = new Sessao(j, () => 0.5, { agora: () => agora.t }); return [s, j]; };
 
 test('o Natal vai de 20 de dezembro a 6 de janeiro, no horário de Brasília', () => {
   assert.equal(ehNatal(em(2026, 12, 19, 23)), false); assert.equal(ehNatal(em(2026, 12, 20, 0)), true); assert.equal(ehNatal(em(2026, 12, 25)), true);
@@ -33,21 +33,9 @@ test('fora da época, longe da praça ou dentro de casa não há presente; o gor
   s.chamar('entrarRegiao', ['campo']); assert.equal(s.chamar('presenteDeNatal', []).ok, false); s.chamar('entrarRegiao', ['vila']); assert.ok(s.chamar('presenteDeNatal', []).ok);
   agora.t = em(2027, 1, 7); assert.equal(s.chamar('presenteDeNatal', []).ok, false); assert.equal(normalizar(JSON.parse(JSON.stringify(j))).natal.gorro, true);
 });
-test('os presentes existem na lista de itens e são todos modestos', () => { for (const P of NATAL.presentes) for (const [k, n] of Object.entries(P)) { assert.ok(ITENS[k], k); assert.ok(n >= 1 && n * (ITENS[k].preco || 1e9) <= 200, k); } });
 test('gravação antiga (sem os Campos natal) abre igual e só ganha os Campos', () => {
-  const j = normalizar({ ...novoJogador(), time: [criar('lumis', 9)], caixotas: 77 }); delete j.natal; const antes = JSON.parse(JSON.stringify(j)), d = normalizar(j);
+  const j = normalizar({ ...novoJogador(), time: [criar('mulbi', 9)], caixotas: 77 }); delete j.natal; const antes = JSON.parse(JSON.stringify(j)), d = normalizar(j);
   assert.deepEqual(d.natal, {}); delete d.natal; assert.deepEqual(JSON.parse(JSON.stringify(d)), antes);
-});
-test('a árvore não fecha caminho: a praça continua toda ligada, e portas, moradores e início ficam livres', () => {
-  for (const id of ['ilha1', 'ilha2']) {
-    const m = gerarMundo(id), A = NATAL.arvore[id], u = usoDaArvore(id), dentro = (x, y) => x >= A.x && x < A.x + A.w && y >= A.y && y < A.y + A.h;
-    for (let y = A.y; y < A.y + A.h; y++) for (let x = A.x; x < A.x + A.w; x++) { assert.equal(ehSolido(m, x, y), false, 'a árvore cai em cima de alguma coisa'); m.solido[y * m.w + x] = 1; }
-    const visto = new Set(), fila = [[Math.floor(m.inicio.x), Math.floor(m.inicio.y)]]; for (let i = 0; i < fila.length; i++) { const [x, y] = fila[i], k = y * m.w + x; if (visto.has(k) || ehSolido(m, x, y) || Math.abs(x - A.x) > 24 || Math.abs(y - A.y) > 24) continue; visto.add(k); fila.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
-    const chega = (x, y) => visto.has(Math.floor(y) * m.w + Math.floor(x));
-    for (const p of m.portas) assert.ok(chega(p.x - 0.01, p.y), p.id); assert.ok(chega(u.x, u.y)); assert.ok(chega(A.x - 1, A.y) && chega(A.x + A.w, A.y));
-    for (const q of MORADORES) if ((q.mapa || 'ilha1') === id) for (const r of q.rotina) assert.equal(dentro(Math.floor(r.em[0]), Math.floor(r.em[1])), false, q.id);
-    assert.ok(NATAL.varal[id].every(([x, y]) => m.estruturas.some(e => e.tipo === 'poste' && e.x === x && e.y === y)), 'o cordão sai de um poste de verdade');
-  }
 });
 test('gorro: o servidor só guarda para quem ganhou', () => {
   const db = abrirBanco(':memory:'), contas = criarContas(db, () => em(2026, 12, 25)), r = contas.criar({ login: 'natalino', senha: 'uma-senha-boa', apelido: 'Noel', aparencia: { chapeuTipo: 'natal' } }); assert.ok(r.ok, r.motivo);

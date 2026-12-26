@@ -8,9 +8,9 @@ import { ESPECIES } from '../content/especies.js';
 
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 export const botao = (txt, fn, cls, off) => { const b = el('button', cls, txt); b.type = 'button'; b.disabled = !!off; b.onclick = fn; return b; };
-export const RARO = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
+export const RARO = { comum: 'Centelha', incomum: 'Lampejo', raro: 'Brilho', epico: 'Fulgor', lendario: 'Esplendor' };
 export const COR_RARO = { comum: '#9aa3ad', incomum: '#57c26a', raro: '#4aa3ff', epico: '#b06cf0', lendario: '#ffb52e' };
-const DESENHO_DO_ELEMENTO = { fogo: 'chama', agua: 'gota', planta: 'folha', pedra: 'pedra', gelo: 'floco', raio: 'raio', vento: 'vento', sombra: 'lua', metal: 'engrenagem', luta: 'punho' };
+const DESENHO_DO_ELEMENTO = { rubra: 'chama', ambar: 'pedra', dourada: 'sol', verdante: 'folha', boreal: 'floco', anil: 'gota', violeta: 'lua' };
 export const iconeDoElemento = (e, cls) => elIcone(DESENHO_DO_ELEMENTO[e] || 'impacto', e ? ELEMENTOS[e].cor : '#b8a98c', cls);
 // etiqueta redonda com o ícone e o nome do elemento
 export function chipElemento(e, curto) { const c = el('i', 'el'); c.style.background = e ? ELEMENTOS[e].cor : '#e8dcc4'; c.append(iconeDoElemento(e), document.createTextNode(curto ? '' : (e ? ELEMENTOS[e].nome : 'Neutro'))); if (curto) c.classList.add('so'); return c; }

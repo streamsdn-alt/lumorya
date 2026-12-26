@@ -6,7 +6,8 @@ import { WebSocketServer } from 'ws';
 import { criarContas } from './contas.js';
 import { criarSocial } from './social.js';
 import { criarAudio } from './audio.js';
-import { Sessao } from '../engine/sessao.js';
+import { Sessao, mundoPadrao } from '../engine/sessao.js';
+import { Aparicoes } from '../engine/aparicoes.js';
 import { regiaoAberta } from '../content/desafios.js';
 import { mapaDaRegiao, cidadeDe } from '../content/regioes.js';
 import { VERSAO_JOGO, PROTOCOLO, NOVIDADES } from '../content/versao.js';
@@ -14,9 +15,11 @@ import { VERSAO_JOGO, PROTOCOLO, NOVIDADES } from '../content/versao.js';
 const CABECALHOS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'SAMEORIGIN', 'Cross-Origin-Opener-Policy': 'same-origin' };
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
 const MAX_CORPO = 8192, MSG_POR_SEG = 40;
+const LIMITE = 64 * 1024;   // posição máxima em pixels: folga para qualquer ilha (a primeira tem 320 × 288 quadros de 16)
 
 export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya</title>', agora = () => Date.now(), rng = Math.random, confiarProxy = false, audio = null } = {}) {
   const som = audio ? criarAudio(audio) : null;   // pasta dos sons (músicas e efeitos); sem ela, o jogo usa só os sons feitos na hora
+  const aparicoes = new Aparicoes(mundoPadrao('ilha1'), rng, agora);   // as criaturas do mapa: uma lista só, igual para todos
   const contas = criarContas(db, agora), conexoes = new Map();   // conta → { ws, conta, ses, mundo, pos }
   const hub = {
     online: id => conexoes.has(id),
@@ -82,8 +85,8 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         if (m.t !== 'entrar') return; clearTimeout(prazo);
         if (m.protocolo !== PROTOCOLO) { manda({ t: 'recusado', motivo: 'Seu jogo está desatualizado. Atualize para entrar online.', protocolo: PROTOCOLO }); return ws.close(4002, 'protocolo'); }
         const linha = contas.porToken(m.token); if (!linha) { manda({ t: 'recusado', motivo: 'Sessão expirada. Entre de novo.' }); return ws.close(4001, 'token'); }
-        const velha = conexoes.get(linha.id); if (velha) { velha.substituida = true; velha.ws.close(4004, 'entrou em outro lugar'); social.P.saiu(linha.id); }
-        const ses = new Sessao(contas.jogador(linha), rng, { agora, ...social.M.ganchos(linha.id) });
+        const velha = conexoes.get(linha.id); if (velha) { velha.substituida = true; velha.ses.largar(); velha.ws.close(4004, 'entrou em outro lugar'); social.P.saiu(linha.id); }
+        const ses = new Sessao(contas.jogador(linha), rng, { agora, aparicoes, ...social.M.ganchos(linha.id) });
         c = { ws, conta: contas.publico(linha), ses, mundo: null, pos: { x: 0, y: 0, dir: 0, and: false, reg: cidadeDe(ses.j.mapa) } }; conexoes.set(linha.id, c);
         c.desde = agora();   // 1.14: o tempo de jogo da conta é o tempo ligado ao servidor (somado quando a ligação fecha)
         manda({ t: 'bemvindo', conta: c.conta, estado: ses.estado(), versao: VERSAO_JOGO, tempoJogo: linha.tempo_jogo || 0 });
@@ -93,7 +96,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
       const eu = c.conta.id;
       if (m.t === 'pos') {   // presença no mundo: só repassa para quem está no mesmo mundo; a posição não vale para regras
         const reg = mapaDaRegiao(m.reg) === c.ses.j.mapa && regiaoAberta(c.ses.j, m.reg) ? m.reg : mapaDaRegiao(c.pos.reg) === c.ses.j.mapa ? c.pos.reg : cidadeDe(c.ses.j.mapa);   // só vale região da ilha onde a conta está (1.16)
-        c.pos = { x: Math.max(0, Math.min(4096, Number(m.x) || 0)), y: Math.max(0, Math.min(4096, Number(m.y) || 0)), dir: [0, 1, 2, 3].includes(m.dir) ? m.dir : 0, and: !!m.and, reg, ...(c.ses.j.sala === 'rua' && Number.isInteger(m.lote) ? { lote: m.lote } : {}) };   // lote (1.22): o terreno da rua em que a pessoa está
+        c.pos = { x: Math.max(0, Math.min(LIMITE, Number(m.x) || 0)), y: Math.max(0, Math.min(LIMITE, Number(m.y) || 0)), dir: [0, 1, 2, 3].includes(m.dir) ? m.dir : 0, and: !!m.and, reg, ...(c.ses.j.sala === 'rua' && Number.isInteger(m.lote) ? { lote: m.lote } : {}) };   // lote (1.22): o terreno da rua em que a pessoa está
         c.ses.andar(c.pos.x, c.pos.y);
         if (c.mundo) for (const o of hub.noMundo(c.mundo)) if (o !== eu) hub.avisar(o, { t: 'pos', ...presenca(c) });
         return;
@@ -151,12 +154,12 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
     ws.on('close', () => {
       clearTimeout(prazo); if (!c) return; const eu = c.conta.id; contas.gravar(eu, c.ses.j);
       if (c.desde) db.faz('UPDATE contas SET tempo_jogo = tempo_jogo + ? WHERE id = ?', Math.max(0, Math.round((agora() - c.desde) / 1000)), eu);
-      if (c.substituida) return;
+      if (c.substituida) return; c.ses.largar();
       social.P.saiu(eu); saiuEm.set(eu, agora()); const mid = c.mundo; conexoes.delete(eu); if (mid) for (const o of hub.noMundo(mid)) hub.avisar(o, { t: 'saiu', id: eu });
     });
     ws.on('error', () => {});
   });
   const faxina = setInterval(() => contas.limparSessoes(), 3600000); faxina.unref();
   const manutencao = seg => { for (const c of conexoes.values()) hub.avisar(c.conta.id, { t: 'manutencao', seg }); return conexoes.size; };   // 1.18: a instalação avisa quem está jogando antes de reiniciar
-  return { http: srv, contas, social, hub, manutencao, fechar: () => new Promise(ok => { clearInterval(faxina); for (const c of conexoes.values()) c.ws.terminate(); wss.close(() => srv.close(() => ok())); }) };
+  return { http: srv, aparicoes, contas, social, hub, manutencao, fechar: () => new Promise(ok => { clearInterval(faxina); for (const c of conexoes.values()) c.ws.terminate(); wss.close(() => srv.close(() => ok())); }) };
 }

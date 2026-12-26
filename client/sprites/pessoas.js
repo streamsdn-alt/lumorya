@@ -87,7 +87,7 @@ function figura(v, vista, f, po = {}) {
 const linha = (o, d, y, de) => { if (de < 0) o.fill(0, y * PW * 4, (y + 1) * PW * 4); else o.set(d.subarray(de * PW * 4, (de + 1) * PW * 4), y * PW * 4); };
 // criança: menos perna e menos tronco, com a mesma cabeça; largo e fino: uma coluna a mais ou a menos de cada lado do corpo
 const TIRA = [40, 43, 47, 50, 53, 55];
-function porte(o, corpo) {
+export function porte(o, corpo) {
   if (corpo === 'pequeno') { const d = o.slice(); let y = PH - 1; for (let s = PH - 1; s >= 0; s--) if (!TIRA.includes(s)) linha(o, d, y--, s); while (y >= 0) linha(o, d, y--, -1); }
   else if (corpo === 'largo') for (let y = 36; y < PH; y++) { const l = o.slice(y * PW * 4, (y + 1) * PW * 4); for (let x = 0; x < PW; x++) { const s = x < 23 ? x + 1 : x > 24 ? x - 1 : x; o.set(l.subarray(s * 4, s * 4 + 4), (y * PW + x) * 4); } }
   else if (corpo === 'fino') for (let y = 38; y < 47; y++) { const l = o.slice(y * PW * 4, (y + 1) * PW * 4); for (let x = 0; x < PW; x++) { const s = x < 24 ? x - 1 : x + 1; if (s >= 0 && s < PW) o.set(l.subarray(s * 4, s * 4 + 4), (y * PW + x) * 4); } }

@@ -5,7 +5,6 @@ import { hash2, CHAO } from './mundo.js';
 import { REGIOES, REGIAO } from '../content/regioes.js';
 import { INICIO } from '../content/vila.js';
 import { ESPECIES } from '../content/especies.js';
-import { GOLPES_DE_RAIO } from '../content/habilidades.js';
 import { familiaDe } from '../content/regras.js';
 import { HAB_EXPLORACAO, PONTOS_DE_EXPLORACAO } from '../content/exploracao.js';
 
@@ -54,8 +53,7 @@ export function pontosDeExploracao(m) {
 // a criatura sabe usar esta habilidade? (precisa estar acordada)
 export function sabeExplorar(c, hab) {
   const H = HAB_EXPLORACAO[hab]; if (!H || !c || c.hp <= 0 || !ESPECIES[c.sp]) return false;
-  const el = ESPECIES[c.sp].el; if (H.raio) return el === 'raio' || (familiaDe(el) === H.el && (c.aprendidas || []).some(h => GOLPES_DE_RAIO.includes(h)));   // Faísca: quem é de Raio, ou quem sabe um golpe de raio
-  return familiaDe(el) === H.el;
+  return familiaDe(ESPECIES[c.sp].el) === H.el;
 }
 // quem do time faz: o líder, se souber; senão o primeiro que souber
 export const quemExplora = (time, hab) => (time || []).find(c => sabeExplorar(c, hab)) || null;

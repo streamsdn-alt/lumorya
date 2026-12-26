@@ -12,6 +12,6 @@ export const JARDIM = {
 };
 export const NO_CERCADO = 3;
 // Expedição: até três criaturas do armazém saem e voltam com moedas e itens. O prêmio cresce com as horas, a quantidade e o nível.
-export const EXPEDICAO = { equipe: 3, horas: [1, 4, 8], moedas: 5, porNivel: 1, itens: { 1: [0, 0, 1], 4: [1, 1, 2], 8: [2, 2, 3] }, saco: { petisco: 30, pocao: 26, caixa_comum: 26, remedio: 10, essencia: 5, caixa_arcana: 3 } };
+export const EXPEDICAO = { equipe: 3, horas: [1, 4, 8], moedas: 3, porNivel: 0.6, itens: { 1: [0, 0, 1], 4: [1, 1, 2], 8: [2, 2, 3] }, saco: { petisco: 30, pocao: 26, caixa_comum: 26, remedio: 10, fragmento: 8, caixa_arcana: 3 } };
 // Correio entre amigos: recados curtos e um presente por dia para cada amigo (o servidor sorteia o que vai dentro).
 export const CORREIO = { letras: 80, porDia: 5, guarda: 40, presentes: [{ petisco: 2 }, { pocao: 1 }, { caixa_comum: 2 }, { remedio: 1 }], validade: 30 };

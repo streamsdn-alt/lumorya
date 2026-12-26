@@ -68,7 +68,7 @@ export function ganharVinculo(m, motivo, dia) {
 }
 // Troca entre jogadores: o registro acompanha a criatura; com o lumeiro novo ela guarda metade do vínculo.
 export function aoTrocar(m, deQuem, agora) {
-  completar(m); delete m.fav; m.reg.donos = [...(m.reg.donos || (m.reg.troca ? [m.reg.troca.de] : [])), String(deQuem || '').slice(0, 24)].slice(-8);   // 1.18: a lista de quem já cuidou dele
+  completar(m); delete m.fav; m.trocada = 1; m.reg.donos = [...(m.reg.donos || (m.reg.troca ? [m.reg.troca.de] : [])), String(deQuem || '').slice(0, 24)].slice(-8);   // 1.18: a lista de quem já cuidou dele
   m.reg.troca = { de: String(deQuem || '').slice(0, 24), quando: agora }; m.vinc = Math.floor((m.vinc || 0) * VINCULO.naTroca); delete m.hoje; return m;
 }
 // Anota uma batalha na ficha de quem participou. r: 'v' vitória · 'c' captura · 'd' derrota · 'f' fuga

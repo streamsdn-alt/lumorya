@@ -2,7 +2,7 @@
 // Cada tile da beira vira um desenho próprio: em cada pixel, a presença de cada chão é a média dos quatro centros de tile em volta (muda aos poucos), mais um tremido fino.
 // Ganha o chão de prioridade maior que somar mais da metade. Onde ganha a água o pixel fica vazio, e a água animada aparece por baixo.
 import { CHAO, hash2 } from '../../engine/mundo.js';
-const T = 16, DURO = new Set(['ponte', 'deque', 'laje', 'esteira']), molhado = n => n === 'agua' || n === 'mar' || n === 'lava', TAU = Math.PI * 2 / T;
+const T = 16, DURO = new Set(['ponte', 'deque', 'esteira']), molhado = n => n === 'agua' || n === 'mar' || n === 'lava', TAU = Math.PI * 2 / T;
 const PAGINA = 64, MAPAS = new WeakMap(), CELULAS = new Map(); let paginas = [], n = 0, FONTE = null;
 function fonte(tiles, nome, v) {   // os pixels de um tile liso do atlas
   FONTE ||= new Map(); const k = nome + v; let d = FONTE.get(k); if (!d) FONTE.set(k, d = tiles.cv.getContext('2d', { willReadFrequently: true }).getImageData(v * T, tiles.pos[nome] * T, T, T).data); return d;

@@ -45,18 +45,18 @@ test('servidor: conta, sessão e WebSocket; sem token ou com protocolo errado n�
 });
 test('servidor: o jogo roda no servidor, grava a cada pedido e volta igual depois de reconectar', async () => {
   const S = await subir(); try {
-    const a = await S.conta('bia'); let r = await a.c.jogo('escolherInicial', 'cristil'); assert.ok(r.ok); assert.equal(r.estado.jogador.time[0].sp, 'cristil'); assert.deepEqual(r.conquistas, ['primeiro']);
-    assert.equal((await a.c.jogo('entrarRegiao', 'pedreira')).ok, false); assert.equal((await a.c.jogo('fim', 'vitoria')).ok, false);
+    const a = await S.conta('bia'); let r = await a.c.jogo('escolherInicial', 'lelumo'); assert.ok(r.ok); assert.equal(r.estado.jogador.time[0].sp, 'lelumo'); assert.deepEqual(r.conquistas, ['primeiro']);
+    assert.equal((await a.c.jogo('entrarRegiao', 'bosque')).ok, false); assert.equal((await a.c.jogo('fim', 'vitoria')).ok, false);
     await a.c.jogo('entrarRegiao', 'campo'); const f = (await a.c.jogo('selvagens', 4)).lista; r = await a.c.jogo('encontrar', f[0].id); assert.ok(r.ok); assert.ok(r.estado.b);
     r = await a.c.jogo('turno', { t: 'hab', id: r.estado.jogador.time[0].hab[0] }); assert.ok(r.ok && r.ev.length > 0);
     await a.c.fecha(); const de_novo = await S.ligar(a.token);
-    assert.equal(de_novo.bv.estado.jogador.time[0].sp, 'cristil'); assert.equal(de_novo.bv.estado.jogador.descobertas.campo, 1); assert.equal(de_novo.bv.estado.b, null);   // batalha não sobrevive à queda; o progresso sim
+    assert.equal(de_novo.bv.estado.jogador.time[0].sp, 'lelumo'); assert.equal(de_novo.bv.estado.jogador.descobertas.campo, 1); assert.equal(de_novo.bv.estado.b, null);   // batalha não sobrevive à queda; o progresso sim
     const linha = S.db.um('SELECT jogador FROM contas'); assert.ok(JSON.parse(linha.jogador).time.length === 1);
   } finally { await S.fim(); }
 });
 test('servidor: entrar em outro aparelho derruba a conexão antiga; enxurrada de mensagens é cortada', async () => {
   const S = await subir(); try {
-    const a = await S.conta('caio'); const caiu = new Promise(ok => { a.c.ws.onclose = e => ok(e.code); }); const outro = await S.ligar(a.token); assert.equal(await caiu, 4004); assert.ok((await outro.jogo('escolherInicial', 'lumis')).ok);
+    const a = await S.conta('caio'); const caiu = new Promise(ok => { a.c.ws.onclose = e => ok(e.code); }); const outro = await S.ligar(a.token); assert.equal(await caiu, 4004); assert.ok((await outro.jogo('escolherInicial', 'mulbi')).ok);
     const corte = new Promise(ok => { outro.ws.onclose = e => ok(e.code); }); for (let i = 0; i < 80; i++) outro.ws.send(JSON.stringify({ t: 'pos', x: i, y: 1 })); assert.equal(await corte, 4008);
   } finally { await S.fim(); }
 });
@@ -136,13 +136,13 @@ test('mundo único: teto de 12 online; o décimo terceiro joga normalmente, só 
   const S = await subir(); try {
     const j = []; for (let k = 0; k < 13; k++) j.push(await S.conta('jog' + String.fromCharCode(97 + k)));
     assert.equal((await j[11].c.pede('mundo.quem')).lista.length, 11); assert.equal((await j[12].c.pede('mundo.quem')).lista.length, 0);
-    const r = await j[12].c.jogo('escolherInicial', 'lumis'); assert.ok(r.ok, 'quem ficou de fora joga a sua aventura');
+    const r = await j[12].c.jogo('escolherInicial', 'mulbi'); assert.ok(r.ok, 'quem ficou de fora joga a sua aventura');
     await j[0].c.fecha(); const cabe = await j[12].c.pede('mundo.entrar', {}); assert.ok(cabe.ok); assert.equal((await j[12].c.pede('mundo.quem')).lista.length, 11);
   } finally { await S.fim(); }
 });
 test('boss cooperativo: amigos veem a mesma aparição, a vida é uma só e os dois que ajudaram ganham a conquista de equipe', async () => {
   const S = await subir(); try {
-    const a = await S.conta('ana'), b = await S.conta('beto'); armar(S, a.conta.id, 'cristil'); armar(S, b.conta.id, 'lumis', 'cascal', 'cristil');
+    const a = await S.conta('ana'), b = await S.conta('beto'); armar(S, a.conta.id, 'lelumo'); armar(S, b.conta.id, 'mulbi', 'trizo', 'lelumo');
     const m = await a.c.pede('mundo.criar', { nome: 'Dupla' }); await b.c.pede('mundo.entrar', { codigo: m.mundo.codigo });
     for (const x of [a, b]) await x.c.jogo('entrarRegiao', 'campo');
     S.avanca(7 * 60000); let va = await a.c.jogo('mundoVivo', 70, 90), vb = await b.c.jogo('mundoVivo', 70, 90);   // o primeiro boss sai entre 2 e 6 minutos depois que alguém olha
@@ -161,7 +161,7 @@ test('boss cooperativo: amigos veem a mesma aparição, a vida é uma só e os d
 });
 test('boss: o prêmio não é pago duas vezes, nem depois de a conexão cair e voltar', async () => {
   const S = await subir(); try {
-    const a = await S.conta('ana'); armar(S, a.conta.id, 'lumis', 'cascal', 'cristil'); await a.c.jogo('entrarRegiao', 'campo');
+    const a = await S.conta('ana'); armar(S, a.conta.id, 'mulbi', 'trizo', 'lelumo'); await a.c.jogo('entrarRegiao', 'campo');
     S.avanca(7 * 60000); let v = await a.c.jogo('mundoVivo', 70, 90); if (!v.bosses.length) { S.avanca(7 * 60000); v = await a.c.jogo('mundoVivo', 70, 90); }
     const boss = v.bosses[0]; await a.c.jogo('entrarRegiao', boss.regiao);
     let r = await a.c.jogo('chefe', boss.id); assert.ok(r.ok, r.motivo);
@@ -178,15 +178,15 @@ test('boss: o prêmio não é pago duas vezes, nem depois de a conexão cair e v
 });
 test('duelo amistoso: os dois escolhem, o servidor resolve; ninguém perde nada; vitória conta e entra no histórico', async () => {
   const S = await subir(); try {
-    const a = await S.conta('ana'), b = await S.conta('beto'); armar(S, a.conta.id, 'lumis', 'drakim'); armar(S, b.conta.id, 'brotto');
+    const a = await S.conta('ana'), b = await S.conta('beto'); armar(S, a.conta.id, 'mulbi', 'zefiko'); armar(S, b.conta.id, 'nubru');
     assert.equal((await a.c.pede('pvp.convidar', { id: 9999 })).ok, false);   // 1.14: no mundo único todos podem se convidar; só não vale para quem não existe ou está offline
     await a.c.pede('amigo.pedir', { id: b.conta.id }); await b.c.pede('amigo.responder', { id: a.conta.id, aceitar: true });
     const antes = JSON.stringify([S.s.hub.sessao(a.conta.id).j, S.s.hub.sessao(b.conta.id).j].map(j => [j.time, j.itens, j.caixotas]));
     assert.ok((await a.c.pede('pvp.convidar', { id: b.conta.id })).ok); const conv = await b.c.aviso('pvp.convite'); assert.equal(conv.de.id, a.conta.id);
     const ini = await b.c.pede('pvp.responder', { de: a.conta.id, aceitar: true }); assert.ok(ini.ok); const iniA = await a.c.aviso('pvp.inicio');
-    assert.equal(ini.inicio.s.lados[0].time[0].sp, 'brotto'); assert.equal(iniA.s.lados[0].time[0].sp, 'lumis');   // cada um se vê do lado 0
+    assert.equal(ini.inicio.s.lados[0].time[0].sp, 'nubru'); assert.equal(iniA.s.lados[0].time[0].sp, 'mulbi');   // cada um se vê do lado 0
     assert.equal((await a.c.jogo('entrarRegiao', 'campo')).ok, false);   // ocupado no duelo
-    assert.equal((await a.c.pede('pvp.acao', { a: { t: 'caixa', tipo: 'comum' } })).ok, false); assert.equal((await a.c.pede('pvp.acao', { a: { t: 'hab', id: 'julgamento_infernal' } })).ok, false);
+    assert.equal((await a.c.pede('pvp.acao', { a: { t: 'caixa', tipo: 'comum' } })).ok, false); assert.equal((await a.c.pede('pvp.acao', { a: { t: 'hab', id: 'sorvhael_0' } })).ok, false);
     let ra, rb, sA = iniA.s, sB = ini.inicio.s;
     for (let i = 0; i < 80; i++) {
       const acao = (s) => s.pendente.includes(0) ? { t: 'troca', i: s.lados[0].time.findIndex(m => m.hp > 0) } : { t: 'hab', id: s.lados[0].time[s.lados[0].ativo].hab[0] };
@@ -203,7 +203,7 @@ test('duelo amistoso: os dois escolhem, o servidor resolve; ninguém perde nada;
 });
 test('duelo: quem cai ou desiste perde; o rival é avisado', async () => {
   const S = await subir(); try {
-    const a = await S.conta('ana'), b = await S.conta('beto'); armar(S, a.conta.id, 'lumis'); armar(S, b.conta.id, 'brotto');
+    const a = await S.conta('ana'), b = await S.conta('beto'); armar(S, a.conta.id, 'mulbi'); armar(S, b.conta.id, 'nubru');
     await a.c.pede('amigo.pedir', { id: b.conta.id }); await b.c.pede('amigo.responder', { id: a.conta.id, aceitar: true });
     await a.c.pede('pvp.convidar', { id: b.conta.id }); await b.c.pede('pvp.responder', { de: a.conta.id, aceitar: true }); await a.c.aviso('pvp.inicio');
     await b.c.fecha(); const t = await a.c.aviso('pvp.turno'); assert.equal(t.fim.tipo, 'vitoria');
@@ -212,7 +212,7 @@ test('duelo: quem cai ou desiste perde; o rival é avisado', async () => {
 });
 test('troca: dupla confirmação, mudar a oferta desfaz o aceite, a troca é atômica e fica no histórico', async () => {
   const S = await subir(); try {
-    const a = await S.conta('ana'), b = await S.conta('beto'); armar(S, a.conta.id, 'lumis', 'drakim'); armar(S, b.conta.id, 'brotto', 'nimbu');
+    const a = await S.conta('ana'), b = await S.conta('beto'); armar(S, a.conta.id, 'mulbi', 'zefiko'); armar(S, b.conta.id, 'nubru', 'quibo');
     const ja = S.s.hub.sessao(a.conta.id).j, jb = S.s.hub.sessao(b.conta.id).j; ja.time[1].shiny = true; const [dA, dB] = [ja.time[1].id, jb.time[0].id];
     await a.c.pede('amigo.pedir', { id: b.conta.id }); await b.c.pede('amigo.responder', { id: a.conta.id, aceitar: true });
     await a.c.pede('troca.convidar', { id: b.conta.id }); await b.c.aviso('troca.convite'); assert.ok((await b.c.pede('troca.responder', { de: a.conta.id, aceitar: true })).ok);
@@ -223,8 +223,8 @@ test('troca: dupla confirmação, mudar a oferta desfaz o aceite, a troca é at�
     assert.ok((await a.c.pede('troca.oferecer', { criatura: dA })).ok);   // Ana mudou a oferta: o aceite do Beto cai
     b.c.avisos.length = 0; assert.ok((await a.c.pede('troca.confirmar')).esperando); assert.equal(jb.time[0].id, dB);   // nada trocou ainda
     const r = await b.c.pede('troca.confirmar'); assert.ok(r.feita);
-    assert.equal(ja.time[1].id, dB); assert.equal(jb.time[0].id, dA); assert.equal(jb.time[0].shiny, true); assert.ok(jb.bestiario.drakim['2s']); assert.ok(ja.bestiario.brotto['2']);
-    const fimA = await a.c.aviso('troca.fim'); assert.ok(fimA.ok); assert.ok((await b.c.aviso('troca.fim')).ok); assert.equal(fimA.recebeu.sp, 'brotto'); assert.equal(fimA.estado.jogador.time[1].id, dB);
+    assert.equal(ja.time[1].id, dB); assert.equal(jb.time[0].id, dA); assert.equal(jb.time[0].shiny, true); assert.ok(jb.bestiario.zefiko['2s']); assert.ok(ja.bestiario.nubru['2']);
+    const fimA = await a.c.aviso('troca.fim'); assert.ok(fimA.ok); assert.ok((await b.c.aviso('troca.fim')).ok); assert.equal(fimA.recebeu.sp, 'nubru'); assert.equal(fimA.estado.jogador.time[1].id, dB);
     const gravado = id => JSON.parse(S.db.um('SELECT jogador FROM contas WHERE id = ?', id).jogador).time.map(m => m.id);
     assert.ok(gravado(a.conta.id).includes(dB) && !gravado(a.conta.id).includes(dA) && gravado(b.conta.id).includes(dA) && !gravado(b.conta.id).includes(dB));   // nenhuma criatura duplicada nem perdida
     assert.equal((await a.c.pede('historico')).lista[0].tipo, 'troca');
@@ -236,12 +236,12 @@ test('servidor: conta gravada antes das casas abre com mapa e sala; a sala vai n
   const S = await subir(); try {
     const a = await S.conta('ana'), b = await S.conta('bia');
     // conta antiga: o JSON do banco não tem mapa nem sala
-    await a.c.fecha(); const velho = JSON.parse(S.db.um('SELECT jogador FROM contas WHERE id = ?', a.conta.id).jogador); delete velho.mapa; delete velho.sala; velho.caixotas = 321; velho.time = [criar('lumis', 8)];
+    await a.c.fecha(); const velho = JSON.parse(S.db.um('SELECT jogador FROM contas WHERE id = ?', a.conta.id).jogador); delete velho.mapa; delete velho.sala; velho.caixotas = 321; velho.time = [criar('mulbi', 8)];
     S.db.faz('UPDATE contas SET jogador = ? WHERE id = ?', JSON.stringify(velho), a.conta.id);
-    const ca = await S.ligar(a.token), j = ca.bv.estado.jogador; assert.equal(j.mapa, 'ilha1'); assert.equal(j.sala, null); assert.equal(j.caixotas, 321); assert.equal(j.time[0].sp, 'lumis');
+    const ca = await S.ligar(a.token), j = ca.bv.estado.jogador; assert.equal(j.mapa, 'ilha1'); assert.equal(j.sala, null); assert.equal(j.caixotas, 321); assert.equal(j.time[0].sp, 'mulbi');
     assert.equal((await ca.jogo('comprarItem', 'pocao', 1)).ok, false, 'na rua o servidor não vende');
     const e = await ca.jogo('entrarSala', 'loja'); assert.ok(e.ok); assert.equal(e.estado.jogador.sala, 'loja'); assert.equal(e.estado.regiao, 'vila');
-    const c = await ca.jogo('comprarItem', 'pocao', 1); assert.ok(c.ok); assert.equal(c.estado.jogador.caixotas, 321 - 40);
+    const c = await ca.jogo('comprarItem', 'pocao', 1); assert.ok(c.ok); assert.equal(c.estado.jogador.caixotas, 321 - 10);
     assert.equal((await ca.jogo('entrarSala', 'cofre')).ok, false);
     // presença: quem está no mesmo mundo recebe a sala (a da gravação, não a que o navegador diz)
     const m = await ca.pede('mundo.criar', { nome: 'Teste' }); assert.ok(m.ok, JSON.stringify(m)); const en = await b.c.pede('mundo.entrar', { codigo: m.mundo.codigo }); assert.ok(en.ok, JSON.stringify(en));
@@ -259,9 +259,16 @@ test('1.18: amigo recebe o aviso de quem entrou (queda rápida não repete); avi
     await b.c.fecha(); S.avanca(30000); const b2 = await S.ligar(b.token); await new Promise(ok => setTimeout(ok, 80)); assert.ok(!a.c.avisos.some(x => x.t === 'amigo.entrou'), 'voltou em 30 s: sem aviso');
     await b2.fecha(); S.avanca(180000); const b3 = await S.ligar(b.token), av = await a.c.aviso('amigo.entrou'); assert.equal(av.nome, b.conta.nome);
     assert.equal(S.s.manutencao(60), 2); assert.equal((await b3.aviso('manutencao')).seg, 60);
-    armar(S, a.conta.id, 'lumis', 'gotal'); armar(S, b.conta.id, 'brotto', 'nimbu'); const m = S.s.hub.sessao(a.conta.id).j.time[0]; assert.ok((await a.c.jogo('favoritar', m.id)).fav);
+    armar(S, a.conta.id, 'mulbi', 'plibo'); armar(S, b.conta.id, 'nubru', 'quibo'); const m = S.s.hub.sessao(a.conta.id).j.time[0]; assert.ok((await a.c.jogo('favoritar', m.id)).fav);
     await a.c.pede('troca.convidar', { id: b.conta.id }); await b3.aviso('troca.convite'); await b3.pede('troca.responder', { de: a.conta.id, aceitar: true }); const r = await a.c.pede('troca.oferecer', { criatura: m.id }); assert.equal(r.ok, false); assert.match(r.motivo, /favorito/); await a.c.pede('troca.cancelar');
     const j = S.s.hub.sessao(a.conta.id).j; for (let i = 0; i < 4; i++) { S.avanca(300); a.c.ws.send(JSON.stringify({ t: 'pos', x: 1400 + i * 20, y: 1400, dir: 0, and: true, reg: 'vila' })); await a.c.pede('amigos'); }
     assert.equal(j.cont.andou, 60); await a.c.jogo('andar', 99999, 0); await a.c.jogo('andar', 99999, 200); assert.equal(j.cont.andou, 60, 'o pedido do navegador não conta no online');
+  } finally { await S.fim(); }
+});
+test('servidor: a ilha inteira vale, também a leste do quadro 256 (lá mora o Mestre Bento)', async () => {
+  const S = await subir(); try {
+    const a = await S.conta('leste'), j = S.s.hub.sessao(a.conta.id).j; armar(S, a.conta.id, 'lelumo'); j.tutorial = { passo: 'fim', feito: true }; const { DESAFIADORES } = await import('../content/desafios.js'), d = DESAFIADORES[0];
+    a.c.ws.send(JSON.stringify({ t: 'pos', x: d.x * 16, y: (d.y + 1) * 16, dir: 0, and: true, reg: 'campo' })); await a.c.pede('amigos'); await a.c.jogo('entrarRegiao', 'campo');
+    const r = await a.c.jogo('desafiar', d.id); assert.equal(r.ok, true, r.motivo); await a.c.fecha();
   } finally { await S.fim(); }
 });

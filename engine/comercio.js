@@ -4,6 +4,7 @@ import { ESPECIES } from '../content/especies.js';
 import { MERCADO, MOEDA } from '../content/regras.js';
 import { criar, atributos } from './criatura.js';
 import { criarRng } from './rng.js';
+import { cabe } from './lumbra.js';
 
 const inteiro = q => Number.isInteger(q) && q > 0 && q <= 99;
 export const itensDaLoja = () => Object.keys(ITENS).filter(k => ITENS[k].preco);
@@ -11,7 +12,7 @@ export function comprarItem(jog, id, q = 1) {
   const it = ITENS[id]; if (!it || !it.preco) return { ok: false, motivo: 'O Nico não vende isso.' };
   if (!inteiro(q)) return { ok: false, motivo: 'Quantidade inválida.' };
   const total = it.preco * q; if (jog.caixotas < total) return { ok: false, motivo: `Faltam ${MOEDA.texto(total - jog.caixotas)}.` };
-  if ((jog.itens[id] || 0) + q > 99) return { ok: false, motivo: 'Cabem no máximo 99 de cada item.' };
+  if (!cabe(jog, id, q)) return { ok: false, motivo: 'A mochila está cheia.' };
   jog.caixotas -= total; jog.itens[id] = (jog.itens[id] || 0) + q; return { ok: true, total };
 }
 export function venderItem(jog, id, q = 1) {
@@ -25,7 +26,7 @@ export function precoCriatura(m) {
   const base = MERCADO.compra[ESPECIES[m.sp].raridade]; if (base == null) return null;
   return Math.round(base * (1 + m.lv * MERCADO.porNivel) * MERCADO.estagio[m.est] * (m.shiny ? MERCADO.shiny : 1));
 }
-// quanto a Berga paga: 25% da avaliação; lendária não se compra, mas ela paga a partir de 2.000
+// quanto a Berga paga
 export function valorDeVenda(m) {
   const p = precoCriatura(m); if (p != null) return Math.round(p * MERCADO.venda);
   return Math.round(MERCADO.vendaLendario * (1 + m.lv * MERCADO.porNivel) * MERCADO.estagio[m.est] * (m.shiny ? MERCADO.shiny : 1));
@@ -43,7 +44,7 @@ export function venderCriatura(jog, id) {
 }
 // Ofertas do dia: iguais para todo mundo no mesmo dia; o nível acompanha o melhor criatura de quem olha.
 export function ofertasDoDia(dia, nivelRef = 5) {
-  const rng = criarRng(dia * 7919 + 13), ids = Object.keys(ESPECIES).filter(k => MERCADO.compra[ESPECIES[k].raridade] != null && !ESPECIES[k].inicial && !ESPECIES[k].semMercado && !ESPECIES[k].ilha), out = [];   // só espécies da Ilha do Farol: as do Vitral se conquistam lá
+  const rng = criarRng(dia * 7919 + 13), ids = Object.keys(ESPECIES).filter(k => MERCADO.compra[ESPECIES[k].raridade] != null && !ESPECIES[k].semMercado), out = [];   // só Centelhas
   while (out.length < MERCADO.ofertas) {
     const sp = ids[Math.floor(rng() * ids.length)]; if (out.some(o => o.sp === sp)) continue;
     const lv = Math.max(1, Math.min(MERCADO.nivelMax, nivelRef - 2 + Math.floor(rng() * 4)));

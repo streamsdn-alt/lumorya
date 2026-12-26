@@ -14,7 +14,7 @@ import { tiposDe } from '../content/especies.js';
 import { ELEMENTOS, familiaDe } from '../content/regras.js';
 import { HABILIDADES } from '../content/habilidades.js';
 
-const NOME_ATTR = { hp: 'Vida', atk: 'Ataque', def: 'Defesa', mag: 'Magia', spd: 'Velocidade' };
+const NOME_ATTR = { hp: 'Vida', atk: 'Ataque', def: 'Defesa', spd: 'Velocidade' };
 // em segundos. "repetida" é o fator da cena curta (forma já registrada); "suprema" estica a evolução para a forma 3
 export const TEMPOS = { escurece: 0.7, junta: 1.3, silhueta: 2.1, clarao: 0.6, quique: 1.1, repetida: 0.55, suprema: 1.3 };
 let aux = null;
@@ -64,7 +64,7 @@ function aura(c, sp, est, shiny, quadro, x, pes, ex, ey, k, a, d) { c.globalAlph
 export function cenaDeEvolucao(e) {
   return new Promise(res => {
     const cine = $('#cine'), tela = $('#cTela'), c = tela.getContext('2d'), info = $('#cInfo'), bts = $('#cB'), titulo = $('#cT');
-    const nomes = tiposDe(e.sp), tipos = (nomes.length ? nomes : ['vento']).map(tintas), A = tipos[0], B = tipos[tipos.length - 1], g = e.est >= 2, quieto = calmo();
+    const nomes = tiposDe(e.sp), tipos = (nomes.length ? nomes : ['dourada']).map(tintas), A = tipos[0], B = tipos[tipos.length - 1], g = e.est >= 2, quieto = calmo();
     const k = (e.primeira ? 1 : TEMPOS.repetida) * (g ? TEMPOS.suprema : 1), T0 = TEMPOS.escurece * k, T1 = T0 + TEMPOS.junta * k, T2 = T1 + TEMPOS.silhueta * k, CL = TEMPOS.clarao * (g ? 1.35 : 1), T3 = T2 + CL;
     const S = { t: 0, vel: 1, tipos, T0, T1, T2, T3, fx: 0, fy: 0, e: 2 }, inicio = performance.now();
     let alvo = null, med = 0, antes = inicio, vivo = true, revelou = false, passos = 0, bum = false;
@@ -83,9 +83,9 @@ export function cenaDeEvolucao(e) {
     };
     const fechar = () => { vivo = false; cine.hidden = true; cine.onclick = null; clearInterval(guarda); if (J.cine === S) J.cine = null; res(); };
     const revelar = () => {
-      if (revelou) return; revelou = true; if (S.t < T2) S.t = T2; cine.dataset.fase = 'depois'; titulo.textContent = `${e.de} evoluiu para ${e.para}!`; tocar(e.primeira ? 'conquista' : 'nivel', { fixo: true }); grito(e.sp, e.est);
+      if (revelou) return; revelou = true; if (S.t < T2) S.t = T2; cine.dataset.fase = 'depois'; titulo.textContent = `${e.de} virou ${e.para}!`; tocar(e.primeira ? 'conquista' : 'nivel', { fixo: true }); grito(e.sp, e.est);
       const chips = el('p', 'chips'); for (const t of nomes) chips.append(chipElemento(t)); if (e.shiny) chips.append(el('i', 'el sh', 'Prismático ✦')); info.append(chips);
-      if (e.antes && e.depois) { const tab = el('div', 'tab'); for (const a of ['hp', 'atk', 'def', 'mag', 'spd']) { const d = e.depois[a] - e.antes[a]; tab.append(el('span', '', NOME_ATTR[a]), el('i', '', String(e.antes[a])), el('span', 'st', '▶'), el('b', '', String(e.depois[a])), el('em', d > 0 ? 'mais' : '', d > 0 ? '+' + d : d < 0 ? String(d) : '')); } info.append(tab); }
+      if (e.antes && e.depois) { const tab = el('div', 'tab'); for (const a of ['hp', 'atk', 'def', 'spd']) { const d = e.depois[a] - e.antes[a]; tab.append(el('span', '', NOME_ATTR[a]), el('i', '', String(e.antes[a])), el('span', 'st', '▶'), el('b', '', String(e.depois[a])), el('em', d > 0 ? 'mais' : '', d > 0 ? '+' + d : d < 0 ? String(d) : '')); } info.append(tab); }
       if (e.novas && e.novas.length) info.append(el('p', '', 'Aprendeu: ' + e.novas.map(id => HABILIDADES[id] ? HABILIDADES[id].nome : id).join(', ') + '.'));
       const reg = el('p', 'creg'); reg.append(elIcone('livro', '#3f9cf0'), e.primeira ? 'Forma nova registrada no Luminário!' : 'Forma já registrada no Luminário.'); info.append(reg);
       bts.append(botao('Continuar', fechar, 'pri'));

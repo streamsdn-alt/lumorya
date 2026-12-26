@@ -1,195 +1,24 @@
-// Habilidades. tipo: fisico (usa Ataque), magico (usa Poder mágico), suporte (sem dano).
-// custo = energia. Toda criatura tem uma básica de custo 0.
-// efeito: { status, chance } no alvo · { buff: {atk|def|spd|mag: ±1}, em: 'eu'|'alvo' } · { cura: fração } · { protege: turnos } · { dreno: fração } · { recuo: fração } · { golpes: n }
-export const HABILIDADES = {
-  // ---- Fogo
-  brasa: { nome: 'Brasa', el: 'fogo', tipo: 'magico', poder: 40, custo: 0, desc: 'Faísca rápida. Sempre disponível.' },
-  labareda: { nome: 'Labareda', el: 'fogo', tipo: 'magico', poder: 65, custo: 3, efeito: { status: 'queimadura', chance: 0.4 }, desc: 'Chama forte, pode queimar.' },
-  escudo_de_brasas: { nome: 'Escudo de Brasas', el: 'fogo', tipo: 'suporte', custo: 3, efeito: { protege: 2 }, desc: 'Reduz pela metade o dano recebido por 2 turnos.' },
-  erupcao: { nome: 'Erupção', el: 'fogo', tipo: 'magico', poder: 110, custo: 7, efeito: { recuo: 0.15 }, desc: 'Explosão de lava. Machuca um pouco quem usa.' },
-  // ---- Planta e Pedra (a antiga Terra)
-  folhada: { nome: 'Folhada', el: 'planta', tipo: 'magico', poder: 55, custo: 2, desc: 'Rajada de folhas cortantes.' },
-  raiz_sugadora: { nome: 'Raiz Sugadora', el: 'planta', tipo: 'magico', poder: 60, custo: 4, efeito: { dreno: 0.5 }, desc: 'Rouba metade do dano como vida.' },
-  abraco_da_mata: { nome: 'Abraço da Mata', el: 'planta', tipo: 'suporte', custo: 5, efeito: { cura: 0.35, buff: { def: 1 }, em: 'eu' }, desc: 'Recupera 35% da vida e reforça a defesa.' },
-  pedrada: { nome: 'Pedrada', el: 'pedra', tipo: 'fisico', poder: 55, custo: 2, desc: 'Arremessa uma pedra certeira.' },
-  muralha: { nome: 'Muralha', el: 'pedra', tipo: 'suporte', custo: 3, efeito: { protege: 1, buff: { def: 1 }, em: 'eu' }, desc: 'Protege neste turno e reforça a defesa.' },
-  terremoto: { nome: 'Terremoto', el: 'pedra', tipo: 'fisico', poder: 105, custo: 7, efeito: { status: 'atordoamento', chance: 0.25 }, desc: 'Abalo fortíssimo; pode atordoar.' },
-  // ---- Gelo e Água
-  estilhaco: { nome: 'Estilhaço', el: 'gelo', tipo: 'magico', poder: 40, custo: 0, desc: 'Lascas de gelo. Sempre disponível.' },
-  sopro_glacial: { nome: 'Sopro Glacial', el: 'gelo', tipo: 'magico', poder: 55, custo: 3, efeito: { status: 'congelamento', chance: 0.3 }, desc: 'Vento gelado; pode congelar.' },
-  nevoa_curativa: { nome: 'Névoa Curativa', el: 'gelo', tipo: 'suporte', custo: 4, efeito: { cura: 0.3 }, desc: 'Recupera 30% da própria vida.' },
-  nevasca: { nome: 'Nevasca', el: 'gelo', tipo: 'magico', poder: 100, custo: 7, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'Tempestade de neve; deixa o rival lento.' },
-  // ---- Vento, Raio e Sombra (o antigo Ar)
-  sopro: { nome: 'Sopro', el: 'vento', tipo: 'magico', poder: 40, custo: 0, desc: 'Lufada rápida. Sempre disponível.' },
-  rajada: { nome: 'Rajada', el: 'vento', tipo: 'magico', poder: 55, custo: 2, desc: 'Vento cortante.' },
-  danca_do_vento: { nome: 'Dança do Vento', el: 'vento', tipo: 'suporte', custo: 3, efeito: { protege: 1, buff: { spd: 1 }, em: 'eu' }, desc: 'Protege neste turno e aumenta a velocidade.' },
-  ciclone: { nome: 'Ciclone', el: 'vento', tipo: 'magico', poder: 105, custo: 7, efeito: { buff: { def: -1 }, em: 'alvo' }, desc: 'Redemoinho violento; abre a defesa do rival.' },
-  choque: { nome: 'Choque', el: 'raio', tipo: 'fisico', poder: 40, custo: 0, desc: 'Estalo elétrico. Sempre disponível.' },
-  raio_certeiro: { nome: 'Raio Certeiro', el: 'raio', tipo: 'fisico', poder: 48, custo: 3, efeito: { critico: true }, desc: 'Sempre acerta um golpe crítico.' },
-  descarga: { nome: 'Descarga', el: 'raio', tipo: 'fisico', poder: 75, custo: 4, efeito: { status: 'atordoamento', chance: 0.2 }, desc: 'Corrente forte; às vezes atordoa.' },
-  tempestade_de_raios: { nome: 'Tempestade de Raios', el: 'raio', tipo: 'fisico', poder: 52, custo: 7, efeito: { golpes: 2 }, desc: 'Dois raios seguidos.' },
-  susto: { nome: 'Susto', el: 'sombra', tipo: 'magico', poder: 40, custo: 0, desc: 'Aparece do nada. Sempre disponível.' },
-  sombra_fria: { nome: 'Sombra Fria', el: 'sombra', tipo: 'magico', poder: 55, custo: 3, efeito: { buff: { atk: -1 }, em: 'alvo' }, desc: 'Névoa gelada; enfraquece o ataque do rival.' },
-  pesadelo: { nome: 'Pesadelo', el: 'sombra', tipo: 'magico', poder: 70, custo: 5, efeito: { dreno: 0.3 }, desc: 'Rouba 30% do dano como vida.' },
-  eclipse: { nome: 'Eclipse', el: 'sombra', tipo: 'magico', poder: 110, custo: 7, efeito: { status: 'sono', chance: 0.25 }, desc: 'Apaga a luz; às vezes o rival adormece.' },
-  esguicho: { nome: 'Esguicho', el: 'agua', tipo: 'magico', poder: 40, custo: 0, desc: 'Jato d\'água. Sempre disponível.' },
-  chuva_boa: { nome: 'Chuva Boa', el: 'agua', tipo: 'magico', poder: 35, custo: 3, efeito: { cura: 0.2 }, desc: 'Ataca e recupera 20% da própria vida.' },
-  onda_forte: { nome: 'Onda Forte', el: 'agua', tipo: 'magico', poder: 72, custo: 4, desc: 'Uma onda que derruba.' },
-  mare_alta: { nome: 'Maré Alta', el: 'agua', tipo: 'magico', poder: 100, custo: 7, efeito: { cura: 0.15 }, desc: 'A maré cobre tudo e ainda devolve 15% de vida.' },
-  bolhas: { nome: 'Bolhas', el: 'agua', tipo: 'fisico', poder: 40, custo: 0, desc: 'Rajada de bolhas. Sempre disponível.' },
-  bolha_gigante: { nome: 'Bolha Gigante', el: 'agua', tipo: 'magico', poder: 55, custo: 3, efeito: { buff: { def: -1 }, em: 'alvo' }, desc: 'Estoura no rival e amolece a defesa.' },
-  mordida_funda: { nome: 'Mordida Funda', el: 'agua', tipo: 'fisico', poder: 80, custo: 4, efeito: { status: 'sangramento', chance: 0.3 }, desc: 'Dentes do fundo do lago; pode abrir uma ferida.' },
-  abismo: { nome: 'Abismo', el: 'agua', tipo: 'fisico', poder: 110, custo: 7, efeito: { status: 'atordoamento', chance: 0.2 }, desc: 'Arrasta para o fundo; às vezes atordoa.' },
-  bola_de_neve: { nome: 'Bola de Neve', el: 'gelo', tipo: 'fisico', poder: 40, custo: 0, desc: 'Neve bem apertada. Sempre disponível.' },
-  geada: { nome: 'Geada', el: 'gelo', tipo: 'magico', poder: 50, custo: 3, efeito: { buff: { atk: -1 }, em: 'alvo' }, desc: 'Frio que enfraquece o ataque do rival.' },
-  abraco_gelado: { nome: 'Abraço Gelado', el: 'gelo', tipo: 'fisico', poder: 70, custo: 4, efeito: { status: 'congelamento', chance: 0.25 }, desc: 'Aperto de gelo; pode congelar.' },
-  avalanche: { nome: 'Avalanche', el: 'gelo', tipo: 'fisico', poder: 112, custo: 7, efeito: { recuo: 0.1 }, desc: 'A montanha desce junto; ele se machuca um pouco.' },
-  cabecadinha: { nome: 'Cabeçadinha', el: 'planta', tipo: 'fisico', poder: 40, custo: 0, desc: 'Chapéu na cara do rival. Sempre disponível.' },
-  esporos_leves: { nome: 'Esporos Leves', el: 'planta', tipo: 'magico', poder: 45, custo: 2, efeito: { status: 'veneno', chance: 0.35 }, desc: 'Poeira que às vezes envenena.' },
-  po_do_sono: { nome: 'Pó do Sono', el: 'planta', tipo: 'magico', poder: 25, custo: 4, efeito: { status: 'sono', chance: 0.6 }, desc: 'Costuma fazer o rival dormir.' },
-  floresta_fungica: { nome: 'Floresta Fúngica', el: 'planta', tipo: 'magico', poder: 100, custo: 7, efeito: { dreno: 0.3 }, desc: 'Cogumelos brotam do rival e devolvem 30% do dano como vida.' },
-  casco_firme: { nome: 'Casco Firme', el: 'planta', tipo: 'suporte', custo: 4, efeito: { protege: 1, cura: 0.08 }, desc: 'Entra no casco: protege neste turno e recupera um pouco.' },
-  giro_de_casco: { nome: 'Giro de Casco', el: 'planta', tipo: 'fisico', poder: 72, custo: 4, efeito: { buff: { def: 1 }, em: 'eu' }, desc: 'Gira feito pião e sai mais resistente.' },
-  soco_de_ferro: { nome: 'Soco de Ferro', el: 'metal', tipo: 'fisico', poder: 60, custo: 2, desc: 'Um punho pesado e direto.' },
-  blindagem: { nome: 'Blindagem', el: 'metal', tipo: 'suporte', custo: 4, efeito: { buff: { def: 2 }, em: 'eu' }, desc: 'Reforça muito a defesa.' },
-  martelo_colossal: { nome: 'Martelo Colossal', el: 'metal', tipo: 'fisico', poder: 112, custo: 7, efeito: { status: 'atordoamento', chance: 0.3 }, desc: 'Os dois punhos descem juntos; pode atordoar.' },
-  chuva_de_espinhos: { nome: 'Chuva de Espinhos', el: 'planta', tipo: 'fisico', poder: 30, custo: 3, efeito: { golpes: 2 }, desc: 'Dois disparos de espinhos.' },
-  abraco_espinhoso: { nome: 'Abraço Espinhoso', el: 'planta', tipo: 'fisico', poder: 70, custo: 4, efeito: { status: 'veneno', chance: 0.35 }, desc: 'Um abraço que ninguém pediu; pode envenenar.' },
-  tempestade_de_areia: { nome: 'Tempestade de Areia', el: 'pedra', tipo: 'magico', poder: 104, custo: 7, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'Areia por todo lado; o rival fica lento.' },
-  trombada: { nome: 'Trombada', el: 'pedra', tipo: 'fisico', poder: 40, custo: 0, desc: 'Vai de cabeça. Sempre disponível.' },
-  cabecada_bruta: { nome: 'Cabeçada Bruta', el: 'pedra', tipo: 'fisico', poder: 85, custo: 4, efeito: { recuo: 0.2 }, desc: 'Golpe fortíssimo, mas ele se machuca junto.' },
-  pele_de_pedra: { nome: 'Pele de Pedra', el: 'pedra', tipo: 'suporte', custo: 4, efeito: { protege: 2 }, desc: 'Reduz pela metade o dano recebido por 2 turnos.' },
-  desmoronar: { nome: 'Desmoronar', el: 'pedra', tipo: 'fisico', poder: 115, custo: 8, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'Soterra o rival e o deixa lento.' },
-  fagulha: { nome: 'Fagulha', el: 'fogo', tipo: 'fisico', poder: 40, custo: 0, desc: 'Faísca na pata. Sempre disponível.' },
-  faisca_dupla: { nome: 'Faísca Dupla', el: 'fogo', tipo: 'fisico', poder: 33, custo: 3, efeito: { golpes: 2 }, desc: 'Ataca duas vezes seguidas.' },
-  garra_ardente: { nome: 'Garra Ardente', el: 'fogo', tipo: 'fisico', poder: 78, custo: 4, efeito: { status: 'queimadura', chance: 0.3 }, desc: 'Arranhão em brasa; pode queimar.' },
-  rugido_solar: { nome: 'Rugido Solar', el: 'fogo', tipo: 'fisico', poder: 108, custo: 7, efeito: { buff: { atk: -1 }, em: 'alvo' }, desc: 'Um rugido que queima e intimida.' },
-  mordida_quente: { nome: 'Mordida Quente', el: 'fogo', tipo: 'fisico', poder: 58, custo: 2, efeito: { status: 'queimadura', chance: 0.2 }, desc: 'Dentes em brasa; às vezes queima.' },
-  couraca_de_magma: { nome: 'Couraça de Magma', el: 'fogo', tipo: 'suporte', custo: 4, efeito: { protege: 1, buff: { atk: 1 }, em: 'eu' }, desc: 'Protege neste turno e aquece o ataque.' },
-  cortina_de_fumaca: { nome: 'Cortina de Fumaça', el: 'fogo', tipo: 'suporte', custo: 3, efeito: { buff: { atk: -1, spd: -1 }, em: 'alvo' }, desc: 'O rival não enxerga: ataque e velocidade caem.' },
-  sufoco: { nome: 'Sufoco', el: 'fogo', tipo: 'magico', poder: 70, custo: 4, efeito: { status: 'veneno', chance: 0.4 }, desc: 'Fumaça densa que pode envenenar.' },
-  sopro_de_dragao: { nome: 'Sopro de Dragão', el: 'fogo', tipo: 'fisico', poder: 60, custo: 2, desc: 'Um jato curto de fogo.' },
-  voo_rasante: { nome: 'Voo Rasante', el: 'fogo', tipo: 'fisico', poder: 72, custo: 4, efeito: { buff: { spd: 1 }, em: 'eu' }, desc: 'Mergulha em chamas e sai mais veloz.' },
-  furia_draconica: { nome: 'Fúria Dracônica', el: 'fogo', tipo: 'fisico', poder: 118, custo: 8, efeito: { recuo: 0.12 }, desc: 'Ataque total; o dragão também se fere.' },
-  chuva_de_cinzas: { nome: 'Chuva de Cinzas', el: 'fogo', tipo: 'magico', poder: 105, custo: 7, efeito: { buff: { def: -1 }, em: 'alvo' }, desc: 'Cinza quente que corrói a defesa.' },
-  // ---- Yurzo (era a lendária da ilha 1 até a 1.15; desde a 1.16 é uma espécie épica)
-  chama_arcana: { nome: 'Chama Arcana', el: 'fogo', tipo: 'magico', poder: 45, custo: 0, desc: 'Fogo encantado. Sempre disponível.' },
-  corte_incandescente: { nome: 'Corte Incandescente', el: 'fogo', tipo: 'fisico', poder: 68, custo: 3, efeito: { status: 'queimadura', chance: 0.35 }, desc: 'Lâmina em brasa; pode queimar.' },
-  espadas_da_forja: { nome: 'Espadas da Forja', el: 'fogo', tipo: 'fisico', poder: 46, custo: 5, efeito: { golpes: 2 }, desc: 'As duas espadas atacam, uma depois da outra.' },
-  julgamento_infernal: { nome: 'Julgamento Infernal', el: 'fogo', tipo: 'magico', poder: 135, custo: 9, efeito: { status: 'queimadura', chance: 0.5 }, desc: 'O veredito da caveira. Só a forma suprema conhece.' },
-  // ---- Sem elemento
-  golpe_duplo: { nome: 'Golpe Duplo', el: null, tipo: 'fisico', poder: 32, custo: 3, efeito: { golpes: 2 }, desc: 'Dois golpes seguidos.' },
-  postura_firme: { nome: 'Postura Firme', el: null, tipo: 'suporte', custo: 3, efeito: { buff: { def: 1, atk: 1 }, em: 'eu' }, desc: 'Sobe ataque e defesa por 3 turnos.' },
-  folego: { nome: 'Fôlego', el: null, tipo: 'suporte', custo: 4, efeito: { cura: 0.25 }, desc: 'Recupera 25% da própria vida.' },
-  // ---- Cadernos elementais e supremos
-  fumaca_toxica: { nome: 'Fumaça Tóxica', el: 'fogo', tipo: 'magico', poder: 45, custo: 3, efeito: { status: 'veneno', chance: 0.6 }, desc: 'Fumaça quente; costuma envenenar.' },
-  canto_das_ondas: { nome: 'Canto das Ondas', el: 'agua', tipo: 'magico', poder: 30, custo: 4, efeito: { status: 'sono', chance: 0.5 }, desc: 'Embala o rival; metade das vezes ele dorme.' },
-  esporos: { nome: 'Esporos', el: 'planta', tipo: 'magico', poder: 40, custo: 3, efeito: { status: 'veneno', chance: 0.6 }, desc: 'Nuvem de esporos; costuma envenenar.' },
-  trovoada: { nome: 'Trovoada', el: 'raio', tipo: 'magico', poder: 60, custo: 4, efeito: { status: 'atordoamento', chance: 0.35 }, desc: 'Estrondo que pode atordoar.' },
-  supernova: { nome: 'Supernova', el: 'fogo', tipo: 'magico', poder: 125, custo: 8, efeito: { status: 'queimadura', chance: 0.5 }, desc: 'Explosão suprema de fogo.' },
-  maremoto: { nome: 'Maremoto', el: 'agua', tipo: 'magico', poder: 125, custo: 8, efeito: { buff: { atk: -1 }, em: 'alvo' }, desc: 'Onda suprema; enfraquece o ataque do rival.' },
-  cataclismo: { nome: 'Cataclismo', el: 'pedra', tipo: 'fisico', poder: 125, custo: 8, efeito: { buff: { def: -1 }, em: 'alvo' }, desc: 'O chão desaba; racha a defesa do rival.' },
-  tempestade_final: { nome: 'Tempestade Final', el: 'vento', tipo: 'magico', poder: 125, custo: 8, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'Vendaval supremo; deixa o rival lento.' },
-  investida: { nome: 'Investida', el: null, tipo: 'fisico', poder: 40, custo: 0, desc: 'Golpe de corpo. Sempre disponível.' },
-  // ---- fase 4: aves, feras do trovão, polvos e águas-vivas
-  bicada: { nome: 'Bicada', el: 'vento', tipo: 'fisico', poder: 40, custo: 0, desc: 'Bico certeiro. Sempre disponível.' },
-  mergulho: { nome: 'Mergulho', el: 'vento', tipo: 'fisico', poder: 78, custo: 4, efeito: { recuo: 0.1 }, desc: 'Desce do céu com tudo; machuca um pouco quem usa.' },
-  furacao: { nome: 'Furacão', el: 'vento', tipo: 'fisico', poder: 108, custo: 7, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'O vento carrega o rival e o deixa lento.' },
-  mordida_eletrica: { nome: 'Mordida Elétrica', el: 'raio', tipo: 'fisico', poder: 58, custo: 2, efeito: { status: 'atordoamento', chance: 0.15 }, desc: 'Dentes que dão choque; às vezes atordoa.' },
-  uivo_trovejante: { nome: 'Uivo Trovejante', el: 'raio', tipo: 'suporte', custo: 3, efeito: { buff: { atk: 1, spd: 1 }, em: 'eu' }, desc: 'Um uivo que aumenta ataque e velocidade.' },
-  jato_de_tinta: { nome: 'Jato de Tinta', el: 'agua', tipo: 'magico', poder: 45, custo: 2, efeito: { buff: { atk: -1 }, em: 'alvo' }, desc: 'Tinta nos olhos: o ataque do rival cai.' },
-  aperto: { nome: 'Aperto', el: 'agua', tipo: 'fisico', poder: 68, custo: 4, efeito: { dreno: 0.4 }, desc: 'Aperta e rouba parte do dano como vida.' },
-  abraco_do_kraken: { nome: 'Abraço do Kraken', el: 'agua', tipo: 'fisico', poder: 38, custo: 7, efeito: { golpes: 3 }, desc: 'Três tentáculos, um depois do outro.' },
-  luz_calmante: { nome: 'Luz Calmante', el: 'agua', tipo: 'magico', poder: 20, custo: 4, efeito: { status: 'sono', chance: 0.55 }, desc: 'Uma luz mansa que costuma fazer dormir.' },
-  ferroada: { nome: 'Ferroada', el: 'agua', tipo: 'magico', poder: 65, custo: 3, efeito: { status: 'veneno', chance: 0.4 }, desc: 'Um toque que arde; pode envenenar.' },
-  // ---- 1.16: Ilha do Vitral. Luta
-  soquinho: { nome: 'Soquinho', el: 'luta', tipo: 'fisico', poder: 40, custo: 0, desc: 'Um soco curto. Sempre disponível.' },
-  sequencia: { nome: 'Sequência', el: 'luta', tipo: 'fisico', poder: 33, custo: 3, efeito: { golpes: 2 }, desc: 'Dois socos seguidos.' },
-  guarda_alta: { nome: 'Guarda Alta', el: 'luta', tipo: 'suporte', custo: 4, efeito: { protege: 1, buff: { atk: 1 }, em: 'eu' }, desc: 'Protege neste turno e prepara o próximo soco.' },
-  nocaute: { nome: 'Nocaute', el: 'luta', tipo: 'fisico', poder: 112, custo: 7, efeito: { status: 'atordoamento', chance: 0.3 }, desc: 'O soco que encerra a luta; pode atordoar.' },
-  empurrao: { nome: 'Empurrão', el: 'luta', tipo: 'fisico', poder: 40, custo: 0, desc: 'Mão aberta no peito. Sempre disponível.' },
-  barrigada: { nome: 'Barrigada', el: 'luta', tipo: 'fisico', poder: 72, custo: 4, efeito: { buff: { def: 1 }, em: 'eu' }, desc: 'Bate com a barriga e sai mais firme.' },
-  pisao: { nome: 'Pisão', el: 'luta', tipo: 'fisico', poder: 106, custo: 7, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'O chão treme e o rival perde o passo.' },
-  bastonada: { nome: 'Bastonada', el: 'luta', tipo: 'fisico', poder: 40, custo: 0, desc: 'Vara na canela. Sempre disponível.' },
-  giro_de_bastao: { nome: 'Giro de Bastão', el: 'luta', tipo: 'fisico', poder: 32, custo: 3, efeito: { golpes: 2 }, desc: 'A vara acerta na ida e na volta.' },
-  salto_mortal: { nome: 'Salto Mortal', el: 'luta', tipo: 'fisico', poder: 72, custo: 4, efeito: { buff: { spd: 1 }, em: 'eu' }, desc: 'Pula por cima do rival e sai mais veloz.' },
-  tufao_de_bambu: { nome: 'Tufão de Bambu', el: 'luta', tipo: 'fisico', poder: 105, custo: 7, efeito: { buff: { def: -1 }, em: 'alvo' }, desc: 'Um giro que abre a defesa do rival.' },
-  talho: { nome: 'Talho', el: 'luta', tipo: 'fisico', poder: 40, custo: 0, desc: 'Um corte rápido. Sempre disponível.' },
-  corte_certeiro: { nome: 'Corte Certeiro', el: 'luta', tipo: 'fisico', poder: 48, custo: 3, efeito: { critico: true }, desc: 'Sempre acerta um golpe crítico.' },
-  danca_das_laminas: { nome: 'Dança das Lâminas', el: 'luta', tipo: 'suporte', custo: 3, efeito: { buff: { atk: 1, spd: 1 }, em: 'eu' }, desc: 'Afia as foices: ataque e velocidade sobem.' },
-  ceifada: { nome: 'Ceifada', el: 'luta', tipo: 'fisico', poder: 110, custo: 7, efeito: { recuo: 0.1, status: 'sangramento', chance: 0.3 }, desc: 'Um corte com o corpo todo; ele também sente. Pode abrir uma ferida.' },
-  // ---- Sombra
-  fogo_fatuo: { nome: 'Fogo-Fátuo', el: 'sombra', tipo: 'magico', poder: 55, custo: 3, efeito: { status: 'queimadura', chance: 0.35 }, desc: 'Uma chama fria que pode queimar.' },
-  ultima_chama: { nome: 'Última Chama', el: 'sombra', tipo: 'magico', poder: 110, custo: 7, efeito: { status: 'queimadura', chance: 0.4 }, desc: 'A vela se apaga e leva a luz do rival junto.' },
-  ancorada: { nome: 'Ancorada', el: 'sombra', tipo: 'fisico', poder: 40, custo: 0, desc: 'Balança a corrente. Sempre disponível.' },
-  corrente_fria: { nome: 'Corrente Fria', el: 'sombra', tipo: 'fisico', poder: 56, custo: 3, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'Enrola a corrente no rival, que fica lento.' },
-  ferrugem: { nome: 'Ferrugem', el: 'sombra', tipo: 'suporte', custo: 3, efeito: { buff: { atk: -1, def: -1 }, em: 'alvo' }, desc: 'Corrói o ataque e a defesa do rival.' },
-  naufragio: { nome: 'Naufrágio', el: 'sombra', tipo: 'fisico', poder: 112, custo: 7, efeito: { status: 'atordoamento', chance: 0.25 }, desc: 'Puxa o rival para o fundo; pode atordoar.' },
-  pena_sombria: { nome: 'Pena Sombria', el: 'sombra', tipo: 'fisico', poder: 58, custo: 2, efeito: { status: 'sangramento', chance: 0.2 }, desc: 'Uma pena escura e afiada; às vezes abre uma ferida.' },
-  rapina: { nome: 'Rapina', el: 'sombra', tipo: 'fisico', poder: 74, custo: 4, efeito: { dreno: 0.3 }, desc: 'Leva um pedaço da força do rival.' },
-  revoada_negra: { nome: 'Revoada Negra', el: 'sombra', tipo: 'fisico', poder: 38, custo: 7, efeito: { golpes: 3 }, desc: 'Três rasantes, um depois do outro.' },
-  // ---- Metal
-  pancada: { nome: 'Pancada', el: 'metal', tipo: 'fisico', poder: 40, custo: 0, desc: 'Metal contra a testa. Sempre disponível.' },
-  rolo_compressor: { nome: 'Rolo Compressor', el: 'metal', tipo: 'fisico', poder: 108, custo: 7, efeito: { buff: { def: -1 }, em: 'alvo' }, desc: 'Passa por cima e amassa a defesa do rival.' },
-  giro_dentado: { nome: 'Giro Dentado', el: 'metal', tipo: 'fisico', poder: 33, custo: 3, efeito: { golpes: 2 }, desc: 'Os dentes da engrenagem pegam duas vezes.' },
-  engrenar: { nome: 'Engrenar', el: 'metal', tipo: 'suporte', custo: 3, efeito: { buff: { atk: 1, spd: 1 }, em: 'eu' }, desc: 'As peças encaixam: ataque e velocidade sobem.' },
-  maquina_total: { nome: 'Máquina Total', el: 'metal', tipo: 'fisico', poder: 114, custo: 8, efeito: { recuo: 0.12 }, desc: 'Todas as engrenagens de uma vez; ele se desgasta junto.' },
-  rolamento: { nome: 'Rolamento', el: 'metal', tipo: 'fisico', poder: 72, custo: 4, efeito: { buff: { def: 1 }, em: 'eu' }, desc: 'Enrola-se, acerta e sai mais resistente.' },
-  bala_de_canhao: { nome: 'Bala de Canhão', el: 'metal', tipo: 'fisico', poder: 110, custo: 7, efeito: { recuo: 0.1 }, desc: 'Enrola-se e dispara; ele também sente.' },
-  // ---- Raio
-  correnteza_viva: { nome: 'Correnteza Viva', el: 'raio', tipo: 'fisico', poder: 108, custo: 7, efeito: { status: 'atordoamento', chance: 0.3 }, desc: 'A água inteira dá choque; pode atordoar.' },
-  pisca: { nome: 'Pisca', el: 'raio', tipo: 'magico', poder: 40, custo: 0, desc: 'Um lampejo. Sempre disponível.' },
-  pisca_pisca: { nome: 'Pisca-Pisca', el: 'raio', tipo: 'magico', poder: 30, custo: 3, efeito: { golpes: 2 }, desc: 'Dois lampejos seguidos.' },
-  ofuscar: { nome: 'Ofuscar', el: 'raio', tipo: 'suporte', custo: 3, efeito: { buff: { atk: -1, spd: -1 }, em: 'alvo' }, desc: 'Luz nos olhos: ataque e velocidade do rival caem.' },
-  clarao_total: { nome: 'Clarão Total', el: 'raio', tipo: 'magico', poder: 104, custo: 7, efeito: { buff: { def: -1 }, em: 'alvo' }, desc: 'A noite vira dia e a defesa do rival se abre.' },
-  recarga: { nome: 'Recarga', el: 'raio', tipo: 'suporte', custo: 3, efeito: { buff: { mag: 1, spd: 1 }, em: 'eu' }, desc: 'Carrega a pilha: poder mágico e velocidade sobem.' },
-  curto_circuito: { nome: 'Curto-Circuito', el: 'raio', tipo: 'magico', poder: 72, custo: 4, efeito: { status: 'atordoamento', chance: 0.2 }, desc: 'Um estalo forte; às vezes atordoa.' },
-  sobrecarga: { nome: 'Sobrecarga', el: 'raio', tipo: 'magico', poder: 116, custo: 8, efeito: { recuo: 0.15 }, desc: 'Solta toda a carga; ele também leva choque.' },
-  // ---- Vento, Planta, Pedra, Água, Fogo e Gelo
-  rabiola: { nome: 'Rabiola', el: 'vento', tipo: 'magico', poder: 50, custo: 3, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'A rabiola enrosca no rival, que fica lento.' },
-  voo_ligeiro: { nome: 'Voo Ligeiro', el: 'vento', tipo: 'fisico', poder: 31, custo: 3, efeito: { golpes: 2 }, desc: 'Passa duas vezes antes de o rival piscar.' },
-  nectar: { nome: 'Néctar', el: 'vento', tipo: 'suporte', custo: 4, efeito: { cura: 0.3 }, desc: 'Um gole doce: recupera 30% da vida.' },
-  mil_bicadas: { nome: 'Mil Bicadas', el: 'vento', tipo: 'fisico', poder: 37, custo: 7, efeito: { golpes: 3 }, desc: 'Três bicadas tão rápidas que parecem mil.' },
-  chicote_de_raiz: { nome: 'Chicote de Raiz', el: 'planta', tipo: 'fisico', poder: 56, custo: 2, desc: 'Uma raiz que estala no ar.' },
-  mare_de_raizes: { nome: 'Maré de Raízes', el: 'planta', tipo: 'fisico', poder: 104, custo: 7, efeito: { dreno: 0.3 }, desc: 'As raízes cobrem o rival e devolvem 30% do dano como vida.' },
-  cocada: { nome: 'Cocada', el: 'planta', tipo: 'fisico', poder: 58, custo: 2, desc: 'Um coco bem na testa.' },
-  chuva_de_cocos: { nome: 'Chuva de Cocos', el: 'planta', tipo: 'fisico', poder: 37, custo: 7, efeito: { golpes: 3 }, desc: 'Três cocos caem, um depois do outro.' },
-  punhado_de_areia: { nome: 'Punhado de Areia', el: 'pedra', tipo: 'magico', poder: 40, custo: 0, desc: 'Areia nos olhos. Sempre disponível.' },
-  espinho_de_coral: { nome: 'Espinho de Coral', el: 'pedra', tipo: 'magico', poder: 56, custo: 3, efeito: { status: 'veneno', chance: 0.3 }, desc: 'Uma ponta de coral; pode envenenar.' },
-  recife_vivo: { nome: 'Recife Vivo', el: 'pedra', tipo: 'magico', poder: 104, custo: 7, efeito: { cura: 0.15 }, desc: 'O recife cresce em volta do rival e devolve 15% de vida.' },
-  redemoinho: { nome: 'Redemoinho', el: 'agua', tipo: 'magico', poder: 55, custo: 3, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'A água gira e o rival fica lento.' },
-  tromba_dagua: { nome: 'Tromba-d\'Água', el: 'agua', tipo: 'magico', poder: 108, custo: 7, efeito: { buff: { def: -1 }, em: 'alvo' }, desc: 'Um funil de mar que abre a defesa do rival.' },
-  bola_de_praia: { nome: 'Bola de Praia', el: 'agua', tipo: 'fisico', poder: 58, custo: 2, desc: 'Rebate a bola no focinho do rival.' },
-  onda_gigante: { nome: 'Onda Gigante', el: 'agua', tipo: 'fisico', poder: 106, custo: 7, efeito: { buff: { spd: -1 }, em: 'alvo' }, desc: 'Uma onda que arrasta e deixa o rival lento.' },
-  raio_de_sol: { nome: 'Raio de Sol', el: 'fogo', tipo: 'magico', poder: 60, custo: 3, efeito: { status: 'queimadura', chance: 0.3 }, desc: 'Um feixe quente; pode queimar.' },
-  meio_dia: { nome: 'Meio-Dia', el: 'fogo', tipo: 'suporte', custo: 4, efeito: { cura: 0.2, buff: { mag: 1 }, em: 'eu' }, desc: 'O sol a pino: recupera 20% da vida e aumenta o poder mágico.' },
-  explosao_solar: { nome: 'Explosão Solar', el: 'fogo', tipo: 'magico', poder: 112, custo: 7, efeito: { recuo: 0.1 }, desc: 'Um clarão de fogo; ele também se queima um pouco.' },
-  granizo: { nome: 'Granizo', el: 'gelo', tipo: 'magico', poder: 36, custo: 7, efeito: { golpes: 3 }, desc: 'Três pedras de gelo, uma depois da outra.' },
-  // ---- Lendários: Sorvhael (Raio) e Kuzael (Sombra)
-  garra_trovao: { nome: 'Garra Trovão', el: 'raio', tipo: 'fisico', poder: 78, custo: 4, efeito: { status: 'atordoamento', chance: 0.25 }, desc: 'Garras que estalam; pode atordoar.' },
-  rugido_da_tormenta: { nome: 'Rugido da Tormenta', el: 'raio', tipo: 'suporte', custo: 3, efeito: { buff: { atk: 1, spd: 1 }, em: 'eu' }, desc: 'Um rugido que aumenta ataque e velocidade.' },
-  tempestade_viva: { nome: 'Tempestade Viva', el: 'raio', tipo: 'fisico', poder: 126, custo: 9, efeito: { status: 'atordoamento', chance: 0.3 }, desc: 'A tormenta inteira num salto. Só o Sorvhael conhece.' },
-  mordida_do_eclipse: { nome: 'Mordida do Eclipse', el: 'sombra', tipo: 'fisico', poder: 80, custo: 4, efeito: { dreno: 0.3 }, desc: 'Morde e rouba 30% do dano como vida.' },
-  lua_negra: { nome: 'Lua Negra', el: 'sombra', tipo: 'suporte', custo: 4, efeito: { protege: 1, buff: { mag: 1 }, em: 'eu' }, desc: 'Protege neste turno e aumenta o poder mágico.' },
-  eclipse_total: { nome: 'Eclipse Total', el: 'sombra', tipo: 'magico', poder: 128, custo: 9, efeito: { status: 'sono', chance: 0.3 }, desc: 'O dia vira noite. Só o Kuzael conhece.' },
-  // ---------- golpes dos lendários novos (1.16) ----------
-  galhada_florida: { nome: 'Galhada Florida', el: 'planta', tipo: 'fisico', poder: 78, custo: 4, efeito: { dreno: 0.3 }, desc: 'Investe com a galhada e recupera 30% do dano como vida.' },
-  orvalho: { nome: 'Orvalho', el: 'gelo', tipo: 'suporte', custo: 4, efeito: { cura: 0.25, buff: { mag: 1 }, em: 'eu' }, desc: 'Recupera 25% da vida e aumenta a magia.' },
-  primeira_luz: { nome: 'Primeira Luz', el: 'planta', tipo: 'magico', poder: 126, custo: 9, efeito: { status: 'sono', chance: 0.25 }, desc: 'A alvorada inteira de uma vez. Só o Ioruamel conhece.' },
-  presa_do_lago: { nome: 'Presa do Lago', el: 'agua', tipo: 'fisico', poder: 80, custo: 4, efeito: { status: 'veneno', chance: 0.3 }, desc: 'Uma mordida vinda do fundo; pode envenenar.' },
-  espelho_dagua: { nome: 'Espelho d\'Água', el: 'agua', tipo: 'suporte', custo: 4, efeito: { protege: 1, buff: { spd: 1 }, em: 'eu' }, desc: 'Protege neste turno e aumenta a velocidade.' },
-  diluvio: { nome: 'Dilúvio', el: 'agua', tipo: 'magico', poder: 127, custo: 9, efeito: { status: 'atordoamento', chance: 0.25 }, desc: 'O lago inteiro se levanta. Só o Naluve conhece.' },
-  garra_escaldante: { nome: 'Garra Escaldante', el: 'fogo', tipo: 'fisico', poder: 78, custo: 4, efeito: { status: 'queimadura', chance: 0.3 }, desc: 'Garras quentes como a areia do meio-dia; pode queimar.' },
-  miragem: { nome: 'Miragem', el: 'vento', tipo: 'suporte', custo: 3, efeito: { buff: { atk: 1, spd: 1 }, em: 'eu' }, desc: 'Some no calor e volta mais forte e mais rápido.' },
-  vendaval_dourado: { nome: 'Vendaval Dourado', el: 'vento', tipo: 'fisico', poder: 126, custo: 9, efeito: { status: 'atordoamento', chance: 0.25 }, desc: 'As dunas inteiras num bater de asas. Só o Varkhendu conhece.' },
-  ima_gigante: { nome: 'Ímã Gigante', el: 'metal', tipo: 'fisico', poder: 80, custo: 4, efeito: { status: 'atordoamento', chance: 0.25 }, desc: 'Puxa o alvo e acerta em cheio; pode atordoar.' },
-  remendo: { nome: 'Remendo', el: 'metal', tipo: 'suporte', custo: 4, efeito: { cura: 0.3, buff: { def: 1 }, em: 'eu' }, desc: 'Conserta a si mesmo: recupera 30% da vida e aumenta a defesa.' },
-  desmanche: { nome: 'Desmanche', el: 'metal', tipo: 'fisico', poder: 128, custo: 9, efeito: { recuo: 0.1 }, desc: 'Desaba sobre o alvo com o peso da sucata inteira. Só o Othumare conhece.' },
-  clarao_abissal: { nome: 'Clarão Abissal', el: 'agua', tipo: 'magico', poder: 108, custo: 7, efeito: { status: 'atordoamento', chance: 0.25 }, desc: 'A luz do fundo do mar; pode atordoar.' },
-};
-
-// O efeito visual de cada golpe (client/batalha/efeitos.js). 1.16: cada um dos dez tipos tem o seu
-// (labareda, onda, folhas, pedras, gelo, raio, vento, sombra, metal e luta). Vale o do tipo. A Tempestade Final (Vento) continua com o desenho de raio que sempre teve.
-export const VISUAL_DO_ELEMENTO = { fogo: 'labareda', agua: 'onda', planta: 'folhas', pedra: 'pedras', gelo: 'gelo', raio: 'raio', vento: 'vento', sombra: 'sombra', metal: 'metal', luta: 'luta' };
-export const GOLPES_DE_RAIO = ['choque', 'raio_certeiro', 'descarga', 'tempestade_de_raios', 'trovoada', 'mordida_eletrica', 'uivo_trovejante', 'tempestade_final'];
-for (const [id, h] of Object.entries(HABILIDADES)) h.visual = GOLPES_DE_RAIO.includes(id) ? 'raio' : VISUAL_DO_ELEMENTO[h.el] || null;   // golpe sem elemento (de corpo) não tem efeito: só o bote e o impacto
+// Os golpes. Cada criatura tem quatro (básico, marca, segunda luz e luz plena), lidos do código curto de content/dados.js.
+// tipo: 'ataque' ou 'suporte' · poder: a força de cada golpe · efeito: o que mais ele faz (ver `ler`) · desc: a frase do documento
+import { CRIATURAS } from './dados.js';
+const UM = { q: ['status', 'queimando'], l: ['status', 'lento'], c: ['status', 'cego'], t: ['prende', true], z: ['desvia', true], i: ['ignora', true], n: ['certeiro', true], m: ['reforco', true], b: ['apaga', true], s: ['limpa', true], w: ['regen', true], F: ['devolve', true], j: ['brecha', true], U: ['usa', 'def'], W: ['usa', 'spd'], u: ['sorteia', true] };
+const NUM = { p: v => ({ status: 'travado', chance: v / 100 }), f: v => ({ status: 'confuso', chance: v / 100 }), x: v => ({ golpes: v }), g: v => ({ protege: v }), h: v => ({ cura: v / 100 }), r: v => ({ dreno: v / 100 }), k: v => ({ recuo: v / 100 }) };
+const ATTR = { A: 'atk', D: 'def', V: 'spd' };
+export function ler(codigo) {
+  let poder = 0; const f = {};
+  for (const t of codigo.split(/\s+/).filter(Boolean)) {
+    const a = /^([ADV])([+\-~])(\d)?$/.exec(t), e = /^e([+-])(\d+)$/.exec(t), n = /^([a-z])([\d.]+)$/.exec(t);
+    if (t[0] === 'd' && n) poder = +n[2];
+    else if (a) { const k = ATTR[a[1]], v = +(a[3] || 1); if (a[2] === '-') (f.baixa ||= {})[k] = -v; else (f.sobe ||= {})[k] = a[2] === '+' ? v : -v; }
+    else if (e) f[e[1] === '+' ? 'energia' : 'tira'] = +e[2];
+    else if (n && NUM[n[1]]) Object.assign(f, NUM[n[1]](+n[2]));
+    else if (UM[t]) f[UM[t][0]] = UM[t][1];
+    else throw new Error('Código de golpe desconhecido: ' + t);
+  }
+  return { poder, efeito: f };
+}
+// O desenho de cada luz na batalha (client/batalha/efeitos.js e as pinturas dos golpes)
+export const VISUAL_DO_ELEMENTO = { rubra: 'labareda', ambar: 'pedras', dourada: 'raio', verdante: 'folhas', boreal: 'gelo', anil: 'onda', violeta: 'sombra' };
+export const HABILIDADES = Object.fromEntries(CRIATURAS.flatMap(c => c.golpes.map((g, k) => {
+  const { poder, efeito } = ler(g.codigo); return [`${c.id}_${k}`, { nome: g.nome, el: c.luz, slot: g.slot, tipo: poder ? 'ataque' : 'suporte', poder, custo: g.energia, nivel: g.nivel, efeito, desc: g.efeito + '.', cena: g.tela, visual: VISUAL_DO_ELEMENTO[c.luz] }];
+})));

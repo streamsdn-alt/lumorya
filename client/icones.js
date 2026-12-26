@@ -101,45 +101,22 @@ export const DESENHOS = {
 };
 
 // O desenho de cada golpe. Golpe que não está aqui cai no desenho do elemento (ver iconeDoGolpe).
-export const ICONE_DO_GOLPE = {
-  brasa: 'brasa', labareda: 'chama', escudo_de_brasas: 'escudo', erupcao: 'vulcao',
-  folhada: 'folha', raiz_sugadora: 'raiz', abraco_da_mata: 'coracao', pedrada: 'pedra', muralha: 'muro', terremoto: 'tremor',
-  estilhaco: 'cristal', sopro_glacial: 'floco', nevoa_curativa: 'nevoa', nevasca: 'floco',
-  sopro: 'vento', rajada: 'vento', danca_do_vento: 'espiral', ciclone: 'tornado',
-  choque: 'raio', raio_certeiro: 'alvo', descarga: 'raio', tempestade_de_raios: 'nuvem',
-  susto: 'olho', sombra_fria: 'lua', pesadelo: 'zzz', eclipse: 'lua',
-  esguicho: 'gota', chuva_boa: 'nevoa', onda_forte: 'onda', mare_alta: 'onda',
-  bolhas: 'bolha', bolha_gigante: 'bolha', mordida_funda: 'dente', abismo: 'espiral',
-  bola_de_neve: 'bolha', geada: 'floco', abraco_gelado: 'coracao', avalanche: 'tremor',
-  cabecadinha: 'impacto', esporos_leves: 'cogumelo', po_do_sono: 'zzz', floresta_fungica: 'cogumelo',
-  casco_firme: 'casco', giro_de_casco: 'espiral', soco_de_ferro: 'impacto', blindagem: 'escudo', martelo_colossal: 'martelo',
-  chuva_de_espinhos: 'espinho', abraco_espinhoso: 'espinho', tempestade_de_areia: 'areia',
-  trombada: 'impacto', cabecada_bruta: 'impacto', pele_de_pedra: 'muro', desmoronar: 'pedra',
-  fagulha: 'brasa', faisca_dupla: 'duplo', garra_ardente: 'garra', rugido_solar: 'sol',
-  mordida_quente: 'dente', couraca_de_magma: 'casco', cortina_de_fumaca: 'fumaca', sufoco: 'fumaca',
-  sopro_de_dragao: 'chama', voo_rasante: 'asa', furia_draconica: 'garra', chuva_de_cinzas: 'areia',
-  chama_arcana: 'luz', corte_incandescente: 'espada', espadas_da_forja: 'duplo', julgamento_infernal: 'explosao',
-  golpe_duplo: 'duplo', postura_firme: 'escudo', folego: 'cruz',
-  fumaca_toxica: 'veneno', canto_das_ondas: 'nota', esporos: 'cogumelo', trovoada: 'nuvem',
-  supernova: 'sol', maremoto: 'onda', cataclismo: 'tremor', tempestade_final: 'tornado',
-  investida: 'impacto', bicada: 'asa', mergulho: 'asa', furacao: 'tornado', mordida_eletrica: 'dente', uivo_trovejante: 'nota',
-  jato_de_tinta: 'tinta', aperto: 'tentaculo', abraco_do_kraken: 'tentaculo', luz_calmante: 'luz', ferroada: 'veneno', clarao_abissal: 'luz',
-};
-const DO_ELEMENTO = { fogo: 'chama', agua: 'gota', planta: 'folha', pedra: 'pedra', gelo: 'floco', raio: 'raio', vento: 'vento', sombra: 'lua', metal: 'engrenagem', luta: 'punho' };
-export const ICONE_DA_CONDICAO = { queimadura: ['chama', '#ff7a3d'], veneno: ['veneno', '#a35be0'], sangramento: ['gota', '#e23d2f'], congelamento: ['floco', '#5db4ff'], sono: ['zzz', '#8a7fd6'], atordoamento: ['espiral', '#ffc93c'], protegido: ['escudo', '#22b8a6'] };
-export const ICONE_DA_CATEGORIA = { consumivel: 'pocao', caixa: 'caixa', pedra: 'gema', pergaminho: 'pergaminho', mimo: 'petisco' };
+// Cada criatura tem quatro golpes: o básico é um impacto; os outros usam o desenho da luz ou do que o golpe faz.
+const DO_ELEMENTO = { rubra: 'chama', ambar: 'pedra', dourada: 'sol', verdante: 'folha', boreal: 'floco', anil: 'gota', violeta: 'lua' };
+const DO_EFEITO = [['protege', 'escudo'], ['devolve', 'espinho'], ['desvia', 'vento'], ['cura', 'coracao'], ['regen', 'coracao'], ['reforco', 'brilho'], ['prende', 'cadeado'], ['energia', 'raio'], ['golpes', 'duplo'], ['sobe', 'explosao']];
+const desenhoDoGolpe = h => { if (!h) return 'impacto'; if (h.slot === 'luz_plena') return h.el === 'dourada' ? 'explosao' : h.el === 'rubra' ? 'vulcao' : h.el === 'anil' ? 'onda' : DO_ELEMENTO[h.el]; const q = DO_EFEITO.find(([k]) => h.efeito && h.efeito[k]); return q ? q[1] : h.slot === 'basico' ? 'impacto' : DO_ELEMENTO[h.el] || 'impacto'; };
+export const ICONE_DA_CONDICAO = { queimando: ['chama', '#ff7a3d'], lento: ['floco', '#5db4ff'], travado: ['cadeado', '#e0a030'], cego: ['olho', '#8a7f9a'], confuso: ['espiral', '#b06cf0'], protegido: ['escudo', '#22b8a6'] };
+export const ICONE_DA_CATEGORIA = { consumivel: 'pocao', caixa: 'caixa', material: 'i_fragmento', mimo: 'petisco' };
 // 1.15: cada item tem o seu ícone (antes era um desenho por categoria, e Poção, Elixir e Remédio saíam iguais). Pedras usam a cor do elemento.
 export const ICONE_DO_ITEM = {
-  pocao: ['pocao', '#f0524b'], pocao_grande: ['pocao', '#e05bd0'], elixir: ['pocao', '#ffc93c'], remedio: ['cruz', '#7ddc74'], reanimador: ['coracao', '#ff5a7a'], essencia: ['energia', '#5db4ff'],
-  petisco: ['petisco', '#d9a05a'], caixa_comum: ['caixa', '#e0803c'], caixa_arcana: ['caixa', '#c3d0e0'], caixa_soberana: ['caixa', '#ffc93c'],
-  pedra_fogo: ['gema', '#ff7a3d'], pedra_agua: ['gema', '#5db4ff'], pedra_terra: ['gema', '#7fc46a'], pedra_ar: ['gema', '#b9a8ff'],
-  pergaminho_ofensivo: ['pergaminho', '#f0524b'], pergaminho_defensivo: ['pergaminho', '#5db4ff'], pergaminho_vital: ['pergaminho', '#7ddc74'], pergaminho_elemental: ['pergaminho', '#b9a8ff'], pergaminho_supremo: ['pergaminho', '#ffc93c'],
+  pocao: ['i_pocao', '#57c26a'], pocao_grande: ['i_pocao_grande', '#4aa3ff'], elixir: ['i_elixir', '#ffb52e'], remedio: ['i_tonico', '#f4f4f8'], reanimador: ['i_reanimador', '#ff5a7a'],
+  petisco: ['petisco', '#d9a05a'], caixa_comum: ['i_pilha_cobre', '#ff9147'], caixa_arcana: ['i_pilha_prata', '#c4dcff'], caixa_soberana: ['i_pilha_ouro', '#ffd23e'], fragmento: ['i_fragmento', '#cfe4ff'],
 };
 export const NEUTRO = '#b8a98c';
-// Golpes supremos (os dos cadernos supremos e os de custo 7 ou mais): ganham moldura dourada e a entrada especial na batalha.
+// Golpes de luz plena (custo 7 ou mais): ganham moldura dourada e a entrada especial na batalha.
 export const ehSupremo = id => { const h = HABILIDADES[id]; return !!h && h.custo >= 7; };
 // marca: 0 = golpe leve · 1 = forte (custo 4 a 6: um brilho no canto) · 2 = supremo (dois brilhos). Assim dois golpes com o mesmo desenho não ficam iguais.
-export const iconeDoGolpe = id => { const h = HABILIDADES[id]; return { nome: ICONE_DO_GOLPE[id] || DO_ELEMENTO[h && h.el] || 'impacto', cor: h && h.el ? ELEMENTOS[h.el].cor : NEUTRO, marca: !h ? 0 : h.custo >= 7 ? 2 : h.custo >= 4 ? 1 : 0 }; };
+export const iconeDoGolpe = id => { const h = HABILIDADES[id]; return { nome: desenhoDoGolpe(h), cor: h && h.el ? ELEMENTOS[h.el].cor : NEUTRO, marca: !h ? 0 : h.custo >= 7 ? 2 : h.custo >= 4 ? 1 : 0 }; };
 
 // ---------- pintura ----------
 const brilho = (g, x, y) => g.x(R(x - 2, y - 2, 5, 5)).f(R(x, y - 1, 1, 3), 'b').f(R(x - 1, y, 3, 1), 'b');
@@ -155,17 +132,14 @@ export function icone(nome, cor = '#ffc93c', marca = 0) {
 }
 // ---------- 1.25: os ícones da interface pintados (cenario-dados.js, prefixo i_) ----------
 // Golpes, elementos e condições continuam no desenho de cima, que muda de cor; aqui entram os de menu, os itens e os avisos.
-const PINTADO = Object.fromEntries('mochila pata mapa livro trofeu engrenagem casa bandeira pessoas balao som coracao escudo cadeado petisco lupa relogio certo fechar exclama estrela troca espada asa onda portal diario presente'.split(' ').map(n => [n, 'i_' + n]));
-const PINTADO_COM_COR = {   // o mesmo desenho antigo em cores diferentes eram itens diferentes: agora cada um tem o seu
-  'pocao#f0524b': 'i_pocao', 'pocao#e05bd0': 'i_pocao_grande', 'pocao#ffc93c': 'i_elixir', 'cruz#7ddc74': 'i_remedio', 'coracao#ff5a7a': 'i_reanimador', 'energia#5db4ff': 'i_essencia',
-  'gema#ff7a3d': 'i_pedra_fogo', 'gema#5db4ff': 'i_pedra_agua', 'gema#7fc46a': 'i_pedra_terra', 'gema#b9a8ff': 'i_pedra_ar',
-};
+const PINTADO = Object.fromEntries('mochila pata mapa livro trofeu engrenagem casa bandeira pessoas balao som coracao escudo cadeado petisco lupa relogio certo fechar exclama estrela troca espada asa onda portal diario presente'.split(' ').map(n => [n, 'i_' + n]).concat([['caixa', 'i_pilha_cobre']]));
+const PINTADO_COM_COR = { 'pocao#e2553d': 'i_pocao' };
 const LADO = 40, pintados = new Map(), rgb = c => { const h = c.slice(1), q = h.length === 3 ? [...h].map(x => x + x).join('') : h; return [0, 2, 4].map(i => parseInt(q.substr(i, 2), 16)); };
 // devolve a tela do ícone pintado, ou null se o pedido é de um desenho que precisa seguir a cor pedida (branco ou escuro, sobre botão colorido)
 export function iconePintado(nome, cor = '#ffc93c') {
-  const [r, g, b] = rgb(cor), so = PINTADO_COM_COR[nome + cor], base = so || (nome === 'pergaminho' ? 'i_pergaminho' : nome === 'gema' ? 'i_pedra_agua' : PINTADO[nome]), luz = Math.max(r, g, b), cinza = nome !== 'engrenagem' && luz - Math.min(r, g, b) < 44; if (!base || (cinza && (luz > 230 || luz < 80))) return null;
-  const k = base + (cinza ? 'x' : base === 'i_pergaminho' || (base === 'i_pedra_agua' && !so) ? cor : ''); let cv = pintados.get(k); if (cv) return cv;
-  const s = base === 'i_pergaminho' && !cinza ? tinta(base, cor, p => p[0] > p[1] + 62 && p[1] < 80, 74) : base === 'i_pedra_agua' && !so ? tinta(base, cor, p => p[2] > p[0] + 20, 118) : arte(base)[0], e = Math.min(1, LADO / s.width, LADO / s.height), w = Math.round(s.width * e), h = Math.round(s.height * e);
+  const [r, g, b] = rgb(cor), so = PINTADO_COM_COR[nome + cor], base = so || (nome.startsWith('i_') ? nome : PINTADO[nome]), luz = Math.max(r, g, b), cinza = nome !== 'engrenagem' && luz - Math.min(r, g, b) < 44; if (!base || (cinza && (luz > 230 || luz < 80))) return null;
+  const k = base + (cinza ? 'x' : ''); let cv = pintados.get(k); if (cv) return cv;
+  const s = base.startsWith('i_lumbra') ? tinta(base, '#ff9147', p => p[2] > 150 && p[0] < 130, 180) : arte(base)[0], e = Math.min(1, LADO / s.width, LADO / s.height), w = Math.round(s.width * e), h = Math.round(s.height * e);
   cv = Object.assign(document.createElement('canvas'), { width: LADO, height: LADO }); const c = cv.getContext('2d'); c.imageSmoothingEnabled = e < 1; if (cinza) c.globalAlpha = 0.55; c.drawImage(s, Math.round((LADO - w) / 2), Math.round((LADO - h) / 2), w, h);
   if (cinza) { const im = c.getImageData(0, 0, LADO, LADO), d = im.data; for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]); c.putImageData(im, 0, 0); }   // apagado: em cinza
   pintados.set(k, cv); return cv;

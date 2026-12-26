@@ -397,7 +397,7 @@ export function desenharEfeitos(c, tempo) {
 // uma atrás do corpo (frente = false) e uma na frente. Com "reduzir tremor e flashes" há menos peças e elas andam mais devagar.
 export const CONDICOES = {
   // queimadura: línguas de fogo atrás e na frente do corpo (lambendo o contorno) e brasas que sobem
-  queimadura: {
+  queimando: {
     tom: null,
     desenha(c, b, t, frente, calmo) {
       const P = b.topo, v = calmo ? 5 : 13, alt = b.y1 - b.y0, pisca = (i, base) => base + Math.round(Math.sin(t * v + i * 2.1) * 2 + Math.sin(t * v * 0.37 + i) * 1.5);
@@ -406,39 +406,9 @@ export const CONDICOES = {
       for (let i = 0; i < (calmo ? 3 : 7); i++) { const k = (t * (calmo ? 0.5 : 0.9) + i * 0.17) % 1; if (k > 0.9) continue; c.fillStyle = FOGO[1 + (i + (k > 0.5)) % 3]; c.fillRect(Math.round(b.esq + (b.dir - b.esq) * ((i * 0.37 + 0.15) % 1) + Math.sin(t * 4 + i * 1.7) * 2), Math.round(b.y0 + alt * 0.35 - k * (alt * 0.4 + 16)), k > 0.6 ? 1 : 2, k > 0.6 ? 1 : 2); }
     },
   },
-  // veneno: o corpo arroxeia, bolhas roxas sobem e estouram, e duas gotas escorrem pelos lados e pingam no chão
-  veneno: {
-    tom: 'rgba(140,60,215,.28)',
-    desenha(c, b, t, frente, calmo) {
-      if (!frente) return; const larg = b.dir - b.esq, alt = b.y1 - b.y0, P = b.topo, v = calmo ? 0.55 : 1;
-      // a gosma: três manchas no alto do corpo, cada uma com um fio que estica, pinga e recomeça
-      for (let i = 0; i < 3; i++) {
-        const [px, py] = P[1 + i * 2], k = (t * 0.45 * v + i * 0.37) % 1, fio = k < 0.7 ? Math.round(k / 0.7 * 7) : 0;
-        const d = (i - 1) * 2;
-        c.fillStyle = VENENO[3]; c.fillRect(px - 5, py, 11, 3); c.fillRect(px - 4, py - 1, 9, 5); c.fillRect(px - 2, py + 3, 5, 2);
-        c.fillStyle = VENENO[2]; c.fillRect(px - 4, py, 9, 3); c.fillRect(px - 2, py + 3, 5, 1); c.fillRect(px + d, py + 3, 2, fio + 1); if (fio > 2) c.fillRect(px + d - 1, py + 2 + fio, 4, 3);
-        c.fillStyle = VENENO[1]; c.fillRect(px - 3, py, 4, 1); c.fillStyle = VENENO[0]; c.fillRect(px - 3, py, 1, 1); if (fio > 2) c.fillRect(px + d - 1, py + 2 + fio, 1, 1);
-        if (k >= 0.7) { const q = (k - 0.7) / 0.3; gota(c, px + (i - 1) * 2, py + 10 + q * q * Math.max(4, b.chao - py - 14), VENENO); }
-      }
-      for (let i = 0; i < (calmo ? 3 : 5); i++) {
-        const k = (t * 0.6 * v + i * 0.21) % 1, x = b.esq + larg * (0.1 + 0.8 * ((i * 0.37 + 0.2) % 1)) + Math.sin(t * 3 + i * 2) * 2, y = b.y0 + alt * (0.45 - 0.15 * (i % 2)) - k * (alt * 0.45 + 16);
-        if (k > 0.86) { c.fillStyle = VENENO[1]; const r = 3 + (k - 0.86) * 34; for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1.3], [0, 1.3]]) c.fillRect(Math.round(x + sx * r), Math.round(y + sy * r), 2, 2); }
-        else { c.globalAlpha = Math.min(1, k * 6); bolha(c, x, y, k < 0.2 ? 2 : k < 0.5 ? 3 : 4, VENENO); c.globalAlpha = 1; }
-      }
-    },
-  },
-  // sangramento: três riscos de arranhão no corpo e uma gotinha que cai de vez em quando (sinal simples, sem sangue de verdade)
-  sangramento: {
-    tom: null,
-    desenha(c, b, t, frente) {
-      if (!frente) return; const x = Math.round(b.x - b.lado * (b.dir - b.esq) * 0.12), y = Math.round(b.y0 + (b.y1 - b.y0) * 0.56), k = (t * 0.7) % 1;
-      for (const [o, cor] of [[1, SANGUE[2]], [0, SANGUE[1]]]) { c.fillStyle = cor; for (let r = 0; r < 3; r++) for (let j = 0; j < 4 + (r === 1); j++) c.fillRect(x + (r - 1) * 4 - (j - 2) * b.lado + o, y + (j - 2) * 2 - (r === 1 ? 1 : 0) + o, 1, 2); }
-      if (k < 0.6) gota(c, x, y + 7 + (k / 0.6) ** 2 * Math.max(0, b.chao - y - 10), SANGUE);
-    },
-  },
   // congelamento: o corpo fica azulado e parado, com cristais de gelo grudados no contorno e nos pés, e um brilho que passeia por eles
-  congelamento: {
-    tom: 'rgba(196,236,255,.58)', parada: true,
+  lento: {
+    tom: 'rgba(196,236,255,.4)', lenta: true,
     desenha(c, b, t, frente) {
       const P = b.topo, larg = b.dir - b.esq;
       if (!frente) { c.fillStyle = 'rgba(201,241,255,.8)'; c.fillRect(b.esq - 5, b.chao - 1, larg + 10, 3); c.fillStyle = GELO[0]; c.fillRect(b.esq - 3, b.chao - 1, Math.round(larg * 0.4), 1); cristal(c, P[1][0], P[1][1] + 4, 13, -0.15); cristal(c, P[5][0], P[5][1] + 4, 12, 0.15); cristal(c, P[3][0], P[3][1] + 4, 10, 0); return; }
@@ -447,17 +417,24 @@ export const CONDICOES = {
       const i = Math.floor(t / 0.7) % pts.length, k = (t / 0.7) % 1; if (k < 0.4) brilho(c, pts[i][0] + pts[i][2] * pts[i][3], pts[i][1] - pts[i][2] + 1, Math.round(Math.sin(k / 0.4 * 3.1416) * 3), GELO[0]);
     },
   },
-  // sono: três "Z" que nascem na cabeça, crescem subindo para o lado de fora e somem; o corpo respira devagar
-  sono: {
-    tom: null, lenta: true,
-    desenha(c, b, t, frente) {
-      if (!frente) return;
-      for (let i = 0; i < 3; i++) { const k = (t * 0.42 + i / 3) % 1, tam = 5 + Math.round(k * 4); c.globalAlpha = k < 0.12 ? k / 0.12 : k > 0.75 ? (1 - k) / 0.25 : 1; letraZ(c, b.x + b.lado * ((b.dir - b.esq) * 0.3 + k * 15) + Math.sin(k * 6.283) * 2 - (tam >> 1), b.y0 + 3 - k * 26 - tam, tam, k > 0.45 ? SONO[0] : SONO[1], SONO[3]); }
+  // cego: uma faixa de névoa escura passeia na altura dos olhos
+  cego: {
+    tom: 'rgba(40,28,60,.22)',
+    desenha(c, b, t, frente, calmo) {
+      if (!frente) return; const larg = b.dir - b.esq, y = b.y0 + (b.y1 - b.y0) * 0.3, n = calmo ? 5 : 8;
+      for (let i = 0; i < n; i++) { const k = (t * (calmo ? 0.12 : 0.28) + i / n) % 1, x = b.esq - 4 + (larg + 8) * k, a = Math.sin(k * 3.1416); c.globalAlpha = 0.72 * a; c.fillStyle = i % 2 ? '#2a1c3e' : '#4a3a66'; const w = 8 + (i % 3) * 3; c.fillRect(Math.round(x - w / 2), Math.round(y + Math.sin(t * 2 + i * 1.7) * 3 + (i % 3 - 1) * 3), w, 4); }
       c.globalAlpha = 1;
     },
   },
+  // travado: dois aros de luz apertam o corpo
+  travado: {
+    tom: null, parada: true,
+    desenha(c, b, t, frente) {
+      const rx = (b.dir - b.esq) / 2 + 4; for (let k = 0; k < 2; k++) { const y = b.y0 + (b.y1 - b.y0) * (0.45 + k * 0.28); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + t * (k ? -1.6 : 1.6), s = Math.sin(a); if ((s >= 0) !== frente) continue; c.fillStyle = i % 5 ? '#e0a030' : '#fff4c0'; c.fillRect(Math.round(b.x + Math.cos(a) * rx) - 1, Math.round(y + s * 5), 2, 2); } }
+    },
+  },
   // atordoamento: estrelinhas girando sobre a cabeça; as de trás passam por trás do corpo, menores
-  atordoamento: {
+  confuso: {
     tom: null, bamba: true,
     desenha(c, b, t, frente, calmo) {
       const n = calmo ? 3 : 4, rx = Math.max(11, (b.dir - b.esq) * 0.42), v = calmo ? 2.2 : 5;
@@ -480,10 +457,9 @@ export function desenharCansaco(c, b, t) {
 // O pulso da condição: quando ela pega, quando dói no fim do turno (queimadura, veneno, sangramento) ou quando trava a vez (gelo, sono, atordoamento).
 // x, y = o meio do corpo · chao = a linha dos pés
 export function pulsoDaCondicao(id, x, y, chao = y + 22, lado = 1) {
-  if (id === 'queimadura') { marca('labaredaC', x, chao, 0.45, FOGO); for (let i = 0; i < 8; i++) parte(x + acaso(-12, 12), chao - acaso(2, 20), acaso(-12, 12), acaso(-50, -20), FOGO[i % 3], acaso(0.3, 0.55), { fogo: true }); }
-  else if (id === 'veneno') { marca('bolhaG', x, y - 2, 0.5, VENENO); for (let i = 0; i < 6; i++) parte(x + acaso(-10, 10), y + acaso(-8, 8), acaso(-30, 30), acaso(-60, -10), VENENO[1 + i % 2], acaso(0.3, 0.5), { g: 200 }); }
-  else if (id === 'sangramento') marca('gotaC', x, y, 0.45, SANGUE, { chao });
-  else if (id === 'congelamento') { marca('lampejo', x, y - 6, 0.32, GELO); for (let i = 0; i < 6; i++) { const a = Math.random() * 6.283; parte(x, y - 4, Math.cos(a) * 50, Math.sin(a) * 50 - 20, GELO[i % 3], acaso(0.25, 0.45), { g: 220, risco: true }); } }
-  else if (id === 'sono') marca('zzz', x, y - 30, 0.6, SONO, { lado });
-  else if (id === 'atordoamento') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; parte(x, y - 26, Math.cos(a) * 55, Math.sin(a) * 30 - 20, i % 2 ? '#ffc93c' : '#fff8c9', acaso(0.35, 0.55), { g: 120, estrela: true }); }
+  if (id === 'queimando') { marca('labaredaC', x, chao, 0.45, FOGO); for (let i = 0; i < 8; i++) parte(x + acaso(-12, 12), chao - acaso(2, 20), acaso(-12, 12), acaso(-50, -20), FOGO[i % 3], acaso(0.3, 0.55), { fogo: true }); }
+  else if (id === 'lento') { marca('lampejo', x, y - 6, 0.32, GELO); for (let i = 0; i < 6; i++) { const a = Math.random() * 6.283; parte(x, y - 4, Math.cos(a) * 50, Math.sin(a) * 50 - 20, GELO[i % 3], acaso(0.25, 0.45), { g: 220, risco: true }); } }
+  else if (id === 'cego') for (let i = 0; i < 7; i++) parte(x + acaso(-12, 12), y - 12 + acaso(-4, 4), acaso(-24, 24), acaso(-14, 6), i % 2 ? '#2a1c3e' : '#6a5a86', acaso(0.35, 0.6), {});
+  else if (id === 'travado') for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; parte(x + Math.cos(a) * 20, y + Math.sin(a) * 12, -Math.cos(a) * 50, -Math.sin(a) * 30, i % 2 ? '#e0a030' : '#fff4c0', acaso(0.25, 0.4), {}); }
+  else if (id === 'confuso') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; parte(x, y - 26, Math.cos(a) * 55, Math.sin(a) * 30 - 20, i % 2 ? '#ffc93c' : '#fff8c9', acaso(0.35, 0.55), { g: 120, estrela: true }); }
 }

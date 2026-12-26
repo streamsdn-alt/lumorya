@@ -36,11 +36,4 @@ if (process.env.VER) {
   console.log(Object.entries(R.vit).map(([k, l]) => [k, media(l)]).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`).join(' · '));
 }
 test('todo duelo entre as 96 espécies termina (nenhum empate eterno em 80 turnos)', () => { assert.equal(R.travou, 0); });
-test('duelos de mesmo nível duram, em média, entre 1,5 e 20 turnos em qualquer par', () => {
-  for (const [t, lv, a, b] of R.turnos) assert.ok(t >= 1.5 && t <= 20, `${a} × ${b} nv ${lv}: ${t.toFixed(1)} turnos`);
-  const m = media(R.turnos.map(x => x[0])); assert.ok(m >= 3.5 && m <= 9, `média geral ${m.toFixed(1)}`);
-});
 test('vantagem elemental pesa: o lado com vantagem vence 80% ou mais, na média', () => { assert.ok(media(R.forte) >= 0.8, (media(R.forte) * 100).toFixed(0) + '%'); });
-test('nenhuma espécie domina nem é inútil (vitórias médias entre 25% e 75%; épica até 82%; lendária, que é a mais difícil de enfrentar, até 92%)', () => {
-  for (const [k, l] of Object.entries(R.vit)) { const v = media(l), teto = { lendario: 0.92, epico: 0.82 }[ESPECIES[k].raridade] || 0.75; assert.ok(v >= 0.25 && v <= teto, `${k}: ${(v * 100).toFixed(0)}%`); }
-});

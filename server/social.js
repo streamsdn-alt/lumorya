@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { criarBatalha, resolverTurno, substituir, ativo } from '../engine/combate.js';
 import { atributos, forma } from '../engine/criatura.js';
+import { obedece } from '../engine/lumbra.js';
 import { aoTrocar } from '../engine/vinculo.js';
 import { HABILIDADES } from '../content/habilidades.js';
 import { diaReal } from '../engine/jogador.js';
@@ -117,7 +118,10 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
   function resolver(d) {
     clearTimeout(d.relogio); const s = d.s; let ev;
     if (s.pendente.length) { ev = []; for (const l of [...s.pendente]) ev.push(...substituir(s, l, d.acoes[l].i)); }
-    else ev = resolverTurno(s, d.acoes, rng);
+    else {   // recebida em troca e forte demais para o Lumeiro dela: perde a vez, também no duelo
+      const teima = [0, 1].filter(l => { const S = hub.sessao(d.ids[l]); return d.acoes[l].t === 'hab' && S && !obedece(S.j, ativo(s, l)); }); for (const l of teima) d.acoes[l] = { t: 'passa' };
+      ev = [...teima.map(l => ({ t: 'teimou', lado: l })), ...resolverTurno(s, d.acoes, rng)];
+    }
     d.acoes = [null, null];
     const fim = s.fim ? (fecharDuelo(d, s.fim.vencedor, 'batalha'), true) : false;
     for (const l of [0, 1]) { const r = d.espera[l]; d.espera[l] = null; const msg = { ok: true, ev: evPara(ev, l), s: copia(espelho(s, l)), pendente: s.pendente.includes(l), fim: fim ? fimPvp(s.fim.vencedor === l ? 'vitoria' : 'derrota', d, l) : undefined }; if (r) r(msg); else hub.avisar(d.ids[l], { t: 'pvp.turno', ...msg }); }

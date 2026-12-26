@@ -14,7 +14,7 @@ import { REGIOES } from '../../content/regioes.js';
 import { LENDARIO } from '../../content/regras.js';
 import { ESPECIES } from '../../content/especies.js';
 import { ITENS } from '../../content/itens.js';
-import { BOSS, VIVO } from '../../content/segredos.js';
+import { BOSS } from '../../content/segredos.js';
 import { MOEDA } from '../../content/regras.js';
 import { CLIMA } from '../../content/clima.js';
 import { oferecerCaca } from '../caca.js';
@@ -22,7 +22,7 @@ import { CACA } from '../../content/segredos.js';
 
 const T = 16, INTERVALO = 4, liso = cor => ({ cor, liso: true });
 const nomeDe = id => (REGIOES.find(r => r.id === id) || {}).nome || id, especie = sp => ESPECIES[sp].formas[0].nome;
-const ARTIGO = { campo: 'os', bosque: 'a', arena: 'a', pedreira: 'a', ruinas: 'as', vila: 'a', praia: 'a', dunas: 'as', baia: 'a' }, em = id => (id === 'porto_arca' ? 'no Vitral' : `n${ARTIGO[id] || 'o'} ${nomeDe(id)}`), oLugar = id => (id === 'porto_arca' ? 'o Vitral' : `${ARTIGO[id] || 'o'} ${nomeDe(id)}`);   // "na Floresta Verdante", "na Serra do Clarão"
+const ARTIGO = { campo: 'os', bosque: 'a', vila: 'a' }, em = id => `n${ARTIGO[id] || 'o'} ${nomeDe(id)}`, oLugar = id => `${ARTIGO[id] || 'o'} ${nomeDe(id)}`;   // "na Floresta Verdante", "nos Campos Dourados"
 export const MERCADOR = { nome: 'Mercador viajante', visual: { pele: '#c98d62', cabelo: '#3a2a2a', roupa: '#7a4a8a', calca: '#4a3a2a', chapeu: '#d9b45a', chapeuTipo: 'palha', roupaTipo: 'capa', capa: '#5a3a6a', barba: true, mochila: '#a8743a', corpo: 'largo' } };
 const MADEIRA = p => p[0] > 58 && p[0] < 178 && p[0] > p[2] + 12 && p[0] - p[1] < 74;
 let S = null;
@@ -41,15 +41,15 @@ const ponto = (tipo, o, extra) => { let p = pontos.get(o.id); if (!p) pontos.set
 function avisar(r) {
   const vistos = J.vivoVistos ||= new Set(), fila = [];
   for (const b of r.bosses) if (!vistos.has(b.id)) { vistos.add(b.id); if (!b.venci) fila.push(b.de > r.agora - 90000 ? () => { J.tremor = 1.6; rugido(); faixa('A terra tremeu!', 'Veio lá d' + oLugar(b.regiao)); } : () => faixa('A terra treme de leve', 'Vem lá d' + oLugar(b.regiao))); }
-  if (r.lendario && !vistos.has('lenda' + r.lendario.sp + r.dia)) { vistos.add('lenda' + r.lendario.sp + r.dia); fila.push(() => { tocar('aviso'); faixa('Uma presença lendária', em(r.lendario.regiao)); }); }
-  for (const e of r.eventos) if (!vistos.has(e.id)) { vistos.add(e.id); const aviso = e.tipo === 'enxame' ? [`Enxame de ${especie(e.sp)}`, `${em(e.regiao)}: três seguidos`] : e.tipo === 'mercador' ? ['Mercador viajante', `Parou ${em(e.regiao)}`] : ['Brilho no ar', `Prismático mais fácil por ${VIVO.eventos.shiny.dura} minutos`]; fila.push(() => { tocar('aviso'); faixa(...aviso); }); }
+  if (r.lendario && !vistos.has('lenda' + r.lendario.sp + r.lendario.hora)) { vistos.add('lenda' + r.lendario.sp + r.lendario.hora); fila.push(() => { rugido(); faixa(`${especie(r.lendario.sp)} cruza o céu`, 'Pousou ' + em(r.lendario.regiao)); }); }
+  for (const e of r.eventos) if (!vistos.has(e.id)) { vistos.add(e.id); const aviso = ['Mercador viajante', `Parou ${em(e.regiao)}`]; fila.push(() => { tocar('aviso'); faixa(...aviso); }); }
   if (fila.length) { fila[0](); J.faixaT = 4.2; fila.slice(1).forEach((f, i) => setTimeout(() => { f(); J.faixaT = 4.2; }, 4400 * (i + 1))); }
 }
 function receber(r) {
   if (!r || !r.ok) return; J.vivo = r; r.em = J.tempo;
   for (const p of pontos.values()) p.vivo = false;
   for (const b of r.bosses) if (b.x != null && !b.venci) ponto('boss', b, { criatura: (pontos.get(b.id) || {}).criatura || Object.assign(criar(b.sp, b.lv, { est: b.est, shiny: b.shiny }), { chefe: { vida: BOSS.vida, forca: BOSS.forca } }) });
-  if (r.lendario && r.lendario.regiao === (J.regiao && J.regiao.id)) { const q = r.lendario, id = 'lenda_' + q.sp; ponto('lendario', { ...q, id }, { criatura: (pontos.get(id) || {}).criatura || Object.assign(criar(q.sp, q.lv, { shiny: q.shiny }), { chefe: { ...LENDARIO.chefe } }) }); }   // o lendário da ilha (1.16): só para quem venceu o campeão, um encontro por dia
+  if (r.lendario && r.lendario.regiao === (J.regiao && J.regiao.id)) { const q = r.lendario, id = 'lenda_' + q.sp; ponto('lendario', { ...q, id, x: q.x, y: q.y }, { criatura: (pontos.get(id) || {}).criatura || Object.assign(criar(q.sp, q.lv, { shiny: q.shiny }), { chefe: { ...LENDARIO.chefe } }) }); }   // o lendário da ilha (1.16): só para quem venceu o campeão, um encontro por dia
   for (const b of r.baus) ponto('baudia', b);
   for (const e of r.eventos) if (e.tipo === 'mercador' && e.x != null) ponto('mercador', e, { nome: MERCADOR.nome, visual: MERCADOR.visual });
   for (const [id, p] of pontos) if (!p.vivo) pontos.delete(id);
@@ -59,7 +59,7 @@ function receber(r) {
 // o clima da região onde o lumeiro está (dentro de casa não chove)
 export const climaAqui = () => J.devClima || ((!J.mundo.sala || J.mundo.rua) && J.regiao && J.vivo && J.vivo.clima && J.vivo.clima[J.regiao.id]) || 'limpo';
 // o que o morador tem para o jogador: '!' (um pedido novo), '?' (esperando a entrega) ou nada
-export const sinalDaMissao = q => { if (q.id === 'cota' && J.jogador && !J.jogador.time.length && !J.jogador.armazem.length) return '!'; const ms = J.vivo && J.vivo.missoes, x = ms && ms.find(k => k.de === q.id); return x ? (x.estado === 'nova' ? '!' : x.estado === 'pronta' ? '?' : null) : null; };
+export const sinalDaMissao = q => { const ms = J.vivo && J.vivo.missoes, x = ms && ms.find(k => k.de === q.id); return x ? (x.estado === 'nova' ? '!' : x.estado === 'pronta' ? '?' : null) : null; };
 // pergunta à Sessao de tempos em tempos (e na hora, quando algo muda: região, fim de batalha, aviso do mundo)
 export function passoVivo(dt) {
   if (!J.ses || !J.jogador.time.length && !J.jogador.armazem.length) return;   // antes da primeira criatura o mundo espera
@@ -112,16 +112,17 @@ export async function usarPontoVivo(p) {
       fala = r.ok ? { txt: `${r.nome} é seu. Mais alguma coisa?`, cara: 'feliz' } : { txt: r.motivo };
     }
   }
-  if (!J.jogador.time.some(m => m.hp > 0)) return painel('Sem criatura', ['Cure o time na Enfermaria antes de se arriscar.']);
+  if (!J.jogador.time.some(m => m.hp > 0)) return painel('Sem criatura', ['Descanse na luz do farol antes de se arriscar.']);
   if (p.tipo === 'lendario') {
-    const m = p.criatura, linhas = [`${forma(m).nome}${p.def.shiny ? ' prismático' : ''}, nível ${m.lv}. Um lendário: o mais forte da ilha e o mais difícil de capturar.`, 'Só um encontro por dia: se ele vencer, for vencido ou você fugir, ele some até amanhã.', 'Deixe a vida dele bem baixa e use a sua melhor pilha.'];
-    if (await painel('Lendário', linhas, ['Enfrentar', 'Agora não']) !== 0) return;
+    const m = p.criatura, nome = forma(m).nome;
+    if (p.def.forte) { rugido(); J.tremor = 1.1; const r = await J.pedir('lendario', [p.def.sp]); return painel(nome, [r.motivo, `Ele vai embora em ${minutos(p.def.ate - agoraVivo())} e volta em outra noite.`]); }
+    if (await painel(nome, [`Um celestial, nível ${m.lv}. É um encontro por passagem.`, 'Deixe a vida dele bem baixa e use a sua melhor pilha.'], ['Enfrentar', 'Agora não']) !== 0) return;
     await iniciarDesafio('lendario', [p.def.sp]); pontos.delete(p.id); J.vivoJa = true; return;
   }
   const b = p.def, m = p.criatura, hoje = J.vivo.hoje, completo = hoje.bosses < hoje.completos;
-  const linhas = [`${forma(m).nome}${b.shiny ? ' prismático' : ''}, nível ${m.lv}. É um boss: muito mais vida que o normal.`, b.ferido ? 'Ele já está ferido: a vida é uma só para todos que o enfrentam.' : 'Chame os amigos: a vida dele é uma só para todos.',
+  const linhas = [`${forma(m).nome}${b.shiny ? ' prismático' : ''}, nível ${m.lv}. É um chefe: muito mais vida que o normal.`, b.ferido ? 'Ele já está ferido: a vida é uma só para todos que o enfrentam.' : 'Chame os amigos: a vida dele é uma só para todos.',
     `Quem ajudar a vencer ganha ${CACA.tentativas} chances de capturar.`,
-    completo ? `Vai embora em ${minutos(b.ate - agoraVivo())}. Prêmio completo: ${hoje.bosses + 1}º boss de hoje (até ${hoje.completos}).` : `Você já venceu ${hoje.bosses} bosses hoje: este paga só ouro e experiência.`];
+    completo ? `Vai embora em ${minutos(b.ate - agoraVivo())}. Prêmio completo: ${hoje.bosses + 1}º chefe de hoje (até ${hoje.completos}).` : `Você já venceu ${hoje.bosses} chefes hoje: este paga só ouro e experiência.`];
   if (await painel(b.nome, linhas, ['Enfrentar', 'Agora não']) !== 0) return;
   await iniciarDesafio('chefe', [b.id]); J.vivoJa = true;
 }

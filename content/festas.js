@@ -1,10 +1,10 @@
-// Festas do ano (1.22), sobre a base do Natal (content/natal.js): entram e saem sozinhas pela data, no horário de Brasília, na praça das duas cidades.
+// Festas do ano (1.22), sobre a base do Natal (content/natal.js): entram e saem sozinhas pela data, no horário de Brasília, na praça.
 // Só enfeites e um presente por dia. O primeiro presente de cada festa traz uma peça para a casa que não se compra.
 import { NATAL, ehNatal } from './natal.js';
 export const FESTAS = {
   pascoa: { nome: 'Páscoa', titulo: 'Feliz Páscoa!', lugar: 'Cesta de Páscoa', rotulo: 'Cesta', peca: 'cesta_pascoa', fitas: ['#f7a8c4', '#fff0a8', '#a8dcf0', '#c4e8a8'], presentes: [{ petisco: 3 }, { caixa_comum: 3 }, { pocao: 2 }, { petisco: 2, caixa_comum: 1 }] },
   junina: { nome: 'Festa junina', titulo: 'Viva São Heitor!', lugar: 'Fogueira', rotulo: 'Fogueira', peca: 'fogueirinha', fitas: ['#e2553d', '#ffc93c', '#4a90d9', '#4fa36a', '#ff8a3d'], presentes: [{ petisco: 3 }, { pocao: 3 }, { caixa_comum: 3 }, { remedio: 2, petisco: 1 }] },
-  halloween: { nome: 'Dia das Bruxas', titulo: 'Doces ou travessuras?', lugar: 'Abóbora gigante', rotulo: 'Doces', peca: 'abobora', fitas: ['#ff8a3d', '#7a4fc4', '#2a1c33'], presentes: [{ petisco: 4 }, { caixa_comum: 3 }, { pocao: 2, petisco: 1 }, { essencia: 1 }] },
+  halloween: { nome: 'Dia das Bruxas', titulo: 'Doces ou travessuras?', lugar: 'Abóbora gigante', rotulo: 'Doces', peca: 'abobora', fitas: ['#ff8a3d', '#7a4fc4', '#2a1c33'], presentes: [{ petisco: 4 }, { caixa_comum: 3 }, { pocao: 2, petisco: 1 }, { fragmento: 2 }] },
 };
 const FUSO = 3 * 3600000, DIA = 86400000;
 // domingo de Páscoa (cálculo gregoriano), em dias desde 1970

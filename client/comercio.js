@@ -6,11 +6,14 @@ import { ESPECIES, nomeDoRegistro } from '../content/especies.js';
 import { ELEMENTOS, MOEDA } from '../content/regras.js';
 import { forma } from '../engine/criatura.js';
 import { nomeCompleto } from './companheiro.js';
+import { espacos, usados } from '../engine/lumbra.js';
+import { MOCHILA } from '../content/regras.js';
 import { itensDaLoja, valorDeVenda } from '../engine/comercio.js';
 import { escolherQuantos } from './lojas.js';
 import { el, retrato, chipsDeTipos, quadroDoItem, RARO, COR_RARO } from './ui.js';
 
 const pedir = async (m, a) => { const r = await J.pedir(m, a); if (J.aoMudar) J.aoMudar(); return r; };
+const preco3 = () => MOCHILA.precos[J.jogador.mochila || 0] || 0;   // quanto custa a próxima mochila (0 = já está no maior tamanho)
 const saldo = () => MOEDA.curto(J.jogador.caixotas);   // 1.15: título curto ("Comprar · 900 de ouro")
 // 1.15: as linhas da loja mostram o que está à venda. Item: ícone, nome, quantos o jogador tem, para que serve e o preço. Criatura: retrato, nível, elemento, raridade e o preço.
 const preco = (txt, cls) => el('span', 'pr' + (cls ? ' ' + cls : ''), txt);
@@ -31,7 +34,8 @@ function cartaoDeCriatura(m, nome) {
 
 export async function abrirLoja() {
   for (;;) {
-    const op = await escolher(`Nico · ${saldo()}`, [{ txt: 'Comprar' }, { txt: 'Vender o que sobra' }]); if (op == null) return;
+    const op = await escolher(`Nico · ${saldo()}`, [{ txt: 'Comprar' }, { txt: 'Vender o que sobra' }, ...(preco3() ? [{ txt: `Mochila maior: ${MOCHILA.espacos[(J.jogador.mochila || 0) + 1]} espaços · ${MOEDA.curto(preco3())}`, off: J.jogador.caixotas < preco3() }] : [])]); if (op == null) return;
+    if (op === 2) { const r = await pedir('aumentarMochila', []); await painel('Nico', [r.ok ? `Pronto: agora cabem ${r.espacos} espaços. Você usa ${usados(J.jogador.itens)}.` : r.motivo]); continue; }
     for (;;) {
       const jog = J.jogador;
       if (op === 0) {
@@ -63,7 +67,7 @@ export async function abrirMercado() {
       } else {
         const todos = [...jog.time, ...jog.armazem], i = await escolher(`Vender criatura · ${saldo()}`, todos.map(m => ({ no: linhaDeCriatura(m, nomeCompleto(m), jog.time.includes(m) ? 'no time' : 'no armazém', m.fav ? '★ protegido' : '+' + MOEDA.curto(valorDeVenda(m)), m.fav ? 'foi' : ''), off: !!m.fav }))); if (i == null) break;
         const m = todos[i], rar = ESPECIES[m.sp].raridade; if (await painel('Berga', [cartaoDeCriatura(m, nomeCompleto(m)), `Vender por ${MOEDA.texto(valorDeVenda(m))}?`, 'Não dá para desfazer.'], ['Deixar', 'Vender']) !== 1) continue;
-        if ((m.shiny || m.est > 0 || rar === 'lendario' || rar === 'epico') && await painel('Tem certeza?', [`${forma(m).nome} é ${m.shiny ? 'shiny' : rar === 'lendario' ? 'uma lenda' : rar === 'epico' ? 'uma criatura épica' : 'uma forma evoluída'}. Depois de vendida, não volta.`], ['Ficar com ela', 'Vender mesmo assim']) !== 1) continue;
+        if ((m.shiny || m.est > 0 || rar === 'lendario' || rar === 'epico') && await painel('Tem certeza?', [`${forma(m).nome} é ${m.shiny ? 'prismática' : rar === 'lendario' ? 'um celestial' : rar === 'epico' ? 'um Fulgor, bem rara' : 'uma forma evoluída'}. Depois de vendida, não volta.`], ['Ficar com ela', 'Vender mesmo assim']) !== 1) continue;
         const r = await pedir('venderCriatura', [m.id]); if (!r.ok) await painel('Berga', [r.motivo]);
       }
     }

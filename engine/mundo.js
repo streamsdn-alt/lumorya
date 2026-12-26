@@ -9,7 +9,6 @@ import { BASE, EXTRAS } from '../content/marcos.js';
 import { CIDADES } from '../content/cidade.js';
 import { TUNEIS, PORTEIRAS, ESTEIRAS, SINOS, MARE, PASSO_SECO, ARENA } from '../content/lugares.js';
 import * as ILHA1 from '../content/mapas/ilha1.js';
-import * as ILHA2 from '../content/mapas/ilha2.js';
 import { infla } from './infla.js';
 
 export const CHAO = ['mar', 'areia', 'grama', 'grama_escura', 'calcada', 'rocha', 'cinza', 'neve', 'breu', 'laje', 'trilha', 'agua', 'ponte', 'vazio', 'muro', 'parede', 'rodape', 'parede_fria', 'rodape_frio', 'assoalho', 'ladrilho', 'tapete', 'soleira',
@@ -29,7 +28,7 @@ function ruido(x, y, s) {   // ruído de valor suavizado
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 const fbm = (x, y, s) => ruido(x, y, s) * 0.65 + ruido(x * 2.1, y * 2.1, s + 7) * 0.35;
-const PLANTAS = { ilha1: ILHA1, ilha2: ILHA2 }, ABERTAS = {};
+const PLANTAS = { ilha1: ILHA1 }, ABERTAS = {};
 // a grade da planta, aberta uma vez só: w × h letras de chão, depois de parede, depois de região (as letras estão em tools/plantas_jogo.py)
 function gradeDe(id) {
   if (ABERTAS[id]) return ABERTAS[id]; const { PLANTA: P, GRADE } = PLANTAS[id], b = atob(GRADE), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
@@ -92,6 +91,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
     for (const e of porto.estruturas) por(e); npcs.push({ ...porto.barqueiro }); usos.push(...porto.usos.map(u => ({ ...u })));
   }
   const Z = CIDADES[id], W = Z.muralha;
+  const placas = [];
   if (W) {
     const dentro = (x, y) => Math.hypot((x + 0.5 - W.c[0]) / W.r[0], (y + 0.5 - W.c[1]) / W.r[1]) < 1, [x0, x1] = W.portoes.x, [y0, y1] = W.portoes.y, topo = W.c[1] - W.r[1], pe = W.c[1] + W.r[1] - 1, esq = W.c[0] - W.r[0], dir = W.c[0] + W.r[0] - 1;
     for (let y = topo - 1; y <= pe + 1; y++) for (let x = esq - 1; x <= dir + 1; x++) {
@@ -100,10 +100,18 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
       obj[i] = 0; if ((x >= x0 && x <= x1) || (y >= y0 && y <= y1)) { solido[i] = 0; continue; }
       obj[i] = O.muralha; solido[i] = 1; trilha[i] = 0; ocupa[i] = 1;
     }
-    for (const y of [topo, pe]) por({ id: 'portao' + y, tipo: 'portao', x: x0, y, w: x1 - x0 + 1, h: 1, vao: [x0 + 1, x1 - 1] });
-    for (const x of [esq, dir - 1]) for (const y of [y0 - 2, y1 + 1]) por({ id: `torre${x}_${y}`, tipo: 'torre_vermelha', x, y, w: 2, h: 2 });
+    // os quatro portões: o cristal tem a cor da luz da região; todos abrem para FORA da cidade. Fechado = as folhas no meio, e ninguém passa
+    const lados = { norte: ['bosque', x0, topo, x1 - x0 + 1, 1], sul: ['lago', x0, pe, x1 - x0 + 1, 1], leste: ['campo', dir, y0 - 1, 1, y1 - y0 + 3], oeste: ['vulcao', esq, y0 - 1, 1, y1 - y0 + 3] };
+    for (const lado in lados) {
+      const [regiao, X, Y, a, b] = lados[lado], fechado = W.fechados.includes(lado), deitado = a > 1;
+      for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x, coluna = deitado ? x === X || x === X + a - 1 : y === Y || y === Y + b - 1; obj[i] = 0; ocupa[i] = 1; solido[i] = coluna || fechado ? 1 : 0; reg[i] = B0; }
+      if (deitado) estruturas.push({ id: 'portao_' + lado, tipo: `portao_${lado}${fechado ? '_f' : ''}`, x: X, y: Y, w: a, h: b, regiao, fechado });
+      else { estruturas.push({ id: 'portao_' + lado, tipo: `portao_${lado}${fechado ? '_f' : ''}`, x: X, y: Y, w: 1, h: 1, regiao, fechado }); estruturas.push({ id: 'portao_' + lado + '2', tipo: `portao_${lado}2${fechado ? '_f' : ''}`, x: X, y: Y + b - 1, w: 1, h: 1, regiao, fechado }); }
+      if (fechado) { const [px, py] = lado === 'norte' ? [x1 + 1, Y + 2] : lado === 'sul' ? [x1 + 1, Y - 2] : [X + 3, y0 - 2]; placas.push([px, py, regiao]); }
+    }
     for (const a of W.torres) por({ id: 'torre' + a, tipo: 'torre_azul', x: Math.round(W.c[0] + Math.cos(a) * W.r[0]) - 1, y: Math.round(W.c[1] + Math.sin(a) * W.r[1]) - 1, w: 2, h: 2 });
   }
+  for (const [x, y, regiao] of placas) { const i = y * w + x; if (solido[i]) continue; por({ id: 'placa_' + regiao, tipo: 'placa', x, y, w: 1, h: 1 }); usos.push({ id: 'placa_' + regiao, acao: 'placa', falas: [`${REGIOES.find(r => r.id === regiao).nome}. Este portão abre na próxima etapa.`], rotulo: 'Ler', x, y: y + 1, alvo: [x, y, 1, 1] }); }
   // 5. mestres: à beira do caminho, no ponto do conteúdo (ou no tile livre mais perto)
   const perto = (px, py, { regiao = null, folga = 0, foraDaTrilha = true, raio = 9 } = {}) => {
     let melhor = null, nota = 1e9; const X = Math.floor(px), Y = Math.floor(py);

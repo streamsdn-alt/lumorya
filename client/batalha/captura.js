@@ -1,53 +1,104 @@
-// As três pilhas de captura (2.0), cada uma com o seu jeito: a Comum vai rodando em arco e quica; a Arcana voa em curva, deixa luas e abre um círculo no chão;
-// a Soberana sobe, desce do alto num pilar de luz e fecha com uma coroa. Só desenho: a chance e o resultado vêm da Sessao.
+// A captura do Lumorya: o personagem do jogador entra em cena e aponta a Lumbra para a criatura. Nada é jogado.
+// O feixe sai na cor da pilha escolhida e puxa: a cada puxão ela vai virando luz e chega mais perto. Se vier, corre pelo feixe até a lente; se não, a luz falha e ela volta.
+// Só desenho: a chance e o resultado vêm da Sessao.
 import { FX } from './efeitos.js';
-import { COR_DA_CAIXA } from './pintura.js';
+import { dados, telaDe } from '../mundo/arte.js';
+import { folhaPessoa, PW, PH } from '../sprites/pessoas.js';
+import { quadroLanterna, lenteDaPose, POSE } from '../sprites/lumeiro.js';
 
-export const novaCaixa = (tipo, x, y) => ({ tipo, x, y, aberta: false, treme: false, esc: 0.8, rot: 0, rastro: [], feixe: 0, roda: 0, anel: 0, coroa: 0 });
-const suave = q => q * q * (3 - 2 * q);
-
-// o arremesso, até a pilha parar em cima do alvo
-export async function jogarCaixa(k, P, anima, camera) {
-  const x0 = P.meu.x, y0 = P.meu.y - 30, x1 = P.ini.x, y1 = P.ini.y - 42, marca = () => { k.rastro.push([k.x, k.y]); if (k.rastro.length > 14) k.rastro.shift(); };
-  if (k.tipo === 'arcana') await anima(680, q => { const s = suave(q); k.x = x0 + (x1 - x0) * s + Math.sin(q * Math.PI) * -34; k.y = y0 + (y1 - y0) * s - Math.sin(q * Math.PI) * 46; k.rot = Math.sin(q * 6.283) * 0.35; k.esc = 0.7 + 0.3 * q; k.roda = q; marca(); });
-  else if (k.tipo === 'soberana') {
-    await anima(360, q => { k.y = y0 - q * q * (y0 + 60); k.esc = 0.8 + 0.2 * q; marca(); }); k.rastro.length = 0; k.x = x1;
-    await anima(520, q => { k.feixe = Math.min(1, q * 1.6); k.y = -50 + (y1 + 50) * suave(q); k.esc = 1.08; });
-  } else await anima(480, q => { k.x = x0 + (x1 - x0) * q; k.y = y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 40; k.rot = Math.sin(q * 9.4) * 0.4 * (1 - q); k.esc = 0.75 + 0.25 * q; marca(); });
-  k.rot = 0; k.rastro.length = 0; camera(0.16, P.ini.x, P.ini.y - 22);
+// [claro, cor, forte] de cada pilha: visor, lente e feixe
+export const COR_DA_PILHA = { comum: ['#ffe3c8', '#ff9147', '#b9521f'], arcana: ['#ffffff', '#c4dcff', '#7c98c6'], soberana: ['#fffbe0', '#ffd23e', '#d99512'] };
+export const visualDaLumbra = nivel => ((nivel || 0) >= 10 ? '10' : (nivel || 0) >= 5 ? '5' : '');
+const suave = q => q * q * (3 - 2 * q), hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), telas = new Map();
+// a lanterna com o visor na cor da pilha. barras: 0 a 4 acesas; icone = a versão inclinada dos botões
+export function telaDaLumbra(nivel, tipo, barras = 4, icone = false) {
+  const nome = (icone ? 'i_lumbra' : 'lumbra') + visualDaLumbra(nivel), k = [nome, tipo, barras].join(); let cv = telas.get(k); if (cv) return cv;
+  const [claro, cor] = (COR_DA_PILHA[tipo] || COR_DA_PILHA.comum).map(hex), D = dados(nome), ciano = p => p[2] > 150 && p[1] > 130 && p[0] < 130 && p[2] - p[0] > 80;
+  cv = telaDe(D, (p, x) => {
+    if (!ciano(p)) return p; const lente = icone ? false : x > D.w * 0.85, b = Math.floor((x / D.w - 0.4) / 0.05), aceso = icone || (lente ? barras > 0 : b < barras), f = p[0] > 60 ? claro : cor;
+    return aceso ? (lente ? claro : f) : [38, 34, 48];
+  }); telas.set(k, cv); return cv;
 }
-// abre, puxa a criatura para dentro e desce fechada até o tablado
-export async function abrirCaixa(k, P, anima, alvo, camera, tocar) {
-  k.fresta = true; await anima(110, () => {}); k.aberta = true; alvo.luz = 1;
-  await anima(k.tipo === 'comum' ? 420 : 560, q => {
-    k.feixe = Math.max(k.tipo === 'soberana' ? 0.6 : 0, Math.sin(Math.min(1, q * 1.2) * Math.PI)); k.roda = 1; alvo.luz = 1; alvo.s = 1 - q * q; alvo.sx = 1 - 0.35 * Math.sin(q * Math.PI); alvo.dy = -30 * q * q;
-    if (k.tipo === 'arcana') { alvo.dx = Math.sin(q * 15) * 16 * (1 - q); alvo.rot = FX.calmo ? 0 : q * 5; }
-  });
-  alvo.s = 0; alvo.luz = 0; alvo.dx = alvo.dy = alvo.rot = 0; alvo.sx = 1; k.aberta = false; k.fresta = true; tocar('caixa_fecha');
-  const y = k.y, chao = P.ini.y - 7; await anima(110, () => {}); k.fresta = false;
-  await anima(k.tipo === 'comum' ? 380 : 260, q => { const v = k.tipo === 'comum' ? (q < 0.55 ? (q / 0.55) ** 2 : 1 - Math.sin((q - 0.55) / 0.45 * Math.PI) * 0.22) : suave(q); k.y = y + (chao - y) * v; k.feixe = 0; k.roda = k.tipo === 'arcana' ? 1 : 0; });
-  k.y = chao;
-}
-// deu certo: a pilha brilha, solta anéis e (na Soberana) ganha uma coroa de luz
-export function capturou(k, anima) { k.brilha = true; return anima(900, q => { k.anel = q; k.coroa = k.tipo === 'soberana' ? Math.min(1, q * 2) : 0; k.esc = 1 + 0.12 * Math.sin(Math.min(1, q * 3) * Math.PI); }).then(() => { k.anel = 0; }); }
 
-const elipse = (c, x, y, r, cor, n, g, t = 2) => { c.fillStyle = cor; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + g; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.38), t, t); } };
-function lua(c, x, y, r, cor) { c.fillStyle = cor; for (let i = -r; i <= r; i++) { const l = Math.sqrt(r * r - i * i), d = Math.sqrt(Math.max(0, r * r - i * i)) - r * 0.55; c.fillRect(Math.round(x - l), Math.round(y + i), Math.max(1, Math.round(l + Math.max(-l + 1, -d))), 1); } }
-// frente = false: o que fica no chão, atrás da criatura · true: o feixe, o rastro e os anéis
-export function desenharCaptura(c, k, P, t, frente) {
-  if (!k || !k.rastro) return; const [claro, cor, forte] = COR_DA_CAIXA[k.tipo] || COR_DA_CAIXA.comum, x = Math.round(P.ini.x), y = Math.round(P.ini.y); c.save();
-  if (!frente) {
-    if (k.tipo === 'arcana' && k.roda > 0) { const r = 34 * k.roda; c.globalAlpha = 0.85; elipse(c, x, y, r, cor, 44, t); elipse(c, x, y, r * 0.72, claro, 26, -t * 1.6, 1); for (let i = 0; i < 6; i++) { const a = i * 1.047 + t; lua(c, x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.33, 3, forte); } }
-    if (k.tipo === 'soberana' && k.feixe > 0) { const g = c.createLinearGradient(0, 0, 0, y); g.addColorStop(0, 'rgba(159,230,255,0)'); g.addColorStop(1, `rgba(255,255,255,${0.55 * k.feixe})`); c.fillStyle = g; const l = Math.round(30 * k.feixe); c.fillRect(x - l, 0, l * 2, y); c.fillStyle = `rgba(255,255,255,${0.35 * k.feixe})`; c.fillRect(x - (l >> 1), 0, l, y); elipse(c, x, y, 34 * k.feixe, forte, 40, t * 0.6); }
-    c.restore(); return;
+// o personagem numa das quatro poses, com a lanterna na cor da pilha
+function telaDaPose(k) {
+  const n = ['pose', JSON.stringify(k.visual), k.pose, k.tipo, k.barras, k.nivel >= 10 ? 2 : k.nivel >= 5 ? 1 : 0].join(); let cv = telas.get(n); if (cv) return cv; const [claro, cor] = COR_DA_PILHA[k.tipo].map(hex);
+  cv = Object.assign(document.createElement('canvas'), { width: PW, height: PH }); cv.getContext('2d').putImageData(new ImageData(quadroLanterna(k.visual, k.pose, { claro, cor, barras: k.barras, anel: k.nivel >= 10 ? [255, 210, 62] : k.nivel >= 5 ? [236, 240, 248] : null }), PW, PH), 0, 0);
+  if (telas.size > 90) for (const q of telas.keys()) if (q.startsWith('pose')) telas.delete(q); telas.set(n, cv); return cv;
+}
+
+// ---------- o estado da cena ----------
+// pose: qual das quatro (lumeiro.js) · entra: 0 a 1, o personagem chega · luz: 0 a 1, a força do feixe · barras: carga no visor · puxa: 0 a 1, a tensão do puxão · guarda: 0 a 1, a luz que entrou na lente
+export const novaLuz = (tipo, nivel, visual) => ({ tipo, nivel, visual, pose: POSE.ERGUE, entra: 0, luz: 0, barras: 0, puxa: 0, guarda: 0, falha: 0, treme: 0, brilho: 0 });
+const ESC = 1.76;   // o personagem do lado da câmera, do tamanho das criaturas
+function pontos(k, P) {
+  const F = (P.k || 1) * ESC, x = P.meu.x + 12 - (1 - suave(k.entra)) * 90, y = P.meu.y + 6, bx = P.ini.x, by = P.ini.y - 32, [lx, ly] = lenteDaPose(k.pose, k.visual.corpo), lente = [x + lx * F, y + ly * F];
+  return { F, x, y, a: Math.atan2(by - lente[1], bx - lente[0]), lente, bx, by };
+}
+export const lenteDe = (k, P) => pontos(k, P).lente;
+
+// ---------- os tempos ----------
+// o personagem entra, põe a pilha (as barras acendem uma a uma) e liga o feixe
+export async function apontar(k, P, anima, A, camera, tocar) {
+  A.meu.volta = null; const dx0 = A.meu.dx; await anima(300, q => { k.entra = q; A.meu.dx = dx0 - 34 * suave(q); A.meu.alfa = 1 - 0.55 * q; });
+  for (let i = 1; i <= 4; i++) { k.barras = i; tocar('lanterna_carga', { tom: 0.8 + i * 0.14, fixo: true }); await anima(80, () => {}); }
+  await anima(110, () => {}); k.pose = POSE.APONTA; tocar('lanterna_liga', { fixo: true }); camera(0.1, (P.ini.x + P.meu.x) / 2, P.ini.y); A.clarao = Math.max(A.clarao, FX.calmo ? 0.08 : 0.3);
+  await anima(260, q => { k.luz = suave(q); A.ini.luz = 0.42 * q; });
+}
+// um puxão: a criatura vem um pouco, resiste e volta quase tudo. n = 0, 1, 2
+export async function puxao(k, P, anima, A, n) {
+  const L = lenteDe(k, P), vx = L[0] - P.ini.x, vy = L[1] - P.ini.y + 20, f = 0.12 + 0.06 * n, z = 0.42 + 0.17 * n;
+  await anima(420, q => {
+    const o = q < 0.45 ? suave(q / 0.45) : 1 - 0.55 * suave((q - 0.45) / 0.55), t = FX.calmo ? 0 : Math.sin(q * 60) * 1.4 * (1 + n * 0.5) * o; k.puxa = o; k.treme = t * 0.6; k.pose = o > 0.35 ? POSE.PUXA : POSE.APONTA;
+    A.ini.dx = vx * f * o + t; A.ini.dy = vy * f * o; A.ini.sx = 1 + 0.1 * o; A.ini.sy = 1 - 0.07 * o; A.ini.luz = z + 0.17 * o; k.brilho = o;
+  }); k.treme = 0; k.pose = POSE.APONTA;
+}
+// ela veio: vira luz e corre pelo feixe até a lente, que acende inteira
+export async function voltou(k, P, anima, A, tocar, estouro) {
+  k.pose = POSE.PUXA;   const L = lenteDe(k, P), x0 = A.ini.dx, y0 = A.ini.dy, vx = L[0] - P.ini.x, vy = L[1] - P.ini.y, [claro, cor] = COR_DA_PILHA[k.tipo]; A.ini.luz = 1; k.fio = []; tocar('lanterna_puxa', { fixo: true });
+  await anima(620, q => { const s = q * q * (2.2 - 1.2 * q); A.ini.luz = 1; A.ini.dx = x0 + (vx - x0) * s; A.ini.dy = y0 + (vy - y0) * s - Math.sin(q * Math.PI) * 10; A.ini.s = Math.max(0.05, 1 - s * 0.96); A.ini.sx = 1 - 0.3 * Math.sin(q * Math.PI); k.puxa = 1; k.fio.push([P.ini.x + A.ini.dx, P.ini.y + A.ini.dy - 22 * A.ini.s]); if (k.fio.length > 16) k.fio.shift(); });
+  A.ini.s = 0; Object.assign(A.ini, { dx: 0, dy: 0, sx: 1, sy: 1, luz: 0 }); k.fio = null; k.guarda = 1; A.clarao = FX.calmo ? 0.15 : 0.55; estouro(L[0], L[1], claro, 14, 80); estouro(L[0], L[1], cor, 14, 60);
+  k.pose = POSE.FESTEJA;
+  await anima(560, q => { k.luz = 0; k.guarda = 1 + Math.sin(q * Math.PI) * 0.6; });
+}
+// ela se soltou: a luz falha, as barras apagam e a criatura volta ao lugar com um pulo
+export async function soltouSe(k, P, anima, A, tocar) {
+  tocar('lanterna_apaga', { fixo: true }); const x0 = A.ini.dx, y0 = A.ini.dy;
+  await anima(300, q => { k.luz = FX.calmo ? 1 - q : Math.floor(q * 11) % 2 ? 0.75 * (1 - q) : 0.12; k.barras = Math.max(0, 4 - Math.floor(q * 5)); k.puxa = 0; A.ini.luz = 0.5 * (1 - q); A.ini.dx = x0 * (1 - q); A.ini.dy = y0 * (1 - q) - Math.sin(q * Math.PI) * 14; A.ini.sx = 1; A.ini.sy = 1; });
+  k.luz = 0; k.barras = 0; k.falha = 1; k.pose = POSE.ERGUE; Object.assign(A.ini, { dx: 0, dy: 0, luz: 0, sx: 1, sy: 1 });
+}
+// o personagem sai e a criatura dele volta para o lugar
+export async function guardar(k, anima, A) { await anima(240, q => { k.entra = 1 - q; A.meu.dx = -34 * (1 - suave(q)); A.meu.alfa = 0.45 + 0.55 * q; }); A.meu.dx = 0; A.meu.alfa = 1; }
+
+// ---------- o desenho ----------
+const rgba = (h, a) => { const [r, g, b] = hex(h); return `rgba(${r},${g},${b},${a.toFixed(3)})`; };
+// o feixe: vai atrás do personagem e na frente da criatura, somando luz
+export function desenharFeixe(c, k, P, t) {
+  if (!k || !(k.luz > 0.01)) return; const { lente: [lx, ly], a } = pontos(k, P), [claro, cor, forte] = COR_DA_PILHA[k.tipo], bx = P.ini.x, by = P.ini.y - 32, d = Math.hypot(bx - lx, by - ly), ouro = k.tipo === 'soberana', prata = k.tipo === 'arcana', r = (ouro ? 58 : prata ? 52 : 47) * (1 - 0.18 * k.puxa), pulsa = 1 + (FX.calmo ? 0 : 0.05 * Math.sin(t * (k.tipo === 'comum' ? 23 : 9)));
+  c.save(); c.translate(lx, ly); c.rotate(a); { const g = c.createLinearGradient(0, 0, d + r, 0); g.addColorStop(0, rgba(cor, 0.5 * k.luz)); g.addColorStop(0.8, rgba(cor, 0.34 * k.luz)); g.addColorStop(1, rgba(cor, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(0, -3); c.lineTo(d + r, -r); c.lineTo(d + r, r); c.lineTo(0, 3); c.fill(); }   // a cor da pilha por baixo: sobre a grama a luz não fica verde
+  c.globalCompositeOperation = 'lighter';
+  for (const [l, f] of [[1, 0.3], [0.66, 0.34], [0.34, 0.4]]) {   // três cones, um dentro do outro
+    const g = c.createLinearGradient(0, 0, d + r, 0); g.addColorStop(0, rgba(claro, f * 1.5 * k.luz)); g.addColorStop(0.75, rgba(cor, f * k.luz * pulsa)); g.addColorStop(1, rgba(cor, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(0, -3 * l); c.lineTo(d + r, -r * l * pulsa); c.lineTo(d + r, r * l * pulsa); c.lineTo(0, 3 * l); c.fill();
   }
-  for (let i = 0; i < k.rastro.length; i++) { const [rx, ry] = k.rastro[i], q = i / k.rastro.length; c.globalAlpha = q * 0.85; if (k.tipo === 'arcana' && i % 3 === 0) lua(c, rx, ry - 8, 3, claro); else { const s = Math.max(1, Math.round(q * (k.tipo === 'soberana' ? 5 : 4))); c.fillStyle = i % 2 ? cor : claro; c.fillRect(Math.round(rx - s / 2), Math.round(ry - 8 - s / 2), s, s); } }
-  c.globalAlpha = 1;
-  if (k.aberta && k.feixe > 0.02) {   // a luz que sai da pilha
-    const bx = Math.round(k.x), by = Math.round(k.y - 14), h = Math.round((k.tipo === 'comum' ? 34 : 60) * k.feixe), g = c.createLinearGradient(0, by - h, 0, by); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, cor); c.globalAlpha = 0.75; c.fillStyle = g; const l = k.tipo === 'comum' ? 7 : 5; c.beginPath(); c.moveTo(bx - l, by); c.lineTo(bx + l, by); c.lineTo(bx + l * 2.6, by - h); c.lineTo(bx - l * 2.6, by - h); c.fill(); c.globalAlpha = 1;
-    for (let i = 0; i < 8; i++) { const q = (t * 1.6 + i / 8) % 1; c.fillStyle = i % 2 ? claro : forte; c.fillRect(Math.round(bx + Math.sin(i * 2.4 + t * 5) * 14 * (1 - q)), Math.round(by - h * q), 2, 2); }
+  // a mancha de luz em volta da criatura
+  const h = c.createRadialGradient(d, 0, 2, d, 0, r * 1.15); h.addColorStop(0, rgba(claro, 0.5 * k.luz)); h.addColorStop(0.6, rgba(cor, 0.26 * k.luz)); h.addColorStop(1, rgba(cor, 0)); c.fillStyle = h; c.fillRect(d - r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+  c.globalCompositeOperation = 'source-over';
+  // grãos de luz que voltam da criatura para a lente: é o puxar
+  const n = FX.calmo ? 10 : ouro ? 34 : 24; for (let i = 0; i < n; i++) { const q = 1 - (t * (0.7 + k.puxa * 1.5) + i * 0.618) % 1, e = ((i * 0.37) % 1 - 0.5) * 2 * r * 0.8 * q, s = i % 4 === 0 ? 3 : 2; c.globalAlpha = k.luz * Math.min(1, q * 4, (1 - q) * 5); c.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? claro : cor; c.fillRect(Math.round(d * q), Math.round(e), s, s); }
+  c.globalAlpha = k.luz;
+  if (prata) for (let i = 0; i < 4; i++) { const q = 1 - (t * (0.45 + k.puxa) + i / 4) % 1, w = r * q * 0.86; c.globalAlpha = k.luz * 0.8 * Math.min(1, (1 - q) * 4); c.fillStyle = i % 2 ? '#ffffff' : cor; for (let j = -10; j <= 10; j++) { const y = j / 10; c.fillRect(Math.round(d * q + Math.sqrt(1 - y * y) * w * 0.3), Math.round(y * w), 2, 2); } }   // prata: anéis que correm pelo feixe
+  c.restore();
+  if (ouro) { c.save(); c.globalAlpha = k.luz * 0.9; for (let i = 0; i < 12; i++) { const g = i * 0.5236 + t * (FX.calmo ? 0.3 : 1.1), r0 = 40 + Math.sin(t * 6 + i * 2) * 2, x = i % 2 ? 7 : 12; for (let j = 0; j < x; j += 2) { c.fillStyle = j < 4 ? '#fffbe0' : i % 2 ? forte : cor; c.fillRect(Math.round(bx + Math.cos(g) * (r0 + j)), Math.round(by + Math.sin(g) * (r0 + j) * 0.8), 2, 2); } } c.restore(); }   // ouro: um sol gira em volta dela
+  if (k.fio) for (let i = 0; i < k.fio.length; i++) { const [x, y] = k.fio[i], s = 2 + Math.round(i / k.fio.length * 7); c.globalAlpha = i / k.fio.length; c.fillStyle = i % 2 ? '#ffffff' : claro; c.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); } c.globalAlpha = 1;
+}
+// o personagem, de costas para a câmera: entra andando e depois troca de pose
+export function desenharLumeiro(c, k, P, t) {
+  if (!k || !(k.entra > 0)) return; const { F, x, y, lente } = pontos(k, P), w = Math.round(PW * F), h = Math.round(PH * F), px = Math.round(x + (k.treme || 0) - w / 2), py = Math.round(y - 62 * F), [claro, cor] = COR_DA_PILHA[k.tipo];
+  c.save(); c.imageSmoothingEnabled = false; c.fillStyle = 'rgba(27,20,48,.28)'; for (let i = -4; i <= 4; i++) { const l = Math.round(12 * F * Math.sqrt(1 - (i / 4.6) ** 2)); c.fillRect(Math.round(x) - l, Math.round(y) + i, l * 2, 1); }
+  if (k.entra < 1) c.drawImage(folhaPessoa(k.visual), (Math.floor(k.entra * 7) % 8) * PW, 7 * PH, PW, PH, px, py, w, h);
+  else {
+    c.drawImage(telaDaPose(k), px, py, w, h); const f = Math.max(k.luz, k.guarda > 0 ? k.guarda * 0.8 : 0);
+    if (f > 0.02) { c.globalCompositeOperation = 'lighter'; const [lx, ly] = lente, r = 6 + 7 * f, g = c.createRadialGradient(lx, ly, 1, lx, ly, r); g.addColorStop(0, rgba('#ffffff', Math.min(1, 0.9 * f))); g.addColorStop(0.4, rgba(claro, 0.6 * Math.min(1, f))); g.addColorStop(1, rgba(cor, 0)); c.fillStyle = g; c.fillRect(lx - r, ly - r, r * 2, r * 2); }
   }
-  if (k.anel > 0) { const r = 14 + 38 * k.anel; c.globalAlpha = 1 - k.anel; elipse(c, k.x, k.y - 6, r, claro, 40, 0); elipse(c, k.x, k.y - 6, r * 0.7, cor, 30, 0.1); if (k.tipo === 'arcana') for (let i = 0; i < 5; i++) { const a = i * 1.257 + k.anel * 3; lua(c, k.x + Math.cos(a) * r * 0.8, k.y - 10 + Math.sin(a) * r * 0.5, 4, cor); } c.globalAlpha = 1; }
-  if (k.coroa > 0) { const cx = Math.round(k.x), cy = Math.round(k.y - 34 - 6 * k.coroa + Math.sin(t * 3) * 1.5); c.globalAlpha = k.coroa; for (const [cor2, o] of [['#5a3a10', 1], ['#ffd24a', 0]]) { c.fillStyle = cor2; c.fillRect(cx - 8 - o, cy + 3 - o, 16 + o * 2, 4 + o * 2); for (const [dx, h] of [[-8, 6], [-2, 9], [4, 6]]) c.fillRect(cx + dx - o, cy + 4 - h - o, 4 + o * 2, h + o); } c.fillStyle = '#5db4ff'; c.fillRect(cx - 1, cy + 4, 2, 2); }
   c.restore();
 }

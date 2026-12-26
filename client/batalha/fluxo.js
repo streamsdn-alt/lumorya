@@ -4,9 +4,10 @@
 import { J, $, faixa } from '../jogo.js';
 import { ativo, podeUsar, multElemento, vidaAntes } from '../../engine/combate.js';
 import { atributos, forma, elemento, tipos } from '../../engine/criatura.js';
-import { abrirPintura, COR_DA_CAIXA } from './pintura.js';
-import { novaCaixa, jogarCaixa, abrirCaixa, capturou } from './captura.js';
-import { chanceCaptura } from '../../engine/captura.js';
+import { abrirPintura } from './pintura.js';
+import { novaLuz, apontar, puxao, voltou, soltouSe, guardar, lenteDe, telaDaLumbra, COR_DA_PILHA } from './captura.js';
+import { visualTreinador } from '../sprites/pessoas.js';
+import { chanceCaptura, seguraNivel } from '../../engine/captura.js';
 import { HABILIDADES } from '../../content/habilidades.js';
 import { ELEMENTOS, STATUS, COMBATE, CAIXAS, XP } from '../../content/regras.js';
 import { somDoGolpe } from '../../content/sons.js';
@@ -48,8 +49,8 @@ export const pularFala = () => { if (pular) pular(); };
 let B = null;
 export const batalhaAtual = () => B;
 const nomeDe = (m, lado) => lado === 0 ? nomeProprio(m) : forma(m).nome + (B.s.tipo === 'selvagem' ? ' selvagem' : '');   // o apelido vale para as suas; a do outro lado aparece pelo nome da forma
-const FRASE = { queimadura: 'está pegando fogo!', veneno: 'sente o veneno!', sangramento: 'ficou com uma ferida aberta!', congelamento: 'virou um bloco de gelo!', sono: 'caiu no sono!', atordoamento: 'perdeu o equilíbrio!' };
-const ATTR = { atk: 'O ataque', def: 'A defesa', spd: 'A velocidade', mag: 'A magia' }, SIGLA = { atk: 'ATQ', def: 'DEF', spd: 'VEL', mag: 'MAG' }, NOME_ATTR = { atk: 'Ataque', def: 'Defesa', spd: 'Velocidade', mag: 'Magia' };
+const FRASE = { queimando: 'está queimando!', lento: 'ficou lento!', travado: 'travou!', cego: 'não enxerga direito!', confuso: 'ficou confuso!' };
+const ATTR = { atk: 'O ataque', def: 'A defesa', spd: 'A velocidade' }, SIGLA = { atk: 'ATQ', def: 'DEF', spd: 'VEL' }, NOME_ATTR = { atk: 'Ataque', def: 'Defesa', spd: 'Velocidade' };
 const NOME_ITEM = Object.fromEntries(Object.entries(ITENS).map(([k, v]) => [k, v.nome]));
 export { NOME_ITEM };
 
@@ -63,6 +64,8 @@ function abrirHistorico() {
 }
 const fecharHistorico = () => { $('#bHist').hidden = true; };
 
+// o que a criatura deixou armado: [campo, ícone, cor, nome]
+const PRONTOS = [['desvia', 'vento', '#6fb7ff', 'Vai desviar'], ['devolve', 'espinho', '#ff9a4a', 'Devolve'], ['reforco', 'sol', '#e0a020', 'Força +50%'], ['regen', 'coracao', '#3aa84a', 'Recupera'], ['preso', 'cadeado', '#8a7fd6', 'Preso']];
 // ---------- cartões ----------
 // O cartão é montado uma vez e depois só atualizado: assim a barra de vida desce devagar (e o rastro claro, mais devagar ainda) em vez de pular.
 function cartao(c, m, lado, quem, hp) {
@@ -71,12 +74,13 @@ function cartao(c, m, lado, quem, hp) {
   const q = s => c.querySelector(s), vida = q('.vida'), fita = vida.querySelector('i'), rastro = vida.querySelector('u'), outra = c.dataset.quem !== quem; c.dataset.quem = quem;
   q('.nm').textContent = meu ? nomeProprio(m) : forma(m).nome; q('.nv').textContent = 'Nv ' + m.lv;
   // etiquetas: elemento, prismático, condição, proteção e atributos alterados (só refaz quando algo muda)
-  const etq = q('.etq'), cond = q('.cond'), chave = [elemento(m), !!m.shiny, st && st.id, b.protege > 0, ...Object.entries(b.buffs || {}).map(([k, v]) => k + v.n)].join();
+  const etq = q('.etq'), cond = q('.cond'), chave = [elemento(m), !!m.shiny, st && st.id, b.protege > 0, b.desvia, b.devolve, b.reforco, b.regen > 0, b.preso > 0, ...Object.entries(b.buffs || {}).map(([k, v]) => k + v.n)].join();
   if (etq.dataset.k !== chave) {
     etq.dataset.k = chave; etq.textContent = ''; cond.textContent = ''; etq.append(chipsDeTipos(ESPECIES[m.sp]));
     if (m.shiny) { const s = el('i', 'el sh'); s.append(elIcone('brilho', '#fff4dc'), 'Prismático'); etq.append(s); }
     if (st) { const [ic, cor] = ICONE_DA_CONDICAO[st.id], s = el('i', 'el st'); s.append(elIcone(ic, cor), STATUS[st.id].nome); s.title = 'Condição: ' + STATUS[st.id].nome; cond.append(s); }
     if (b.protege > 0) { const s = el('i', 'el bom'); s.append(elIcone('escudo', '#22b8a6'), 'Protegido'); cond.append(s); }
+    for (const [k, ic, cor, t] of PRONTOS) if (b[k] === true || b[k] > 0) { const s = el('i', 'el ' + (k === 'preso' ? 'ruim' : 'bom')); s.append(elIcone(ic, cor), t); cond.append(s); }
     for (const [k, v] of Object.entries(b.buffs || {})) if (v.n) { const s = el('i', 'el ' + (v.n > 0 ? 'bom' : 'ruim'), `${SIGLA[k]} ${v.n > 0 ? '▲' : '▼'}${Math.abs(v.n) > 1 ? Math.abs(v.n) : ''}`); s.title = `${NOME_ATTR[k]} ${v.n > 0 ? 'aumentada' : 'reduzida'}`; cond.append(s); }
   }
   if (outra) vida.classList.add('ja');   // outra criatura entrou: a barra já aparece no lugar, sem deslizar
@@ -96,26 +100,43 @@ function telas() { for (const [l, id] of [[1, '#cIni'], [0, '#cMeu']]) { const m
 // quando ela passa); fora dele valem os do estado. Assim nada vaza para quem entra depois, nem para a próxima batalha (a cena é zerada ao montar).
 function sinais() { for (const l of [0, 1]) { const m = ativo(B.s, l), a = l ? A.ini : A.meu, b = m.b || {}, vivo = m.hp > 0; a.cond = vivo && b.status ? b.status.id : null; a.escudo = vivo && b.protege > 0; } }
 const semSinais = a => { a.cond = null; a.escudo = false; };
-const COR_DA_DOR = { queimadura: '#ffb070', veneno: '#d9a8ff', sangramento: '#ff9a8f' };
+const COR_DA_DOR = { queimando: '#ffb070' };
 let batalhas = 0;   // número da batalha: cartão de outra batalha não desliza a barra
+
+// ---------- a pilha da lanterna ----------
+const PILHAS = ['comum', 'arcana', 'soberana'], GUARDA_PILHA = 'lumorya-pilha';
+// a pilha que está na lanterna: a última escolhida, se ainda houver; senão a mais simples que houver
+export function pilhaEscolhida() { const it = J.jogador.itens, tem = PILHAS.filter(t => it['caixa_' + t] > 0); let q = null; try { q = localStorage.getItem(GUARDA_PILHA); } catch (e) { /* sem armazenamento */ } return tem.includes(q) ? q : tem[0] || null; }
+const porPilha = t => { try { localStorage.setItem(GUARDA_PILHA, t); } catch (e) { /* sem armazenamento */ } };
+export const pct = v => (v >= 0.1 ? Math.round(v * 100) : Math.round(v * 1000) / 10).toString().replace('.', ',') + '%';
+const chancePct = (alvo, t) => (J.ses.b && J.ses.b.certa ? '100%' : pct(chanceCaptura(alvo, t, J.jogador.lumbra || 0)));
+function icoLumbra(tipo, barras = 4) { const s = telaDaLumbra(J.jogador.lumbra, tipo, barras, true), cv = Object.assign(el('canvas', 'ico pint lumb'), { width: s.width, height: s.height }); if (!barras) cv.style.filter = 'grayscale(1)'; cv.getContext('2d').drawImage(s, 0, 0); return cv; }
+// escolher a pilha: a lanterna grande muda de cor na hora. Devolve o tipo, ou null em Voltar.
+function escolherPilha(alvo) {
+  return new Promise(res => {
+    const it = J.jogador.itens, caixa = $('#painel .caixa'), c = $('#pC'), b = $('#pB'); caixa.className = 'caixa pilhas'; $('#pT').textContent = 'Qual pilha usar?'; c.textContent = ''; b.textContent = ''; let sel = pilhaEscolhida();
+    const vitrine = el('div', 'lumbraG'), lista = el('div', 'opc'), fim = v => { $('#painel').hidden = true; caixa.className = 'caixa'; res(v); };
+    const pinta = () => {
+      const s = telaDaLumbra(J.jogador.lumbra, sel, 4), cv = Object.assign(el('canvas'), { width: s.width, height: s.height }); cv.getContext('2d').drawImage(s, 0, 0); vitrine.textContent = ''; vitrine.style.setProperty('--luz', COR_DA_PILHA[sel][1]); vitrine.append(cv, el('i')); if (J.jogador.lumbra) vitrine.append(el('b', '', '+' + J.jogador.lumbra));
+      lista.textContent = ''; for (const t of PILHAS) { const n = it['caixa_' + t] || 0, x = el('button', t === sel ? 'on' : ''); x.type = 'button'; x.disabled = !n; x.dataset.pilha = t; x.style.setProperty('--luz', COR_DA_PILHA[t][1]); x.append(quadroDoItem('caixa_' + t), el('b', '', chancePct(alvo, t)), el('i', '', `${CAIXAS[t].nome.replace('Pilha de ', '')} ×${n}`)); x.onclick = () => { sel = t; porPilha(t); tocar('lanterna_carga'); pinta(); }; lista.append(x); }
+    };
+    pinta(); c.append(vitrine, lista); const vai = el('button', 'pri', 'Apontar'), v = el('button', 'volta', 'Voltar'); vai.type = v.type = 'button'; vai.onclick = () => { porPilha(sel); fim(sel); }; v.onclick = () => fim(null); b.append(vai, v); $('#painel').hidden = false;
+  });
+}
 
 // ---------- menu de comandos ----------
 // o que o golpe faz além do dano, em poucas palavras (aparece no botão)
 export function efeitoCurto(h) {
-  const f = h.efeito; if (!f) return '';
-  const p = [], pc = x => Math.round(x * 100) + '%';
-  if (f.status) p.push(`${pc(f.chance ?? 1)} ${STATUS[f.status].nome.toLowerCase()}`);
-  if (f.critico) p.push('crítico certo');
-  if (f.golpes) p.push(`${f.golpes} golpes`);
-  if (f.cura) p.push(`cura ${pc(f.cura)}`);
-  if (f.protege) p.push(f.protege > 1 ? `protege ${f.protege} turnos` : 'protege');
-  if (f.dreno) p.push(`rouba ${pc(f.dreno)}`);
-  if (f.recuo) p.push(`recuo ${pc(f.recuo)}`);
-  if (f.buff) for (const k in f.buff) p.push(`${f.em === 'alvo' ? 'rival: ' : ''}${SIGLA[k]} ${f.buff[k] > 0 ? '+' : '−'}${Math.abs(f.buff[k])}`);
-  return p.join(' · ');
+  const f = h.efeito || {}, p = [], pc = x => Math.round(x * 100) + '%', S = (o, quem) => { for (const k in o) p.push(`${quem}${SIGLA[k]} ${o[k] > 0 ? '+' : '−'}${Math.abs(o[k])}`); };
+  if (f.status) p.push((f.chance ?? 1) < 1 ? `${pc(f.chance)} ${STATUS[f.status].nome.toLowerCase()}` : `deixa ${STATUS[f.status].nome.toLowerCase()}`); if (f.sorteia) p.push('uma condição ao acaso');
+  if (f.golpes) p.push(`${f.golpes} golpes`); if (f.brecha) p.push('+35% com a condição'); if (f.ignora) p.push('fura a defesa'); if (f.certeiro) p.push('nunca erra');
+  if (f.cura) p.push(`cura ${pc(f.cura)}`); if (f.regen) p.push('recupera aos poucos'); if (f.dreno) p.push(`rouba ${pc(f.dreno)}`); if (f.recuo) p.push(`recuo ${pc(f.recuo)}`);
+  if (f.protege) p.push(f.protege > 1 ? `protege ${f.protege} turnos` : 'protege'); if (f.desvia) p.push('desvia do próximo'); if (f.devolve) p.push('devolve metade'); if (f.reforco) p.push('próximo golpe +50%');
+  if (f.limpa) p.push('tira condição'); if (f.apaga) p.push('apaga reforços'); if (f.prende) p.push('prende 3 turnos'); if (f.energia) p.push(`+${f.energia} energia`); if (f.tira) p.push(`tira ${f.tira} de energia`);
+  S(f.sobe, ''); S(f.baixa, 'rival: '); return p.join(' · ');
 }
-const TIPO = { fisico: 'Golpe de corpo', magico: 'Golpe de magia', suporte: 'Apoio' };
-const explicar = id => { const h = HABILIDADES[id]; return `${h.nome}: ${h.desc}${h.tipo === 'suporte' ? '' : ` ${TIPO[h.tipo]}; sempre acerta.`}`; };
+const TIPO = { ataque: 'Ataque', suporte: 'Apoio' };
+const explicar = id => { const h = HABILIDADES[id]; return `${h.nome}: ${h.desc}`; };
 const pergunta = () => `O que ${nomeDe(ativo(B.s, 0), 0)} faz?`;
 function menu(ligado) {
   const M = $('#bMenu'), eu = ativo(B.s, 0), alvo = ativo(B.s, 1); M.textContent = ''; M.classList.toggle('off', !ligado);
@@ -131,7 +152,7 @@ function menu(ligado) {
     e.append(elIcone('energia', falta ? '#e23d2f' : '#1f9fe0'), String(h.custo)); e.title = h.custo ? `Gasta ${h.custo} de energia` : 'Não gasta energia'; dt.append(f, e);
     tx.append(el('b', '', h.nome), dt, el('span', 'ef', efeitoCurto(h) || TIPO[h.tipo]));
     b.append(q, tx);
-    if (mult !== 1) { const v = el('span', 'vt'); v.append(el('i', '', mult > 1 ? '▲' : '▼'), el('em', '', '×' + String(mult).replace('.', ','))); v.title = mult > 1 ? `Vantagem de tipo: ${Math.round((mult - 1) * 100)}% a mais de dano` : `Desvantagem de tipo: ${Math.round((1 - mult) * 100)}% a menos de dano`; b.append(v); }
+    if (mult !== 1) { const v = el('span', 'vt'); v.append(el('i', '', mult > 1 ? '▲' : '▼'), el('em', '', '×' + String(mult).replace('.', ','))); v.title = mult > 1 ? `Vantagem de luz: ${Math.round((mult - 1) * 100)}% a mais de dano` : `Desvantagem de luz: ${Math.round((1 - mult) * 100)}% a menos de dano`; b.append(v); }
     b.append(el('kbd', '', String(i + 1)));
     b.title = explicar(id);
     // passar o mouse (ou segurar o dedo) explica o golpe na pilha de fala, sem usar
@@ -140,10 +161,12 @@ function menu(ligado) {
     b.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse') return; segurou = false; relogio = setTimeout(() => { segurou = true; if (B && !B.ocupado) $('#bLog').textContent = explicar(id); }, 420); });
     for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => clearTimeout(relogio));
   });
+  if (J.umaFila !== eu.hab.length < 3) { J.umaFila = eu.hab.length < 3; dispatchEvent(new Event('resize')); }   // um ou dois golpes cabem numa fila: sobra mais tela para a cena
   gh.dataset.n = eu.hab.length;   // 1.18: sem lugares vazios; com menos de quatro golpes, os que existem crescem e ocupam o espaço todo
-  const it = J.jogador.itens, caixas = ['soberana', 'arcana', 'comum'].filter(t => it['caixa_' + t] > 0), n = caixas.reduce((a, t) => a + it['caixa_' + t], 0), sel = B.s.tipo === 'selvagem';
+  const it = J.jogador.itens, caixas = PILHAS.filter(t => it['caixa_' + t] > 0), n = caixas.reduce((a, t) => a + it['caixa_' + t], 0), sel = B.s.tipo === 'selvagem';
   const acao = (cls, icone, cor, nome, sub, tecla, fn, off) => { const b = bt(ga, 'acao ' + cls, fn, off), t = el('span', 'tx'); t.append(el('b', '', nome)); if (sub) t.append(el('span', '', sub)); b.append(elIcone(icone, cor), t, el('kbd', '', tecla)); b.dataset.tecla = tecla.toLowerCase(); return b; };
-  acao('cx', 'caixa', '#d9a05a', `Pilha ×${n > 99 ? '99+' : n}`, sel ? (n ? `até ${Math.round(chanceCaptura(alvo, eu.lv, caixas[0]) * 100)}%` : 'acabou') : 'tem dono', 'C', () => turno({ t: 'caixa' }), !sel || !n);
+  const pilha = pilhaEscolhida(), segura = seguraNivel(alvo, J.jogador.lumeiro.lv), lb = acao('cx', 'caixa', '#d9a05a', 'Lumbra', !sel ? '' : !segura ? 'nível alto' : pilha ? chancePct(alvo, pilha) : 'sem pilha', 'C', () => turno({ t: 'caixa' }), !sel || !n || !segura);
+  lb.querySelector('canvas').replaceWith(icoLumbra(pilha || 'comum', pilha ? 4 : 0));
   acao('', 'pocao', '#e2553d', 'Item', '', 'I', () => turno({ t: 'item' }), !!B.pvp || !Object.keys(it).some(k => ITENS[k] && ITENS[k].cat === 'consumivel' && it[k] > 0));
   acao('', 'pata', '#22b8a6', 'Trocar', '', 'T', () => turno({ t: 'trocar' }), !B.s.lados[0].time.some(m => m.hp > 0 && m !== eu));
   acao('', sel ? 'vento' : 'bandeira', '#8a7fd6', sel ? 'Fugir' : 'Desistir', '', 'F', () => turno({ t: sel ? 'fugir' : 'desistir' }));
@@ -178,14 +201,14 @@ const linhaItem = (k, n, extra) => { const no = el('span', 'lc'), t = el('span',
 const escolherTroca = obrigatoria => escolher('Quem entra na batalha?', B.s.lados[0].time.map((m, i) => ({ ...linhaCriatura(m, i), off: m.hp <= 0 || i === B.s.lados[0].ativo })), !obrigatoria);
 
 // ---------- entradas em cena ----------
-// a criatura sai de uma pilha jogada do lado do dono (lado 0 = eu, da esquerda; 1 = o rival, da direita)
+// a criatura chega como luz, do lado de quem a chamou (lado 0 = eu, da esquerda; 1 = o rival, da direita), e toma forma no tablado
 async function soltar(lado) {
   const P = posicoes(), p = lado === 0 ? P.meu : P.ini, a = lado === 0 ? A.meu : A.ini, k = lado === 0 ? -1 : 1, x0 = p.x + k * 70, y0 = p.y - 46;
-  const cx = A.caixa = { x: x0, y: y0, aberta: false, treme: false }; tocar('caixa_joga', { vol: 0.7 });
-  await anima(300, q => { cx.x = x0 + (p.x - x0) * q; cx.y = y0 + (p.y - 12 - y0) * q - Math.sin(q * Math.PI) * 26; });
-  cx.aberta = true; tocar('troca'); estouro(p.x, p.y - 16, '#fff3d6', 12, 70); A.clarao = Math.max(A.clarao, FX.calmo ? 0.1 : 0.35);
-  a.dy = -10; await anima(260, q => { a.s = q < 0.7 ? 1.14 * (q / 0.7) : 1.14 - 0.14 * ((q - 0.7) / 0.3); a.dy = -10 * (1 - q); a.sx = 1 - 0.1 * Math.sin(q * Math.PI); a.sy = 1 + 0.12 * Math.sin(q * Math.PI); });
-  a.s = a.sx = a.sy = 1; a.dy = 0; A.caixa = null; poeira(p.x, p.y);
+  const cor = ELEMENTOS[elemento(ativo(B.s, lado))].brilho || '#fff3d6', bola = A.bola = { x: x0, y: y0, cor }; tocar('lanterna_liga', { vol: 0.6 });
+  await anima(300, q => { bola.x = x0 + (p.x - x0) * q; bola.y = y0 + (p.y - 20 - y0) * q - Math.sin(q * Math.PI) * 16; });
+  A.bola = null; tocar('troca'); estouro(p.x, p.y - 16, cor, 12, 70); A.clarao = Math.max(A.clarao, FX.calmo ? 0.1 : 0.35);
+  a.dy = -10; await anima(260, q => { a.s = q < 0.7 ? 1.14 * (q / 0.7) : 1.14 - 0.14 * ((q - 0.7) / 0.3); a.dy = -10 * (1 - q); a.sx = 1 - 0.1 * Math.sin(q * Math.PI); a.sy = 1 + 0.12 * Math.sin(q * Math.PI); a.luz = 1 - q; });
+  a.s = a.sx = a.sy = 1; a.dy = a.luz = 0; poeira(p.x, p.y);
   await quique(a, 9, 230);   // 1.16: cai no tablado e quica duas vezes, cada vez mais baixo
 }
 // dois quiques: achata no chão, sobe esticando, e de novo, mais baixo
@@ -211,7 +234,7 @@ async function surgirLenda(m) {
   const P = posicoes(), a = A.ini; FX.escuroAlvo = 0.62; camera(0.2, P.ini.x, P.ini.y - 26); a.luz = 1; a.s = 1; a.dy = -46; tocar('rugido', { vol: 0.7, tom: 0.7 });
   let k = 0; await anima(1500, q => { a.dy = -46 * (1 - q) * (1 - q); a.alfa = Math.min(1, q * 2); if (q > k) { k += 0.06; const g = q * 14; estouro(P.ini.x + Math.cos(g) * 34, P.ini.y - 26 + Math.sin(g) * 16, m.shiny ? '#9fe8ff' : '#ffd24a', 2, 20); } });
   a.luz = 0; a.dy = 0; a.alfa = 1; A.clarao = FX.calmo ? 0.25 : 1; FX.escuroAlvo = 0; impacto(true, true); estrelas(P.ini.x, P.ini.y - 28); estouro(P.ini.x, P.ini.y - 24, '#ffffff', 26, 120); camera(0);
-  await faixaDoNome('Lendário', forma(m).nome, m, ELEMENTOS[elemento(m)].cor);
+  await faixaDoNome('Celestial', forma(m).nome, m, ELEMENTOS[elemento(m)].cor);
 }
 // a faixa com o nome de quem chegou (bosses e lendários)
 async function faixaDoNome(titulo, nome, m, cor) {
@@ -245,7 +268,7 @@ async function animar(ev) {
     const l = e.lado, a = l === 0 ? A.meu : A.ini, p = l === 0 ? P.meu : P.ini, m = l != null ? ativo(B.s, l) : null, nm = m ? nomeDe(m, l) : '', k0 = l === 0 ? 1 : -1;   // k0: para que lado esta criatura olha
     if (a && a.volta) { await a.volta; a.volta = null; }
     if (e.t === 'usa') {
-      camera(0); const h = HABILIDADES[e.hab], k = l === 0 ? 1 : -1, alvo = l === 0 ? P.ini : P.meu, fis = h.tipo === 'fisico', vx = alvo.x - p.x, vy = alvo.y - p.y, f = fis ? 0.58 : 0.13; supremo = ehSupremo(e.hab); golpe = h;
+      camera(0); const h = HABILIDADES[e.hab], k = l === 0 ? 1 : -1, alvo = l === 0 ? P.ini : P.meu, fis = h.slot === 'basico', vx = alvo.x - p.x, vy = alvo.y - p.y, f = fis ? 0.58 : 0.13; supremo = ehSupremo(e.hab); golpe = h;
       const grau = supremo ? 2 : h.custo >= 4 ? 1 : 0, cor = h.el ? ELEMENTOS[h.el].cor : '#fff3d6';
       if (supremo) { $('#bLog').textContent = `${nm} reúne toda a sua força...`; await corteSupremo(m, h, e.hab); if (!B) return; }
       await dizer(`${nm} usou ${h.nome}!`, 480);
@@ -277,7 +300,7 @@ async function animar(ev) {
       if (e.status) await anima(220, q => { const r = 1 - q, o = Math.cos(q * 9.4) * r; a.dx = Math.sin(q * 22) * 2 * r; a.sx = 1 + 0.09 * o; a.sy = 1 - 0.08 * o; });
       else await anima(300, q => { const r = 1 - q, o = Math.cos(q * 9.4) * r; a.dx = z * 9 * g * r * Math.abs(Math.cos(q * 4.7)); a.dy = -z * 3 * g * r; a.sx = 1 + 0.2 * o; a.sy = 1 - 0.18 * o; a.rot = z * 0.13 * g * r * Math.cos(q * 6.3); });
       a.dx = a.dy = a.rot = 0; a.sx = a.sy = 1;
-      if (e.crit) await dizer('Golpe crítico!', 420); if (e.mult > 1) await dizer('Vantagem de elemento: pegou em cheio!', 560); else if (e.mult < 1) await dizer('Desvantagem de elemento: pegou de raspão.', 560); if (e.recuo) await dizer(`${nm} se machucou com o impacto!`, 520);
+      if (e.confuso) await dizer(`${nm} acertou a si mesmo!`, 560); else if (e.devolvido) await dizer(`${nm} levou parte do golpe de volta!`, 560); if (e.crit) await dizer('Golpe crítico!', 420); if (e.mult > 1) await dizer('Vantagem de luz: pegou em cheio!', 560); else if (e.mult < 1) await dizer('Desvantagem de luz: pegou de raspão.', 560); if (e.recuo) await dizer(`${nm} se machucou com o impacto!`, 520);
     }
     // 1.16: a condição passa a aparecer no corpo no instante em que pega (a.cond; quem desenha é a cena) e fica até passar, a criatura sair ou desmaiar
     else if (e.t === 'status') { tocar('status'); a.cond = e.id; pulsoDaCondicao(e.id, p.x, p.y - 22, p.y, k0); telas(); numero(p.x, p.y - 58, STATUS[e.id].nome.toUpperCase(), ICONE_DA_CONDICAO[e.id][1]); await dizer(`${nm} ${FRASE[e.id]}`, 620); }
@@ -286,8 +309,18 @@ async function animar(ev) {
     else if (e.t === 'passou' || e.t === 'acordou') { if (a.cond) estouro(p.x, p.y - 26, '#fff3d6', 6, 36); a.cond = null; telas(); await dizer(`${nm} se recuperou.`, 480); }
     else if (e.t === 'cura') { B.ver[l] += e.v; tocar('cura_b'); estouro(p.x, p.y - 24, '#7ddc74', 8); sinalDeCura(p.x, p.y - 24); numero(p.x, p.y - 50, '+' + e.v, '#8be37f'); telas(); await dizer(`${nm} recuperou ${e.v} de vida!`, 560); }
     else if (e.t === 'protege') { tocar('protege'); a.escudo = true; sinalDeEscudo(p.x, p.y - 22); estouro(p.x, p.y - 24, '#22b8a6', 10, 50); telas(); await dizer(`${nm} se protegeu!`, 560); }
+    else if (e.t === 'errou') { tocar('nao'); await dizer(`${nm} errou o golpe!`, 560); }
+    else if (e.t === 'desviou') { a.vulto = 0.3; await anima(260, q => { a.dx = -k0 * 20 * Math.sin(q * Math.PI); a.dy = -8 * Math.sin(q * Math.PI); }); a.dx = a.dy = 0; await dizer(`${nm} desviou!`, 480); }
+    else if (e.t === 'confundiu') { pulsoDaCondicao('confuso', p.x, p.y - 22, p.y, k0); await dizer(`${nm} está confuso...`, 480); }
+    else if (e.t === 'devolveu') { sinalDeEscudo(p.x, p.y - 22); await dizer(`${nm} devolveu o golpe!`, 480); }
+    else if (e.t === 'prendeu') { tocar('status'); telas(); await dizer(`${nm} está preso: não dá para sair!`, 620); }
+    else if (e.t === 'preso') { tocar('nao'); await dizer(`${nm} está preso e não consegue sair!`, 620); }
+    else if (e.t === 'apagou') { estouro(p.x, p.y - 26, '#c9bfd6', 8, 40); telas(); await dizer(`${nm} perdeu os reforços!`, 520); }
+    else if (e.t === 'energia') { tocar(e.v > 0 ? 'sobe' : 'desce'); numero(p.x, p.y - 58, `ENERGIA ${e.v > 0 ? '+' : '−'}${Math.abs(e.v)}`, e.v > 0 ? '#8fd8ff' : '#ff8f7a'); telas(); await dizer(e.v > 0 ? `${nm} ganhou energia!` : `${nm} perdeu energia!`, 480); }
+    else if (e.t === 'pronto') { tocar('protege'); estouro(p.x, p.y - 24, '#ffe07a', 8, 44); telas(); await dizer({ desvia: `${nm} vai desviar do próximo golpe!`, devolve: `${nm} vai devolver o próximo golpe!`, reforco: `${nm} juntou luz: o próximo golpe é mais forte!`, regen: `${nm} vai se recuperar aos poucos!` }[e.que], 560); }
+    else if (e.t === 'teimou') await dizer(`${nm} não obedeceu!`, 620);
     else if (e.t === 'buff') {
-      const d = golpe && golpe.efeito && golpe.efeito.buff ? golpe.efeito.buff[e.attr] : 0, sobe = d ? d > 0 : e.n > 0;   // para onde o atributo andou neste golpe (e.n é só onde ele ficou)
+      const G = golpe && golpe.efeito || {}, d = (G.sobe || {})[e.attr] || (G.baixa || {})[e.attr] || 0, sobe = d ? d > 0 : e.n > 0;   // para onde o atributo andou neste golpe (e.n é só onde ele ficou)
       if (e.mudou) { tocar(sobe ? 'sobe' : 'desce'); sinalDeAtributo(p.x, p.y - 26, sobe); numero(p.x, p.y - 58, `${SIGLA[e.attr]} ${sobe ? '▲' : '▼'}`, sobe ? '#8be37f' : '#ff8f7a'); telas(); }
       await dizer(e.mudou ? `${ATTR[e.attr]} de ${nm} ${sobe ? 'subiu' : 'caiu'}!` : `${ATTR[e.attr]} de ${nm} não muda mais.`, 560);
     }
@@ -297,7 +330,7 @@ async function animar(ev) {
       await anima(460, q => { const c = Math.min(1, q / 0.5), o = c * c, quica = c >= 1 && q < 0.72 ? Math.sin((q - 0.5) / 0.22 * Math.PI) : 0; a.rot = -k0 * (1.5 * o - 0.12 * quica); a.dx = -k0 * 7 * o; a.dy = -9 * o - 2 * quica; a.sy = 1 - 0.08 * o; a.alfa = q < 0.66 ? 1 : 1 - (q - 0.66) / 0.34; if (c >= 1 && !caiu) { caiu = true; poeira(p.x - k0 * 16, p.y + 2); } });
       a.s = 0; a.rot = a.dx = a.dy = 0; a.alfa = a.sy = 1; telas(); await dizer(`${nm} desmaiou!`, 620);
     }
-    else if (e.t === 'troca') { a.s = 0; semSinais(a); telas(); await (l && B.enxame ? surgir(false) : soltar(l)); grito(ativo(B.s, l).sp, ativo(B.s, l).est); await dizer(l && B.enxame ? `${nomeDe(ativo(B.s, l), l)} apareceu!` : `${nomeDe(ativo(B.s, l), l)}, é com você!`, 520); }
+    else if (e.t === 'troca') { a.s = 0; semSinais(a); telas(); await soltar(l); grito(ativo(B.s, l).sp, ativo(B.s, l).est); await dizer(l ? `${nomeDe(ativo(B.s, l), l)} entrou!` : `${nomeDe(ativo(B.s, l), l)}, é com você!`, 520); }
     else if (e.t === 'anuncio') await dizer(e.txt, 700);
     else if (e.t === 'fuga') { tocar(e.ok ? 'fuga' : 'nao'); await dizer(e.ok ? 'Você escapou em segurança!' : 'Não deu para fugir!', 600); }
     if (!B) return; telas();
@@ -313,9 +346,9 @@ function montar(o) {
   resetCena(); cenario(B.regiao || 'campo'); porVel(lerConf().velBatalha); J.modo = 'batalha'; $('#bat').hidden = false; if (J.ajustar) J.ajustar(); $('#hud').hidden = true; $('#faixa').hidden = true; J.faixaT = 0; fecharHistorico(); $('#bCorte').hidden = true;
   $('#bLog').textContent = ''; dica(); sinais(); telas(); menu(false);
 }
-const abrirCena = async r => { await abrirPintura(r.b.regiao); return cortina(() => { const b = r.b; montar({ s: J.ses.b ? J.ses.b.s : b.s, nome: b.nome, chefeSelvagem: b.chefeSelvagem, lendario: b.lendario || null, enxame: !!b.enxame, regiao: b.regiao, tutorial: b.tutorial || null }); }); };
+const abrirCena = async r => { await abrirPintura(r.b.regiao); return cortina(() => { const b = r.b; montar({ s: J.ses.b ? J.ses.b.s : b.s, nome: b.nome, chefeSelvagem: b.chefeSelvagem, lendario: b.lendario || null, regiao: b.regiao, tutorial: b.tutorial || null }); }); };
 // a dica da Anselma no treino e na primeira captura (some fora do tutorial)
-function dica() { const d = $('#bDica'), L = B && B.tutorial ? TUTORIAL[B.tutorial === 'treino' ? 'dicaTreino' : 'dicaCaptura'] : null; d.hidden = !L; if (L) { d.textContent = ''; d.append(el('b', '', 'Anselma'), el('span', '', L[Math.min(B.dica, L.length - 1)])); } }
+function dica() { const d = $('#bDica'), L = B && B.tutorial ? TUTORIAL[B.tutorial === 'treino' ? 'dicaTreino' : 'dicaCaptura'] : null; d.hidden = !L; $('#bLog').hidden = !!L; if (L) { d.textContent = ''; d.append(el('b', '', 'Anselma'), el('span', '', L[Math.min(B.dica, L.length - 1)])); } }
 // selv: { ficha, m } (selvagem do mapa) — ou r já aberto pela Sessao (fenda da Yurzo, tutorial)
 // Enquanto o pedido está no ar o mapa fica parado (J.encontrando): sem isso, no online, cada quadro mandava outro "encontrar" e o servidor
 // respondia "Já em batalha" — o aviso "Sumiu" que aparecia depois da batalha. A pausa vale até a cortina fechar e a batalha existir (B):
@@ -326,14 +359,13 @@ export async function iniciarBatalha(selv, aberta) {
   if (!r) {
     J.encontrando = true; const modo = J.modo; if (modo === 'mundo') J.modo = 'conversa';
     try { r = await pedir('encontrar', [selv.ficha]); } catch (e) { r = { ok: false, motivo: 'Sem resposta.' }; }
-    if (!r.ok) { J.encontrando = false; if (J.modo === 'conversa' && modo === 'mundo') J.modo = 'mundo'; const i = J.selvagens.indexOf(selv); if (i >= 0) J.selvagens.splice(i, 1); J.carencia = 1.5; if (r.motivo !== 'Já em batalha.') faixa('Sumiu', r.motivo); return null; }
+    if (!r.ok) { J.encontrando = false; if (J.modo === 'conversa' && modo === 'mundo') J.modo = 'mundo'; J.selvagensJa = true; J.carencia = 1.5; if (r.motivo !== 'Já em batalha.') faixa('Agora não', r.motivo); return null; }
   }
   tocar('encontro'); try { await abrirCena(r); } finally { J.encontrando = false; }
   B.selv = selv; B.musica = B.lendario ? 'boss' : 'selvagem'; const m = ativo(B.s, 1);   // o lendário tem a música dos bosses
   if (B.lendario) await surgirLenda(m); else await surgir(false); grito(m.sp, m.est, B.lendario ? { tom: 0.8 } : undefined);
   if (m.shiny) { const P = posicoes(); estouro(P.ini.x, P.ini.y - 28, '#fff', 24, 90); tocar('conquista', { vol: 0.6 }); await dizer('Um brilho diferente... é prismático!', 900); }
-  if (B.enxame) await dizer(`Um enxame! São ${B.s.lados[1].time.length} seguidos, e dá para capturar todos.`, 1300);
-  await dizer(B.lendario ? `${nomeDe(m, 1)}, o lendário, encara você!` : `${nomeDe(m, 1)} apareceu no seu caminho!`, B.lendario ? 900 : undefined);
+  await dizer(B.lendario ? `${nomeDe(m, 1)}, o celestial, olha para você!` : `${nomeDe(m, 1)} apareceu no seu caminho!`, B.lendario ? 900 : undefined);
   await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
   return new Promise(res => { B.res = res; pronto(); });
 }
@@ -346,8 +378,8 @@ export async function iniciarDesafio(metodo, args = [], quem = null) {
   tocar('encontro'); await abrirCena(r); B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
   if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500 / VEL); if (!B) return null; }
   await dizer(B.chefeSelvagem ? `${B.nome} bloqueia o caminho!` : `${B.nome} quer batalhar!`, 800);
-  if (B.chefeSelvagem) { await surgir(true); await faixaDoNome('Boss', B.nome, ativo(B.s, 1), '#e2553d'); if (!B) return null; grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
-  else { await soltar(1); grito(ativo(B.s, 1).sp, ativo(B.s, 1).est); await dizer(`${B.nome} mandou ${nomeDe(ativo(B.s, 1), 1)}!`, 700); }
+  if (B.chefeSelvagem) { await surgir(true); await faixaDoNome('Chefe', B.nome, ativo(B.s, 1), '#e2553d'); if (!B) return null; grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
+  else { await soltar(1); grito(ativo(B.s, 1).sp, ativo(B.s, 1).est); await dizer(`${B.nome} chamou ${nomeDe(ativo(B.s, 1), 1)}!`, 700); }
   await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
   return new Promise(res => { B.res = res; pronto(); });
 }
@@ -374,7 +406,7 @@ async function turnoPvp(minha) {
 function pronto() { B.ocupado = false; telas(); menu(true); dica(); $('#bLog').textContent = pergunta(); }
 
 async function turno(a) {
-  if (!B || B.ocupado) return; B.ocupado = true; menu(false);
+  if (!B || B.ocupado) return; B.ocupado = true; menu(false); $('#bDica').hidden = true; $('#bLog').hidden = false;
   const s = B.s, eu = ativo(s, 0), alvo = ativo(s, 1); let minha = a;
   if (a.t === 'trocar') { const i = await escolherTroca(false); if (i == null) return pronto(); minha = { t: 'troca', i }; }
   else if (a.t === 'item') {
@@ -385,8 +417,7 @@ async function turno(a) {
     minha = { t: 'item', id, alvo: quem.id };
   }
   else if (a.t === 'caixa') {
-    const tipos = ['comum', 'arcana', 'soberana'].filter(t => J.jogador.itens['caixa_' + t] > 0);
-    if (tipos.length > 1) { const i = await escolher('Usar qual pilha?', tipos.map(t => linhaItem('caixa_' + t, J.jogador.itens['caixa_' + t], `Chance de captura: ${Math.round(chanceCaptura(alvo, eu.lv, t) * 100)}%`))); if (i == null) return pronto(); minha = { t: 'caixa', tipo: tipos[i] }; } else minha = { t: 'caixa', tipo: tipos[0] };
+    const tipo = await escolherPilha(alvo); if (!tipo) return pronto(); minha = { t: 'caixa', tipo };
   }
   else if (a.t === 'desistir') { if (await painel('Desistir?', ['A batalha termina como derrota, mas você fica onde está e não perde nada.'], ['Continuar lutando', 'Desistir']) !== 1) return pronto(); }
   B.turnoN++; B.dica++;
@@ -396,26 +427,26 @@ async function turno(a) {
   if (!r.ok) { B.turnoN--; await dizer(r.motivo, 900); return pronto(); }
   B.ver = vidaAntes(B.s, r.ev || []); B.acabou = !!r.fim;   // os cartões mostram a vida de antes dos golpes deste turno
   if (r.item) { if (ITENS[minha.id] && ITENS[minha.id].usa.status && minha.alvo === eu.id) A.meu.cond = null; telas(); tocar('cura_b'); await dizer(`Você usou ${r.item.nome} em ${r.item.alvo}.`, 700); }
+  if (r.teimou) { tocar('nao'); await dizer(`${r.teimou} não obedece: o nível dele está acima do que você controla.`, 1000); }
   if (r.captura) {
-    const P = posicoes(), tipo = r.captura.tipo, k = A.caixa = novaCaixa(tipo, P.meu.x, P.meu.y - 30);
-    $('#bLog').textContent = `Você usou uma ${CAIXAS[r.captura.tipo].nome}!`; lembrar($('#bLog').textContent); tocar('caixa_joga');
-    await jogarCaixa(k, P, anima, camera); await abrirCaixa(k, P, anima, A.ini, camera, tocar);
-    // a tensão: a cada tremida o som fica mais agudo, a pilha treme mais forte e a tela escurece um pouco mais
-    // 1.13: a primeira captura de cada espécie passa no tempo certo, sem acelerar; nas repetidas a espera é menor, segue a velocidade da batalha e Enter (ou um toque na fala) pula
+    const P = posicoes(), tipo = r.captura.tipo, k = A.luz = novaLuz(tipo, J.jogador.lumbra || 0, visualTreinador(J.eu.visual)), cor = COR_DA_PILHA[tipo];
+    $('#bLog').textContent = `Você aponta a Lumbra com a ${CAIXAS[tipo].nome}...`; lembrar($('#bLog').textContent); FX.escuroAlvo = 0.3; await apontar(k, P, anima, A, camera, tocar);
+    // a tensão: a cada puxão o som fica mais agudo, ela chega mais perto e a cena escurece um pouco mais
+    // a primeira captura de cada espécie passa no tempo certo, sem acelerar; nas repetidas a espera é menor e um toque na fala pula
     const pausa = ms => repetida ? new Promise(res => { const fim = () => { clearTimeout(t); pular = null; res(); }, t = setTimeout(fim, ms * 0.6 / VEL); pular = fim; }) : new Promise(res => setTimeout(res, ms));
-    for (let i = 0; i < r.captura.tremidas; i++) { const ten = tensaoDaCaixa(i); await pausa(340 + i * 60); FX.escuroAlvo = ten.escuro; k.treme = true; k.forca = i + 1; tocar('caixa_treme', { tom: ten.tom, fixo: true }); camera(0.16 + 0.07 * (i + 1), P.ini.x, P.ini.y - 12); estouro(k.x, k.y - 4, COR_DA_CAIXA[tipo][1], 4 + i * 3, 34); await pausa(260 + i * 30); k.treme = false; }
-    await pausa(r.captura.tremidas ? 460 : 300); camera(0);
+    for (let i = 0; i < Math.max(1, r.captura.tremidas); i++) { const ten = tensaoDaCaixa(i); FX.escuroAlvo = ten.escuro; tocar('lanterna_puxa', { tom: ten.tom, fixo: true }); camera(0.1 + 0.05 * (i + 1), P.ini.x, P.ini.y - 18); await puxao(k, P, anima, A, i); estouro(P.ini.x, P.ini.y - 24, cor[1], 4 + i * 3, 34); await pausa(150 + i * 50); }
+    camera(0);
     if (r.captura.ok) {
-      const c = r.pego || (r.fim && r.fim.resumo && r.fim.resumo.capturado) || {}, rar = ESPECIES[alvo.sp].raridade, grau = ['comum', 'incomum', 'raro', 'epico', 'lendario'].indexOf(rar), cor = COR_RARO[rar] || '#ffc93c', meioX = Math.round((P.ini.x + P.meu.x) / 2);   // as palavras grandes vão no meio do palco, para não sair da tela
-      FX.escuroAlvo = 0; tocar('captura', { fixo: true }); estrelas(k.x, k.y - 4); estouro(k.x, k.y, COR_DA_CAIXA[tipo][1], 12, 80); capturou(k, anima);
-      if (grau > 0) { estouro(k.x, k.y - 4, cor, 8 + grau * 6, 70 + grau * 22); if (grau >= 2) FX.clarao = 0.5; numero(meioX, k.y - 30, RARO[rar].toUpperCase() + '!', cor, { g: grau >= 2 }); }   // efeito pela raridade: quanto mais rara, mais brilho
-      anima(700, q => { A.meu.dy = -Math.abs(Math.sin(q * Math.PI * 2)) * 10 * (1 - q * 0.3); }).then(() => { A.meu.dy = 0; });                                                                                                                                                                   // a sua criatura comemora
-      await dizer(`Pronto! ${nomeAlvo} está na sua Lumbra!`, 1100);
-      if (alvo.shiny) { for (let i = 0; i < 3; i++) { estrelas(k.x + (i - 1) * 16, k.y - 10 - i * 6); tocar('critico', { tom: 1.3 + i * 0.15, vol: 0.5 }); await dorme(150); } await dizer(`✦ É um ${nomeAlvo} prismático! ✦`, 1300); }
-      if (c.novaEspecie) { tocar('conquista', { fixo: true }); for (const dx of [-26, 0, 26]) estouro(k.x + dx, k.y - 12, '#ffc93c', 10, 90); numero(meioX, k.y - 44, 'NOVA ESPÉCIE!', '#ffc93c', { g: true }); await new Promise(res => setTimeout(res, 300)); await dizer(`${nomeAlvo} entrou para o seu Luminário!`, 1700); }   // primeira descoberta: a comemoração não acelera
+      const c = (r.fim && r.fim.resumo && r.fim.resumo.capturado) || {}, rar = ESPECIES[alvo.sp].raridade, grau = ['comum', 'incomum', 'raro', 'epico', 'lendario'].indexOf(rar), corR = COR_RARO[rar] || '#ffc93c', meioX = Math.round((P.ini.x + P.meu.x) / 2), L = lenteDe(k, P);   // as palavras grandes vão no meio do palco, para não sair da tela
+      await voltou(k, P, anima, A, tocar, estouro); FX.escuroAlvo = 0; tocar('captura', { fixo: true }); estrelas(L[0], L[1]);
+      if (grau > 0) { estouro(L[0], L[1], corR, 8 + grau * 6, 70 + grau * 22); if (grau >= 2) FX.clarao = 0.5; numero(meioX, P.ini.y - 30, RARO[rar].toUpperCase() + '!', corR, { g: grau >= 2 }); }   // quanto mais rara, mais brilho
+      await dizer(`${nomeAlvo} voltou para a luz com você!`, 1100);
+      if (alvo.shiny) { for (let i = 0; i < 3; i++) { estrelas(L[0] + (i - 1) * 16, L[1] - i * 6); tocar('critico', { tom: 1.3 + i * 0.15, vol: 0.5 }); await dorme(150); } await dizer(`✦ É um ${nomeAlvo} prismático! ✦`, 1300); }
+      if (c.novaEspecie) { tocar('conquista', { fixo: true }); for (const dx of [-26, 0, 26]) estouro(meioX + dx, P.ini.y - 12, '#ffc93c', 10, 90); numero(meioX, P.ini.y - 44, 'NOVA ESPÉCIE!', '#ffc93c', { g: true }); await new Promise(res => setTimeout(res, 300)); await dizer(`${nomeAlvo} entrou para o seu Luminário!`, 1700); }   // primeira descoberta: a comemoração não acelera
+    } else {
+      await soltouSe(k, P, anima, A, tocar); FX.escuroAlvo = 0; estouro(P.ini.x, P.ini.y - 20, cor[2], 14); await dizer(['A luz falhou: ela nem chegou perto.', 'Ela veio um pouco e se soltou!', 'Quase! Ela se soltou no último instante!'][r.captura.tremidas] || 'Ela se soltou!', 900);
+      await guardar(k, anima, A); A.luz = null;
     }
-    if (r.captura.ok && !r.fim) { A.caixa = null; A.ini.s = 0; semSinais(A.ini); }   // 1.21: enxame, o próximo já vem
-    if (!r.captura.ok) { FX.escuroAlvo = 0; k.aberta = true; tocar('escapou'); estouro(k.x, k.y, COR_DA_CAIXA[tipo][2], 14); await dorme(140); A.caixa = null; await vai(A.ini, 's', 1, 240); await dizer(`Ah, não! ${nomeAlvo} escapou da Lumbra!`); }
   }
   await animar(r.ev); if (!B) return;
   if (r.fim) return fim(r.fim);
@@ -424,30 +455,30 @@ async function turno(a) {
 }
 
 async function fim(f) {
-  $('#bDica').hidden = true;
+  $('#bDica').hidden = true; $('#bLog').hidden = false;
   if (f.tipo === 'vitoria') { await comemorar(); if (!B) return; }   // 1.16: quem venceu comemora com dois pulinhos antes do resultado
   // a evolução não acelera com a velocidade da batalha: é um momento do jogo
   const evos = f.resumo && f.resumo.evolucoes && f.resumo.evolucoes.length ? f.resumo.evolucoes : null;
-  if (evos) for (const e of evos) { await cenaDeEvolucao(e); if (!B) return; }   // 1.13: silhueta, partículas do elemento, clarão, comparação de atributos e registro no luminário
+  if (evos) for (const e of evos) { await cenaDeEvolucao(e); if (!B) return; }   // silhueta, partículas do elemento, clarão, comparação de atributos e registro no luminário
   else for (const e of f.xp) if (e.t === 'evoluiu') { A.evo = { sp: e.sp, de: e.est - 1, para: e.est, shiny: e.shiny, t: 0 }; tocar('evolucao', { fixo: true }); await dizer(`O quê? ${e.de} está evoluindo!`, 2500 * VEL); await dizer(`${e.de} evoluiu para ${e.para}!`, 1800 * VEL); grito(e.sp, e.est); A.evo = null; if (!B) return; }
   const tipo = f.tipo;
   if (tipo === 'vitoria') tocar('vitoria', { fixo: true }); else if (tipo === 'derrota') tocar('derrota', { fixo: true });
-  const quer = (tipo !== 'fuga' || (f.resumo && f.resumo.capturados)) && (tipo !== 'desistiu' || f.amistoso) ? await mostrarResultado(f) : null;
+  const quer = (tipo !== 'fuga') && (tipo !== 'desistiu' || f.amistoso) ? await mostrarResultado(f) : null;
   if (!B) return;
   if (quer === 'apelido') { const c = f.resumo.capturado, m = [...J.jogador.time, ...J.jogador.armazem].find(x => x.id === c.id); if (m) await pedirApelido(m, 'Apelido', 'Agora não'); if (!B) return; }   // 1.13: dar um nome a quem acabou de chegar
   if (tipo === 'vitoria' || tipo === 'captura') { const i = J.selvagens.indexOf(B.selv); if (i >= 0) J.selvagens.splice(i, 1); }
   const res = B.res, casa = tipo === 'derrota' && !f.amistoso && !B.tutorial;
   await cortina(() => {
-    if (casa) J.naEnfermaria();   // de volta à porta da Enfermaria
+    if (casa) J.noFarol();   // acorda dentro do farol
     B = null; fecharTela(); J.carencia = 2.5; J.vivoJa = true; J.modo = 'mundo'; if (J.aoMudar) J.aoMudar();
   });
-  if (casa) faixa(J.jogador.mapa === 'ilha2' ? 'Vitral' : 'Cidade do Farol', 'Time recuperado');
+  if (casa) faixa('Farol', 'Time recuperado');
   for (const q of f.missoes || []) if (MISSAO[q.id]) avisar(q.n >= q.total ? `Missão pronta: ${MISSAO[q.id].titulo}` : `${MISSAO[q.id].titulo}: ${q.n} de ${q.total}`, q.n >= q.total ? 'exclama' : 'diario');   // o progresso das missões aparece como aviso no mapa
   if (res) res(f);
 }
 
 // ---------- teclado ----------
-// Na batalha: 1 a 4 = golpes · C pilha · I item · T trocar · F fugir · H histórico · V velocidade · Enter ou Espaço passa a fala.
+// Na batalha: 1 a 4 = golpes · C Lumbra · I item · T trocar · F fugir · H histórico · V velocidade · Enter ou Espaço passa a fala.
 // Com uma lista aberta: 1 a 9 escolhe, Esc volta, Enter confirma. Devolve true se a tecla foi usada.
 export function teclaBatalha(e) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, P = $('#painel');

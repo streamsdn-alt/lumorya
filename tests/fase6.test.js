@@ -97,15 +97,15 @@ test('efeitos: toda receita dá para tocar (tempo, volume e frequências com val
 });
 test('efeitos: há um golpe para cada elemento usado pelas habilidades, e as quatro vinhetas', () => {
   for (const h of Object.values(HABILIDADES)) if (h.el && h.tipo !== 'suporte') assert.ok(EFEITOS[somDoGolpe(h.el)], 'falta o som do golpe de ' + h.el);   // 1.16: os 10 tipos soam como a família deles; Luta soa como golpe de corpo
-  assert.equal(somDoGolpe('gelo'), 'golpe_agua'); assert.equal(somDoGolpe('sombra'), 'golpe_ar'); assert.equal(somDoGolpe('metal'), 'golpe_terra'); assert.equal(somDoGolpe('luta'), 'troca'); assert.equal(somDoGolpe(null), 'troca');
+  assert.equal(somDoGolpe('rubra'), 'golpe_fogo'); assert.equal(somDoGolpe('anil'), 'golpe_agua'); assert.equal(somDoGolpe('ambar'), 'golpe_terra'); assert.equal(somDoGolpe('dourada'), 'golpe_ar'); assert.equal(somDoGolpe(null), 'troca');
   for (const v of VINHETAS) assert.match(EFEITOS[v].arquivo, /^vinhetas\//);
   for (const n of ['clique', 'moeda', 'fala', 'aviso', 'porta', 'bau', 'rugido', 'motor', 'captura', 'evolucao', 'vitoria', 'nivel', 'dano', 'critico']) assert.ok(EFEITOS[n], n);
 });
-test('gritos: um por linha (96), todos diferentes, e as formas 2 e 3 mais graves', () => {
-  assert.equal(LINHAS.length, 96); assert.deepEqual(LINHAS, Object.keys(ESPECIES));
+test('gritos: um por linha (17), todos diferentes, e as formas 2 e 3 mais graves', () => {
+  assert.equal(LINHAS.length, 17); assert.deepEqual(LINHAS, Object.keys(ESPECIES));
   const vistos = new Set();
   for (const sp of LINHAS) { const g = gritoDe(sp); assert.equal(g.arquivo, 'gritos/' + sp); vistos.add(JSON.stringify(g.camadas)); assert.deepEqual(gritoDe(sp), g, 'o grito de uma linha é sempre o mesmo'); }
-  assert.equal(vistos.size, 96);
+  assert.equal(vistos.size, 17);
   assert.equal(TOM_DA_FORMA[0], 1); assert.ok(TOM_DA_FORMA[1] < 1 && TOM_DA_FORMA[2] < TOM_DA_FORMA[1]);
 });
 test('arquivos esperados: só nomes simples, nas pastas que o servidor entrega', () => {
@@ -181,7 +181,7 @@ test('/audio: sem pasta de sons configurada a rota não existe, e o resto do ser
 test('caminhoSeguro: aceita só "pasta conhecida/nome-simples.extensão de som"', () => {
   const base = path.join(os.tmpdir(), 'bw-audio-base');
   assert.equal(caminhoSeguro(base, 'musicas/vila.mp3'), path.join(base, 'musicas', 'vila.mp3'));
-  assert.equal(caminhoSeguro(base, 'gritos/lumis.ogg'), path.join(base, 'gritos', 'lumis.ogg'));
+  assert.equal(caminhoSeguro(base, 'gritos/mulbi.ogg'), path.join(base, 'gritos', 'mulbi.ogg'));
   for (const ruim of ['../x.mp3', 'musicas/../x.mp3', 'musicas/x.txt', 'musicas/x', 'musicas/.x.mp3', 'x.mp3', 'outra/x.mp3', 'musicas/a/b.mp3', '/musicas/x.mp3', 'musicas\\x.mp3', 'musicas/x.mp3\0', 'musicas/X.mp3', 'musicas/x.MP3', '', null, undefined, 42, 'C:/x.mp3', 'musicas/x.mp3.exe', 'musicas/' + 'a'.repeat(80) + '.mp3'])
     assert.equal(caminhoSeguro(base, ruim), null, String(ruim));
 });

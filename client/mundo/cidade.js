@@ -44,24 +44,25 @@ export function casaPintada(f) {
 // o cercado da Berga: gramado, cerca atrás e cerca na frente, com um bicho no meio
 function cercadinho() {
   const { fundo, frente } = cercadoFechado(100, 88, ['#8a9a3c', '#a6b84c', '#bccb62', '#8fa03e']), c = fundo.getContext('2d'); c.fillStyle = '#c4963c'; c.fillRect(66, 46, 20, 13); c.fillStyle = '#e6bf5a'; c.fillRect(66, 44, 20, 12); c.fillStyle = '#f4d982'; c.fillRect(68, 46, 8, 1); c.fillRect(74, 50, 9, 1);
-  return { q: [Object.assign(fundo, { lw: 50, lh: 44 })], frente: Object.assign(frente, { lw: 50, lh: 44 }), fundo: true, bicho: ['plumin', 0.42, 0.72] };
+  return { q: [Object.assign(fundo, { lw: 50, lh: 44 })], frente: Object.assign(frente, { lw: 50, lh: 44 }), fundo: true, bicho: ['trizo', 0.42, 0.72] };
 }
 export function criarCidade() {
   return {
-    loja: grande('loja', 40, { porta: [31, 65, 18, 24], janelas: [[18, 67, 8, 10], [54, 67, 8, 10]], telhado: teto(7, 74, 52, 40, 17, 17) }),
-    mercado: grande('mercado', 48, { porta: [40, 65, 18, 24], janelas: [[26, 67, 8, 10], [62, 67, 8, 10]], telhado: teto(14, 82, 52, 48, 17, 17) }),
-    laboratorio: grande('laboratorio', 41, { porta: [32, 64, 18, 24], janelas: [[19, 65, 8, 10], [57, 65, 8, 10]], telhado: teto(8, 74, 53, 41, 18, 16) }),
-    enfermaria: grande('enfermaria', 41, { porta: [32, 62, 18, 24], janelas: [[18, 63, 8, 11], [58, 63, 8, 11], [27, 65, 3, 4, 1], [53, 65, 3, 4, 1]], telhado: teto(8, 74, 51, 41, 16, 16) }),
+    loja: grande('loja', 44, { porta: [34, 54, 21, 32], janelas: [[13, 56, 11, 18], [66, 56, 11, 18]], telhado: teto(2, 86, 36, 44, 4, 38) }),
+    mercado: grande('mercado', 47, { porta: [36, 58, 21, 30], janelas: [[15, 58, 11, 11], [67, 58, 11, 11]], telhado: teto(2, 92, 38, 47, 4, 40) }),
+    oficina: grande('oficina', 43, { porta: [32, 59, 22, 30], janelas: [], fumaca: [15, 1], telhado: teto(2, 85, 46, 43, 4, 41) }),
     atelie: grande('atelie', 45, { porta: [38, 69, 13, 20], janelas: [[16, 67, 7, 9], [65, 67, 7, 9], [41, 36, 9, 10]], telhado: teto(7, 81, 55, 45, 18, 20) }),
     moveis: grande('moveis', 44, { porta: [37, 69, 15, 20], janelas: [[65, 67, 7, 9], [40, 36, 8, 10]], telhado: teto(7, 81, 55, 44, 18, 20) }),
-    loja_arca: grande('loja_arca', 44, { porta: [38, 63, 14, 20], janelas: [[17, 59, 6, 10], [66, 59, 7, 10], [41, 31, 7, 8]], telhado: teto(6, 83, 47, 44, 8, 22) }),
-    enfermaria_arca: grande('enfermaria_arca', 44, { porta: [38, 63, 13, 20], janelas: [[16, 60, 8, 10], [66, 60, 7, 10], [41, 31, 7, 9]], telhado: teto(6, 82, 48, 44, 8, 22) }),
-    estacao: grande('estacao', 43.5), farol: grande('farol', 25, { janelas: [[18, 10, 6, 9], [26, 10, 6, 9]] }),
+    farol: grande('farol', 32, { porta: [26, 121, 13, 19], janelas: [[24, 23, 17, 14]], clarao: [32, 30, 74, '255,214,120'] }),
     portico: { q: arte('portal', { grande: true }), eixo: 47.5, porta: [VAO.x, VAO.y + 4, VAO.w, 40], semVao: true, atras: portal, janelas: [[5, 33, 4, 5, 1], [86, 33, 4, 5, 1]], clarao: [47, 54, 58, '96,190,255'], sombra: false },
     fonte: { q: arte('fonte', { grande: true, corre: 'agua' }), ambiente: 'fonte' }, fontinha: { q: arte('fonte', { corre: 'agua' }), ambiente: 'fonte' },
-    torre_azul: { q: arte('torre_azul', { grande: true }), sombra: true }, torre_vermelha: { q: arte('torre_vermelha', { grande: true }), sombra: true }, portao: { q: arte('portao', { grande: true }) },
+    torre_azul: { q: arte('torre_azul', { grande: true }), sombra: true }, torre_vermelha: { q: arte('torre_vermelha', { grande: true }), sombra: true },
+    // os portões da cidade: aberto, a folha fica sempre do lado de fora da muralha (norte, sul, leste e oeste iguais). sobe: quanto a folha do sul passa da linha do pilar
+    portao_norte: grande('portao_norte', 32.5, { sombra: false }), portao_norte_f: grande('portao_norte_f', 33, { sombra: false, sobe: -3 }), portao_sul: grande('portao_sul', 33, { sombra: false, sobe: -12 }), portao_sul_f: grande('portao_sul_f', 33, { sombra: false, sobe: -3 }),
+    portao_leste: grande('portao_leste', 7.5, { sombra: false }), portao_leste2: grande('portao_leste2', 7.5, { sombra: false }), portao_leste2_f: grande('portao_leste2_f', 7.5, { sombra: false, folhas: arte('portao_folha', { grande: true })[0] }),
+    portao_oeste: grande('portao_oeste', 25.5, { sombra: false }), portao_oeste_f: grande('portao_oeste2_f', 7.5, { sombra: false }), portao_leste_f: grande('portao_leste2_f', 7.5, { sombra: false }), portao_oeste2: grande('portao_oeste2', 25.5, { sombra: false }), portao_oeste2_f: grande('portao_oeste2_f', 7.5, { sombra: false, folhas: arte('portao_folha', { grande: true })[0] }),
     naufragio: { q: arte('g_nau') },
-    cercado_fora: cercadinho(), poste: solto('poste', { janelas: [[3.5, 5.5, 5, 7]] }),
+    cercado_fora: cercadinho(), poste: solto('poste', { eixo: 4, janelas: [[10.5, 9, 4, 6]] }),
     ...Object.fromEntries('banco caixas barril poco placa placa_mare sino jardineira cerca_viva cerca vaso_flor vaso_bola carrinho mesinha banca canteiro mural'.split(' ').map(n => [n, solto(n)])),
   };
 }

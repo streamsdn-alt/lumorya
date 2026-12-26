@@ -49,7 +49,7 @@ test('contas: recuperação pelo código, que vale uma vez só', () => {
 test('contas: progresso começa novo e grava inteiro; transação desfaz tudo quando falha', () => {
   const { db, c } = novo(); const a = c.criar({ login: 'fe', senha: S1, apelido: 'Fê' }).conta ?? null; assert.equal(a, null);   // "fe" é curto demais
   const r = c.criar({ login: 'fer', senha: S1, apelido: 'Fê Lima' }), conta = c.porToken(r.token), j = c.jogador(conta);
-  assert.equal(j.time.length, 0); assert.equal(j.itens.caixa_comum, 5); j.caixotas = 321; c.gravar(conta.id, j); assert.equal(c.jogador(conta).caixotas, 321);
+  assert.equal(j.time.length, 0); assert.equal(j.itens.caixa_comum || 0, 0); j.caixotas = 321; c.gravar(conta.id, j); assert.equal(c.jogador(conta).caixotas, 321);
   assert.throws(() => db.transacao(() => { db.faz('UPDATE contas SET tempo_jogo = 99'); throw new Error('falhou no meio'); }));
   assert.equal(db.um('SELECT tempo_jogo t FROM contas').t, 0);
 });

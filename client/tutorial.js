@@ -20,7 +20,7 @@ const premio = P => [MOEDA.texto(P.caixotas), ...Object.entries(P.itens).map(([k
 // o que o HUD mostra como objetivo enquanto a visita está em curso
 export function objetivoDoTutorial() {
   const p = passoDoTutorial();
-  return p === 'jean' ? TUTORIAL.jean : p === 'treino' ? 'Fale com a Anselma, no Laboratório, para a batalha de treino' : p === 'captura' ? 'Fale com a Anselma para aprender a capturar' : p === 'cura' ? TUTORIAL.cura : null;
+  return p === 'jean' ? TUTORIAL.jean : p === 'treino' ? 'Fale com a Anselma, no farol, para a batalha de treino' : p === 'captura' ? 'Fale com a Anselma para aprender a usar a Lumbra' : p === 'cura' ? TUTORIAL.cura : null;
 }
 // A oferta aparece uma vez, quando a conta nova chega à Cidade.
 let esperando = false;
@@ -33,7 +33,7 @@ export function agendarOferta() {
     esperando = false; J.modo = 'conversa';
     const i = await painel('Bem-vindo!', TUTORIAL.oferta, ['Fazer a visita guiada', 'Pular (dá para rever depois)']);
     const r = await J.pedir('tutorial', [i === 1 ? 'pular' : 'aceitar']); if (J.modo === 'conversa') J.modo = 'mundo';
-    if (i === 1 && r.ok && r.premio) avisar('Para a viagem: ' + premio(r.premio), 'mochila'); else if (r.ok) avisar('A Anselma espera você no Laboratório', 'bandeira');
+    if (i === 1 && r.ok && r.premio) avisar('Para a viagem: ' + premio(r.premio), 'mochila'); else if (r.ok) avisar('A Anselma espera você no farol', 'bandeira');
     if (J.aoMudar) J.aoMudar();
   };
   setTimeout(tenta, 700);
@@ -54,7 +54,7 @@ const inteiro = () => J.jogador.time.every(m => m.hp >= atributos(m).hp);
 // A Anselma durante a visita. Devolve true se cuidou da conversa (false: segue a conversa de sempre).
 export async function jeanDoTutorial(p, tem) {
   if (!emCurso()) return false;
-  if (!tem) { await conversar(p, ['Que bom que você veio! Todo lumeiro começa com um companheiro.']); const r = await escolherInicial(); if (!r || !r.ok) return true; J.modo = 'conversa'; }
+  if (!tem) { await conversar(p, TUTORIAL.lumbra); const r = await escolherInicial(); if (!r || !r.ok) return true; J.modo = 'conversa'; }
   const passo = () => J.jogador.tutorial.passo, quem = { nome: 'Anselma', fala: 'É só um treino!', cor: '#22b8a6', visual: p.visual };
   if (passo() === 'oferta' || passo() === 'jean') { const r = await J.pedir('tutorial', ['aceitar']); if (!r.ok) return false; }
   if (passo() === 'treino') {
@@ -66,10 +66,10 @@ export async function jeanDoTutorial(p, tem) {
   if (passo() === 'captura') {
     if (await conversar(p, TUTORIAL.captura, ['Vamos lá', 'Pular a visita']) === 1) { await pular(p); return true; }
     const f = await iniciarDesafio('tutorial', ['captura']); J.modo = 'conversa'; if (J.aoMudar) J.aoMudar();
-    if (!f || f.tipo !== 'captura') { await conversar(p, [f && f.tipo === 'vitoria' ? 'Ele desmaiou antes da captura. Fale comigo e tentamos com outro.' : 'Quase! Fale comigo para tentar de novo.']); return true; }
+    if (!f || f.tipo !== 'captura') { await conversar(p, [f && f.tipo === 'vitoria' ? 'Ela desmaiou antes de voltar para a luz. Fale comigo e tentamos com outra.' : 'Quase! Fale comigo para tentar de novo.']); return true; }
     await conversar(p, TUTORIAL.aposCaptura.map((txt, i) => (i ? txt : { txt, cara: 'feliz' }))); return true;
   }
-  if (passo() === 'cura') { if (inteiro()) await concluir(p); else await conversar(p, ['Falta só um passo: cure o time com a Celina, na Enfermaria. É a casa da cruz.']); return true; }
+  if (passo() === 'cura') { if (inteiro()) await concluir(p); else await conversar(p, ['Falta só um passo: chegue perto da luz, aqui ao lado, e descanse.']); return true; }
   return false;
 }
 // Depois de qualquer cura: se era o último passo da visita, ela termina ali mesmo (sem precisar voltar à Anselma).

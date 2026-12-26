@@ -1,19 +1,19 @@
-// Captura: quanto menos vida, mais fácil. Conta raridade, nível, diferença de nível, condições e a pilha usada.
-import { CAIXAS, CAPTURA as K, STATUS, SHINY_CHANCE, LENDARIO } from '../content/regras.js';
+// Captura: a Lumbra puxa a criatura de volta para a luz. A tabela é a do documento (content/regras.js, CAPTURA).
+import { CAPTURA as K, SHINY_CHANCE } from '../content/regras.js';
 import { ESPECIES } from '../content/especies.js';
 import { atributos } from './criatura.js';
-
-export function chanceCaptura(alvo, meuNivel, caixa) {
-  const st = alvo.b && alvo.b.status ? STATUS[alvo.b.status.id] : null;
-  let c = K.base[ESPECIES[alvo.sp].raridade] + (1 - alvo.hp / atributos(alvo).hp) * K.porVidaPerdida;
-  if (st) c += st.trava ? K.porStatus.trava : K.porStatus.dano;
-  c += (meuNivel - alvo.lv) * K.porNivelDeDiferenca - alvo.lv * K.nivelAlvo;
-  const lenda = ESPECIES[alvo.sp].raridade === 'lendario' ? LENDARIO.captura : 1;   // o lendário é o mais difícil de pôr na pilha
-  return Math.max(K.min, Math.min(K.max, c * CAIXAS[caixa].mult * lenda));
+const COLUNA = { comum: 0, arcana: 1, soberana: 2 };
+// a Lumbra só segura criatura até tantos níveis acima do Lumeiro
+export const seguraNivel = (alvo, lumeiro) => alvo.lv <= lumeiro + K.acimaDoLumeiro;
+// chance de 0 a 1. lumbra = nível da lanterna
+export function chanceCaptura(alvo, pilha, lumbra = 0) {
+  const r = ESPECIES[alvo.sp].raridade, base = K.base[r][COLUNA[pilha]] + K.porLumbra[r] * lumbra, vida = alvo.hp / atributos(alvo).hp;
+  const pela = vida <= K.vidaBoa ? 1 : 1 - (1 - K.cheia) * (vida - K.vidaBoa) / (1 - K.vidaBoa);   // em linha reta, até um quarto com a vida cheia
+  return Math.min(1, base / 100 * pela * (alvo.b && alvo.b.status ? K.condicao : 1));
 }
-// tremidas: quantas vezes a pilha balança antes do resultado (3 quando pega; 0 a 2 quando escapa)
-export function tentarCaptura(alvo, meuNivel, caixa, rng) {
-  const chance = chanceCaptura(alvo, meuNivel, caixa), ok = rng() < chance;
+// tremidas: quantos puxões o feixe dá antes do resultado (3 quando ela vem; 0 a 2 quando se solta)
+export function tentarCaptura(alvo, pilha, lumbra, rng) {
+  const chance = chanceCaptura(alvo, pilha, lumbra), ok = rng() < chance;
   return { ok, chance, tremidas: ok ? 3 : Math.floor(rng() * 3) };
 }
 export const sorteiaShiny = rng => rng() < SHINY_CHANCE;

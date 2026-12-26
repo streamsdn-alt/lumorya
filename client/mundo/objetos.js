@@ -6,6 +6,8 @@ import { hash2 } from '../../engine/mundo.js';
 // objeto do mapa: [desenho, peso]. "região:objeto" vale só naquela região.
 export const VARIEDADES = {
   arvore: { arvore: 6, macieira: 2, arvoreta: 2, moita_rosa: 2, pedra_musgo: 1, tronco_oco: 0.6 },
+  // Campos Dourados: copas amarelas e alaranjadas, trigo e girassol
+  'campo:arvore': { arvore_ouro: 6, arvore_laranja: 3, moita_ouro: 2.4, arvore: 0.6, pedra_clara: 1 }, 'campo:flor': { trigo: 4, flores_ouro: 3, girassois: 1.4, capim: 1 }, 'campo:barreira': { b_musgo: 3, moita_ouro: 1.6, arvore_ouro: 1.4, arvore_laranja: 0.8 },
   'lago:arvore': { arvore: 4, salgueiro: 4, arvoreta: 2, moita_rosa: 1, pedra_musgo: 1.5 },
   arvore_escura: { carvalho: 6, cipreste: 5, salgueiro: 2, toco: 1, tronco_musgo: 1, pedra_escura: 1.2 },
   pedra: { pedra: 6, pico_pedra: 4, minerio: 1.4, vagonete: 0.7, tabuas: 0.7, pedra_redonda: 1 },
@@ -25,9 +27,9 @@ export const VARIEDADES = {
   tufo_seco: { tufo_seco: 4, seixos: 0.8 }, flor_amarela: { flor_amarela: 4, capim: 1.5 }, parafuso: { engrenagem: 1 }, coral: { coral: 3, estrela_mar: 1.4, concha: 1.4 },
 };
 // quanto o vento mexe (pontos da tela no alto do desenho) · o que corre · o efeito solto por cima (ambiente.js)
-const VENTO = { arvore: 2, macieira: 2, arvoreta: 2, carvalho: 2, salgueiro: 3, cipreste: 2, pinheiro: 1.4, pinheirinho: 1, coqueiro: 4, coqueirinho: 3, mangue: 2, manguinho: 2, bambu: 3, bambuzinho: 3, taboa: 2, lirio: 2, capim: 2, flor_rosa: 1.4, flor_azul: 1.4, flor_amarela: 1.2, tufo_seco: 2, samambaia: 1.4, moita_rosa: 1, arbusto: 1, flor_fogo: 2, galhos_neve: 1, arvore_breu: 1 };
+const VENTO = { arvore_ouro: 2, arvore_laranja: 2, moita_ouro: 1, trigo: 2, girassois: 1.4, flores_ouro: 1.2, arvore: 2, macieira: 2, arvoreta: 2, carvalho: 2, salgueiro: 3, cipreste: 2, pinheiro: 1.4, pinheirinho: 1, coqueiro: 4, coqueirinho: 3, mangue: 2, manguinho: 2, bambu: 3, bambuzinho: 3, taboa: 2, lirio: 2, capim: 2, flor_rosa: 1.4, flor_azul: 1.4, flor_amarela: 1.2, tufo_seco: 2, samambaia: 1.4, moita_rosa: 1, arbusto: 1, flor_fogo: 2, galhos_neve: 1, arvore_breu: 1 };
 const CORRE = { pedra_lava: 'lava', basalto: 'lava', vulcaozinho: 'lava', poca_lava: 'lava', brasas: 'lava' };
-export const EFEITO = { vulcaozinho: 'cratera', poca_lava: 'bolhas', brasas: 'fagulhas', flor_fogo: 'fagulhas', pedra_lava: 'fagulhas', cristal_gelo: 'brilho', gelinhos: 'brilho', cristal_roxo: 'brilho', cristalzinho: 'brilho', minerio: 'brilho', obsidiana: 'brilho', carvalho: 'folhas', arvore: 'folhas', macieira: 'folhas', salgueiro: 'folhas', lanterna_pedra: 'vagalume' };
+export const EFEITO = { vulcaozinho: 'cratera', poca_lava: 'bolhas', brasas: 'fagulhas', flor_fogo: 'fagulhas', pedra_lava: 'fagulhas', cristal_gelo: 'brilho', gelinhos: 'brilho', cristal_roxo: 'brilho', cristalzinho: 'brilho', minerio: 'brilho', obsidiana: 'brilho', carvalho: 'folhas', arvore_ouro: 'folhas', arvore_laranja: 'folhas', cristal_ouro: 'brilho', arvore: 'folhas', macieira: 'folhas', salgueiro: 'folhas', lanterna_pedra: 'vagalume' };
 export const DESENHO = nome => arte(nome, { corre: CORRE[nome], vento: VENTO[nome] || 0 });
 export const FIXOS = new Set(['bloco']);   // sem o desencontro de lado: a muralha é uma linha só
 const TABELA = {}; for (const k in VARIEDADES) { const e = Object.entries(VARIEDADES[k]), t = e.reduce((a, [, p]) => a + p, 0); let s = 0; TABELA[k] = e.map(([n, p]) => [n, s += p / t]); }

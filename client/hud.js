@@ -15,7 +15,7 @@ import { painel, escolher } from './batalha/fluxo.js';
 import { portaisNoMapa } from './mundo/caminhos.js';
 import { missoesAtivas, irParaMissao } from './diario.js';
 import { horaDoJogo, periodoDe } from '../engine/jogador.js';
-import { PERIODOS } from '../content/regras.js';
+import { PERIODOS, XP, tetoDe } from '../content/regras.js';
 import { ENCONTROS } from '../content/encontros.js';
 import { ESPECIES } from '../content/especies.js';
 import { CICLO } from '../content/segredos.js';
@@ -53,7 +53,7 @@ export function avisar(txt, icone = 'exclama', cor = '#ffc93c') {
 export function objetivoAtual() {
   const j = J.jogador, tut = objetivoDoTutorial(); if (tut) return { titulo: 'Visita guiada', txt: tut };
   const id = j.missoes && j.missoes.segue, sec = id && MISSAO[id] && j.missoes.ativas[id];
-  if (sec) { const M = MISSAO[id], q = (J.vivo && J.vivo.missoes || []).find(x => x.id === id), n = q ? q.n : sec.n || 0, tot = q ? q.total : M.n || 1; return { titulo: M.titulo, txt: q && q.estado === 'pronta' ? `Pronta: volte à praça ${M.mapa === 'ilha2' ? 'do Vitral' : 'da Cidade'} para entregar` : M.tipo === 'trazer' ? `Leve no time e mostre na praça ${M.mapa === 'ilha2' ? 'do Vitral' : 'da Cidade'}` : `${n} de ${tot}`, id }; }
+  if (sec) { const M = MISSAO[id], q = (J.vivo && J.vivo.missoes || []).find(x => x.id === id), n = q ? q.n : sec.n || 0, tot = q ? q.total : M.n || 1; return { titulo: M.titulo, txt: q && q.estado === 'pronta' ? `Pronta: volte à praça da Cidade para entregar` : M.tipo === 'trazer' ? `Leve no time e mostre na praça da Cidade` : `${n} de ${tot}`, id }; }
   const pr = (id && PRINCIPAL[id] && !PRINCIPAL[id].feita(j) && PRINCIPAL[id]) || principalAtual(j); if (!pr) return null;
   const pg = pr.progresso ? pr.progresso(j) : null; return { titulo: pr.titulo, txt: pr.desc.split('. ')[0].replace(/\.$/, '') + (pg ? ` (${pg[0]}/${pg[1]})` : ''), id: pr.id };
 }
@@ -71,7 +71,13 @@ export function atualizarHud() {
   const tut = objetivoDoTutorial(), o = tut ? { titulo: 'Visita guiada', txt: tut } : null, cx = $('#hObj'), k2 = o ? o.txt : '';
   cx.hidden = !o; equipe(j, !o && P.lider); relogioEMissoes(j);
   if (k2 !== chaveObj) { chaveObj = k2; cx.textContent = ''; if (o) { const l = el('span', 'o'); l.append(elIcone('bandeira', '#e23d2f'), el('b', '', o.titulo), el('i', '', o.txt)); cx.append(l); } }
-  minimapa(); passoChat(); passoCasa(); passoRua();
+  lumeiroNoHud(j); minimapa(); passoChat(); passoCasa(); passoRua();
+}
+// o nível de Lumeiro, com a barra até o próximo; no teto, um cadeado lembra que falta uma Fagulha
+let chaveLum = '';
+function lumeiroNoHud(j) {
+  const L = $('#hLum'), q = j.lumeiro, teto = tetoDe(j), k = [q.lv, q.xp, teto, j.lumbra].join(); if (k === chaveLum) return; const subiu = chaveLum && +chaveLum.split(',')[0] < q.lv; chaveLum = k; L.textContent = ''; const v = el('span', 'barra xp'), i = el('i'); i.style.width = Math.min(1, q.lv >= teto ? 1 : q.xp / XP.paraSubir(q.lv)) * 100 + '%'; v.append(i);
+  L.append(elIcone(q.lv >= teto ? 'cadeado' : 'i_lumbra', '#ffd23e'), el('b', '', String(q.lv)), v); L.title = q.lv >= teto ? `Lumeiro nível ${q.lv}: vença um mestre para subir mais` : `Lumeiro nível ${q.lv}`; if (subiu) { L.classList.remove('sub'); void L.offsetWidth; L.classList.add('sub'); }
 }
 // os outros cinco do time: um toque e aquele troca de lugar com o líder (é ele que entra primeiro na batalha)
 let chaveEquipe = '';
@@ -94,7 +100,7 @@ function relogioEMissoes(j) {
   const R = $('#hRelogio'), Q = $('#hMissoes'); R.hidden = !P.relogio;
   if (P.relogio) {
     const a = agoraNoJogo(), hora = Math.floor(a.h * 24) + 'h', k = a.p + hora;
-    if (k !== chaveRel) { chaveRel = k; R.dataset.p = a.p; R.textContent = ''; const v = el('span', 'barra'); v.append(el('i')); R.append(elIcone(...DESENHO_DO_PERIODO[a.p]), el('b', '', hora), v); R.setAttribute('aria-label', `${PERIODOS.nomes[a.p]}, ${hora}. Ver quem aparece agora`); }
+    if (k !== chaveRel) { chaveRel = k; R.dataset.p = a.p; R.textContent = ''; const v = el('span', 'barra'); v.append(el('i')); R.append(elIcone(...DESENHO_DO_PERIODO[a.p]), el('b', '', hora), v); R.setAttribute('aria-label', `${PERIODOS.nomes[a.p]}, ${hora}. Ver quem vive aqui`); }
     R.querySelector('.barra i').style.width = a.k * 100 + '%';
   }
   const l = missoesAtivas(), prontas = l.filter(q => q.pronta).length, hoje = tarefasDeHoje().filter(d => !d.feita).length; Q.hidden = !P.obj || !(l.length + tarefasDeHoje().length) || !j.time.length || !!objetivoDoTutorial(); if (Q.hidden) return;
@@ -103,9 +109,9 @@ function relogioEMissoes(j) {
 // toque no relógio: quem anda solto agora, na região onde o lumeiro está (silhueta = ainda não visto)
 async function verRelogio() {
   if (J.modo !== 'mundo' || !$('#painel').hidden) return; J.modo = 'conversa'; tocar('clique');
-  const a = agoraNoJogo(), r = J.regiao, j = J.jogador, l = (ENCONTROS[r && r.id] || []).map(q => q[0]).filter(sp => ESPECIES[sp].periodo === a.p), linhas = [`${PERIODOS.horas[a.p]} · muda em ${a.faltam} min`];
-  if (l.length) { linhas.push(`Agora em ${r.nome}:`); const g = el('div', 'agora'); for (const sp of l) { const viu = !!(j.vistos[sp] || j.bestiario[sp]), s = el('span'); s.append(retrato({ sp, est: 0 }, 48, { silhueta: !viu }), el('b', '', viu ? ESPECIES[sp].formas[0].nome : '???')); g.append(s); } linhas.push(g); }
-  else linhas.push('Aqui não aparecem selvagens. Saia da cidade para ver quem anda por aí.');
+  const a = agoraNoJogo(), r = J.regiao, j = J.jogador, l = (ENCONTROS[r && r.id] || []).map(q => q[0]), linhas = [`${PERIODOS.horas[a.p]} · muda em ${a.faltam} min`];
+  if (l.length) { linhas.push(`Quem vive em ${r.nome}:`); const g = el('div', 'agora'); for (const sp of l) { const viu = !!(j.vistos[sp] || j.bestiario[sp]), s = el('span'); s.append(retrato({ sp, est: 0 }, 48, { silhueta: !viu }), el('b', '', viu ? ESPECIES[sp].formas[0].nome : '???')); g.append(s); } linhas.push(g); }
+  else linhas.push('Aqui não vivem criaturas soltas. Os Campos ficam depois do portão leste.');
   await painel(PERIODOS.nomes[a.p], linhas, ['Fechar']); if (J.modo === 'conversa') J.modo = 'mundo';
 }
 // as três tarefas do dia (1.19), como a Sessao as contou da última vez
@@ -160,7 +166,7 @@ export function teclaMundo(e) {
 }
 export function iniciarHud() {
   $('#hLider').onclick = () => abrirCompanheiro(id => abrirMenu('time', id)); $('#hTime').onclick = () => abrirMenu('time'); $('#hItens').onclick = () => abrirMenu('inv');   // 1.13: o cartão do líder abre o painel do companheiro (a ficha fica a um toque)
-  $('#hRelogio').onclick = verRelogio; $('#hMissoes').onclick = verMissoes;
+  $('#hLum').onclick = () => abrirMenu('perf:perfil'); $('#hRelogio').onclick = verRelogio; $('#hMissoes').onclick = verMissoes;
   $('#hObj').onclick = () => abrirMenu('diario:missoes'); $('#hMini').onclick = () => abrirMenu('mapa');
   $('#hTime').append(elIcone('pata', '#22b8a6')); $('#hItens').append(elIcone('mochila', '#d9a05a'));
   let ultima = 0; addEventListener('wheel', e => { if (J.modo !== 'mundo' || O.portao || performance.now() - ultima < 220 || !e.deltaY) return; ultima = performance.now(); mudarZoom(e.deltaY < 0 ? 1 : -1); }, { passive: true });

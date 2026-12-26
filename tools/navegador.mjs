@@ -13,10 +13,10 @@ const RAIZ = path.dirname(path.dirname(new URL(import.meta.url).pathname.replace
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 const chrome = () => [process.env.LY_CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && fs.existsSync(p));
 
-export async function abrirJogo({ largura = 390, altura = 844, porta = 8799, env = {} } = {}) {
+export async function abrirJogo({ largura = 390, altura = 844, porta = 8799, env = {}, de = null } = {}) {   // de: outro jogo já aberto; entra no mesmo servidor (dois jogadores)
   const exe = chrome(); if (!exe) throw new Error('Chrome não encontrado. Defina LY_CHROME com o caminho do executável.');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-foto-')), base = `http://127.0.0.1:${porta}`;
-  const srv = spawn(process.execPath, ['server/iniciar.js'], { cwd: RAIZ, env: { ...process.env, LY_PORTA: String(porta), LY_BANCO: path.join(tmp, 't.db'), NODE_NO_WARNINGS: '1', ...env }, stdio: 'ignore' });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-foto-')), base = de ? de.base : `http://127.0.0.1:${porta}`;
+  const srv = de ? { kill() {} } : spawn(process.execPath, ['server/iniciar.js'], { cwd: RAIZ, env: { ...process.env, LY_PORTA: String(porta), LY_BANCO: path.join(tmp, 't.db'), NODE_NO_WARNINGS: '1', ...env }, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base + '/saude')).ok) break; } catch (e) { await dorme(200); } }
   const nav = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${path.join(tmp, 'perfil')}`, '--no-first-run', '--no-default-browser-check', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
   process.on('exit', () => { try { nav.kill(); srv.kill(); } catch (e) { /* já fechou */ } });   // um roteiro que quebra no meio não deixa navegador aberto
@@ -31,7 +31,7 @@ export async function abrirJogo({ largura = 390, altura = 844, porta = 8799, env
   const cdp = (method, params = {}) => new Promise((ok, erro) => { const id = ++n; espera.set(id, [ok, erro]); ws.send(JSON.stringify({ id, method, params })); });
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Page.setBypassCSP', { enabled: true });
   const J = {
-    base, erros, cdp, banco: path.join(tmp, 't.db'),
+    base, erros, cdp, banco: de ? de.banco : path.join(tmp, 't.db'),
     // abre o arquivo do jogo direto do disco, sem servidor (modo solo, sem conta): node tools/build.mjs antes
     async irArquivo(busca = '?dev&novo') { await cdp('Page.navigate', { url: 'file:///' + path.join(RAIZ, 'dist/Lumorya.html').replace(/\\/g, '/') + busca }); await J.esperar('globalThis.__BW && __BW.tempo > 0.3'); },
     // pc = true: janela de computador (sem toque, um pixel por pixel)
@@ -63,18 +63,11 @@ export async function abrirJogo({ largura = 390, altura = 844, porta = 8799, env
       if (o.antiga) return;   // página de antes da 1.14: não tem lobby, cai direto no jogo
       await J.esperar(`__BWO.portao === 'lobby'`); if (!o.lobby) { await J.avaliar(`document.querySelector('#lbJogar').click()`); await J.esperar('!__BWO.portao'); await dorme(150); }
     },
-    // vai ao Laboratório, fala com o Jean e escolhe o inicial de número n; volta para a praça
-    async inicial(n = 0, aoEscolher) {
-      await J.avaliar(`await __BW.devSala('laboratorio'); __BW.devFalar('jean');`); await J.esperar(`!document.querySelector('#acao').hidden`); await J.avaliar(`document.querySelector('#acao').click()`);
-      await J.esperar(`document.querySelectorAll('.inicial').length === 3`); await dorme(300); if (aoEscolher) await aoEscolher();
-      await J.avaliar(`document.querySelectorAll('.inicial')[${n}].click()`); await J.esperar('__BW.jogador.time.length === 1'); await J.avaliar(`await __BW.devSala(null);`); await dorme(200);
-    },
-    // encosta no selvagem mais fraco à vista no Campo Florido e espera o menu da batalha
-    async batalha() {
-      await J.avaliar(`__BW.eu.x = 88 * 16; __BW.eu.y = 112 * 16; __BW.carencia = 0;`);
-      await J.esperar('__BW.selvagens.length > 0', 20000);
-      for (let i = 0; i < 40 && await J.avaliar(`return __BW.modo !== 'batalha'`); i++) { await J.avaliar(`const s = [...__BW.selvagens].sort((a, b) => (a.lv || 0) - (b.lv || 0))[0]; if (s) { __BW.eu.x = s.x; __BW.eu.y = s.y; __BW.carencia = 0; }`); await dorme(250); }
-      await J.esperar(`__BW.modo === 'batalha' && !document.querySelector('#bMenu').classList.contains('off')`, 20000);
+    // mexe na conta de teste (só no banco temporário deste roteiro) e entra de novo: await j.preparar(j => { j.caixotas = 500; })
+    async preparar(fn, caminho = '/?dev') {
+      await cdp('Page.navigate', { url: 'about:blank' }); await dorme(700); const { DatabaseSync } = await import('node:sqlite'), db = new DatabaseSync(J.banco); db.exec('PRAGMA busy_timeout = 3000');
+      const l = db.prepare('SELECT id, jogador FROM contas ORDER BY id DESC LIMIT 1').get(), o = JSON.parse(l.jogador); fn(o); db.prepare('UPDATE contas SET jogador = ? WHERE id = ?').run(JSON.stringify(o), l.id); db.close();
+      await J.ir(caminho); await J.esperar(`__BWO.portao === 'lobby'`); await J.avaliar(`document.querySelector('#lbJogar').click()`); await J.esperar('!__BWO.portao'); await dorme(400);
     },
     async fechar() { try { ws.close(); } catch (e) { /* já fechado */ } nav.kill(); srv.kill(); await dorme(400); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* o Windows às vezes segura o perfil; fica no temporário */ } },
   };

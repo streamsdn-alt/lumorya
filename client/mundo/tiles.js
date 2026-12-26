@@ -10,7 +10,7 @@ const T = 16, V = 8, F = V + 16;   // V variações · depois 2 quadros de água
 // O chão de fora é liso, com irregularidades: manchas suaves, poucas rachaduras e lascas. Textura não é detalhe: nada de grade nem de pontilhado em todo pixel.
 export const CHAOS = {
   mar: ['#2f6fc0', 'onda', 0], agua: ['#4fa3e6', 'onda', 1], areia: ['#ecd798', 'ponto', 2, 0.5], trilha: ['#d9b77e', 'seixo', 3, 0.5], ponte: ['#a8743f', 'tabua', 4],
-  calcada: ['#cfc4b0', 'liso', 5, 0.42], laje: ['#d8c6a4', 'laje', 6, 0.55], rocha: ['#a9a297', 'racha', 7, 0.6], cinza: ['#6b5153', 'brasa', 8, 0.7], breu: ['#6a6580', 'brilho', 9, 0.6],
+  calcada: ['#cfc4b0', 'liso', 5, 0.42], laje: ['#d8c6a4', 'laje', 6, 0.4], rocha: ['#a9a297', 'racha', 7, 0.6], cinza: ['#6b5153', 'brasa', 8, 0.7], breu: ['#6a6580', 'brilho', 9, 0.6],
   neve: ['#eef4f8', 'neve', 10, 0.6], grama_escura: ['#4f9a56', 'grama', 11, 0.5], grama: ['#6fbf5e', 'grama', 12, 0.5],
   // 1.16, Ilha do Vitral: areia de conchas, lama do mangue, relva do bambuzal, duna, capim do vale, chão de ferrugem, areia molhada da baía e o deque do Vitral
   praia: ['#f5e1a4', 'ponto', 2.4, 0.5], recife: ['#cfc5a6', 'ponto', 2.8, 0.5], duna: ['#efc166', 'duna', 2.6, 0.55], deque: ['#c69c64', 'deque', 5.5, 0.5],
@@ -55,7 +55,7 @@ function tons(nome, v, quadro) {
   else if (tipo === 'seixo') { if (se(3)) manchas(1); if (se(2, 6, 7)) pontos(se(7) ? 2 : 1, (x, y) => { set(x, y, -2); set(x + 1, y, -1); set(x, y - 1, 2); }); if (se(1, 6)) pontos(1, (x, y) => set(x, y, 1), 9); }
   else if (tipo === 'tabua') for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) t[y * T + x] = y % 4 === 3 ? -2 : y % 4 === 0 ? 1 : x === 0 || x === 15 ? -1 : h(x, y) < 0.1 ? -1 : 0;
   else if (tipo === 'tijolo') for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const fila = y >> 3, junta = (x + (fila % 2 ? 4 : 0)) % 8 === 7; t[y * T + x] = y % 8 === 7 || junta ? -1 : 0; if (se(3, 6)) manchas(1); }
-  else if (tipo === 'laje') { if (se(5)) manchas(1); for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (x === 15 || y === 15) t[y * T + x] = -2; else if (x === 0 || y === 0) t[y * T + x] = 1; }
+  else if (tipo === 'laje') { for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (y === 15 || x === (y < 8 ? 15 : 7) || y === 7) t[y * T + x] = -1; }   // pedra de praça: juntas claras e desencontradas, sem mancha
   else if (tipo === 'racha' || tipo === 'brasa') {
     ruido(0.012, 0.01); if (se(3)) manchas(1);
     pontos(se(5, 6) ? 1 : se(7) ? 2 : 0, (x, y, i) => { for (let k = 0; k < 5; k++) { set(x, y, -2); x += h(i, k, 9) < 0.5 ? 1 : 0; y += 1; } if (tipo === 'brasa' && i === 0) extra.push([x, y - 2, [255, 138, 46]]); });

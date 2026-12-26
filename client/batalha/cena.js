@@ -3,15 +3,16 @@ import { spriteCriatura, spriteDe, medidaDaVista, TAM } from '../sprites/criatur
 import { efeitoVivo } from '../sprites/efeitos-vivos.js';
 import { tamanhoDe } from '../../engine/unico.js';
 import { desenharFundo, desenharFrente, vidaDaPintura, corDoTablado, FUNDO } from './fundo.js';
-import { desenharPintura, encaixe, temPintura, desenharCaixa } from './pintura.js';
-import { desenharCaptura } from './captura.js';
+import { desenharPintura, encaixe, temPintura } from './pintura.js';
+import { desenharFeixe, desenharLumeiro } from './captura.js';
 import { FX, passoEfeitos, desenharEfeitos, tremorAgora, zerarEfeitos, CONDICOES, desenharCondicao, desenharEscudo, desenharCansaco } from './efeitos.js';
 
 // A: estado das animações. dx/dy = deslocamento, s = escala (0 some), sx/sy = estica e achata, pisca = tempo piscando, branco = tempo pintada de branco (o acerto)
 // 1.16: rot = inclinação em radianos, em torno dos pés (o tranco do acerto, o tombo do desmaio) · alfa = opacidade · vulto = segundos deixando vultos para trás (o bote)
 // cond = a condição que o corpo mostra (id de STATUS, ou nada) · escudo = protegido · fraca = vida baixa. Quem liga e desliga é o fluxo, evento por evento.
 const novo = () => ({ dx: 0, dy: 0, s: 1, sx: 1, sy: 1, rot: 0, alfa: 1, pisca: 0, branco: 0, vulto: 0, rastro: [], luz: 0, cond: null, escudo: false, fraca: false });
-export const A = { meu: novo(), ini: novo(), caixa: null, parts: [], nums: [], clarao: 0, evo: null, t: 0, cam: { z: 0, alvo: 0, x: 0, y: 0 } };   // cam (1.18): aproximação da câmera e para onde ela olha · luz = vira uma silhueta clara (entrada de lendário, captura) · evo: { sp, de, para, prismático, t } = evolução em cena · t = relógio da cena (para no acerto)
+export const A = { meu: novo(), ini: novo(), luz: null, bola: null,   // luz: a captura em cena (captura.js) · bola: a luz de quem está entrando { x, y, cor }
+  parts: [], nums: [], clarao: 0, evo: null, t: 0, cam: { z: 0, alvo: 0, x: 0, y: 0 } };   // cam (1.18): aproximação da câmera e para onde ela olha · luz = vira uma silhueta clara (entrada de lendário, captura) · evo: { sp, de, para, prismático, t } = evolução em cena · t = relógio da cena (para no acerto)
 let evoTela = null;
 // Área da cena que fica à vista, em pixels do jogo: deitado, a metade esquerda (o painel cobre a direita); em pé, o topo (o painel cobre embaixo).
 // Quem decide é o jogo.js (ajustarCena), que sabe quanto de tela o painel precisa.
@@ -23,14 +24,18 @@ export function ajustarCena(w, h, x0 = 0) { Q.w = w; Q.h = h; Q.x0 = x0; }
 // Com o cenário pintado (2.0) os dois ficam em cima dos tablados da pintura.
 let lugar = null;
 export function cenario(id) { lugar = id && temPintura(id) ? id : null; }
-export function posicoes() { if (lugar) { const e = encaixe(lugar, Q); return { ini: e.ini, meu: e.meu }; } const y = Q.h - 40 - Math.round(Math.max(0, Q.h - 236) * 0.22), sep = Math.max(24, Math.min(Q.h > 236 ? 78 : 64, Q.h - 112)); return { ini: { x: Math.round(Q.x0 + Q.w * 0.72), y: y - sep }, meu: { x: Math.round(Q.x0 + Q.w * 0.26), y } }; }
+export function posicoes() { if (lugar) { const e = encaixe(lugar, Q); return { ini: e.ini, meu: e.meu, k: perto() }; } const y = Q.h - 40 - Math.round(Math.max(0, Q.h - 236) * 0.22), sep = Math.max(24, Math.min(Q.h > 236 ? 78 : 64, Q.h - 112)); return { ini: { x: Math.round(Q.x0 + Q.w * 0.72), y: y - sep }, meu: { x: Math.round(Q.x0 + Q.w * 0.26), y }, k: perto() }; }
+const perto = () => Math.max(0.62, Math.min(1.25, Q.h / 245));   // cena alta (celular em pé): todos maiores; baixa (deitado, computador): um pouco menores
 
 // 1.18: a câmera fica do lado do jogador: o minha criatura aparece maior que o do outro lado.
-const PERTO_DA_CAMERA = { meu: 1.34, ini: 1.14 };
+// Cada corpo cresce até caber na sua caixa (em pontos da tela), que aumenta um pouco a cada fase; assim as pequenas não somem e as grandes não saem da tela.
+const PERTO_DA_CAMERA = { meu: { esc: 2.3, w: 100, h: 92 }, ini: { esc: 1.75, w: 78, h: 72 } };
+const VISTA = { meu: 'E', ini: 'D' };   // elas se encaram: a minha de costas em diagonal, olhando para a do fundo; a do fundo de frente, olhando para a minha
+function tamanhoNaCena(m, lado) { const q = PERTO_DA_CAMERA[lado], b = medidaDaVista(m.sp, m.est, VISTA[lado]), k = (1 + 0.12 * m.est) * perto(); return Math.min(q.esc * Math.min(1, k), q.w * k / b.L, q.h * k / b.A) * tamanhoDe(m); }
 // aproxima a câmera de um ponto (z = quanto; 0 volta) · tranco: um empurrão rápido no golpe forte. Com "reduzir animações" a câmera fica parada.
 export function camera(z, x, y) { const k = A.cam; k.alvo = FX.calmo ? 0 : z; if (x != null) { k.x = x; k.y = y; } }
 export function tranco(z, x, y) { if (FX.calmo) return; const k = A.cam; k.z = Math.max(k.z, z); k.x = x; k.y = y; }
-export function resetCena() { Object.assign(A.meu, novo(), { s: 0 }); Object.assign(A.ini, novo(), { s: 0 }); A.caixa = null; A.evo = null; A.parts.length = A.nums.length = 0; A.clarao = 0; A.cam = { z: 0, alvo: 0, x: 0, y: 0 }; zerarEfeitos(); }
+export function resetCena() { Object.assign(A.meu, novo(), { s: 0 }); Object.assign(A.ini, novo(), { s: 0 }); A.luz = A.bola = null; A.evo = null; A.parts.length = A.nums.length = 0; A.clarao = 0; A.cam = { z: 0, alvo: 0, x: 0, y: 0 }; zerarEfeitos(); }
 export function estouro(x, y, cor, n, v = 60) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = v * (0.4 + Math.random()); A.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - v * 0.6, cor, vida: 0.35 + Math.random() * 0.4, t: 0 }); } }
 // número que sobe da criatura. o.g = grande (golpe crítico) · o.rot = palavra curta por cima (CRÍTICO!, VANTAGEM, FRACO)
 export function numero(x, y, txt, cor, o = {}) { A.nums.push({ x, y, txt, cor, t: 0, g: !!o.g, rot: o.rot || '', corRot: o.corRot || '#ffc93c' }); if (A.nums.length > 12) A.nums.shift(); }
@@ -69,7 +74,7 @@ function corpoNaTela(s, x, alto, w, h, espelha, chao) {
 }
 // desenha a criatura com os pés no tablado, esticada ou achatada a partir dos pés, com o sinal da condição que ela tem
 function criatura(c, m, p, a, espelha, dt, real) {
-  const esc = (espelha ? PERTO_DA_CAMERA.meu : PERTO_DA_CAMERA.ini) * tamanhoDe(m);
+  const lado = espelha ? 'meu' : 'ini', vis = VISTA[lado], esc = tamanhoNaCena(m, lado);
   const some = a.pisca > 0 && !FX.calmo && Math.floor(a.pisca * 16) % 2, acesa = a.branco > 0 && Math.ceil(a.branco / 0.09) % 2 === 1;   // 0,09 s = uma piscada; 0,27 s (crítico) = branco, normal, branco
   if (a.s > 0.05) { const lg = Math.round(15 * esc * a.s * Math.max(0.45, 1 + a.dy / 60)); c.fillStyle = `rgba(27,20,48,${(0.26 * a.alfa).toFixed(3)})`; for (let i = -4; i <= 4; i++) { const l = Math.round(lg * 1.12 * Math.sqrt(1 - (i / 4.6) ** 2)); c.fillRect(Math.round(p.x + a.dx) - l, p.y + i, l * 2, 1); } }   // a sombra no tablado encolhe quando a criatura pula
   if (a.vulto > 0) { a.vulto = Math.max(0, a.vulto - dt); if (dt > 0) { a.rastro.push([a.dx, a.dy]); if (a.rastro.length > 7) a.rastro.shift(); } } else if (a.rastro.length) a.rastro.length = 0;
@@ -81,14 +86,14 @@ function criatura(c, m, p, a, espelha, dt, real) {
     const pulo = livre && ciclo < 0.34 ? Math.round(Math.sin(ciclo / 0.34 * Math.PI) * 4) : 0, pouso = livre && ciclo >= 0.34 && ciclo < 0.46 ? 1 : 0;
     const resp = !quieta || dura || pulo || pouso ? 0 : lenta ? Math.round(Math.sin(A.t * 1.2 + fase) * 1.7) : a.fraca ? Math.round(Math.sin(A.t * 5.5 + fase) * 1.1) : Math.round(Math.sin(A.t * 2.2 + fase) * 0.8);
     const baixa = quieta && caida ? (lenta ? 3 : 2) : 0, bamba = quieta && C && C.bamba ? Math.round(Math.sin(A.t * (FX.calmo ? 2 : 4.6)) * 1.6) : 0;
-    const s = spriteDe(m, dura || lenta ? 0 : Math.floor(A.t * 6 + (espelha ? 0 : 3)) & 7, null, 'D'), w = s.width * esc * a.s * a.sx + pouso * 2 - (pulo ? 1 : 0) + (baixa ? 2 : 0), h = s.height * esc * a.s * a.sy + resp - pouso * 2 + (pulo ? 1 : 0) - baixa;
+    const s = spriteDe(m, dura || lenta ? 0 : Math.floor(A.t * 6 + (espelha ? 0 : 3)) & 7, null, vis), w = s.width * esc * a.s * a.sx + pouso * 2 - (pulo ? 1 : 0) + (baixa ? 2 : 0), h = s.height * esc * a.s * a.sy + resp - pouso * 2 + (pulo ? 1 : 0) - baixa;
     const x = Math.round(p.x + a.dx) + bamba, y = Math.round(p.y + a.dy) - pulo, alto = -h + 4 * esc * a.s * a.sy, img = a.luz > 0 ? tingida(s, `rgba(244,234,255,${Math.min(1, a.luz).toFixed(2)})`) : acesa ? tingida(s, `rgba(255,255,255,${FX.calmo ? 0.4 : 1})`) : C && C.tom ? tingida(s, C.tom) : s;
-    const sinais = (C || a.escudo || a.fraca) && a.s > 0.6 && a.alfa === 1 && Math.abs(a.rot) < 0.5, b = sinais ? corpoNaTela(spriteCriatura(m.sp, m.est, m.shiny, 0, null, 'D'), x, y + alto, w, h, espelha, Math.round(p.y + a.dy)) : null;
+    const sinais = (C || a.escudo || a.fraca) && a.s > 0.6 && a.alfa === 1 && Math.abs(a.rot) < 0.5, b = sinais ? corpoNaTela(spriteCriatura(m.sp, m.est, m.shiny, 0, null, vis), x, y + alto, w, h, espelha, Math.round(p.y + a.dy)) : null;
     if (b && C) desenharCondicao(c, a.cond, b, A.t, false);
     for (let i = a.rastro.length - 3, n = 0; i >= 0 && n < 2; i -= 2, n++) { c.save(); c.globalAlpha = n ? 0.16 : 0.32; c.translate(Math.round(p.x + a.rastro[i][0]), Math.round(p.y + a.rastro[i][1])); if (espelha) c.scale(-1, 1); c.drawImage(s, -w / 2, alto, w, h); c.restore(); }   // os vultos do bote
     c.save(); c.translate(x, y); if (a.rot) c.rotate(a.rot); if (espelha) c.scale(-1, 1); if (a.alfa < 1) c.globalAlpha = Math.max(0, a.alfa);
     c.drawImage(img, -w / 2, alto, w, h); c.restore();
-    if (livre && a.alfa === 1 && !FX.calmo) efeitoVivo(c, m, x, y, A.t, esc, espelha ? 1 : -1, medidaDaVista(m.sp, m.est, 'D'), 'D');   // 1.24: brasas, bolhas, faíscas… em volta de quem está bem
+    if (livre && a.alfa === 1 && !FX.calmo) efeitoVivo(c, m, x, y, A.t, esc, espelha ? 1 : -1, medidaDaVista(m.sp, m.est, vis), vis);   // 1.24: brasas, bolhas, faíscas… em volta de quem está bem
     if (b && C) desenharCondicao(c, a.cond, b, A.t, true);
     if (b && a.escudo) desenharEscudo(c, b, A.t);
     if (b && a.fraca && !C) desenharCansaco(c, b, A.t);
@@ -108,16 +113,12 @@ export function desenharCena(c, vw, VH, B, tempo, real) {
   if (pintada) { desenharPintura(c, id, Q, vw, VH, B.hora); vidaDaPintura(c, vw, id, P.ini.y - 30, A.t, B.hora, FX.calmo); }
   else desenharFundo(c, vw, VH, id, hz, Q.h, A.t, B.hora, pan, FX.calmo);
   const chao = [0, 0, 0, 0, corDoTablado(id, B.hora)]; if (!pintada) { tablado(c, P.ini.x, P.ini.y, chao); tablado(c, P.meu.x, P.meu.y, chao, 1.22); }
-  desenharCaptura(c, A.caixa, P, A.t, false);
   criatura(c, B.s.lados[1].time[B.s.lados[1].ativo], P.ini, A.ini, false, dt, real);
   if (!A.evo) criatura(c, B.s.lados[0].time[B.s.lados[0].ativo], P.meu, A.meu, true, dt, real);
   desenharFrente(c, vw, Q.x0 > 0 ? VH : Q.h, id, A.t, B.hora, pan, FX.calmo, pintada);
-  if (FX.escuro > 0.01) { c.fillStyle = `rgba(12,8,28,${FX.escuro.toFixed(3)})`; c.fillRect(-8, -8, vw + 16, VH + 16); }   // a tensão da captura: a tela escurece e só a pilha fica clara
-  if (A.caixa) {   // a pilha de captura
-    const k = A.caixa, x = Math.round(k.x) + (k.treme ? Math.round(Math.sin(tempo * 46) * (1 + (k.forca || 1))) : 0), y = Math.round(k.y);
-    desenharCaptura(c, k, P, A.t, true);
-    if (!desenharCaixa(c, k.tipo || 'comum', k.brilha ? 3 : k.aberta ? 2 : k.fresta ? 1 : 0, x, y + 7, k.esc || 1, (k.rot || 0) + (k.treme ? Math.sin(tempo * 38) * 0.07 * (k.forca || 1) : 0))) { c.fillStyle = '#2a1c33'; c.fillRect(x - 9, y - 9, 18, 16); c.fillStyle = '#d9a05a'; c.fillRect(x - 8, y - 8, 16, 14); }
-  }
+  if (FX.escuro > 0.01) { c.fillStyle = `rgba(12,8,28,${FX.escuro.toFixed(3)})`; c.fillRect(-8, -8, vw + 16, VH + 16); }   // a tensão da captura: a tela escurece e só o feixe fica claro
+  if (A.luz) { desenharFeixe(c, A.luz, P, A.t); if (A.ini.s > 0.05 && FX.escuro > 0.05) { c.save(); c.globalAlpha = 0.75; criatura(c, B.s.lados[1].time[B.s.lados[1].ativo], P.ini, A.ini, false, 0, 0); c.restore(); } desenharLumeiro(c, A.luz, P, A.t); }
+  if (A.bola) { const { x, y, cor } = A.bola, g = c.createRadialGradient(x, y, 1, x, y, 17); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, cor); g.addColorStop(1, 'rgba(255,255,255,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - 17, y - 17, 34, 34); c.restore(); c.fillStyle = '#ffffff'; c.fillRect(Math.round(x) - 3, Math.round(y) - 4, 6, 8); c.fillRect(Math.round(x) - 4, Math.round(y) - 3, 8, 6); }
   desenharEfeitos(c, A.t);
   for (let i = A.parts.length - 1; i >= 0; i--) { const p = A.parts[i]; p.t += dt; if (p.t > p.vida) { A.parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt; c.fillStyle = p.cor; c.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
   c.textAlign = 'center';
