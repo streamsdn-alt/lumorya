@@ -14,9 +14,9 @@ let escolhendo = false;
 const ORIGEM = { captura: 'Capturado', inicial: 'Inicial', mercado: 'Do Mercado', ovo: 'De um ovo', troca: 'De uma troca' };
 function ficha(m, vazio) {
   const f = el('div', 'trF'); if (!m) { f.classList.add('vago'); f.append(el('span', 'q', '?'), el('b', '', vazio)); return f; }
-  const n = el('b', '', m.nome + (m.shiny ? ' ✦' : '')), sx = m.sexo === 'm' ? ' ♂' : m.sexo === 'f' ? ' ♀' : '', chips = el('p', 'chips'), at = el('div', 'trA'); chips.append(chipsDeTipos(ESPECIES[m.sp], true));
+  const n = el('b', '', m.nome + (m.shiny ? ' ✦' : '')), chips = el('p', 'chips'), at = el('div', 'trA'); chips.append(chipsDeTipos(ESPECIES[m.sp], true));
   for (const [k, ic, cor, i] of [['hp', 'coracao', '#e2553d', 0], ['atk', 'espada', '#e23d2f', 1], ['def', 'escudo', '#3f9cf0', 2], ['spd', 'velocidade', '#22b8a6', 3]]) { const s = el('span'), v = (m.uni || [])[i] || 0; s.append(elIcone(ic, cor), document.createTextNode(m.attr[k])); if (Math.abs(v) >= 3) s.append(el('i', v > 0 ? 'mais' : 'menos', v > 0 ? '▲' : '▼')); at.append(s); }
-  f.append(retrato(m, 84, { anima: true }), n, el('span', 'nv', `Nv ${m.lv}${sx}`), chips, at, el('span', 'gp', m.hab.map(h => HABILIDADES[h].nome).join(', '))); const extra = [m.pers && PERSONALIDADES[m.pers] && PERSONALIDADES[m.pers].nome, ORIGEM[m.origem]].filter(Boolean).join(' · '); if (extra) f.append(el('span', 'gp', extra)); return f;
+  f.append(retrato(m, 84, { anima: true }), n, el('span', 'nv', `Nv ${m.lv}`), chips, at, el('span', 'gp', m.hab.map(h => HABILIDADES[h].nome).join(', '))); const extra = [m.pers && PERSONALIDADES[m.pers] && PERSONALIDADES[m.pers].nome, ORIGEM[m.origem]].filter(Boolean).join(' · '); if (extra) f.append(el('span', 'gp', extra)); return f;
 }
 export function telaTroca() {
   const t = O.troca, p = $('#painel'); if (!t || J.modo === 'batalha' || escolhendo) return;

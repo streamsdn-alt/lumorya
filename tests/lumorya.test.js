@@ -45,3 +45,17 @@ test('o Lumeiro aponta a lanterna com qualquer roupa, corpo e enfeite', async ()
     const [x, y] = lenteDaPose(pose, corpo), i = (Math.floor(y + 62) * PW + Math.floor(x + PW / 2)) * 4; let perto = 0; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (o[i + (b * PW + a) * 4 + 3]) perto++; assert.ok(perto > 4, 'a luz sai da lente ' + nome);
   }
 });
+test('as criaturas não têm sexo, e quem já tinha perde o campo ao entrar', async () => {
+  const { darIdentidade } = await import('../engine/unico.js'), { criar } = await import('../engine/criatura.js'); const m = darIdentidade({ ...criar('lelumo', 5), sexo: 'f' }); assert.equal('sexo' in m, false); assert.equal(m.uni.length, 4);
+});
+test('a cura também vale na porta do farol, por fora, e só perto dela', async () => {
+  const { Sessao, mundoPadrao } = await import('../engine/sessao.js'), { novoJogador } = await import('../engine/jogador.js'), { criar } = await import('../engine/criatura.js'), { criarRng } = await import('../engine/rng.js');
+  const j = novoJogador('Lume'), m = criar('lelumo', 5); m.hp = 1; j.time.push(m); const s = new Sessao(j, criarRng(1)), P = mundoPadrao('ilha1').portas.find(p => p.sala === 'laboratorio');
+  s.andar((P.x + 20) * 16, P.y * 16); assert.equal(s.curar().ok, false); s.andar(P.x * 16, (P.y + 1) * 16); assert.equal(s.curar().ok, true); assert.ok(j.time[0].hp > 1);
+});
+test('golpes por forma: 2 na primeira, 3 na segunda e 4 na última; gravação antiga recebe o que falta', async () => {
+  const { criar, evoluir } = await import('../engine/criatura.js'), { completar } = await import('../engine/vinculo.js'), { usarItem } = await import('../engine/inventario.js'), { CRIATURAS } = await import('../content/dados.js'), { ITENS } = await import('../content/itens.js');
+  for (const c of CRIATURAS) { if (c.fases.length === 1) { assert.equal(criar(c.id, 60).hab.length, 4); continue; } for (const est of [0, 1, 2]) assert.equal(criar(c.id, 1, { est }).hab.length, est + 2, c.id); }
+  const m = criar('lelumo', 11); evoluir(m); assert.equal(m.hab.length, 3); const v = criar('lelumo', 3); v.hab = ['lelumo_0']; v.aprendidas = ['lelumo_0']; completar(v); assert.deepEqual(v.hab, ['lelumo_0', 'lelumo_1']);
+  const j = { itens: { prisma_rubra: 2 } }, r = usarItem(j, 'prisma_rubra', v); assert.ok(r.ok); assert.deepEqual(v.hab, ['lelumo_0', 'lelumo_1', ITENS.prisma_rubra.usa.ensina]); assert.equal(usarItem(j, 'prisma_rubra', v).ok, false); assert.equal(j.itens.prisma_rubra, 1);
+});

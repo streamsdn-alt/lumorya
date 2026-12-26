@@ -15,7 +15,7 @@ export const metros = j => Math.round(n(j, 'andou') / 16);   // um tile = um met
 // o que se mostra de uma criatura para outra pessoa (vitrine e troca)
 export function resumoDe(m) {
   if (!m) return null; const a = atributos(m);
-  return { id: m.id, nome: m.apelido || forma(m).nome, forma: forma(m).nome, sp: m.sp, est: m.est, lv: m.lv, shiny: !!m.shiny, sexo: m.sexo || 'n', pers: m.pers || null, uni: m.uni || null, origem: (m.reg && m.reg.origem) || null, hab: [...m.hab], attr: { hp: a.hp, atk: a.atk, def: a.def, spd: a.spd,  } };
+  return { id: m.id, nome: m.apelido || forma(m).nome, forma: forma(m).nome, sp: m.sp, est: m.est, lv: m.lv, shiny: !!m.shiny, pers: m.pers || null, uni: m.uni || null, origem: (m.reg && m.reg.origem) || null, hab: [...m.hab], attr: { hp: a.hp, atk: a.atk, def: a.def, spd: a.spd,  } };
 }
 export function perfilDe(j) {
   const P = j.perfil || {}, todos = donosDe(j), jogadas = n(j, 'caixasJogadas'), ts = titulosDe(j), t = ts.includes(P.titulo) ? P.titulo : ts[ts.length - 1];

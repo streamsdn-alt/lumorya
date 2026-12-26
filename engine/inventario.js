@@ -10,6 +10,11 @@ export function usarItem(jogador, id, m) {
   if (u.caixa) return nao('Pilhas só servem na Lumbra, durante a batalha.');
   if (u.material) return nao('Isso a Iolanda usa, na oficina.');
   if (u.mimo) return nao('Petisco se dá ao companheiro, fora de batalha.');   // quem decide é Sessao.interagir
+  if (u.ensina) {
+    if (m.b) return nao('Prisma se usa fora da batalha.'); if (m.aprendidas.includes(u.ensina)) return nao('Ela já sabe esse golpe.'); if (u.nivel && m.lv < u.nivel) return nao(`Só a partir do nível ${u.nivel}.`);
+    m.aprendidas.push(u.ensina); if (m.hab.length < 4) m.hab.push(u.ensina); else if (u.quarto) m.hab[3] = u.ensina;
+    if (--jogador.itens[id] <= 0) delete jogador.itens[id]; return { ok: true, eventos: [{ t: 'aprendeu', id: m.id, hab: u.ensina }] };
+  }
   const max = atributos(m).hp, ev = [];
   if (u.revive) { if (m.hp > 0) return nao('Só funciona em quem desmaiou.'); m.hp = Math.round(max * u.revive); ev.push({ t: 'reviveu', id: m.id }); }
   else {

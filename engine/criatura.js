@@ -13,19 +13,19 @@ export function atributos(m) {
   const u = m.uni, q = i => u ? 1 + (u[i] || 0) / 100 : 1;   // a variação de cada criatura (engine/unico.js), em % por atributo
   return { hp: Math.round((hp * k + m.lv * 2) * v * q(0)), atk: Math.round(atk * k * f * q(1) * 10) / 10, def: Math.round(def * k * f * q(2) * 10) / 10, spd: Math.round(spd * k * q(3) * 10) / 10 };
 }
-// os golpes que ela já tem no nível em que está: cada um dos quatro tem o seu nível
-export const golpesNoNivel = (sp, lv) => ESPECIES[sp].golpes.filter(([, n]) => lv >= n).map(([id]) => id);
+// os golpes que ela já tem na forma em que está: 2 na primeira, 3 na segunda e 4 na última (os lendários nascem com os 4). Os Prismas ensinam um a mais.
+export const golpesDaForma = (sp, est) => ESPECIES[sp].formas.slice(0, est + 1).flatMap(f => f.aprende);
 
 let seq = 0;
 export function criar(sp, lv, o = {}) {
-  const est = Math.min(o.est || 0, ESPECIES[sp].formas.length - 1), aprendidas = golpesNoNivel(sp, lv);
+  const est = Math.min(o.est || 0, ESPECIES[sp].formas.length - 1), aprendidas = golpesDaForma(sp, est);
   const m = { id: o.id || `c${Date.now().toString(36)}${(seq++).toString(36)}`, sp, est, lv, xp: 0, shiny: !!o.shiny, nvCaptura: lv, aprendidas, hab: aprendidas.slice(-4), hp: 0 };
   m.hp = atributos(m).hp;
   return m;
 }
 export const nivelDeEvoluir = m => (m.est < ultimaForma(m) ? EVOLUCAO.niveis[m.est] : Infinity);
 export const podeEvoluir = m => m.lv >= nivelDeEvoluir(m);
-function aprender(m) { const novas = golpesNoNivel(m.sp, m.lv).filter(h => !m.aprendidas.includes(h)); m.aprendidas.push(...novas); for (const h of novas) if (m.hab.length < 4) m.hab.push(h); return novas; }
+export function aprender(m) { const novas = golpesDaForma(m.sp, m.est).filter(h => !m.aprendidas.includes(h)); m.aprendidas.push(...novas); for (const h of novas) if (m.hab.length < 4) m.hab.push(h); return novas; }
 // Evolui uma fase: mantém prismático, identidade e o que já sabia.
 export function evoluir(m) {
   if (m.est >= ultimaForma(m)) return null;

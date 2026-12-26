@@ -12,7 +12,6 @@ import { habilidadesDe } from '../engine/exploracao.js';
 import { PERSONALIDADES, GOSTOS, VINCULO, INTERACOES, APELIDO_MAX } from '../content/vinculo.js';
 import { HAB_EXPLORACAO } from '../content/exploracao.js';
 import { tocar, grito } from './audio.js';
-import { NOME_DO_SEXO } from '../content/unico.js';
 
 const data = ms => { try { return new Date(ms).toLocaleDateString('pt-BR'); } catch (e) { return ''; } };
 const regiao = id => (REGIOES.find(r => r.id === id) || {}).nome || '';
@@ -47,7 +46,6 @@ export function blocoIdentidade(d, m) {
   linha('Origem', origem(m).join(' '));
   const evos = m.evos || [];
   linha('Evoluções', m.est === 0 ? 'ainda não evoluiu' : evos.length ? evos.map(e => `${ESPECIES[m.sp].formas[e.est].nome} no nível ${e.lv} (${data(e.quando)})`).join('; ') + (evos.length < m.est ? '; as anteriores à 1.13 não foram registradas' : '') : 'anteriores à versão 1.13: não foram registradas');
-  if (m.sexo) linha('Sexo', NOME_DO_SEXO[m.sexo]);
   const donos = (m.reg && m.reg.donos) || []; if (donos.length) linha('Já cuidaram dele', donos.join(', '));   // 1.18
   const b = m.bat || { n: 0, v: 0, d: 0, cap: 0, ult: [] };
   linha('Batalhas', b.n ? `${b.n} (${b.v} vencidas, ${b.cap} capturas, ${b.d} desmaios)${m.reg && m.reg.antiga ? ', contadas desde a 1.13' : ''}` : m.reg && m.reg.antiga ? 'nenhuma desde a 1.13 (as de antes não foram registradas)' : 'nenhuma ainda');

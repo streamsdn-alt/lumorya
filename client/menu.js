@@ -19,10 +19,10 @@ import { blocoIdentidade, nomeCompleto, nomeProprio, abrirCompanheiro, pedirApel
 import { cenaDeEvolucao } from './cinema.js';
 import { espacos, usados, obedece } from '../engine/lumbra.js';
 import { marcaDe } from '../engine/unico.js';
-import { NOME_DO_SEXO, NOME_DA_MARCA } from '../content/unico.js';
+import { NOME_DA_MARCA } from '../content/unico.js';
 
 const M = { aba: 'time', sub: { time: 'time', diario: 'missoes', conf: 'jogo', perf: 'perfil' }, sel: null, item: null, aviso: '', filtro: '', cat: '' };
-const CAT = { consumivel: 'Consumíveis', mimo: 'Mimos', caixa: 'Pilhas', material: 'Materiais' };
+const CAT = { consumivel: 'Consumíveis', mimo: 'Mimos', caixa: 'Pilhas', prisma: 'Prismas', material: 'Materiais' };
 export const ABAS = [['time', 'Time', 'pata', '#22b8a6'], ['inv', 'Mochila', 'mochila', '#d9a05a'], ['mapa', 'Mapa', 'mapa', '#7fc46a'], ['diario', 'Diário', 'diario', '#e23d2f'], ['best', 'Luminário', 'livro', '#3f9cf0'], ['perf', 'Perfil', 'pessoas', '#22b8a6'], ['conf', 'Opções', 'engrenagem', '#8a7f99']];
 // os nomes das abas de antes da 1.16 continuam levando ao lugar certo (o mural das conquistas, os convites, quem chama abrirMenu('on'))
 const ANTIGA = { conq: ['diario', 'conq'], on: ['perf', 'amigos'] };
@@ -65,7 +65,7 @@ function detalheCriatura(d, m, noTime) {
   const a = atributos(m), E = ESPECIES[m.sp], jog = J.jogador, noFarol = jog.sala === 'laboratorio';
   const topo = el('div', 'mtopo'), qd = el('div', 'quadro'); qd.style.background = `linear-gradient(${ELEMENTOS[E.el].cor}55, #e9dcc0 70%)`; qd.append(retrato(m, 76, { anima: true }));
   const info = el('div', 'minfo'); info.append(el('h3', '', nomeProprio(m)), el('p', '', `${m.apelido ? forma(m).nome + ' · ' : ''}Nível ${m.lv} · ${E.esp}`));
-  const chips = el('p', 'chips'), rar = el('i', 'el', RARO[E.raridade]); rar.style.background = COR_RARO[E.raridade]; chips.append(chipsDeTipos(E), rar); if (m.shiny) chips.append(el('i', 'el sh', 'Prismático ✦')); if (m.sexo && m.sexo !== 'n') { const s = el('i', 'el sx ' + m.sexo, m.sexo === 'm' ? '♂' : '♀'); s.title = NOME_DO_SEXO[m.sexo]; chips.append(s); } if (marcaDe(m)) chips.append(el('i', 'el marca', NOME_DA_MARCA[marcaDe(m)])); if (noTime && jog.time[0] === m) chips.append(el('i', 'el lid', 'Líder')); info.append(chips);
+  const chips = el('p', 'chips'), rar = el('i', 'el', RARO[E.raridade]); rar.style.background = COR_RARO[E.raridade]; chips.append(chipsDeTipos(E), rar); if (m.shiny) chips.append(el('i', 'el sh', 'Prismático ✦')); if (marcaDe(m)) chips.append(el('i', 'el marca', NOME_DA_MARCA[marcaDe(m)])); if (noTime && jog.time[0] === m) chips.append(el('i', 'el lid', 'Líder')); info.append(chips);
   const fav = botao('', async () => { const r = await J.pedir('favoritar', [m.id]); if (r.ok) M.aviso = r.fav ? 'Favorito: não pode ser vendido nem trocado.' : ''; mudou(); desenhar(); }, 'fav' + (m.fav ? ' on' : '')); fav.append(elIcone('estrela', m.fav ? '#ffc93c' : '#b9ab92')); fav.title = m.fav ? 'Tirar dos favoritos' : 'Favorito (protege de venda e troca)'; fav.setAttribute('aria-pressed', m.fav ? 'true' : 'false');
   topo.append(qd, info, fav); d.append(topo);
   const p = m.hp / a.hp, bv = barra(p), bx = barra(m.lv < NIVEL_MAX ? m.xp / XP.paraSubir(m.lv) : 1, 'xp'); bv.firstChild.className = corDaVida(p);

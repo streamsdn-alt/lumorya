@@ -22,3 +22,6 @@ export const VISUAL_DO_ELEMENTO = { rubra: 'labareda', ambar: 'pedras', dourada:
 export const HABILIDADES = Object.fromEntries(CRIATURAS.flatMap(c => c.golpes.map((g, k) => {
   const { poder, efeito } = ler(g.codigo); return [`${c.id}_${k}`, { nome: g.nome, el: c.luz, slot: g.slot, tipo: poder ? 'ataque' : 'suporte', poder, custo: g.energia, nivel: g.nivel, efeito, desc: g.efeito + '.', cena: g.tela, visual: VISUAL_DO_ELEMENTO[c.luz] }];
 })));
+// Prismas: um por luz. O comum ensina um golpe de Marca daquela luz; o lendário, a luz plena do lendário dela (content/itens.js).
+const FORTE = c => ler(c.golpes[1].codigo).poder, dosPrismas = luz => CRIATURAS.filter(c => c.luz === luz && c.fases.length > 1);
+export const PRISMAS = Object.fromEntries([...new Set(CRIATURAS.map(c => c.luz))].map(luz => { const L = dosPrismas(luz), c = [...L].sort((a, b) => FORTE(b) - FORTE(a))[0], g = CRIATURAS.find(q => q.luz === luz && q.fases.length === 1); return [luz, { comum: `${c.id}_1`, lendario: g ? `${g.id}_3` : null }]; }));

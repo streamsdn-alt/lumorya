@@ -2,13 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criar, atributos } from '../engine/criatura.js';
-import { variacaoDe, sexoDe, tomDe, tamanhoDe, marcaDe, darIdentidade } from '../engine/unico.js';
+import { variacaoDe, tomDe, tamanhoDe, marcaDe, darIdentidade } from '../engine/unico.js';
 import { registrarChegada, aoTrocar } from '../engine/vinculo.js';
 import { novoJogador, normalizar } from '../engine/jogador.js';
 import { Sessao } from '../engine/sessao.js';
 import { criarRng } from '../engine/rng.js';
 import { ESPECIES } from '../content/especies.js';
-import { UNICO, SEM_SEXO } from '../content/unico.js';
+import { UNICO } from '../content/unico.js';
 import { venderCriatura } from '../engine/comercio.js';
 
 const T0 = 1.8e12;

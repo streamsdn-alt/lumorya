@@ -104,7 +104,7 @@ const livre = (x, y, quieto) => J.monta ? livreMontado(x, y, quieto) : livreAPe(
 export function livreAPe(x, y, quieto) {
   for (const [dx, dy] of [[-4, -4], [3, -4], [-4, 0], [3, 0]]) if (ehSolido(J.mundo, Math.floor((x + dx) / T), Math.floor((y + dy) / T))) return false;
   const r = regiaoEm(J.mundo, Math.floor(x / T), Math.floor(y / T));
-  if (r && !regiaoAberta(J.jogador, r.id)) { if (J.faixaT <= 0 && !quieto) { const d = DESAFIADORES.find(q => q.id === TRANCAS[r.id]); faixa('Caminho fechado', `Vença ${d.nome} para entrar em ${r.nome}`); tocar('nao'); } return false; }
+  if (r && !regiaoAberta(J.jogador, r.id)) { if (J.faixaT <= 0 && !quieto) { const d = DESAFIADORES.find(q => q.id === TRANCAS[r.id]); faixa('Caminho fechado', d ? `Vença ${d.nome} para entrar em ${r.nome}` : `${r.nome} ainda não abriu`); tocar('nao'); } return false; }
   return !gente(J.mundo).some(n => Math.abs(n.x * T - x) < 10 && Math.abs(n.y * T - y) < 7) && !barraVivo(x, y);
 }
 function faixa(titulo, sub) {
@@ -137,6 +137,9 @@ J.chegar = (x, y) => {
 J.montar = montar;
 // sai da casa (se estiver em uma) e aparece no ponto pedido da ilha
 J.irPara = async (x, y) => { if (J.jogador.sala) await J.pedir('sairSala', [true]); J.chegar(x, y); };
+// a luz que cura também chega na porta do farol: com alguém ferido, o botão vira Curar (empurrar para cima continua entrando)
+const FAROL_DE = { ilha1: 'farol', ilha2: 'cristal' }, precisaDeCura = (parte = 1) => J.jogador.time.some(c => c.hp < atributos(c).hp * parte), CURA = { acao: 'curar', rotulo: 'Curar' };
+const curaNaPorta = (m, eu) => { if (m.sala || O.visita || !precisaDeCura()) return null; const p = m.portas.find(q => q.id === (FAROL_DE[J.jogador.mapa] || 'farol')); return p && Math.abs(p.x * T - eu.x) < 34 && eu.y > p.y * T - 4 && eu.y < p.y * T + 34 ? CURA : null; };
 const portaEm = (eu, raio) => J.mundo.portas.find(p => Math.abs(p.x * T - eu.x) < raio && eu.y > p.y * T + 2 && eu.y < p.y * T + 13) || null;
 // Entrar e sair: a porta abre, a tela escurece por 0,3 s e a sala troca. O pedido vai para a Sessao; a troca só acontece com o ok dela.
 const ABRE = 0.16, SOME = 0.12, ESCURO = 0.3;
@@ -229,7 +232,7 @@ function atualizarMundo(dt) {
   // o que está ao alcance: um morador (no balcão vale o ponto de conversa na frente dele), um móvel que faz algo, uma porta ou um ponto do mapa
   const dist = (x, y) => Math.hypot(x - eu.x, y - eu.y);
   const perto = J.monta ? null : gente(m).find(n => n.conversa ? dist(...meio(...n.conversa)) < 15 : dist(n.x * T, n.y * T) < 24) || naRua().find(q => dist(q.px, q.py) < 24)
-    || m.usos.find(u => dist(...meio(u.x, u.y)) < 13) || portaEm(eu, 13) || pontoPerto(m, eu);
+    || m.usos.find(u => dist(...meio(u.x, u.y)) < 13) || curaNaPorta(m, eu) || portaEm(eu, 13) || pontoPerto(m, eu);
   if (perto !== J.perto) { J.perto = perto; const b = $('#acao'); b.hidden = !perto; if (perto) b.textContent = perto.rotulo || (perto.papel ? 'Falar' : perto.sala ? (perto.nome === 'Sua casa' ? 'Minha casa' : perto.nome || 'Entrar') : perto.tipo ? rotuloDoPonto(perto) : 'Falar'); }
   J.tempoJogo += dt; if ((J.gravaT += dt) > 10) { J.gravaT = 0; gravar(J); }
   if (!m.sala) atualizarMoradores(J.moradores, J.ilha, dt, (J.hora ?? horaDoJogo()) * 24, eu, J.falando);
@@ -286,8 +289,8 @@ function desenhar(camFixa) {
   else if (J.tremor > 0 && !m.sala) { const f = Math.min(1, J.tremor) * 3; J.cam.x += Math.round(Math.sin(J.tempo * 61) * f); J.cam.y += Math.round(Math.cos(J.tempo * 47) * f); }   // um boss apareceu: o chão treme
   if (m.sala) { ctx.fillStyle = '#140d1f'; ctx.fillRect(0, 0, vw, VH); }
   const passo = eu.andando ? quadroAndando(eu.dist) : quadroParado(J.tempo, 0, J.tempo - eu.parou > 5), folha = folhaPessoa(visualTreinador(eu.visual));
-  const S = { constr, movel }, semTime = !J.jogador.time.length && !J.jogador.armazem.length;
-  const ents = entidadesFixas(m, S, J.tempo, { jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: semTime && !m.sala ? 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
+  const S = { constr, movel }, semTime = !J.jogador.time.length && !J.jogador.armazem.length, ferido = !m.sala && !O.visita && precisaDeCura(0.5);
+  const ents = entidadesFixas(m, S, J.tempo, { jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: (semTime || ferido) && !m.sala ? FAROL_DE[J.jogador.mapa] || 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
   const andantes = J.monta ? [] : [{ x: eu.x, y: eu.y, pinta: (c, x, y) => desenharPessoa(c, folha, x, y, viradoPara(eu), passo) }], lider = liderAtual();   // quem deixa rastro e aparece refletido na água
   const alto = M => !M ? 33 : M.modo === 'voar' ? 62 : 40;   // onde ficam o nome e o balão de quem está montado
   ents.push({ y: eu.y + (J.monta && J.monta.modo === 'voar' ? 600 : 0), desenha: (c, ox, oy) => { if (J.monta) desenharMontado(c, folhaMontada(visualTreinador(eu.visual)), eu.x + ox, eu.y + oy, viradoPara(eu), J.monta, J.tempo); else desenharPessoa(c, folha, eu.x + ox, eu.y + oy, viradoPara(eu), passo); eu.tela = { x: eu.x + ox, y: eu.y + oy - alto(J.monta), t: J.tempo }; } });   // tela: onde fica o balão do chat

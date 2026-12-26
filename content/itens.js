@@ -1,3 +1,5 @@
+import { LUZES } from './dados.js';
+import { PRISMAS, HABILIDADES } from './habilidades.js';
 // Itens. preco = quanto o Nico cobra (ausente = nunca é vendido); valor = quanto ele paga (30% do preço).
 // usa: cura (pontos de vida), status (limpa condição), revive (fração da vida), caixa (pilha), mimo, material
 const v = p => Math.floor(p * 0.3);
@@ -13,3 +15,8 @@ export const ITENS = {
   petisco: { nome: 'Petisco', cat: 'mimo', raridade: 'comum', preco: 6, valor: v(6), usa: { mimo: 'comida' }, desc: 'Um agrado para o companheiro. Aumenta o vínculo (até 3 por dia para cada um).' },
   fragmento: { nome: 'Fragmento de Luz', cat: 'material', raridade: 'incomum', usa: { material: true }, desc: 'A Iolanda usa para melhorar a Lumbra. Cai em batalha e em captura.' },
 };
+for (const [luz, l] of Object.entries(LUZES)) {
+  const P = PRISMAS[luz]; if (!P) continue;
+  ITENS[`prisma_${luz}`] = { nome: `Prisma ${l.nome}`, cat: 'prisma', raridade: 'raro', cor: l.cor, preco: 2500, valor: v(2500), usa: { ensina: P.comum }, desc: `Ensina ${HABILIDADES[P.comum].nome}. ${HABILIDADES[P.comum].desc}` };
+  if (P.lendario) ITENS[`prisma_lendario_${luz}`] = { nome: `Prisma Lendário ${l.nome}`, cat: 'prisma', raridade: 'lendario', cor: l.cor, usa: { ensina: P.lendario, nivel: 40, quarto: true }, desc: `Ensina ${HABILIDADES[P.lendario].nome} no lugar do quarto golpe. A partir do nível 40.` };
+}

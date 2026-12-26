@@ -216,10 +216,11 @@ export class Sessao {
     j.expedicao = null; j.armazem.push(...X.time); if (cedo) return { ok: true, cedo: true, linhas: ['Eles voltaram para o armazém, sem prêmio.'] };
     const P = premioDaExpedicao(X, this.rng); j.caixotas += P.moedas; for (const k in P.itens) mais(j.itens, k, P.itens[k]); mais(j.cont, 'expedicoes'); return { ok: true, ...P, linhas: [`+${P.moedas} de ouro`, ...Object.entries(P.itens).map(([k, n]) => `${n}× ${ITENS[k].nome}`)] };
   }
+  naPortaDaCura() { const P = !this.j.sala && this.m.portas.find(p => (SALAS[p.sala] || {}).servico === 'enfermaria'); return !!P && !!this.passo && !this.longe(P.x, P.y, 5); }   // do lado de fora também vale
   curar() {
     // a cura completa é na luz do farol, de graça. A fogueira devolve metade da vida ao time, com intervalo. A fonte da praça é enfeite.
     if (this.b) return nao('Em batalha.'); const j = this.j;
-    if (this.regiao === this.cidade()) { if ((SALAS[j.sala] || {}).servico !== 'enfermaria') return nao('A luz que cura fica no farol, de graça.'); for (const m of [...j.time, ...j.armazem]) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
+    if (this.regiao === this.cidade()) { if ((SALAS[j.sala] || {}).servico !== 'enfermaria' && !this.naPortaDaCura()) return nao('A luz que cura fica no farol, de graça.'); for (const m of [...j.time, ...j.armazem]) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
     if (!DESCANSOS.some(d => d.regiao === this.regiao)) return nao('Aqui não há onde descansar.');
     const agora = this.agora(), falta = (j.fogueira || 0) + FOGUEIRA.espera * 60000 - agora; if (falta > 0 && falta <= FOGUEIRA.espera * 60000) return nao(`A fogueira está fraca. Volte em ${Math.ceil(falta / 60000)} min.`);
     let n = 0; for (const m of j.time) { const max = atributos(m).hp, v = Math.min(max, m.hp + Math.ceil(max * FOGUEIRA.parte)); if (v > m.hp) { m.hp = v; n++; } }

@@ -55,7 +55,7 @@ test('criaturas antigas: ganham os campos sem passado inventado; o vínculo come
   const velha = { time: [a, b], armazem: [c], caixotas: 500, itens: { pocao: 2 }, pagas: [], bestiario: { mulbi: { 0: 1, 1: 1 } }, capturas: { plibo: 1 }, tutorial: { passo: 'fim', feito: true } };
   const antes = JSON.parse(JSON.stringify(velha)), j = normalizar(JSON.parse(JSON.stringify(velha)));
   for (const [i, m] of [...j.time, ...j.armazem].entries()) {
-    const o = [...antes.time, ...antes.armazem][i]; for (const k in o) assert.deepEqual(k === 'hp' ? vidaDeAntes(m) : m[k], o[k], `${m.sp}.${k} mudou`);
+    const o = [...antes.time, ...antes.armazem][i]; for (const k in o) if (k !== 'aprendidas' && k !== 'hab') assert.deepEqual(k === 'hp' ? vidaDeAntes(m) : m[k], o[k], `${m.sp}.${k} mudou`);
     assert.deepEqual(m.reg, { como: null, regiao: null, quando: null, lv: o.nvCaptura, antiga: true }, 'data e região ficam em branco; o nível original é o que a gravação tinha');
     assert.ok(PERSONALIDADES[m.pers]); assert.equal(m.pers, personalidadeDe(m.id)); assert.deepEqual(m.evos, [], 'evoluções passadas não são inventadas'); assert.equal(m.bat.n, 0); assert.equal(m.apelido, undefined);
   }

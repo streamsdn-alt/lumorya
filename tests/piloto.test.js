@@ -49,7 +49,7 @@ test('oficina: gasta sempre, sobe conforme a chance; refinaria troca 3 por 1', (
   s.j.itens = { caixa_comum: 90 }; const r = s.chamar('refinar', ['arcana', 30]); assert.ok(r.ok && r.fez > 20 && r.fez + r.falhou === 30); assert.ok(!s.j.itens.caixa_comum); assert.ok(!s.chamar('refinar', ['__proto__', 1]).ok); assert.ok(!s.chamar('refinar', ['soberana', 1.5]).ok);
 });
 test('evolução só por nível, 12 e 26; o teto segura até a Fagulha', () => {
-  const s = nova(); s.chamar('escolherInicial', ['nubru']); const c = s.j.time[0]; assert.deepEqual(c.hab, ['nubru_0']); for (let i = 0; i < 400; i++) { s.abrir('selvagem', [criar('trizo', 9)]); s.fim('vitoria'); c.hp = atributos(c).hp; }
+  const s = nova(); s.chamar('escolherInicial', ['nubru']); const c = s.j.time[0]; assert.deepEqual(c.hab, ['nubru_0', 'nubru_1']); for (let i = 0; i < 400; i++) { s.abrir('selvagem', [criar('trizo', 9)]); s.fim('vitoria'); c.hp = atributos(c).hp; }
   assert.equal(c.lv, 10); assert.equal(c.est, 0); assert.equal(s.j.lumeiro.lv, 10); assert.equal(c.hab.length, 2); s.j.fagulhas.dourada = 1; for (let i = 0; i < 400; i++) { s.abrir('selvagem', [criar('trizo', 12)]); s.fim('vitoria'); } assert.equal(c.lv, 16); assert.equal(c.est, 1); assert.equal(c.hab.length, 3);
 });
 test('Mestre Bento: Fagulha na primeira, revanche uma vez por dia por 20%', () => {

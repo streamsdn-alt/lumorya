@@ -4,6 +4,7 @@
 import { PERSONALIDADES, LISTA_PERSONALIDADES, VINCULO, APELIDO_MAX, GESTO_DO_ELEMENTO, REACOES, TOM_DO_VINCULO } from '../content/vinculo.js';
 import { ESPECIES } from '../content/especies.js';
 import { darIdentidade } from './unico.js';
+import { aprender } from './criatura.js';
 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 // A personalidade sai do id da criatura (que nasce no servidor): é sempre a mesma para a mesma criatura e não gasta sorteio.
@@ -25,6 +26,7 @@ export function completar(m) {
     m.reg = { como: null, regiao: null, quando: null, lv: Number.isFinite(m.nvCaptura) ? m.nvCaptura : null, antiga: true };
     if (!Number.isFinite(m.vinc)) m.vinc = Math.min(VINCULO.antiga.teto, Math.max(0, m.lv - (Number.isFinite(m.nvCaptura) ? m.nvCaptura : m.lv)) * VINCULO.antiga.porNivel);
   }
+  if (Array.isArray(m.aprendidas) && Array.isArray(m.hab)) aprender(m);   // 0.3: os golpes vêm com a forma; quem estava com menos recebe o que falta
   darIdentidade(m, 0);   // 1.18: quem já era do jogador só varia para cima
   if (!PERSONALIDADES[m.pers]) m.pers = personalidadeDe(m.id);
   if (!Number.isFinite(m.vinc) || m.vinc < 0) m.vinc = 0;

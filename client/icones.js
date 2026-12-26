@@ -5,6 +5,7 @@ import { Grade, pintar, E, R, P, L } from './sprites/pixel.js';
 import { arte, tinta } from './mundo/arte.js';
 import { HABILIDADES } from '../content/habilidades.js';
 import { ELEMENTOS } from '../content/regras.js';
+import { ITENS } from '../content/itens.js';
 
 const T = 16;
 const anel = (g, cx, cy, r, esp, t = 'a') => g.f((x, y) => { const d = Math.hypot(x + .5 - cx, y + .5 - cy); return d <= r && d > r - esp; }, t);
@@ -106,12 +107,14 @@ const DO_ELEMENTO = { rubra: 'chama', ambar: 'pedra', dourada: 'sol', verdante: 
 const DO_EFEITO = [['protege', 'escudo'], ['devolve', 'espinho'], ['desvia', 'vento'], ['cura', 'coracao'], ['regen', 'coracao'], ['reforco', 'brilho'], ['prende', 'cadeado'], ['energia', 'raio'], ['golpes', 'duplo'], ['sobe', 'explosao']];
 const desenhoDoGolpe = h => { if (!h) return 'impacto'; if (h.slot === 'luz_plena') return h.el === 'dourada' ? 'explosao' : h.el === 'rubra' ? 'vulcao' : h.el === 'anil' ? 'onda' : DO_ELEMENTO[h.el]; const q = DO_EFEITO.find(([k]) => h.efeito && h.efeito[k]); return q ? q[1] : h.slot === 'basico' ? 'impacto' : DO_ELEMENTO[h.el] || 'impacto'; };
 export const ICONE_DA_CONDICAO = { queimando: ['chama', '#ff7a3d'], lento: ['floco', '#5db4ff'], travado: ['cadeado', '#e0a030'], cego: ['olho', '#8a7f9a'], confuso: ['espiral', '#b06cf0'], protegido: ['escudo', '#22b8a6'] };
-export const ICONE_DA_CATEGORIA = { consumivel: 'pocao', caixa: 'caixa', material: 'i_fragmento', mimo: 'petisco' };
+export const ICONE_DA_CATEGORIA = { consumivel: 'pocao', caixa: 'caixa', material: 'i_fragmento', mimo: 'petisco', prisma: 'i_prisma' };
 // 1.15: cada item tem o seu ícone (antes era um desenho por categoria, e Poção, Elixir e Remédio saíam iguais). Pedras usam a cor do elemento.
 export const ICONE_DO_ITEM = {
   pocao: ['i_pocao', '#57c26a'], pocao_grande: ['i_pocao_grande', '#4aa3ff'], elixir: ['i_elixir', '#ffb52e'], remedio: ['i_tonico', '#f4f4f8'], reanimador: ['i_reanimador', '#ff5a7a'],
   petisco: ['petisco', '#d9a05a'], caixa_comum: ['i_pilha_cobre', '#ff9147'], caixa_arcana: ['i_pilha_prata', '#c4dcff'], caixa_soberana: ['i_pilha_ouro', '#ffd23e'], fragmento: ['i_fragmento', '#cfe4ff'],
 };
+for (const [l, L] of Object.entries(ELEMENTOS)) { ICONE_DO_ITEM[`prisma_${l}`] = ['i_prisma', L.cor]; ICONE_DO_ITEM[`prisma_lendario_${l}`] = ['i_prisma', L.brilho]; }   // um Prisma de cada cor; o lendário é o mais claro
+for (const k of Object.keys(ICONE_DO_ITEM)) if (!ITENS[k]) delete ICONE_DO_ITEM[k];
 export const NEUTRO = '#b8a98c';
 // Golpes de luz plena (custo 7 ou mais): ganham moldura dourada e a entrada especial na batalha.
 export const ehSupremo = id => { const h = HABILIDADES[id]; return !!h && h.custo >= 7; };
@@ -137,9 +140,9 @@ const PINTADO_COM_COR = { 'pocao#e2553d': 'i_pocao' };
 const LADO = 40, pintados = new Map(), rgb = c => { const h = c.slice(1), q = h.length === 3 ? [...h].map(x => x + x).join('') : h; return [0, 2, 4].map(i => parseInt(q.substr(i, 2), 16)); };
 // devolve a tela do ícone pintado, ou null se o pedido é de um desenho que precisa seguir a cor pedida (branco ou escuro, sobre botão colorido)
 export function iconePintado(nome, cor = '#ffc93c') {
-  const [r, g, b] = rgb(cor), so = PINTADO_COM_COR[nome + cor], base = so || (nome.startsWith('i_') ? nome : PINTADO[nome]), luz = Math.max(r, g, b), cinza = nome !== 'engrenagem' && luz - Math.min(r, g, b) < 44; if (!base || (cinza && (luz > 230 || luz < 80))) return null;
-  const k = base + (cinza ? 'x' : ''); let cv = pintados.get(k); if (cv) return cv;
-  const s = base.startsWith('i_lumbra') ? tinta(base, '#ff9147', p => p[2] > 150 && p[0] < 130, 180) : arte(base)[0], e = Math.min(1, LADO / s.width, LADO / s.height), w = Math.round(s.width * e), h = Math.round(s.height * e);
+  const [r, g, b] = rgb(cor), so = PINTADO_COM_COR[nome + cor], base = so || (nome.startsWith('i_') ? nome : PINTADO[nome]), luz = Math.max(r, g, b), cinza = nome !== 'engrenagem' && nome !== 'i_prisma' && luz - Math.min(r, g, b) < 44; if (!base || (cinza && (luz > 230 || luz < 80))) return null;
+  const k = base + (cinza ? 'x' : base === 'i_prisma' ? cor : ''); let cv = pintados.get(k); if (cv) return cv;
+  const s = base === 'i_prisma' ? tinta(base, cor, () => true, 190) : base.startsWith('i_lumbra') ? tinta(base, '#ff9147', p => p[2] > 150 && p[0] < 130, 180) : arte(base)[0], e = Math.min(1, LADO / s.width, LADO / s.height), w = Math.round(s.width * e), h = Math.round(s.height * e);
   cv = Object.assign(document.createElement('canvas'), { width: LADO, height: LADO }); const c = cv.getContext('2d'); c.imageSmoothingEnabled = e < 1; if (cinza) c.globalAlpha = 0.55; c.drawImage(s, Math.round((LADO - w) / 2), Math.round((LADO - h) / 2), w, h);
   if (cinza) { const im = c.getImageData(0, 0, LADO, LADO), d = im.data; for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]); c.putImageData(im, 0, 0); }   // apagado: em cinza
   pintados.set(k, cv); return cv;
