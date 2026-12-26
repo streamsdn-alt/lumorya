@@ -4,13 +4,17 @@ export const BAUS = [
   { id: 'b_campo1', lugar: 1, regiao: 'campo', itens: { pocao: 2, caixa_comum: 3 }, caixotas: 25 },
   { id: 'b_campo2', lugar: 3, regiao: 'campo', itens: { caixa_arcana: 1, fragmento: 2 }, caixotas: 30 },
   { id: 'b_campo3', lugar: 5, especial: true, regiao: 'campo', itens: { caixa_arcana: 2, reanimador: 1 }, caixotas: 45 },
+  { id: 'b_bosque1', lugar: 13, regiao: 'bosque', itens: { pocao_grande: 1, caixa_comum: 4 }, caixotas: 60 },
+  { id: 'b_bosque2', lugar: 10, regiao: 'bosque', itens: { caixa_arcana: 2, fragmento: 3 }, caixotas: 75 },
+  { id: 'b_bosque3', lugar: 12, especial: true, regiao: 'bosque', itens: { caixa_arcana: 3, reanimador: 1 }, caixotas: 110 },
 ];
 export const TODOS_BAUS = [...BAUS];
 // Pontos de descanso: fogueiras nas regiões avançadas (nenhuma nos Campos).
-export const DESCANSOS = [], TODOS_DESCANSOS = DESCANSOS;
+export const DESCANSOS = [{ id: 'fogo_bosque', lugar: 11, regiao: 'bosque' }], TODOS_DESCANSOS = DESCANSOS;
 // Chefes: criaturas reforçadas, com muita vida. Quem guarda o mundo sorteia qual aparece, onde e quando (engine/vivo.js). A vida NÃO muda com o número de jogadores.
 const B = (id, nome, sp, est, lv) => ({ id, nome, sp, est, lv });
-export const BOSSES = { campo: [B('c_campo', 'Rei do Trigal', 'orek', 0, 8), B('c_campo2', 'Bola do Pomar', 'mofru', 0, 8), B('c_campo3', 'Voz do Meio-Dia', 'ogalu', 0, 9)] };
+export const BOSSES = { campo: [B('c_campo', 'Rei do Trigal', 'orek', 0, 8), B('c_campo2', 'Bola do Pomar', 'mofru', 0, 8), B('c_campo3', 'Voz do Meio-Dia', 'ogalu', 0, 9)],
+  bosque: [B('c_bosque', 'Avô das Raízes', 'trundi', 1, 15), B('c_bosque2', 'Dona da Primavera', 'dhoskel', 1, 14), B('c_bosque3', 'Abraço da Mata', 'lhumbe', 1, 14)] };
 export const CHEFES = Object.entries(BOSSES).map(([regiao, l]) => ({ ...l[0], regiao }));
 // Tempos em minutos. moedas = multiplicador sobre a vitória comum de chefe.
 export const BOSS = {

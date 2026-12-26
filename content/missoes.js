@@ -17,6 +17,10 @@ export const MISSOES = [
     pedido: 'Falta um desenho do Mofru no meu caderno. Traga um para eu desenhar?', lembra: 'O Mofru vive dormindo no meio do capim.', obrigado: 'Fique parado um instante... pronto. O melhor desenho do caderno!' },
   { id: 'capturas_do_ivo', de: 'miguel', tipo: 'capturar', n: 6, premio: 70, titulo: 'Capture 6 criaturas',
     pedido: 'Quero saber se a sua Lumbra é boa mesmo. Capture seis criaturas e me conte.', lembra: 'Faltam capturas. Uma condição, como cega ou queimando, ajuda bastante.', obrigado: 'Seis! Essa lanterna está em boas mãos.' },
+  { id: 'yulmi_da_clarice', de: 'lucia', aberta: 'bosque', depois: 'mofru_da_clarice', tipo: 'trazer', sp: 'yulmi', premio: 90, titulo: 'Traga uma Yulmi',
+    pedido: 'Dizem que na Floresta Verdante mora uma criatura com uma flor de luz na testa. Traga uma Yulmi para eu desenhar?', lembra: 'A Yulmi é um Lampejo da Floresta Verdante, depois do portão norte.', obrigado: 'A flor abriu para mim! Isso vai para a capa do caderno.' },
+  { id: 'verdante_do_firmino', de: 'tonho', aberta: 'bosque', depois: 'dourada_do_firmino', tipo: 'vencer', el: 'verdante', n: 6, premio: 110, titulo: 'Vença 6 verdantes',
+    pedido: 'A mata está avançando para cima da estrada. Vença seis criaturas verdantes para abrir passagem.', lembra: 'A Floresta fica depois do portão norte.', obrigado: 'A estrada está livre. Você tem futuro na roça!' },
 ];
 // Missões principais: a história, na ordem. Não são aceitas nem pagas aqui: cada uma olha o progresso que já existe (feita(j) é pura).
 const especies = j => Object.keys(j.bestiario || {}).length;
@@ -33,6 +37,10 @@ export const PRINCIPAIS = [
     desc: 'Leve uma criatura ao nível 12 e veja a primeira evolução dela.', feita: j => ((j.cont || {}).evolucoes || 0) > 0 },
   { id: 'p_luminario', titulo: 'Os Campos inteiros', npc: 'Clarice', regiao: 'campo', premio: 'Prêmio de marco da coleção',
     desc: 'Registre 10 espécies na coleção.', feita: j => especies(j) >= 10, progresso: j => [Math.min(10, especies(j)), 10] },
+  { id: 'p_floresta', titulo: 'O portão norte', npc: 'Anselma', regiao: 'bosque', premio: 'Uma região nova',
+    desc: 'Com a Fagulha Dourada, o portão norte abre para você. Entre na Floresta Verdante.', feita: j => !!j.descobertas.bosque },
+  { id: 'p_yara', titulo: 'A segunda Fagulha', npc: 'Yara Montal', regiao: 'bosque', desafio: 'yara', premio: 'Fagulha Verdante: teto no nível 22',
+    desc: 'A Yara Montal cuida da Árvore-Mãe, no norte da Floresta, com um time de nível 14.', feita: j => !!j.vencidos.yara },
 ];
 export const PRINCIPAL = Object.fromEntries(PRINCIPAIS.map(m => [m.id, m]));
 export const principalAtual = j => PRINCIPAIS.find(m => !m.feita(j)) || null;   // null = tudo feito até aqui

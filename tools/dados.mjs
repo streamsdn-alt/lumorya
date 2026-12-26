@@ -2,7 +2,8 @@
 // Só saem as criaturas de ATIVAS (as que já têm arte). Para abrir uma etapa nova, acrescente os nomes aqui e rode de novo.
 import { readFileSync, writeFileSync } from 'node:fs';
 const D = JSON.parse(readFileSync(new URL('../docs/origem/lumorya-dados.json', import.meta.url), 'utf8'));
-const ATIVAS = ['Quibo', 'Mulbi', 'Lelumo', 'Nubru', 'Fliku', 'Plibo', 'Ezuvi', 'Zefiko', 'Mofru', 'Trizo', 'Ogalu', 'Vizu', 'Orek', 'Hesvi', 'Dalquo', 'Auken', 'Sorvhael'];
+const ATIVAS = ['Quibo', 'Mulbi', 'Lelumo', 'Nubru', 'Fliku', 'Plibo', 'Ezuvi', 'Zefiko', 'Mofru', 'Trizo', 'Ogalu', 'Vizu', 'Orek', 'Hesvi', 'Dalquo', 'Auken', 'Sorvhael',
+  'Lhumbe', 'Glyvu', 'Yulmi', 'Dhoskel', 'Trundi', 'Ulvane', 'Bhorum', 'Ioruamel'];
 const chave = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const luzes = Object.fromEntries(Object.entries(D.luzes).map(([n, l]) => [chave(n), { nome: n, cor: l.cores[0], brilho: l.cores[1], escura: l.cores[2], regiao: l.regiao, vence: chave(l.vence) }]));
 const criaturas = ATIVAS.map(nome => { const c = D.criaturas.find(q => q.nome === nome); if (!c) throw new Error('Falta ' + nome);

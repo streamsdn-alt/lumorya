@@ -4,7 +4,7 @@ import { BATALHAS, GOLPES } from '../pinturas-dados.js';
 import { luzDaHora } from './camadas.js';
 
 // onde os pés ficam em cada pintura (0 a 1): [rival x, y, meu x, y]
-export const TABLADOS = { campo: [.68, .48, .358, .765] };
+export const TABLADOS = { campo: [.68, .48, .358, .765], bosque: [.703, .487, .322, .80] };
 const ACESO = {};
 const abertas = new Map(); let pronta = null;
 const abre = dado => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/webp;base64,' + dado; });

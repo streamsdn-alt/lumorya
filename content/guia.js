@@ -47,7 +47,7 @@ export const GUIA = [
     'Vínculo alto dá um pouco mais de experiência e um fôlego de vida depois de vencer.'] },
   { id: 'exploracao', titulo: 'Habilidades no mapa', linhas: [
     'Rubra acende e queima. Anil e Boreal regam. Verdante e Âmbar cavam e quebram. Dourada e Violeta sopram e sobem.',
-    'O Vizu evoluído nada e o Dalquo evoluído voa, com você nas costas. Voar, só sobre região já visitada.',
+    'O Vizu e o Trundi evoluídos nadam; o Dalquo e o Ulvane evoluídos voam, com você nas costas. Voar, só sobre região já visitada.',
     'Cada ponto guarda um prêmio pequeno, uma vez só. Todos são opcionais.'] },
   { id: 'rua', titulo: 'Rua das Casas', linhas: [
     'O portal azul, no alto da cidade, leva à rua. Sua casa é a primeira; as dos amigos vêm em seguida.',

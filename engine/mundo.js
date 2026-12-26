@@ -3,11 +3,11 @@ import { MAPAS, MAPA_INICIAL, REGIOES } from '../content/regioes.js';
 import { SALAS, SALA, MOVEIS } from '../content/interiores.js';
 import { MOBILIA } from '../content/casa.js';
 import { medidas, baseDe, usosDaCasa } from './casa.js';
-import { DESAFIADORES } from '../content/desafios.js';
+import { DESAFIADORES, EM_BREVE } from '../content/desafios.js';
 import { SEGREDOS } from '../content/segredos.js';
 import { BASE, EXTRAS } from '../content/marcos.js';
 import { CIDADES } from '../content/cidade.js';
-import { TUNEIS, PORTEIRAS, ESTEIRAS, SINOS, MARE, PASSO_SECO, ARENA } from '../content/lugares.js';
+import { TUNEIS, PORTEIRAS, ESTEIRAS, SINOS, MARE, PASSO_SECO, ARENA, ACHADOS_EXTRAS } from '../content/lugares.js';
 import * as ILHA1 from '../content/mapas/ilha1.js';
 import { infla } from './infla.js';
 
@@ -103,15 +103,15 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
     // os quatro portões: o cristal tem a cor da luz da região; todos abrem para FORA da cidade. Fechado = as folhas no meio, e ninguém passa
     const lados = { norte: ['bosque', x0, topo, x1 - x0 + 1, 1], sul: ['lago', x0, pe, x1 - x0 + 1, 1], leste: ['campo', dir, y0 - 1, 1, y1 - y0 + 3], oeste: ['vulcao', esq, y0 - 1, 1, y1 - y0 + 3] };
     for (const lado in lados) {
-      const [regiao, X, Y, a, b] = lados[lado], fechado = W.fechados.includes(lado), deitado = a > 1;
-      for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x, coluna = deitado ? x === X || x === X + a - 1 : y === Y || y === Y + b - 1; obj[i] = 0; ocupa[i] = 1; solido[i] = coluna || fechado ? 1 : 0; reg[i] = B0; }
+      const [regiao, X, Y, a, b] = lados[lado], fechado = EM_BREVE.includes(regiao), deitado = a > 1;
+      for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x, coluna = deitado ? x === X || x === X + a - 1 : y === Y || y === Y + b - 1; obj[i] = 0; ocupa[i] = 1; solido[i] = coluna || fechado ? 1 : 0; reg[i] = REGIOES.findIndex(q => q.id === regiao); }   // o vão já é da região: quem não pode entrar para antes das folhas
       if (deitado) estruturas.push({ id: 'portao_' + lado, tipo: `portao_${lado}${fechado ? '_f' : ''}`, x: X, y: Y, w: a, h: b, regiao, fechado });
       else { estruturas.push({ id: 'portao_' + lado, tipo: `portao_${lado}${fechado ? '_f' : ''}`, x: X, y: Y, w: 1, h: 1, regiao, fechado }); estruturas.push({ id: 'portao_' + lado + '2', tipo: `portao_${lado}2${fechado ? '_f' : ''}`, x: X, y: Y + b - 1, w: 1, h: 1, regiao, fechado }); }
       if (fechado) { const [px, py] = lado === 'norte' ? [x1 + 1, Y + 2] : lado === 'sul' ? [x1 + 1, Y - 2] : [X + 3, y0 - 2]; placas.push([px, py, regiao]); }
     }
     for (const a of W.torres) por({ id: 'torre' + a, tipo: 'torre_azul', x: Math.round(W.c[0] + Math.cos(a) * W.r[0]) - 1, y: Math.round(W.c[1] + Math.sin(a) * W.r[1]) - 1, w: 2, h: 2 });
   }
-  for (const [x, y, regiao] of placas) { const i = y * w + x; if (solido[i]) continue; por({ id: 'placa_' + regiao, tipo: 'placa', x, y, w: 1, h: 1 }); usos.push({ id: 'placa_' + regiao, acao: 'placa', falas: [`${REGIOES.find(r => r.id === regiao).nome}. Este portão abre na próxima etapa.`], rotulo: 'Ler', x, y: y + 1, alvo: [x, y, 1, 1] }); }
+  for (const [x, y, regiao] of placas) { const i = y * w + x; if (solido[i]) continue; por({ id: 'placa_' + regiao, tipo: 'placa', x, y, w: 1, h: 1 }); usos.push({ id: 'placa_' + regiao, acao: 'placa', falas: [`${REGIOES.find(r => r.id === regiao).nome}. Este portão ainda não abriu.`], rotulo: 'Ler', x, y: y + 1, alvo: [x, y, 1, 1] }); }
   // 5. mestres: à beira do caminho, no ponto do conteúdo (ou no tile livre mais perto)
   const perto = (px, py, { regiao = null, folga = 0, foraDaTrilha = true, raio = 9 } = {}) => {
     let melhor = null, nota = 1e9; const X = Math.floor(px), Y = Math.floor(py);
@@ -159,7 +159,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   G.cavaleiro.forEach((r, k) => ponto('cavaleiro', { id: 'cav_' + r, regiao: r }, S + 400 + k));
   // 9. ninhos e achados
   const cantinho = (tipo, L) => L.flatMap(([x, y], k) => { const c = perto(x, y, { raio: 5 }); if (!c) return []; reservar(...c); return [{ id: `${tipo}_${id}_${k + 1}`, tipo, regiao: (REGIOES[reg[c[1] * w + c[0]]] || {}).id, x: c[0] + 0.5, y: c[1] + 0.9 }]; });
-  const ninhos = cantinho('ninho', P.ninhos), achados = cantinho('achado', P.achados);
+  const ninhos = cantinho('ninho', P.ninhos), achados = cantinho('achado', [...P.achados, ...(ACHADOS_EXTRAS[id] || [])]);
   // 10. marcos e peças dos lugares: nunca em cima de trilha, porta, gente ou ponto
   if (opcoes.marcos !== false) {
     const gente = [...npcs, ...portas, ...usos.map(u => ({ x: u.x + 0.5, y: u.y + 0.5 })), ...tuneis.flatMap(t => t.pontas.map(([x, y]) => ({ x, y }))), ...ninhos, ...achados, ...pontos, ...portais];

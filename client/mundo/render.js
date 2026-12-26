@@ -8,6 +8,7 @@ import { arte, larg, alto, pinta, temArte } from './arte.js';
 import { qualDesenho, quadroDe, EFEITO, FIXOS } from './objetos.js';
 import { AMBIENTE } from './ambiente.js';
 import { REGIOES } from '../../content/regioes.js';
+import { regiaoAberta } from '../../content/desafios.js';
 import { ARENAS } from '../pinturas-dados.js';
 // água doce com terra a um ou dois tiles, mas não encostada
 const naBeira = (m, x, y) => { let perto = false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const n = CHAO[m.chao[(y + b) * m.w + x + a]]; if (n === 'agua') continue; if (Math.abs(a) < 2 && Math.abs(b) < 2 || n === 'mar' || n === 'ponte') return false; perto = true; } return perto; };
@@ -71,7 +72,8 @@ import { casaPintada } from './cidade.js';
 const T = 16;
 // S: { constr, movel } · o: { aberta: id da construção de porta aberta, jogador, marca: id da construção para onde a seta aponta }
 const SOLTAS = {};   // 2.0: as peças dos lugares são desenhos soltos do cenário
-const desenhoDe = (m, S, e, o) => e.fora ? casaPintada(e.fora) : S.constr[(e.tipo === 'barco' && o.barco) || e.tipo] || (!m.sala && temArte(e.tipo) ? (SOLTAS[e.tipo] ||= { q: arte(e.tipo) }) : S.movel(e, m.sala, o.jogador));   // o.barco: o Vaga-lume em obras ou pronto, no lugar do encalhado (1.16)
+const trancado = (e, o) => e.regiao && !e.fechado && /^portao_/.test(e.tipo) && o.jogador && !regiaoAberta(o.jogador, e.regiao);   // o portão da região trancada aparece fechado só para quem ainda não pode passar
+const desenhoDe = (m, S, e, o) => trancado(e, o) ? S.constr[e.tipo + '_f'] : e.fora ? casaPintada(e.fora) : S.constr[(e.tipo === 'barco' && o.barco) || e.tipo] || (!m.sala && temArte(e.tipo) ? (SOLTAS[e.tipo] ||= { q: arte(e.tipo) }) : S.movel(e, m.sala, o.jogador));   // o.barco: o Vaga-lume em obras ou pronto, no lugar do encalhado (1.16)
 function lugar(e, d, tempo) { const s = d.q[Math.floor(tempo * 6) % d.q.length]; return { s, bx: Math.round(e.x * T + e.w * T / 2 - (d.eixo ?? larg(s) / 2)), by: (e.y + e.h) * T - alto(s) - (d.sobe || 0) }; }
 export function entidadesFixas(m, S, tempo, o = {}) {
   const out = [];

@@ -104,7 +104,7 @@ const livre = (x, y, quieto) => J.monta ? livreMontado(x, y, quieto) : livreAPe(
 export function livreAPe(x, y, quieto) {
   for (const [dx, dy] of [[-4, -4], [3, -4], [-4, 0], [3, 0]]) if (ehSolido(J.mundo, Math.floor((x + dx) / T), Math.floor((y + dy) / T))) return false;
   const r = regiaoEm(J.mundo, Math.floor(x / T), Math.floor(y / T));
-  if (r && !regiaoAberta(J.jogador, r.id)) { if (J.faixaT <= 0 && !quieto) { const d = DESAFIADORES.find(q => q.id === TRANCAS[r.id]); faixa('Caminho fechado', d ? `Vença ${d.nome} para entrar em ${r.nome}` : `${r.nome} ainda não abriu`); tocar('nao'); } return false; }
+  if (r && !regiaoAberta(J.jogador, r.id)) { if (J.faixaT <= 0 && !quieto) { const d = DESAFIADORES.find(q => q.id === TRANCAS[r.id]); faixa('Caminho fechado', d ? `Vença ${d.nome} para passar` : `${r.nome} ainda não abriu`); tocar('nao'); } return false; }
   return !gente(J.mundo).some(n => Math.abs(n.x * T - x) < 10 && Math.abs(n.y * T - y) < 7) && !barraVivo(x, y);
 }
 function faixa(titulo, sub) {

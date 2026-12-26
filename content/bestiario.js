@@ -6,6 +6,8 @@ export const MARCOS_BESTIARIO = [
   { n: 10, premio: { caixotas: 120, itens: { caixa_arcana: 2, reanimador: 1 } } },
   { n: 14, premio: { caixotas: 200, itens: { caixa_arcana: 3, fragmento: 6 } } },
   { n: 17, premio: { caixotas: 400, itens: { caixa_soberana: 1, elixir: 1 } } },
+  { n: 21, premio: { caixotas: 500, itens: { caixa_arcana: 4, fragmento: 8 } } },
+  { n: 24, premio: { caixotas: 700, itens: { caixa_soberana: 2, elixir: 1 } } },
 ];
 // Como cada jeito (content/encontros.js) aparece na ficha da espécie
 export const COMPORTAMENTO = {

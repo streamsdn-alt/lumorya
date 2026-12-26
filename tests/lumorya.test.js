@@ -9,8 +9,8 @@ const chega = (x, y) => [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([a, b])
 test('luzes: sete, cada uma vence uma só e é vencida por uma só, em roda', () => {
   const k = Object.keys(ELEMENTOS); assert.equal(k.length, 7); let q = k[0]; const roda = new Set(); for (let i = 0; i < 7; i++) { roda.add(q); assert.equal(ELEMENTOS[q].vence.length, 1); q = ELEMENTOS[q].vence[0]; } assert.equal(roda.size, 7); assert.equal(q, k[0]);
 });
-test('criaturas do piloto: 17, atributos crescem a cada fase e todo golpe existe', () => {
-  assert.equal(Object.keys(ESPECIES).length, 17); assert.equal(Object.values(ESPECIES).filter(e => e.el === 'dourada').length, 11);
+test('criaturas: onze douradas e nove verdantes, atributos crescem a cada fase e todo golpe existe', () => {
+  const porLuz = l => Object.values(ESPECIES).filter(e => e.el === l).length; assert.equal(porLuz('dourada'), 11); assert.equal(porLuz('verdante'), 9);
   for (const [sp, E] of Object.entries(ESPECIES)) { for (const f of E.formas) for (const h of f.aprende) assert.ok(HABILIDADES[h], `${sp} ${h}`); const s = E.formas.map((f, est) => { const a = atributos(criar(sp, 20, { est })); return a.hp + a.atk + a.def + a.spd; }); for (let i = 1; i < s.length; i++) assert.ok(s[i] > s[i - 1], sp); }
 });
 test('loja: só vende no balcão, não fica devendo e revender nunca dá lucro', () => {

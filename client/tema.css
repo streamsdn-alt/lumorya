@@ -90,3 +90,4 @@ input,select,textarea{color:var(--tinta)}
 #app.vertical #menu[data-aba=time][data-sub=arm] #mLista>:is(.chaves,p,h4){grid-column:1/-1}
 #app.vertical #menu[data-aba=time][data-sub=arm] #mLista .chaves{display:flex;flex-wrap:nowrap;gap:3px}#app.vertical #menu[data-aba=time][data-sub=arm] #mLista .chaves button{flex:1 1 auto;min-width:0;padding:0!important;font-size:10.5px;min-height:32px}
 #app.vertical #menu[data-aba=time][data-sub=arm] #mLista .linha{min-height:44px;padding:2px 5px;gap:4px;margin:0}
+#app.vertical #menu[data-aba=time][data-sub=arm] #mLista .linha span span{font-size:10px;white-space:nowrap}

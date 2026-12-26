@@ -101,11 +101,11 @@ test('efeitos: há um golpe para cada elemento usado pelas habilidades, e as qua
   for (const v of VINHETAS) assert.match(EFEITOS[v].arquivo, /^vinhetas\//);
   for (const n of ['clique', 'moeda', 'fala', 'aviso', 'porta', 'bau', 'rugido', 'motor', 'captura', 'evolucao', 'vitoria', 'nivel', 'dano', 'critico']) assert.ok(EFEITOS[n], n);
 });
-test('gritos: um por linha (17), todos diferentes, e as formas 2 e 3 mais graves', () => {
-  assert.equal(LINHAS.length, 17); assert.deepEqual(LINHAS, Object.keys(ESPECIES));
+test('gritos: um por linha, todos diferentes, e as formas 2 e 3 mais graves', () => {
+  assert.deepEqual(LINHAS, Object.keys(ESPECIES));
   const vistos = new Set();
   for (const sp of LINHAS) { const g = gritoDe(sp); assert.equal(g.arquivo, 'gritos/' + sp); vistos.add(JSON.stringify(g.camadas)); assert.deepEqual(gritoDe(sp), g, 'o grito de uma linha é sempre o mesmo'); }
-  assert.equal(vistos.size, 17);
+  assert.equal(vistos.size, LINHAS.length);
   assert.equal(TOM_DA_FORMA[0], 1); assert.ok(TOM_DA_FORMA[1] < 1 && TOM_DA_FORMA[2] < TOM_DA_FORMA[1]);
 });
 test('arquivos esperados: só nomes simples, nas pastas que o servidor entrega', () => {

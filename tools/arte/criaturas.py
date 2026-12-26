@@ -10,9 +10,17 @@ N, CORES, V = 78, 31, 'FDLEC'
 DIR = 'DLE'
 # por especie: as vistas de cada fase que precisam ser espelhadas
 ESPELHA = {'quibo': ['D', 'D', 'DL'], 'mulbi': ['DL', 'DL', 'DLE'], 'lelumo': [DIR] * 3, 'zefiko': ['DLE', 'DL', 'DLE'], 'mofru': ['DL', 'DLE', 'DLE'], 'trizo': ['DL', 'DL', 'DLE'], 'ogalu': [DIR, 'DLE', 'DL'], 'vizu': ['DL', 'DL', 'DL'],
-           'orek': [DIR, DIR, 'DL'], 'hesvi': ['E', 'E', 'E'], 'dalquo': ['', DIR, DIR], 'auken': [DIR, 'DL', 'DL'], 'nubru': ['DLE', 'DL', 'DL'], 'fliku': ['DL', 'DL', 'DL'], 'plibo': [DIR, DIR, DIR], 'ezuvi': [DIR, DIR, DIR], 'sorvhael': ['']}
+           'orek': [DIR, DIR, 'DL'], 'hesvi': ['E', 'E', 'E'], 'dalquo': ['', DIR, DIR], 'auken': [DIR, 'DL', 'DL'], 'nubru': ['DLE', 'DL', 'DL'], 'fliku': ['DL', 'DL', 'DL'], 'plibo': [DIR, DIR, DIR], 'ezuvi': [DIR, DIR, DIR], 'sorvhael': [''],
+           'fizco': ['DLE', 'DLE', 'DLE'], 'yurzo': ['', '', ''], 'vimbo': ['DL', 'DL', 'DL'], 'ozen': ['D', 'DL', 'DL'], 'druvo': ['D', 'DL', 'D'], 'gombu': ['DLE', 'DLE', 'DL'], 'kezun': ['DLE', 'DLE', 'DLE'], 'suvra': ['', 'D', 'DL'], 'obrox': ['DLE', 'DLE', 'DL'], 'varkhendu': ['E'],
+           'lhumbe': ['DLE', 'DL', 'DL'], 'fopi': ['DL', 'DLE', 'DLE'], 'glyvu': ['DLE', 'DLE', 'DLE'], 'yulmi': ['DLE', 'DLE', 'DLE'], 'karkub': ['DLE', 'DLE', 'DLE'], 'dhoskel': ['', 'DL', 'DL'], 'trundi': ['DLE', 'DL', 'DL'], 'ulvane': ['DE', 'DL', 'DL'], 'bhorum': ['', 'D', 'DLE'], 'ioruamel': ['DLE'],
+           'gludo': ['', '', ''], 'xufi': ['DL', 'DL', 'DL'], 'lhozi': ['', '', 'DL'], 'barug': ['DLE', 'DLE', 'DLE'], 'ghunko': ['DLE', 'DL', 'DL']}
 TROCA = {}      # (especie, fase): {vista: vista usada no lugar}
-LENDA = {'sorvhael': dict(F=(0, 0, 340, 300), D=(355, 0, 612, 300), L=(630, 0, 880, 300), E=(0, 305, 325, 590), C=(285, 590, 600, 880))}
+LENDA = {'sorvhael': dict(F=(0, 0, 340, 300), D=(355, 0, 612, 300), L=(630, 0, 880, 300), E=(0, 305, 325, 590), C=(285, 590, 600, 880)),
+         'varkhendu': dict(F=(0, 0, 312, 440), D=(312, 0, 610, 440), L=(620, 0, 880, 440), E=(0, 440, 293, 880), C=(293, 440, 600, 880)),
+         'ioruamel': dict(F=(0, 0, 300, 445), D=(300, 0, 580, 445), L=(590, 0, 880, 445), E=(0, 445, 280, 880), C=(285, 445, 600, 880))}
+# desenhos que se encostam na folha: (coluna, de, ate); APAGA: linhas que sobram (de, ate)
+CORTES = {'xufi': [(186, 600, 880), (354, 600, 880), (531, 600, 880), (704, 600, 880)], 'bhorum': [(705, 640, 880)]}
+APAGA = {'glyvu': (671, 880)}
 PRISMA = 0.42   # quanto a roda de cores gira na versao prismatica
 def mascara(a):
     r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = np.minimum(r, b) - g
@@ -21,6 +29,8 @@ def pedacos(nome):
     a = np.asarray(Image.open(os.path.join(FOLHAS, nome + '.png')).convert('RGB')).astype(int); m = mascara(a); H, W = m.shape
     for y in range(545, 880) if nome == 'zefiko' else []:   # as caudas da terceira fase se encostam na folha
         x = int(np.interp(y, [545, 600, 680, 760, 880], [303, 306, 341, 336, 345])); m[y, x - 1:x + 2] = False; m[y, 549:552] = False
+    for x, y0, y1 in CORTES.get(nome, []): m[y0:y1, x - 1:x + 2] = False
+    if nome in APAGA: m[APAGA[nome][0]:APAGA[nome][1]] = False
     if nome in LENDA: return a, [{v: (lambda z, c=c: (z.__setitem__((slice(c[1], c[3]), slice(c[0], c[2])), m[c[1]:c[3], c[0]:c[2]]), z)[1])(np.zeros_like(m)) for v, c in LENDA[nome].items()}]
     lab, q = ndimage.label(m, np.ones((3, 3))); ob = ndimage.find_objects(lab); tam = ndimage.sum(m, lab, range(1, q + 1))
     # as linhas: agrupa os corpos grandes pela altura do pe
@@ -76,11 +86,13 @@ def assa(nome):
     return saida
 if __name__ == '__main__':
     import json
-    T = [x for n in ESPELHA for x in assa(n)]
+    from multiprocessing import Pool
+    ativas = open(os.path.join(RAIZ, 'tools/dados.mjs'), encoding='utf8').read().split('const ATIVAS')[1].split(']')[0].lower()   # so vao para o jogo as que ja aparecem nele
+    with Pool(6) as P: T = [x for l in P.map(assa, [n for n in ESPELHA if f"'{n}'" in ativas]) for x in l]
     with open(os.path.join(RAIZ, 'client/sprites/vistas-dados.js'), 'w', encoding='utf8', newline='\n') as f: f.write('// Gerado por tools/arte/criaturas.py: as cinco vistas de cada criatura. Não editar à mão.\n// forma: [largura, altura e linha das costas de cada vista (F, D, L, E, C), cores, cores do prismático, pontos]\nexport const VISTAS_DADOS = {\n' + '\n'.join(f"  '{k}': {json.dumps(d, separators=(',', ':'))}," for k, d, _ in T) + '\n};\n')
     print(len(T), 'formas')
     if len(sys.argv) > 1:
-        por = 17; W = Image.new('RGB', (80 * 6 * 3 + 20, 80 * por), (120, 180, 110))
+        T = T[int(sys.argv[2]) if len(sys.argv) > 2 else 0:][:51]; por = 17; W = Image.new('RGB', (80 * 6 * 3 + 20, 80 * por), (120, 180, 110))
         for n, (k, d, (br, pal, sh)) in enumerate(T):
             for v in range(6):
                 z = br[min(v, 2) if v == 5 else v]; P = sh if v == 5 else pal; A, L = z.shape; r = np.zeros((A, L, 4), np.uint8); r[z > 0, :3] = P[z[z > 0] - 1]; r[z > 0, 3] = 255; e = Image.fromarray(r); W.paste(e, (n // por * 490 + v * 80 + (80 - L) // 2, n % por * 80 + 79 - A), e)

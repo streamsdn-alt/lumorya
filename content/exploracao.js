@@ -25,4 +25,8 @@ export const PONTOS_DE_EXPLORACAO = [
   { id: 'tocha_campo', hab: 'fogo', tipo: 'tocha', regiao: 'campo', premio: { caixotas: 15, itens: { pocao: 1 } }, achou: 'Com a tocha acesa dá para ver um embrulho no oco da pedra ao lado.' },
   { id: 'broto_campo', hab: 'agua', tipo: 'broto', regiao: 'campo', premio: { caixotas: 12, itens: { fragmento: 2 } }, achou: 'O broto bebe a água, cresce num instante e solta duas centelhas de luz.' },
   { id: 'mirante_campo', hab: 'ar', tipo: 'mirante', regiao: 'campo', premio: { caixotas: 20, itens: { pocao_grande: 1 } }, achou: 'Lá de cima dá para ver a ilha inteira. Alguém deixou uma mochila na pedra.' },
+  { id: 'fofa_bosque', hab: 'terra', tipo: 'fofa', regiao: 'bosque', premio: { caixotas: 25, itens: { fragmento: 3 } }, achou: 'Entre as raízes havia três centelhas de luz, ainda quentes.' },
+  { id: 'espinheiro_bosque', hab: 'fogo', tipo: 'espinheiro', regiao: 'bosque', premio: { caixotas: 30, itens: { pocao_grande: 1 } }, achou: 'O espinheiro vira cinza e deixa ver uma mochila pendurada.' },
+  { id: 'broto_bosque', hab: 'agua', tipo: 'broto', regiao: 'bosque', premio: { caixotas: 25, itens: { petisco: 3 } }, achou: 'O arbusto floresce de uma vez e dá frutas para todo o time.' },
+  { id: 'mirante_bosque', hab: 'ar', tipo: 'mirante', regiao: 'bosque', premio: { caixotas: 35, itens: { caixa_arcana: 1 } }, achou: 'Acima das copas a mata parece um mar verde. No galho havia uma maleta.' },
 ];

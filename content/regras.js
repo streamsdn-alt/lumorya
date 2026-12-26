@@ -1,6 +1,6 @@
 // Números centrais do Lumorya. Mudar o jogo começa por aqui. São valores de teste (docs/origem/lumorya-documento-final.md).
 import { LUZES, TABELA_XP, TABELA_LUMBRA } from './dados.js';
-export const VERSAO = '0.3.0';
+export const VERSAO = '0.4.0';
 export const NIVEL_MAX = 60;
 // Tetos de nível, para o Lumeiro e para as criaturas dele: cada Fagulha libera o próximo.
 export const TETOS = [10, 16, 22, 28, 30, 40, 48, 56, 60];
@@ -59,6 +59,7 @@ export const APARICOES = {
 // Lendários: um por luz, uma hora de cada, em rodízio de sete; três horas do dia ficam vazias. O minuto é sorteado e ele fica cinco.
 export const LENDARIO = {
   sorvhael: { mapa: 'ilha1', regiao: 'campo', vez: 2, nivel: 60 },
+  ioruamel: { mapa: 'ilha1', regiao: 'bosque', vez: 3, nivel: 60 },
   roda: 7, horas: 21, dura: 5, lumeiroMin: 55, fuso: -3, lugares: 3, chefe: { vida: 1.7, forca: 1.12 }, ia: 2,
 };
 
