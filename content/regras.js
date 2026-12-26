@@ -60,6 +60,7 @@ export const APARICOES = {
 export const LENDARIO = {
   sorvhael: { mapa: 'ilha1', regiao: 'campo', vez: 2, nivel: 60 },
   ioruamel: { mapa: 'ilha1', regiao: 'bosque', vez: 3, nivel: 60 },
+  varkhendu: { mapa: 'ilha1', regiao: 'vulcao', vez: 5, nivel: 60 },
   roda: 7, horas: 21, dura: 5, lumeiroMin: 55, fuso: -3, lugares: 3, chefe: { vida: 1.7, forca: 1.12 }, ia: 2,
 };
 

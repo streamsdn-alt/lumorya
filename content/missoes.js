@@ -41,6 +41,16 @@ export const PRINCIPAIS = [
     desc: 'Com a Fagulha Dourada, o portão norte abre para você. Entre na Floresta Verdante.', feita: j => !!j.descobertas.bosque },
   { id: 'p_yara', titulo: 'A segunda Fagulha', npc: 'Yara Montal', regiao: 'bosque', desafio: 'yara', premio: 'Fagulha Verdante: teto no nível 22',
     desc: 'A Yara Montal cuida da Árvore-Mãe, no norte da Floresta, com um time de nível 14.', feita: j => !!j.vencidos.yara },
+  { id: 'p_lago', titulo: 'O portão sul', npc: 'Anselma', regiao: 'lago', premio: 'Uma região nova',
+    desc: 'Com a Fagulha Verdante, o portão sul abre para você. Conheça o Lago Anil.', feita: j => !!j.descobertas.lago },
+  { id: 'p_caetano', titulo: 'A terceira Fagulha', npc: 'Caetano Maré', regiao: 'lago', desafio: 'caetano', premio: 'Fagulha Anil: teto no nível 28',
+    desc: 'O Caetano Maré vive na Vila das Palafitas, com um time de nível 20.', feita: j => !!j.vencidos.caetano },
+  { id: 'p_vulcao', titulo: 'O portão oeste', npc: 'Anselma', regiao: 'vulcao', premio: 'Uma região nova',
+    desc: 'Com a Fagulha Anil, o portão oeste abre para você. Suba ao Vulcão Rubro.', feita: j => !!j.descobertas.vulcao },
+  { id: 'p_zuleica', titulo: 'A quarta Fagulha', npc: 'Zuleica Brasa', regiao: 'vulcao', desafio: 'zuleica', premio: 'Fagulha Rubra: teto no nível 30',
+    desc: 'A Zuleica Brasa espera na Forja dos Antigos, com um time de nível 26.', feita: j => !!j.vencidos.zuleica },
+  { id: 'p_heitor', titulo: 'O Guardião do Farol', npc: 'Heitor Vigia', regiao: 'vila', desafio: 'heitor', premio: 'Fagulha do Farol: teto no nível 40',
+    desc: 'Com as quatro Fagulhas da ilha, o Heitor Vigia aparece na praça do farol. O time dele é de nível 30.', feita: j => !!j.vencidos.heitor },
 ];
 export const PRINCIPAL = Object.fromEntries(PRINCIPAIS.map(m => [m.id, m]));
 export const principalAtual = j => PRINCIPAIS.find(m => !m.feita(j)) || null;   // null = tudo feito até aqui

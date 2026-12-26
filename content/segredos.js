@@ -7,14 +7,22 @@ export const BAUS = [
   { id: 'b_bosque1', lugar: 13, regiao: 'bosque', itens: { pocao_grande: 1, caixa_comum: 4 }, caixotas: 60 },
   { id: 'b_bosque2', lugar: 10, regiao: 'bosque', itens: { caixa_arcana: 2, fragmento: 3 }, caixotas: 75 },
   { id: 'b_bosque3', lugar: 12, especial: true, regiao: 'bosque', itens: { caixa_arcana: 3, reanimador: 1 }, caixotas: 110 },
+  { id: 'b_lago1', lugar: 15, regiao: 'lago', itens: { pocao_grande: 2, caixa_arcana: 1 }, caixotas: 120 },
+  { id: 'b_lago2', lugar: 18, regiao: 'lago', itens: { caixa_arcana: 3, fragmento: 4 }, caixotas: 140 },
+  { id: 'b_lago3', lugar: 19, especial: true, regiao: 'lago', itens: { caixa_soberana: 1, reanimador: 1 }, caixotas: 190 },
+  { id: 'b_vulcao1', lugar: 24, regiao: 'vulcao', itens: { pocao_grande: 2, caixa_arcana: 2 }, caixotas: 190 },
+  { id: 'b_vulcao2', lugar: 25, regiao: 'vulcao', itens: { caixa_arcana: 4, fragmento: 6 }, caixotas: 230 },
+  { id: 'b_vulcao3', lugar: 26, especial: true, regiao: 'vulcao', itens: { caixa_soberana: 1, elixir: 1 }, caixotas: 320 },
 ];
 export const TODOS_BAUS = [...BAUS];
 // Pontos de descanso: fogueiras nas regiões avançadas (nenhuma nos Campos).
-export const DESCANSOS = [{ id: 'fogo_bosque', lugar: 11, regiao: 'bosque' }], TODOS_DESCANSOS = DESCANSOS;
+export const DESCANSOS = [{ id: 'fogo_bosque', lugar: 11, regiao: 'bosque' }, { id: 'fogo_lago', lugar: 17, regiao: 'lago' }, { id: 'fogo_vulcao', lugar: 28, regiao: 'vulcao' }], TODOS_DESCANSOS = DESCANSOS;
 // Chefes: criaturas reforçadas, com muita vida. Quem guarda o mundo sorteia qual aparece, onde e quando (engine/vivo.js). A vida NÃO muda com o número de jogadores.
 const B = (id, nome, sp, est, lv) => ({ id, nome, sp, est, lv });
 export const BOSSES = { campo: [B('c_campo', 'Rei do Trigal', 'orek', 0, 8), B('c_campo2', 'Bola do Pomar', 'mofru', 0, 8), B('c_campo3', 'Voz do Meio-Dia', 'ogalu', 0, 9)],
-  bosque: [B('c_bosque', 'Avô das Raízes', 'trundi', 1, 15), B('c_bosque2', 'Dona da Primavera', 'dhoskel', 1, 14), B('c_bosque3', 'Abraço da Mata', 'lhumbe', 1, 14)] };
+  bosque: [B('c_bosque', 'Avô das Raízes', 'trundi', 1, 15), B('c_bosque2', 'Dona da Primavera', 'dhoskel', 1, 14), B('c_bosque3', 'Abraço da Mata', 'lhumbe', 1, 14)],
+  lago: [B('c_lago', 'Três Marés', 'gludo', 1, 20), B('c_lago2', 'Gancho do Fundo', 'ghunko', 1, 21), B('c_lago3', 'Riso de Espuma', 'xufi', 1, 20)],
+  vulcao: [B('c_vulcao', 'Coração da Cratera', 'gombu', 2, 30), B('c_vulcao2', 'Serra de Brasa', 'druvo', 2, 30), B('c_vulcao3', 'Rei da Fornalha', 'yurzo', 2, 31)] };
 export const CHEFES = Object.entries(BOSSES).map(([regiao, l]) => ({ ...l[0], regiao }));
 // Tempos em minutos. moedas = multiplicador sobre a vitória comum de chefe.
 export const BOSS = {

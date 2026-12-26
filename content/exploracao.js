@@ -29,4 +29,12 @@ export const PONTOS_DE_EXPLORACAO = [
   { id: 'espinheiro_bosque', hab: 'fogo', tipo: 'espinheiro', regiao: 'bosque', premio: { caixotas: 30, itens: { pocao_grande: 1 } }, achou: 'O espinheiro vira cinza e deixa ver uma mochila pendurada.' },
   { id: 'broto_bosque', hab: 'agua', tipo: 'broto', regiao: 'bosque', premio: { caixotas: 25, itens: { petisco: 3 } }, achou: 'O arbusto floresce de uma vez e dá frutas para todo o time.' },
   { id: 'mirante_bosque', hab: 'ar', tipo: 'mirante', regiao: 'bosque', premio: { caixotas: 35, itens: { caixa_arcana: 1 } }, achou: 'Acima das copas a mata parece um mar verde. No galho havia uma maleta.' },
+  { id: 'fofa_lago', hab: 'terra', tipo: 'fofa', regiao: 'lago', premio: { caixotas: 45, itens: { fragmento: 4 } }, achou: 'Sob a areia molhada brilhavam quatro centelhas de luz.' },
+  { id: 'roda_lago', hab: 'agua', tipo: 'roda', regiao: 'lago', premio: { caixotas: 50, itens: { pocao_grande: 2 } }, achou: 'A roda gira, a comporta abre e uma caixa boia até você.' },
+  { id: 'tocha_lago', hab: 'fogo', tipo: 'tocha', regiao: 'lago', premio: { caixotas: 45, itens: { caixa_arcana: 1 } }, achou: 'A tocha ilumina a beira do lago. Um pescador esqueceu a maleta ali.' },
+  { id: 'mirante_lago', hab: 'ar', tipo: 'mirante', regiao: 'lago', premio: { caixotas: 55, itens: { reanimador: 1 } }, achou: 'De cima da pedra o lago parece um pedaço de céu. Havia um embrulho seco ali.' },
+  { id: 'rachada_vulcao', hab: 'terra', tipo: 'rachada', regiao: 'vulcao', premio: { caixotas: 80, itens: { fragmento: 6 } }, achou: 'A pedra se abre e solta um punhado de centelhas.' },
+  { id: 'broto_vulcao', hab: 'agua', tipo: 'broto', regiao: 'vulcao', premio: { caixotas: 80, itens: { petisco: 4 } }, achou: 'Mesmo na cinza, o broto bebe a água e floresce.' },
+  { id: 'tocha_vulcao', hab: 'fogo', tipo: 'tocha', regiao: 'vulcao', premio: { caixotas: 90, itens: { caixa_arcana: 2 } }, achou: 'O fogo antigo reconhece a sua luz e mostra uma maleta no canto.' },
+  { id: 'catavento_vulcao', hab: 'ar', tipo: 'catavento', regiao: 'vulcao', premio: { caixotas: 90, itens: { pocao_grande: 2 } }, achou: 'O vento leva a cinza embora e deixa ver uma mochila.' },
 ];

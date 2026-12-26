@@ -47,7 +47,7 @@ export const MORADORES = [
       { se: { semTime: true }, txt: ['Para os Campos você não passa sem criatura. Fale com a Anselma, no farol.'], cara: 'bravo' },
       { se: { noite: true }, txt: ['Ronda da noite. Eu acendo os lampiões e fico de olho na praça.'] },
       { se: { falta: 'guilherme' }, txt: ['Este é o portão dos Campos Dourados. Perto daqui as criaturas são mansas; longe, nem tanto.', 'O Bento Sálvia fica no templo, lá no alto, a nordeste.'] },
-      { txt: ['O portão norte é o da Floresta Verdante. Quem tem a Fagulha Dourada passa.', 'Os portões do sul e do oeste ainda estão fechados. Quando abrirem, você vai saber.'], cara: 'feliz' },
+      { txt: ['O portão norte é o da Floresta Verdante. Quem tem a Fagulha Dourada passa.', 'Cada portão pede uma Fagulha: norte, sul e oeste, nessa ordem.'], cara: 'feliz' },
     ] },
   { id: 'lucia', nome: 'Clarice', vel: 26,
     visual: { pele: '#c98a5e', cabelo: '#2a1c33', roupa: '#f4f6f8', calca: '#3b4a7a', corpo: 'fino', cabeloTipo: 'longo', oculos: true, roupaTipo: 'jaleco', detalhe: '#9ad0a8', detalhe2: '#3b4a7a' },
