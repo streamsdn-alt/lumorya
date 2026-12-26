@@ -1,0 +1,87 @@
+// Os lugares das plantas na tela (2.0): porteiras, túnel, jangadas, sinos, ninhos, achados, maré e esteiras.
+// O que dá prêmio ou abre caminho é decidido pela Sessao; aqui só se desenha, se pede e se mexe o chão (maré e esteira).
+import { J, faixa, livreAPe } from '../jogo.js';
+import { tocar } from '../audio.js';
+import { painel } from '../batalha/fluxo.js';
+import { CHAO } from '../../engine/mundo.js';
+import { horaDoJogo } from '../../engine/jogador.js';
+import { REGIAO } from '../../content/regioes.js';
+import { MARE, mareBaixa, SINOS } from '../../content/lugares.js';
+import { obstaculosDe } from '../../engine/caminhos.js';
+import { pontosDeExploracao } from '../../engine/exploracao.js';
+import { regiaoEm } from '../../engine/mundo.js';
+import { regiaoAberta } from '../../content/desafios.js';
+import { esquecerBordas } from './bordas.js';
+import { soltar } from './exploracao.js';
+import { arte, larg, alto, pinta } from './arte.js';
+const T = 16, jog = () => J.jogador, pego = id => !!(jog().achados || {})[id], aberta = q => !!(jog().atalhos || {})[q.id];
+const mudou = () => { if (J.aoMudar) J.aoMudar(); };
+
+// ---------- porteiras ----------
+export function abrirPorteiras(m) { for (const q of m.porteiras || []) for (const [x, y] of q.tiles) m.solido[y * m.w + x] = aberta(q) ? 0 : 1; }
+// ---------- maré ----------
+const BANCO = CHAO.indexOf('banco'), MAR = CHAO.indexOf('mar'), BANCOS = new WeakMap(); let baixa = null, secas = null;
+const hora = () => (J.hora ?? horaDoJogo()) * 24;
+export function avisoDaMare() { const h = hora(), b = mareBaixa(h), faltam = ((b ? MARE.seca[1] : MARE.seca[0]) - h + 24) % 24, min = Math.max(1, Math.round(faltam)); return `${b ? 'A maré está baixa. Sobe em' : 'A maré está alta. Baixa em'} ${min} min.`; }   // uma hora do jogo é um minuto de verdade
+function mare(m) {
+  if (m.id !== MARE.mapa) return; const b = mareBaixa(hora()); let L = BANCOS.get(m);
+  if (!L) { obstaculosDe(m); pontosDeExploracao(m); L = []; m.chao.forEach((c, i) => { if (c === BANCO) L.push(i); }); BANCOS.set(m, L); baixa = null; }
+  if (baixa === b && secas === m) { if (b && !J.monta && MARE.seca[1] - hora() < MARE.avisa && !m.avisouMare && noBanco(m)) { m.avisouMare = true; faixa('A maré está subindo', 'Volte para a terra'); tocar('aviso'); } return; }
+  const antes = baixa; baixa = b; secas = m; m.avisouMare = false; for (const i of L) { m.chao[i] = b ? BANCO : MAR; m.solido[i] = b ? 0 : 1; } esquecerBordas(m);
+  if (b && antes === false) faixa('Maré baixa', 'Apareceram bancos de areia');
+  if (!b && !J.monta && !livreAPe(J.eu.x, J.eu.y, true)) praia(m);
+}
+// o baú do banco de areia: com a maré cheia ele fica debaixo da água
+export const debaixoDagua = (m, p) => m === secas && !baixa && !!BANCOS.get(m) && BANCOS.get(m).includes(Math.floor(p.y) * m.w + Math.floor(p.x));
+const noBanco = m => m.chao[Math.floor(J.eu.y / T) * m.w + Math.floor(J.eu.x / T)] === BANCO;
+// a água voltou com o lumeiro no banco: a onda leva até a terra mais perto que ele pode pisar
+function praia(m) {
+  const X = Math.floor(J.eu.x / T), Y = Math.floor(J.eu.y / T); let melhor = null, n = 1e9;
+  for (let r = 1; r < 90 && !melhor; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const x = X + a, y = Y + b, R = x > 1 && y > 1 && x < m.w - 2 && y < m.h - 2 && regiaoEm(m, x, y); if (!R || !regiaoAberta(jog(), R.id) || !livreAPe(x * T + 8, y * T + 12, true)) continue; const d = Math.hypot(a, b); if (d < n) { n = d; melhor = [x * T + 8, y * T + 12]; } }
+  if (melhor) { [J.eu.x, J.eu.y] = melhor; J.rota = null; soltar('agua', ...melhor, 16); faixa('A maré subiu', 'Uma onda trouxe você até a praia'); tocar('golpe_agua', { vol: 0.5 }); }
+}
+// ---------- esteiras ----------
+export function passoLugares(dt) {
+  const m = J.mundo; if (m.sala) return; mare(m); if (J.monta || J.modo !== 'mundo') return; const x = J.eu.x / T, y = J.eu.y / T;
+  const E = (m.esteiras || []).find(e => x >= e[0] && x < e[0] + e[2] && y >= e[1] && y < e[1] + e[3]); if (E) { const nx = J.eu.x + E[4] * 46 * dt; if (livreAPe(nx, J.eu.y, true)) J.eu.x = nx; }
+}
+// ---------- o que está ao alcance ----------
+const perto = (p, eu, r) => Math.hypot(p.x * T - eu.x, p.y * T - 4 - eu.y) < r;
+export function lugarPerto(m, eu) {
+  if (m.sala) return null;
+  for (const t of m.tuneis) for (const [x, y] of t.pontas) if (perto({ x, y }, eu, 22)) return t.ref ||= { tipo: t.tipo, lugar: 'passagem', t };
+  const q = m.porteiras.find(q => !aberta(q) && q.tiles.some(([x, y]) => Math.hypot(x * T + 8 - eu.x, y * T + 8 - eu.y) < 24)); if (q) return q.ref ||= { tipo: 'porteira', lugar: 'porteira', q };
+  const s = m.sinos.find(s => perto(s, eu, 24)); if (s) return s.ref ||= { tipo: 'sino', lugar: 'sino', s };
+  const a = [...m.ninhos, ...m.achados].find(p => !pego(p.id) && perto(p, eu, 20)); return a ? a.ref ||= { tipo: a.tipo, lugar: 'achado', a } : null;
+}
+export const rotuloDoLugar = p => !p.lugar ? null : p.lugar === 'passagem' ? `${p.t.verbo}: ${destino(p.t)}` : { porteira: 'Abrir', sino: 'Tocar', achado: p.tipo === 'ninho' ? 'Ninho' : 'Pegar' }[p.lugar];
+const destino = t => { const m = J.ilha, d = ([x, y]) => Math.hypot(x * T - J.eu.x, y * T - J.eu.y), q = d(t.pontas[0]) < d(t.pontas[1]) ? t.pontas[1] : t.pontas[0]; return regiaoEm(m, Math.floor(q[0]), Math.floor(q[1])).nome; };
+// a saída de um túnel ou de uma jangada: o ponto livre mais perto da ponta (de preferência na frente dela)
+export function saida(x, y) { for (let r = 0; r <= 56; r += 4) for (let k = 0; k < 16; k++) { const a = Math.PI / 2 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 8, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (livreAPe(X, Y, true)) return [X, Y]; } return [x, y]; }
+let toques = [];
+export async function usarLugar(p) {
+  if (p.lugar === 'passagem') {
+    const r = await J.pedir('atravessar', [p.t.id]); if (!r.ok) return painel(p.t.nome, [r.motivo]); tocar(p.tipo === 'jangada' ? 'golpe_agua' : 'porta', { vol: 0.6 }); J.modo = 'troca'; J.eu.andando = false;
+    J.troca = { t: 0, porta: null, ok: true, feita: false, aplicar: () => { J.chegar(...saida(r.x * T, r.y * T + 12)); J.carencia = 1.5; mudou(); } }; return;
+  }
+  if (p.lugar === 'porteira') { const r = await J.pedir('abrirAtalho', [p.q.id]); if (!r.ok) return painel(p.q.nome, [r.motivo]); tocar('porta'); abrirPorteiras(J.ilha); faixa('Atalho aberto', r.nome); J.perto = undefined; return mudou(); }
+  if (p.lugar === 'sino') {
+    const k = SINOS.sinos.findIndex(s => s.id === p.s.id); p.s.bate = J.tempo; tocar('aviso', { tom: [1.5, 1, 1.25][k], vol: 0.8 }); soltar('ar', p.s.x * T, p.s.y * T - 14, 6); toques = [...toques, p.s.id].slice(-3); if (toques.length < 3) return;
+    const r = await J.pedir('tocarSinos', [toques]); if (!r.ok) return faixa('Sinos', r.motivo); if (!r.certo) return; toques = []; tocar('conquista'); mudou(); return r.linhas.length ? painel('Os três sinos cantam juntos', r.linhas) : faixa('Os três sinos cantam juntos');
+  }
+  const r = await J.pedir('pegarAchado', [p.a.id]); if (!r.ok) return painel(p.tipo === 'ninho' ? 'Ninho' : 'Achado', [r.motivo]); tocar('bau'); J.perto = undefined; mudou(); return p.tipo === 'ninho' ? painel('Um ovo!', r.linhas) : faixa('Achado', r.linhas.join(' '));
+}
+// ---------- desenho ----------
+const espalha = (s, k, x, y, c, ox, oy, sobe = 0) => pinta(c, s, Math.round(x + ox - larg(s) / 2), Math.round(y + oy - alto(s) - sobe));
+export function entidadesDosLugares(m, tempo) {
+  if (m.sala) return []; const out = [], cx = J.cam.x, cy = J.cam.y, vis = (x, y) => x > cx - 80 && x < cx + J.vw + 80 && y > cy - 60 && y < cy + J.vh + 90;
+  for (const q of m.porteiras) { const x = q.x * T, y = q.y * T; if (!vis(x, y)) continue; const s = arte('porteira')[0], cerca = arte('cerca')[0];
+    if (!aberta(q)) for (let k = 0; k * T * 2 < q.larg * T; k++) { const X = (q.x - q.larg / 2 + 1 + k * 2) * T, meio = Math.abs(X - x) < T; out.push({ y: y + (meio ? 0 : -1), desenha: (c, ox, oy) => espalha(meio ? s : cerca, 0, X, y, c, ox, oy) }); } }
+  for (const t of m.tuneis) for (const [a, b] of t.pontas) { const x = a * T, y = b * T; if (!vis(x, y)) continue; const s = arte(t.tipo === 'tunel' ? 'boca_tunel' : 'jangada')[0]; out.push({ y: y - 9, desenha: (c, ox, oy) => espalha(s, 0, x, y - 4, c, ox, oy, t.tipo === 'tunel' ? 0 : Math.round(Math.sin(tempo * 1.6) * 2) / 2) }); }
+  for (const p of m.ninhos) { const x = p.x * T, y = p.y * T; if (!vis(x, y)) continue; const s = arte('ninho')[0]; if (!pego(p.id)) out.push({ y, desenha: (c, ox, oy) => espalha(s, 0, x, y, c, ox, oy) }); }
+  for (const p of m.achados) { const x = p.x * T, y = p.y * T; if (pego(p.id) || !vis(x, y)) continue; const f = (tempo * 0.8 + p.x) % 1; out.push({ y, desenha: (c, ox, oy) => { const X = Math.round(x + ox), Y = Math.round(y + oy); c.fillStyle = 'rgba(24,14,48,.22)'; c.fillRect(X - 5, Y - 2, 10, 3); c.fillStyle = '#4a3222'; c.fillRect(X - 4, Y - 8, 8, 7); c.fillStyle = '#b98a54'; c.fillRect(X - 3, Y - 7, 6, 5); c.fillStyle = '#e8c48a'; c.fillRect(X - 3, Y - 7, 6, 1); c.fillStyle = '#d9463c'; c.fillRect(X - 1, Y - 9, 2, 7); c.globalAlpha = Math.sin(f * 3.14); c.fillStyle = '#fff'; c.fillRect(X + 3, Y - 13, 1, 5); c.fillRect(X + 1, Y - 11, 5, 1); c.globalAlpha = 1; } }); }   // um pacotinho que brilha
+  for (const s of m.sinos) if (s.bate != null && tempo - s.bate < 1) { const f = tempo - s.bate; out.push({ y: 1e8, desenha: (c, ox, oy) => { c.strokeStyle = `rgba(255,236,160,${(0.8 * (1 - f)).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(s.x * T + ox, s.y * T + oy - 16, 6 + f * 16, 0, 7); c.stroke(); } }); }
+  // esteiras: setas que correm no sentido do empurrão
+  for (const [X, Y, a, b, d] of m.esteiras) if (vis(X * T + a * 8, Y * T)) out.push({ y: -1e8, desenha: (c, ox, oy) => { c.fillStyle = '#30353e'; c.fillRect(X * T + ox, Y * T + oy, a * T, 2); c.fillRect(X * T + ox, (Y + b) * T + oy - 3, a * T, 3); for (let k = 0; k < a; k++) { const u = (((k + (tempo * 2.9 * d) % 1) % a) + a) % a, x = Math.round(X * T + u * T + ox), y = Y * T + oy + b * 8; c.fillStyle = '#d8b23c'; for (let n = 0; n < 5; n++) { c.fillRect(x + (d > 0 ? n : -n) + 4, y - 5 + n, 2, 1); c.fillRect(x + (d > 0 ? n : -n) + 4, y + 4 - n, 2, 1); } } } });
+  return out;
+}

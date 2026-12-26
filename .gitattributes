@@ -1,0 +1,2 @@
+# Tudo em LF, também no Windows: os scripts de deploy rodam no Linux da VM.
+* text=auto eol=lf

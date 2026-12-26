@@ -1,0 +1,9 @@
+[Unit]
+Description=Cópia diária do banco do Lumorya
+
+[Timer]
+OnCalendar=*-*-* 07:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

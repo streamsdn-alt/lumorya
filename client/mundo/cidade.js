@@ -1,0 +1,67 @@
+// As casas e os enfeites das cidades na tela (1.25). Desenho em cenario-dados.js; aqui ficam as medidas de cada casa e o que se mexe.
+// eixo: a coluna do desenho que fica no meio da base · porta e janelas: [x, y, largura, altura] · telhado: { a, b: de onde a onde vai; B: beira; cx, K, g: a empena } para a neve e as luzes de Natal
+import { cercadoFechado } from './cercado.js';
+import { arte, dados, telaDe } from './arte.js';
+import { CORES_DA_PAREDE, CORES_DO_TELHADO } from '../../content/rua.js';
+
+const grande = (nome, eixo, o = {}) => ({ q: arte(nome, { grande: true }), eixo, sombra: true, ...o });
+const teto = (a, b, B, cx, K, g) => ({ a, b, B, cx, K, g });
+const solto = (nome, o = {}) => ({ q: arte(nome), ...o });
+
+// ---------- o portal das casas ----------
+// um redemoinho de luz dentro do arco, com uma casinha que flutua: quem vê entende para onde ele leva
+const VAO = { x: 29, y: 27, w: 37, h: 52 }; let GIRO = null;
+function giro() {
+  if (GIRO) return GIRO; const N = 16, W = VAO.w, H = VAO.h, cores = [[26, 58, 138], [38, 104, 196], [64, 168, 232], [142, 226, 250], [236, 252, 255]];
+  return GIRO = Array.from({ length: N }, (_, q) => {
+    const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), im = new ImageData(W, H), d = im.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const X = x + 0.5 - W / 2, Y = y + 0.5 - 25, r = Math.hypot(X, Y * 0.8); if (y < 18 && Math.hypot(X, y - 18) > 18.4) continue;   // o alto é redondo
+      const v = Math.sin(Math.atan2(Y * 0.8, X) * 2 + r * 0.42 - q / N * Math.PI * 2), k = Math.max(0, Math.min(4, Math.round(1.5 + v * 1.25 + (r < 7 ? 1.4 : 0) - (r > 19 ? 0.8 : 0)))); d.set([...cores[k], 255], (y * W + x) * 4);
+    }
+    cv.getContext('2d').putImageData(im, 0, 0); return cv;
+  });
+}
+function casinhaDeLuz(c, x, y) {
+  c.fillStyle = '#16305e'; for (let k = 0; k < 7; k++) c.fillRect(x - k - 1.5, y - 8.5 + k, k * 2 + 3, 1.5); c.fillRect(x - 5.5, y - 2.5, 11, 9);
+  c.fillStyle = '#ff7a5e'; for (let k = 0; k < 6; k++) c.fillRect(x - k - 0.5, y - 7.5 + k, k * 2 + 1, 1); c.fillStyle = '#fff6dc'; c.fillRect(x - 4.5, y - 1.5, 9, 7); c.fillStyle = '#8a5230'; c.fillRect(x - 1.5, y + 1, 3, 4.5);
+}
+function portal(c, x, y, t) { const q = giro(); c.drawImage(q[Math.floor(t * 9) % q.length], x + VAO.x, y + VAO.y); casinhaDeLuz(c, x + 47.5, y + 50 + Math.round(Math.sin(t * 2) * 4) / 2); }
+
+// ---------- a casa pintada de cada um ----------
+const luz = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b, hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), tinge = (alvo, p, ref) => alvo.map(v => Math.max(0, Math.min(255, Math.round(v * luz(p) / ref))));
+const ehTelha = ([r, g, b]) => b > r + 22 && b > g + 8 && b > 70, ehParede = ([r, g, b]) => r > 196 && g > 180 && b > 140 && r - b > 8 && r - b < 74;
+const CASAS = new Map();
+export function casaPintada(f) {
+  const tam = Math.min(2, f.tam || 0), k = [f.parede, f.telhado, tam].join(); let d = CASAS.get(k); if (d) return d;
+  const parede = hex(CORES_DA_PAREDE[f.parede][1]), telha = hex(CORES_DO_TELHADO[f.telhado][1]), D = dados(tam ? 'casona' : 'casinha', true), H = D.h / 2;
+  const cv = telaDe(D, (p, x, y) => (y < (tam ? 84 : 92) && ehTelha(p) ? tinge(telha, p, 122) : ehParede(p) ? tinge(parede, p, 226) : p));
+  if (tam > 1) { const c = cv.getContext('2d'); for (let q = 0; q < 9; q++) { const x = 26 + q * 16, y = 82 + (q % 2) * 2; c.fillStyle = '#2a1c33'; c.fillRect(x, y, 12, 3); c.fillStyle = ['#ff6a5e', '#ffd24a', '#5cc46e', '#5cb0ff'][q % 4]; for (let n = 0; n < 5; n++) c.fillRect(x + 1 + n, y + 2 + n * 2, 10 - n * 2, 2); } }   // a casa grande ganha bandeirinhas na beira do telhado
+  d = tam ? { q: [cv], eixo: 45, porta: [39, 48, 12, 19], janelas: [[19, 48, 10, 8], [62, 48, 10, 8]], fumaca: [25, 0], telhado: teto(6, 84, 41, 45, 20, 19), sombra: true } : { q: [cv], eixo: 35, porta: [29, 48, 12, 19], janelas: [[17, 48, 8, 8], [46, 48, 8, 8]], telhado: teto(7, 64, 42, 35, 17, 28), sombra: true };
+  if (H < 1) throw new Error('casa sem desenho'); CASAS.set(k, d); return d;
+}
+
+// o cercado da Berga: gramado, cerca atrás e cerca na frente, com um bicho no meio
+function cercadinho() {
+  const { fundo, frente } = cercadoFechado(100, 88, ['#8a9a3c', '#a6b84c', '#bccb62', '#8fa03e']), c = fundo.getContext('2d'); c.fillStyle = '#c4963c'; c.fillRect(66, 46, 20, 13); c.fillStyle = '#e6bf5a'; c.fillRect(66, 44, 20, 12); c.fillStyle = '#f4d982'; c.fillRect(68, 46, 8, 1); c.fillRect(74, 50, 9, 1);
+  return { q: [Object.assign(fundo, { lw: 50, lh: 44 })], frente: Object.assign(frente, { lw: 50, lh: 44 }), fundo: true, bicho: ['plumin', 0.42, 0.72] };
+}
+export function criarCidade() {
+  return {
+    loja: grande('loja', 40, { porta: [31, 65, 18, 24], janelas: [[18, 67, 8, 10], [54, 67, 8, 10]], telhado: teto(7, 74, 52, 40, 17, 17) }),
+    mercado: grande('mercado', 48, { porta: [40, 65, 18, 24], janelas: [[26, 67, 8, 10], [62, 67, 8, 10]], telhado: teto(14, 82, 52, 48, 17, 17) }),
+    laboratorio: grande('laboratorio', 41, { porta: [32, 64, 18, 24], janelas: [[19, 65, 8, 10], [57, 65, 8, 10]], telhado: teto(8, 74, 53, 41, 18, 16) }),
+    enfermaria: grande('enfermaria', 41, { porta: [32, 62, 18, 24], janelas: [[18, 63, 8, 11], [58, 63, 8, 11], [27, 65, 3, 4, 1], [53, 65, 3, 4, 1]], telhado: teto(8, 74, 51, 41, 16, 16) }),
+    atelie: grande('atelie', 45, { porta: [38, 69, 13, 20], janelas: [[16, 67, 7, 9], [65, 67, 7, 9], [41, 36, 9, 10]], telhado: teto(7, 81, 55, 45, 18, 20) }),
+    moveis: grande('moveis', 44, { porta: [37, 69, 15, 20], janelas: [[65, 67, 7, 9], [40, 36, 8, 10]], telhado: teto(7, 81, 55, 44, 18, 20) }),
+    loja_arca: grande('loja_arca', 44, { porta: [38, 63, 14, 20], janelas: [[17, 59, 6, 10], [66, 59, 7, 10], [41, 31, 7, 8]], telhado: teto(6, 83, 47, 44, 8, 22) }),
+    enfermaria_arca: grande('enfermaria_arca', 44, { porta: [38, 63, 13, 20], janelas: [[16, 60, 8, 10], [66, 60, 7, 10], [41, 31, 7, 9]], telhado: teto(6, 82, 48, 44, 8, 22) }),
+    estacao: grande('estacao', 43.5), farol: grande('farol', 25, { janelas: [[18, 10, 6, 9], [26, 10, 6, 9]] }),
+    portico: { q: arte('portal', { grande: true }), eixo: 47.5, porta: [VAO.x, VAO.y + 4, VAO.w, 40], semVao: true, atras: portal, janelas: [[5, 33, 4, 5, 1], [86, 33, 4, 5, 1]], clarao: [47, 54, 58, '96,190,255'], sombra: false },
+    fonte: { q: arte('fonte', { grande: true, corre: 'agua' }), ambiente: 'fonte' }, fontinha: { q: arte('fonte', { corre: 'agua' }), ambiente: 'fonte' },
+    torre_azul: { q: arte('torre_azul', { grande: true }), sombra: true }, torre_vermelha: { q: arte('torre_vermelha', { grande: true }), sombra: true }, portao: { q: arte('portao', { grande: true }) },
+    naufragio: { q: arte('g_nau') },
+    cercado_fora: cercadinho(), poste: solto('poste', { janelas: [[3.5, 5.5, 5, 7]] }),
+    ...Object.fromEntries('banco caixas barril poco placa placa_mare sino jardineira cerca_viva cerca vaso_flor vaso_bola carrinho mesinha banca canteiro mural'.split(' ').map(n => [n, solto(n)])),
+  };
+}

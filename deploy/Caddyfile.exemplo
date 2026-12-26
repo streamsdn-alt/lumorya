@@ -1,0 +1,5 @@
+# Proxy reverso com HTTPS automático (Caddy). Troque o domínio. Precisa das portas 80 e 443 livres nesta máquina.
+jogo.seudominio.com.br {
+	encode gzip
+	reverse_proxy 127.0.0.1:8797
+}

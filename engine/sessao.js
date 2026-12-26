@@ -1,0 +1,715 @@
+// Sessão de jogo: TODA mudança de progresso passa por aqui. No modo local o navegador cria uma Sessao;
+// no modo online quem cria é o servidor, e o navegador só pede e mostra. Assim batalha, captura, economia
+// e recompensas são decididas por quem guarda o progresso. Tudo síncrono, sem tela e sem rede.
+import { criarBatalha, resolverTurno, substituir, encerrar, acaoIA, ativo } from './combate.js';
+import { criar, atributos, forma } from './criatura.js';
+import { tentarCaptura, sorteiaShiny } from './captura.js';
+import { sortearRecompensa, sortearPremioBoss, distribuirXp, pagar } from './recompensas.js';
+import { bausDoDia, emAlta, eventosAgora, passoBosses, bossVisivel, climaAgora, climas, pesoNoClima, lugarDoLendario, semente } from './vivo.js';
+import { criarRng } from './rng.js';
+import { usarItem, equipar } from './inventario.js';
+import { comprarItem, venderItem, ofertasDoDia, comprarCriatura, venderCriatura } from './comercio.js';
+import { novasConquistas } from './conquistas.js';
+import { diaReal, cavaleiroHoje, periodoDoJogo } from './jogador.js';
+import { gerarMundo, regiaoEm } from './mundo.js';
+import { ACHADO, SINOS } from '../content/lugares.js';
+import { ESPECIES, ehLendario, tiposDe } from '../content/especies.js';
+import { ITENS } from '../content/itens.js';
+import { REGIOES, REGIAO, MAPAS, MAPA_INICIAL, cidadeDe, mapaDaRegiao } from '../content/regioes.js';
+import { VIAGEM, faltaParaNavegar } from '../content/porto.js';
+import { SALAS } from '../content/interiores.js';
+import { ENCONTROS, ESTAGIO_SELVAGEM, JEITO_DE } from '../content/encontros.js';
+import { DESAFIADORES, regiaoAberta } from '../content/desafios.js';
+import { BOSS, PASSAGEM, CAVALEIRO, TODOS_DESCANSOS as DESCANSOS, VIVO, TODOS_EMBLEMAS as EMBLEMAS } from '../content/segredos.js';
+import { CAIXOTAS_POR_VITORIA, NIVEL_MAX, CAIXAS, MOEDA, INICIANTE, familiaDe, LENDARIO, VETERANO, INICIAIS, RECOMECO, ECONOMIA, FOGUEIRA } from '../content/regras.js';
+import { multElemento } from './combate.js';
+import { MARCOS_BESTIARIO } from '../content/bestiario.js';
+import { TUTORIAL_BICHOS } from '../content/guia.js';
+import { MISSOES, MISSAO, MAX_MISSOES_ATIVAS, PRINCIPAL } from '../content/missoes.js';
+import { MORADORES } from '../content/moradores.js';
+import { CLIMA } from '../content/clima.js';
+import { registrarChegada, ganharVinculo, anotarBatalha, anotarEvolucao, limparApelido, nomeProprio, folegoDe, cabeHoje, reacao, progressoDoVinculo } from './vinculo.js';
+import { VINCULO, INTERACOES } from '../content/vinculo.js';
+import { pontosDeExploracao, quemExplora } from './exploracao.js';
+import { HAB_EXPLORACAO } from '../content/exploracao.js';
+import { darIdentidade } from './unico.js';
+import { ehNatal, presenteDoDia } from '../content/natal.js';
+import { ROUPAS, roupasDaSemana } from '../content/roupas.js';
+import { MOBILIA, PISOS, PAREDES, TAMANHOS, moveisDaSemana } from '../content/casa.js';
+import { porNaCasa, moverNaCasa, guardarPeca, crescer } from './casa.js';
+import { diariasDeHoje, vistaDiarias, contarDiaria } from './diarias.js';
+import { perfilDe, titulosDe, TITULOS } from './perfil.js';
+
+const MUNDOS = {}; export const mundoPadrao = (id = 'ilha1') => (MUNDOS[id] ||= gerarMundo(id));
+const nao = motivo => ({ ok: false, motivo });
+const mais = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+import { portaisDe, obstaculosDe, quemLeva, leva } from './caminhos.js';
+import { PORTAL, MONTARIA, OBSTACULO } from '../content/caminhos.js';
+import { ajudou, abrirCaca, cacasVivas } from './caca.js';
+import { juntarGuardado } from './jogador.js';
+import { CACA } from '../content/segredos.js';
+import { estaLa } from '../content/desafios.js';
+import { completarFora, premioDaExpedicao } from './rua.js';
+import { semanaAtual } from './semana.js';
+import { CORES_DA_PAREDE, CORES_DO_TELHADO, PINTURA, CANTEIROS, JARDIM, NO_CERCADO, EXPEDICAO } from '../content/rua.js';
+import { FESTAS, festaDe, presenteDaFesta } from '../content/festas.js';
+export const METODOS = ['pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'escolherInicial', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'chefe', 'cavaleiro', 'fenda', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'viajar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'navegar', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'acenderPortal', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos'];
+
+export class Sessao {
+  // o: { agora(): ms, mundo, quem: id de quem joga, aoBossMorto(aparição),
+  //      vivo: { ler() → estado do mundo cooperativo (ou null se joga sozinho), gravar(estado), idMundo(), abertas() → regiões abertas no mundo, jogadores() → [[x, y]] } }
+  constructor(jogador, rng, o = {}) { this.j = jogador; this.rng = rng; this.agora = o.agora || (() => Date.now()); this.m = o.mundo || mundoPadrao(jogador.mapa); this.o = o; this.b = null; this.regiao = cidadeDe(jogador.mapa); this.fichas = new Map(); this.seq = 0; }
+  // a cidade (região segura) da ilha onde o jogador está: Cidade do Farol ou Vitral
+  cidade() { return cidadeDe(this.j.mapa); }
+  M() { return MAPAS[this.j.mapa] || MAPAS.ilha1; }
+  dia() { return diaReal(this.agora()); }
+  // ---------- mundo vivo: baús do dia, espécie em alta, eventos e bosses ----------
+  // Sozinho, o estado dos bosses fica na gravação do jogador; num mundo com amigos, fica no mundo (um só para todos).
+  idMundo() { const h = this.o.vivo; return String((h && h.idMundo && h.idMundo()) || this.o.idMundo || 'solo'); }
+  vivoLer() { const h = this.o.vivo; return (h && h.ler()) || (this.j.vivo ||= {}); }
+  vivoGravar(e) { const h = this.o.vivo; if (h && e !== this.j.vivo) h.gravar(e); }
+  abertas() { const h = this.o.vivo, l = h && h.abertas && h.abertas(); return l || REGIOES.filter(r => r.mapa === this.j.mapa && regiaoAberta(this.j, r.id)).map(r => r.id); }
+  // O navegador pergunta de tempos em tempos. A posição (em tiles) só serve para o boss não nascer em cima de ninguém.
+  mundoVivo(x, y) {
+    if (Number.isFinite(x) && Number.isFinite(y)) this.pos = [Math.max(0, Math.min(this.m.w, x)), Math.max(0, Math.min(this.m.h, y))];
+    const agora = this.agora(), dia = this.dia(), idM = this.idMundo(), V = this.vivoLer(), h = this.o.vivo, j = this.j;
+    if (passoBosses(V, agora, this.rng, { mapa: this.m, abertas: () => this.abertas(), jogadores: () => (h && h.jogadores && h.jogadores()) || (this.pos ? [this.pos] : []) })) this.vivoGravar(V);
+    const aqui = this.regiao, abertos = j.bausDia && j.bausDia.dia === dia ? j.bausDia.abertos : [], levou = ev => j.mercador && j.mercador.id === ev.id ? j.mercador.comprados : [];
+    return { ok: true, dia, agora,
+      bosses: V.bosses.filter(b => bossVisivel(b, agora) && mapaDaRegiao(b.regiao) === j.mapa).map(b => ({ id: b.id, regiao: b.regiao, nome: b.nome, sp: b.sp, est: b.est, lv: b.lv, shiny: b.shiny, de: b.de, ate: b.ate, ferido: b.vida != null, aberta: regiaoAberta(j, b.regiao), venci: j.pagas.includes('boss:' + b.id), ...(b.regiao === aqui ? { x: b.x, y: b.y } : {}) })),   // fora da região do boss, o mapa só sabe a região
+      emAlta: emAlta(dia, idM, periodoDoJogo(agora)), periodo: periodoDoJogo(agora),
+      eventos: eventosAgora(this.m, agora, idM).map(e => ({ id: e.id, tipo: e.tipo, regiao: e.regiao || null, ate: e.ate, sp: e.sp, ...(e.tipo === 'mercador' && e.regiao === aqui ? { x: e.x, y: e.y, ofertas: e.ofertas, comprados: levou(e) } : {}) })),
+      baus: bausDoDia(this.m, dia, idM).filter(b => b.regiao === aqui).map(b => ({ id: b.id, x: b.x, y: b.y, aberto: abertos.includes(b.id) })),
+      hoje: { bosses: j.bossDia && j.bossDia.dia === dia ? j.bossDia.n : 0, completos: BOSS.completosPorDia },
+      clima: climas(agora, idM), climaAte: (Math.floor(agora / (CLIMA.janelaMin * 60000)) + 1) * CLIMA.janelaMin * 60000, missoes: this.missoes().lista, lendario: this.lendarioAqui(), cacas: cacasVivas(j, agora), diarias: this.diarias() };
+  }
+  comprarDoMercador(n) {
+    if (this.b) return nao('Em batalha.');
+    const ev = eventosAgora(this.m, this.agora(), this.idMundo()).find(e => e.tipo === 'mercador' && e.regiao === this.regiao); if (!ev) return nao('O mercador viajante não está por aqui.');
+    const o = ev.ofertas[n], j = this.j; if (!o) return nao('Ele não tem isso.');
+    if (!j.mercador || j.mercador.id !== ev.id) j.mercador = { id: ev.id, comprados: [] };
+    if (j.mercador.comprados.includes(n)) return nao('Você já levou esse. Ele só traz um de cada.');
+    if (j.caixotas < o.preco) return nao(`Faltam ${MOEDA.texto(o.preco - j.caixotas)}.`); if ((j.itens[o.item] || 0) >= 99) return nao('Cabem no máximo 99 de cada item.');
+    j.caixotas -= o.preco; mais(j.itens, o.item); j.mercador.comprados.push(n); return { ok: true, item: o.item, nome: ITENS[o.item].nome, total: o.preco };
+  }
+  // porta única: confere o nome, executa, e anota conquistas novas
+  chamar(metodo, args = []) {
+    if (!METODOS.includes(metodo)) return nao('Pedido desconhecido.');
+    this.fez = []; let r; try { r = this[metodo](...args); } catch (e) { return nao('Pedido inválido.'); }
+    if (this.fez.length) r.diarias = this.fez;   // tarefas do dia que terminaram agora, já pagas
+    const novas = novasConquistas(this.j); for (const k of novas) this.j.conquistas[k] = this.agora();
+    if (novas.length) r.conquistas = novas;
+    return r;
+  }
+  estado() { return { jogador: this.j, regiao: this.regiao, b: this.b && { s: this.b.s, nome: this.b.nome, chefeSelvagem: !!this.b.chefeSelvagem, lendario: this.b.lendario || null, enxame: !!this.b.enxame, regiao: this.b.regiao, tutorial: this.b.tutorial || null } }; }
+  acordado() { return this.j.time.some(m => m.hp > 0); }
+  registrar(m) { if (!this.j.bestiario[m.sp]) semanaAtual(this.j, this.dia()).especies++; (this.j.bestiario[m.sp] ||= {})[`${m.est}${m.shiny ? 's' : ''}`] = 1; }
+  porId(id) { return this.j.time.find(m => m.id === id) || this.j.armazem.find(m => m.id === id); }
+
+  // ---------- começo e mapa ----------
+  escolherInicial(sp) {
+    if (this.j.time.length || this.j.armazem.length) return nao('Você já tem um companheiro.');
+    if (!ESPECIES[sp] || !(INICIAIS[this.j.mapa] || []).includes(sp)) return nao('Esse não é um dos três iniciais.');   // 1.16: cada ilha tem os três dela
+    if (this.j.mapa !== MAPA_INICIAL && (this.regiao !== this.cidade() || this.j.sala)) return nao('Fale com a Dona Odila, perto do cais.');
+    const m = registrarChegada(criar(sp, 1), 'inicial', this.cidade(), this.agora()); this.j.time.push(m); this.registrar(m);
+    const t = this.j.tutorial; if (this.j.mapa === MAPA_INICIAL && t && !t.feito) t.passo = 'treino';   // quem aceitou a visita guiada segue para a batalha de treino
+    return { ok: true, id: m.id };
+  }
+  entrarRegiao(id) {
+    if (this.b) return nao('Em batalha.');
+    const r = REGIOES.find(q => q.id === id); if (!r) return nao('Região desconhecida.');
+    if (r.mapa !== this.j.mapa) return nao('Essa região fica em outra ilha.');
+    if (!regiaoAberta(this.j, id)) return nao('Caminho fechado.');
+    if (id !== this.regiao) this.tarefa('regiao', id); this.regiao = id; const nova = !this.j.descobertas[id]; this.j.descobertas[id] = 1; if (nova) this.vincular(this.j.time[0], 'descoberta');   // região nova: o líder descobre junto
+    return { ok: true, nova };
+  }
+  // ---------- 1.20: portais, montaria e obstáculos (content/caminhos.js) ----------
+  // longe de um lugar do mapa? Só dá para saber quando já chegou alguma posição desta ilha.
+  longe(x, y, tiles) { const p = this.passo; return !!p && p.k === this.j.mapa + '|' && Math.hypot(p.x / 16 - x, p.y / 16 - y) > tiles; }
+  acenderPortal(id) {
+    if (this.b) return nao('Em batalha.'); const P = portaisDe(this.m).find(p => p.id === String(id)); if (!P) return nao('Não há portal aqui.');
+    if (P.regiao !== this.regiao || this.j.sala || this.longe(P.x, P.y, PORTAL.alcance)) return nao('Chegue perto do portal.');
+    const nova = !this.j.portais[P.id]; this.j.portais[P.id] = 1; return { ok: true, nova };
+  }
+  // de um portal aceso para outro, na mesma ilha: quem não está ao lado de um portal não viaja
+  viajar(id) {
+    if (this.b) return nao('Em batalha.'); const j = this.j, L = portaisDe(this.m), de = L.find(p => p.regiao === this.regiao), para = L.find(p => p.id === String(id));
+    if (!para) return nao('Não há portal lá.'); if (j.sala || !de || !j.portais[de.id] || this.longe(de.x, de.y, PORTAL.alcance)) return nao('Chegue perto de um portal aceso.');
+    if (para === de) return nao('Você já está aqui.'); if (!j.portais[para.id]) return nao('Esse portal ainda está apagado. Vá até ele uma vez.');
+    const r = this.entrarRegiao(para.id); if (!r.ok) return r; this.passo = null; this.monta = null; return { ...r, x: para.x, y: para.y };
+  }
+  montar(modo) {
+    if (this.b || this.j.sala) return nao('Agora não.'); const M = MONTARIA[String(modo)]; if (!M || !Object.hasOwn(MONTARIA, String(modo))) return nao('Agora não.');
+    const m = quemLeva(this.j.time, modo); if (!m) return nao(M.falta); this.monta = { modo: String(modo), id: m.id }; return { ok: true, modo: String(modo), id: m.id, nome: nomeProprio(m) };
+  }
+  desmontar() { this.monta = null; return { ok: true }; }
+  // em quem o lumeiro está montado agora (para os outros verem): some se a criatura desmaiou, saiu do time ou o lumeiro entrou numa casa
+  montado() { const M = this.monta, m = M && !this.j.sala && this.j.time.find(c => c.id === M.id); return m && leva(m, M.modo) ? { modo: M.modo, sp: m.sp, est: m.est, shiny: !!m.shiny } : null; }
+  quebrar(id) {
+    if (this.b) return nao('Em batalha.'); const j = this.j, O = obstaculosDe(this.m).find(o => o.id === String(id)); if (!O) return nao('Não há nada aqui.');
+    if (O.regiao !== this.regiao || j.sala || this.longe(O.x, O.y, PORTAL.alcance)) return nao('Chegue mais perto.');
+    const hoje = this.dia(); if (j.quebrados[O.id] === hoje) return nao('O caminho já está aberto.');
+    const m = quemExplora(j.time, O.hab); if (!m) return { ok: false, motivo: HAB_EXPLORACAO[O.hab].falta, falta: O.hab };
+    for (const k of Object.keys(j.quebrados)) if (j.quebrados[k] !== hoje) delete j.quebrados[k]; j.quebrados[O.id] = hoje; mais(j.cont, 'quebrados');
+    const n = OBSTACULO.premio(REGIOES.find(r => r.id === O.regiao).niveis[0]); j.caixotas += n;
+    return { ok: true, id: O.id, tipo: O.tipo, hab: O.hab, moedas: n, quem: { id: m.id, nome: nomeProprio(m), sp: m.sp, est: m.est, shiny: !!m.shiny } };
+  }
+  // ---------- 2.0: os lugares das plantas (content/lugares.js) ----------
+  aqui(regiao, x, y) { return this.b ? nao('Em batalha.') : this.j.sala || (regiao && regiao !== this.regiao) || this.longe(x, y, PORTAL.alcance + 1) ? nao('Chegue mais perto.') : null; }
+  ganhar(premio) { const j = this.j, linhas = []; if (premio.caixotas) { j.caixotas += premio.caixotas; linhas.push(`${MOEDA.texto(premio.caixotas)}.`); } for (const k in premio.itens || {}) { mais(j.itens, k, premio.itens[k]); linhas.push(`${premio.itens[k]}× ${ITENS[k].nome}.`); } return linhas; }
+  // porteira: só abre por dentro, uma vez, e fica aberta para sempre naquela conta
+  abrirAtalho(id) {
+    const q = this.m.porteiras.find(o => o.id === String(id)); if (!q) return nao('Não há porteira aqui.'); if (this.j.atalhos[q.id]) return nao('Já está aberta.');
+    if (this.regiao !== q.lado) return nao('Está presa pelo outro lado.'); const e = this.aqui(null, q.x, q.y); if (e) return e;
+    this.j.atalhos[q.id] = this.dia(); return { ok: true, id: q.id, nome: q.nome };
+  }
+  // túnel, jangadas e balsa: de uma ponta à outra. A região de lá tem de estar aberta, como em qualquer entrada
+  atravessar(id) {
+    const t = this.m.tuneis.find(o => o.id === String(id)); if (!t) return nao('Não há passagem aqui.');
+    const reg = ([x, y]) => (regiaoEm(this.m, Math.floor(x), Math.floor(y)) || {}).id, perto = t.pontas.findIndex(p => reg(p) === this.regiao && !this.longe(p[0], p[1], PORTAL.alcance + 1)); if (this.b || this.j.sala || perto < 0) return nao(this.b ? 'Em batalha.' : 'Chegue mais perto.');
+    const para = t.pontas[1 - perto], R = reg(para); if (!regiaoAberta(this.j, R)) return nao(`${REGIAO[R].nome}: o caminho ainda está fechado.`);
+    const r = this.entrarRegiao(R); if (!r.ok) return r; this.passo = null; this.monta = null; return { ...r, x: para[0], y: para[1], regiao: R };
+  }
+  // achados e ninhos: cada um uma vez por conta
+  pegarAchado(id) {
+    const j = this.j, p = [...this.m.achados, ...this.m.ninhos].find(o => o.id === String(id)); if (!p) return nao('Não há nada aqui.'); if (j.achados[p.id]) return nao('Você já pegou.'); const e = this.aqui(p.regiao, p.x, p.y); if (e) return e;
+    if (p.tipo === 'ninho') {
+      if (j.ovos.length >= BOSS.ovo.max) return nao(`Você já cuida de ${BOSS.ovo.max} ovos. Volte quando um chocar.`);
+      const L = (ENCONTROS[p.regiao] || ENCONTROS.campo).filter(([sp]) => !ehLendario(sp)), sp = L[Math.floor(this.rng() * L.length)][0]; j.achados[p.id] = this.dia(); j.ovos.push({ id: 'ovo' + this.agora().toString(36) + (++this.seq), sp, vitorias: 0 });
+      return { ok: true, tipo: 'ninho', linhas: ['Um ovo perdido, ainda morno. Você vai cuidar dele.', `Ele choca depois de ${BOSS.ovo.vitorias} vitórias.`] };
+    }
+    const nivel = (REGIAO[p.regiao].niveis || [3])[0], [k, n] = (L => L[Math.floor(this.rng() * L.length)])(nivel >= 12 ? ACHADO.bons : ACHADO.itens); j.achados[p.id] = this.dia();
+    return { ok: true, tipo: 'achado', linhas: this.ganhar({ caixotas: ACHADO.moedas(nivel), itens: { [k]: n } }) };
+  }
+  // Jardim dos Três Sinos: a ordem inteira de uma vez
+  tocarSinos(ordem) {
+    const j = this.j, s = this.m.sinos[0]; if (!s) return nao('Não há sinos aqui.'); const e = this.aqui(SINOS.regiao, s.x, s.y + 4); if (e && !this.b && !j.sala && this.regiao === SINOS.regiao && !this.longe(s.x, s.y, 16)) { /* os três sinos ficam a alguns passos um do outro */ } else if (e) return e;
+    if (!Array.isArray(ordem) || ordem.length !== 3 || !SINOS.ordem.every((k, i) => ordem[i] === k)) return { ok: true, certo: false }; if (j.achados.sinos) return { ok: true, certo: true, linhas: [] };
+    j.achados.sinos = this.dia(); return { ok: true, certo: true, linhas: this.ganhar(SINOS.premio) };
+  }
+  // casas da Cidade: a sala fica na gravação. Dentro de casa a região continua sendo a Cidade (comércio e cura só valem ali).
+  entrarSala(id) {
+    if (this.b) return nao('Em batalha.');
+    const s = SALAS[String(id)]; if (!s || s.mapa !== this.j.mapa) return nao('Essa porta não abre.');
+    if (this.regiao !== this.cidade()) return nao(`Essa casa fica ${this.M().naCidade}.`);
+    this.j.sala = String(id); return { ok: true, sala: this.j.sala };
+  }
+  sairSala(praVila) { if (this.b) return nao('Em batalha.'); this.j.sala = this.j.sala === 'casa' && praVila !== true ? 'rua' : null; return { ok: true, sala: this.j.sala }; }   // 1.22: a porta de casa dá na rua
+  // ---------- 1.22: a frente da casa, o cercado e a expedição ----------
+  naRua() { return this.b ? nao('Em batalha.') : !['rua', 'casa'].includes(this.j.sala) ? nao('Isso se faz na Rua das Casas.') : null; }
+  pintarFora(parede, telhado) {
+    const e = this.naRua(); if (e) return e; if (!CORES_DA_PAREDE[parede] || !CORES_DO_TELHADO[telhado] || !Number.isInteger(parede) || !Number.isInteger(telhado)) return nao('Cor desconhecida.'); const F = this.j.casa.fora;
+    if (F.parede === parede && F.telhado === telhado) return nao('A casa já está dessa cor.'); const f = this.pagarCompra(PINTURA); if (f) return f; F.parede = parede; F.telhado = telhado; return { ok: true, total: PINTURA };
+  }
+  comprarEnfeite(id) { const e = this.naRua(); if (e) return e; if (!Object.hasOwn(JARDIM, String(id))) return nao('Enfeite desconhecido.'); const F = this.j.casa.fora; if (F.tem[id]) return nao('Você já tem esse.'); const f = this.pagarCompra(JARDIM[id][1]); if (f) return f; F.tem[id] = 1; return { ok: true, id, total: JARDIM[id][1] }; }
+  porEnfeite(k, id) { const e = this.naRua(); if (e) return e; const F = this.j.casa.fora; if (!Number.isInteger(k) || !CANTEIROS[k]) return nao('Canteiro desconhecido.'); if (id != null && !(Object.hasOwn(JARDIM, String(id)) && F.tem[id])) return nao('Você não tem esse enfeite.'); F.jardim[k] = id ?? null; return { ok: true }; }
+  soltarNoCercado(ids) { const e = this.naRua(); if (e) return e; if (!Array.isArray(ids)) return nao('Pedido inválido.'); this.j.casa.fora.cercado = [...new Set(ids.map(String))].filter(id => this.porId(id)).slice(0, NO_CERCADO); return { ok: true }; }   // só enfeita: eles continuam no time ou no armazém
+  // Os que saem ficam guardados na própria expedição até voltar: não batalham, não se vendem nem se trocam. Chamar antes da hora traz todos de volta, sem prêmio.
+  mandarExpedicao(ids, h) {
+    const e = this.naRua(), j = this.j; if (e) return e; if (j.expedicao) return nao('Já tem uma expedição em andamento.'); if (!EXPEDICAO.horas.includes(h)) return nao('Escolha quanto tempo.');
+    const u = Array.isArray(ids) ? [...new Set(ids.map(String))] : [], time = u.map(id => j.armazem.find(m => m.id === id)); if (!u.length || u.length > EXPEDICAO.equipe || time.some(m => !m)) return nao(`Escolha de um a ${EXPEDICAO.equipe} criaturas do armazém.`);
+    j.armazem = j.armazem.filter(m => !u.includes(m.id)); const de = this.agora(); j.expedicao = { time, h, de, ate: de + h * 3600000 }; return { ok: true, ate: j.expedicao.ate };
+  }
+  receberExpedicao(antes = false) {
+    const e = this.naRua(), j = this.j, X = j.expedicao; if (e) return e; if (!X) return nao('Não há expedição.'); const cedo = this.agora() < X.ate; if (cedo && antes !== true) return nao('Eles ainda não voltaram.');
+    j.expedicao = null; j.armazem.push(...X.time); if (cedo) return { ok: true, cedo: true, linhas: ['Eles voltaram para o armazém, sem prêmio.'] };
+    const P = premioDaExpedicao(X, this.rng); j.caixotas += P.moedas; for (const k in P.itens) mais(j.itens, k, P.itens[k]); mais(j.cont, 'expedicoes'); return { ok: true, ...P, linhas: [`+${P.moedas} de ouro`, ...Object.entries(P.itens).map(([k, n]) => `${n}× ${ITENS[k].nome}`)] };
+  }
+  curar() {
+    // 1.19: a cura completa é na Enfermaria, de graça. A fogueira devolve metade da vida ao time, com intervalo. A fonte da praça é enfeite.
+    if (this.b) return nao('Em batalha.'); const j = this.j;
+    if (this.regiao === this.cidade()) { if ((SALAS[j.sala] || {}).servico !== 'enfermaria') return nao('A cura é na Enfermaria, de graça.'); for (const m of [...j.time, ...j.armazem]) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
+    if (!DESCANSOS.some(d => d.regiao === this.regiao)) return nao('Aqui não há onde descansar.');
+    const agora = this.agora(), falta = (j.fogueira || 0) + FOGUEIRA.espera * 60000 - agora; if (falta > 0 && falta <= FOGUEIRA.espera * 60000) return nao(`A fogueira está fraca. Volte em ${Math.ceil(falta / 60000)} min.`);
+    let n = 0; for (const m of j.time) { const max = atributos(m).hp, v = Math.min(max, m.hp + Math.ceil(max * FOGUEIRA.parte)); if (v > m.hp) { m.hp = v; n++; } }
+    if (!n) return nao('Seu time já está inteiro.'); j.fogueira = agora; return { ok: true, metade: true };
+  }
+  // fichas de selvagens da região atual: o navegador desenha, mas espécie, nível e prismático já estão decididos aqui
+  selvagens(n = 6) {
+    const todos = ENCONTROS[this.regiao], R = REGIOES.find(q => q.id === this.regiao); if (!todos || this.b) return { ok: true, lista: [] };
+    const per = periodoDoJogo(this.agora()), doPeriodo = todos.filter(([sp]) => ESPECIES[sp].periodo === per), tab = doPeriodo.length ? doPeriodo : todos;   // 1.16: só anda solto quem é do período de agora (manhã, tarde ou noite)
+    const agora = this.agora(), idM = this.idMundo(), alta = emAlta(this.dia(), idM, periodoDoJogo(agora))[this.regiao], evs = eventosAgora(this.m, agora, idM), enxame = evs.find(e => e.tipo === 'enxame' && e.regiao === this.regiao), brilho = evs.some(e => e.tipo === 'shiny');
+    const clima = climaAgora(agora, idM, this.regiao), t = tab.map(([sp, p]) => [sp, p * (sp === alta ? VIVO.emAlta : 1) * pesoNoClima(clima, sp) * this.pesoIniciante(R, sp)]), soma = t.reduce((a, e) => a + e[1], 0), lista = [], max = Math.min(8, n);
+    const vet = !!this.j.vencidos[VETERANO.depois[R.mapa || MAPA_INICIAL]];   // 1.16: depois do campeão da ilha, aparecem selvagens veteranos em qualquer região dela
+    const ficha = (sp, extra) => { const veterano = vet && this.rng() < VETERANO.chance, [a, b0] = veterano ? VETERANO.niveis : R.niveis, b = veterano ? b0 : this.tetoIniciante(R, a, b0), lv = a + Math.floor(this.rng() * (b - a + 1)), f = { id: 'f' + (++this.seq), regiao: this.regiao, sp, lv, est: ESTAGIO_SELVAGEM(lv), shiny: brilho ? this.rng() < VIVO.eventos.shiny.chance : sorteiaShiny(this.rng), ...(veterano ? { veterano: true } : null), ...extra }; this.fichas.set(f.id, f); lista.push(f); return f; };
+    while (lista.length < max) {
+      let x = soma * this.rng(), sp = t[0][0]; for (const [s, p] of t) if ((x -= p) <= 0) { sp = s; break; }
+      if (enxame && this.rng() < VIVO.eventos.enxame.parte) sp = enxame.sp;   // enxame: a espécie toma conta da região
+      const jeito = JEITO_DE[sp] && this.rng() < VIVO.jeito ? JEITO_DE[sp] : 'normal', deEnxame = !!enxame && sp === enxame.sp && !this.iniciante(R), f = ficha(sp, { jeito, ...(deEnxame ? { enxame: VIVO.eventos.enxame.seguidos } : null) });
+      if (jeito === 'grupo') { f.grupo = f.id; for (let k = 1 + Math.floor(this.rng() * 2); k > 0 && lista.length < max; k--) ficha(sp, { jeito, grupo: f.id, ...(deEnxame ? { enxame: f.enxame } : null) }); }   // anda em grupo: dois ou três juntos
+    }
+    while (this.fichas.size > 40) this.fichas.delete(this.fichas.keys().next().value);
+    return { ok: true, lista };
+  }
+
+  // Começo do jogo (content/regras.js, INICIANTE): enquanto a criatura mais forte do jogador é fraco, a região inicial pega leve.
+  iniciante(R) { const j = this.j; return !!R.inicial && Math.max(0, ...[...j.time, ...j.armazem].map(m => m.lv)) < INICIANTE.ate; }
+  tetoIniciante(R, a, b) { return this.iniciante(R) ? Math.max(a, Math.min(b, Math.max(...[...this.j.time, ...this.j.armazem].map(m => m.lv)) + INICIANTE.folga)) : b; }
+  pesoIniciante(R, sp) { const l = this.j.time.find(m => m.hp > 0) || this.j.time[0]; return l && this.iniciante(R) && Math.max(...tiposDe(sp).map(t => multElemento(t, tiposDe(l.sp)))) > 1 ? (R.berco && R.berco.contra) ?? INICIANTE.pesoContra : 1; }
+
+  // ---------- tutorial (1.12): curto, opcional e sem volta para quem já joga ----------
+  // passo: 'oferta' → 'jean' (escolher o inicial) → 'treino' (batalha com a Anselma) → 'captura' → 'cura' → 'fim'. Pular vale em qualquer passo e paga o mesmo prêmio.
+  tutorial(acao) {
+    const j = this.j, t = j.tutorial ||= { passo: 'oferta', feito: false }, tem = j.time.length + j.armazem.length > 0;
+    if (this.b) return nao('Em batalha.');
+    const fim = pulou => { t.feito = true; t.passo = 'fim'; if (pulou) t.pulou = true; const P = INICIANTE.premio; j.caixotas += P.caixotas; for (const k in P.itens) mais(j.itens, k, P.itens[k]); return { ok: true, tutorial: t, premio: P }; };
+    if (acao === 'pular') return t.feito ? { ok: true, tutorial: t } : fim(true);
+    if (t.feito) return nao('O tutorial já terminou.');
+    if (acao === 'aceitar') { if (t.passo === 'oferta') t.passo = tem ? 'treino' : 'jean'; return { ok: true, tutorial: t }; }
+    if (!tem) return nao('Fale com a Anselma primeiro.');
+    const el = ESPECIES[j.time[0].sp].el, bichos = TUTORIAL_BICHOS[el] || TUTORIAL_BICHOS.fogo;
+    if (acao === 'treino') {
+      if (t.passo !== 'treino') return nao('Esse passo já passou.'); const e = this.pronto(); if (e) return e;
+      const m = Object.assign(criar(bichos.treino, 1), { chefe: { vida: 0.7, forca: 0.6 } }); m.hp = atributos(m).hp;   // a criatura de treino da Anselma: fraco de propósito
+      return this.abrir('npc', [m], { nome: 'Anselma', ia: -1, tutorial: 'treino', premio: { caixotas: 0, itens: {} } });
+    }
+    if (acao === 'captura') {
+      if (t.passo !== 'captura') return nao('Esse passo já passou.'); const e = this.pronto(); if (e) return e;
+      if (!(j.itens.caixa_comum > 0)) mais(j.itens, 'caixa_comum');   // a Anselma empresta uma pilha a quem chegou sem nenhuma
+      const m = criar(bichos.captura, 1); m.hp = Math.max(1, Math.round(atributos(m).hp * 0.4));
+      return this.abrir('selvagem', [m], { ia: -1, tutorial: 'captura', capturaCerta: true });
+    }
+    if (acao === 'concluir') {
+      if (t.passo !== 'cura') return nao('Ainda falta um passo.');
+      if (j.time.some(m => m.hp < atributos(m).hp)) return nao('Cure o time com a Celina, na Enfermaria.');
+      return fim(false);
+    }
+    return nao('Pedido desconhecido.');
+  }
+  // ---------- diário e luminário (1.12) ----------
+  seguirMissao(id) {
+    const ms = this.j.missoes; if (id == null || id === '') { ms.segue = null; return { ok: true, segue: null }; }
+    id = String(id); if (!(PRINCIPAL[id] || (MISSAO[id] && ms.ativas[id]))) return nao('Essa missão não está no seu diário.');
+    ms.segue = id; return { ok: true, segue: id };
+  }
+  premioBestiario(n) {
+    const j = this.j, M = MARCOS_BESTIARIO.find(q => q.n === Number(n)); if (!M) return nao('Marco desconhecido.');
+    if (j.premiosBest[M.n]) return nao('Esse prêmio já foi buscado.');
+    if (Object.keys(j.bestiario).length < M.n) return nao(`Registre ${M.n} espécies primeiro.`);
+    j.premiosBest[M.n] = this.dia(); j.caixotas += M.premio.caixotas; const linhas = [`Você ganhou ${MOEDA.texto(M.premio.caixotas)}.`];
+    for (const k in M.premio.itens) { mais(j.itens, k, M.premio.itens[k]); linhas.push(`${M.premio.itens[k]}× ${ITENS[k].nome}.`); }
+    return { ok: true, n: M.n, premio: M.premio, linhas };
+  }
+
+  // ---------- identidade das criaturas (1.13): apelido, vínculo e interações ----------
+  // Soma vínculo a uma criatura do jogador e entrega a lembrança de Inseparável (uma vez por criatura).
+  // Devolve { id, nome, pontos, de, para, lembranca? }; se vier uma lista, junta nela (uma linha por criatura).
+  vincular(m, motivo, lista) {
+    if (!m) return null; const r = ganharVinculo(m, motivo, this.dia()), o = { id: m.id, nome: nomeProprio(m), pontos: r.pontos, de: r.de, para: r.para };
+    if (r.para > r.de && r.para === VINCULO.niveis.length - 1 && !m.presente) { m.presente = 1; this.j.caixotas += VINCULO.lembranca.caixotas; o.lembranca = VINCULO.lembranca.caixotas; }
+    if (lista && (o.pontos || o.lembranca)) { const q = lista.find(x => x.id === m.id); if (q) { q.pontos += o.pontos; q.para = o.para; if (o.lembranca) q.lembranca = o.lembranca; } else lista.push(o); }
+    return o;
+  }
+  apelidar(id, nome) {
+    if (this.b) return nao('Em batalha.'); const m = this.porId(id); if (!m) return nao('Criatura desconhecida.');
+    const a = limparApelido(nome); if (a) m.apelido = a; else delete m.apelido;
+    return { ok: true, apelido: m.apelido || null, nome: nomeProprio(m) };
+  }
+  // Acariciar, brincar, conversar e alimentar (gasta um Petisco). Vale para quem está no time; o vínculo de cada tipo tem teto por dia,
+  // mas a criatura sempre responde: quem passou do teto só não ganha mais pontos naquele dia.
+  interagir(id, tipo) {
+    if (this.b) return nao('Em batalha.'); tipo = String(tipo); const m = this.j.time.find(x => x.id === id), I = INTERACOES[tipo]; if (!I) return nao('Interação desconhecida.'); if (!m) return nao('Só quem está no time.');
+    if (m.hp <= 0) return nao(`${nomeProprio(m)} desmaiou. Cure o time primeiro.`);
+    const dia = this.dia(), cabe = cabeHoje(m, tipo, dia) > 0;
+    if (I.item) {
+      if (!(this.j.itens[I.item] > 0)) return nao(`Você não tem ${ITENS[I.item].nome}. O Nico vende na Loja.`);
+      if (!cabe) return nao(`${nomeProprio(m)} já comeu bastante por hoje.`);
+      if (--this.j.itens[I.item] <= 0) delete this.j.itens[I.item];
+    }
+    const n = (m.hoje && m.hoje.d === dia ? m.hoje[tipo] || 0 : 0) + m.lv, v = this.vincular(m, tipo); mais(this.j.cont, 'interacoes'); this.tarefa('carinho');
+    return { ok: true, tipo, id: m.id, frase: reacao(m, tipo, n), pontos: v.pontos, cheio: !cabe, de: v.de, para: v.para, lembranca: v.lembranca || 0, vinculo: progressoDoVinculo(m) };
+  }
+
+  // ---------- habilidades de exploração (1.13) ----------
+  // Um ponto do mapa pede um elemento; alguém do time, acordado, tem de ser desse elemento (a Faísca pede Ar com golpe de raio).
+  // Vale só na região do ponto, que já tem de estar aberta: nenhuma habilidade passa por barreira da história. O prêmio sai uma vez por conta.
+  explorar(id) {
+    if (this.b) return nao('Em batalha.'); const j = this.j, P = pontosDeExploracao(this.m).find(q => q.id === String(id)); if (!P) return nao('Não há nada aqui.');
+    if (P.regiao !== this.regiao || j.sala) return nao('Você não está nessa região.');
+    const m = quemExplora(j.time, P.hab); if (!m) return { ok: false, motivo: HAB_EXPLORACAO[P.hab].falta, falta: P.hab };
+    const quem = { id: m.id, nome: nomeProprio(m), sp: m.sp, est: m.est, shiny: !!m.shiny }, nova = !j.explorados[P.id], base = { ok: true, id: P.id, tipo: P.tipo, hab: P.hab, habNome: HAB_EXPLORACAO[P.hab].nome, quem, nova };
+    if (P.tipo === 'travessia') { if (nova) { j.explorados[P.id] = this.dia(); base.vinculo = this.vincular(m, 'habilidade'); } return { ...base, pontas: [[P.x, P.y], P.para] }; }   // atalho: pode ser usado sempre; o vínculo conta só na primeira vez
+    if (!nova) return nao('Você já passou por aqui.');
+    j.explorados[P.id] = this.dia(); mais(j.cont, 'exploracoes'); j.caixotas += P.premio.caixotas; const linhas = [`Você ganhou ${MOEDA.texto(P.premio.caixotas)}.`];
+    for (const k in P.premio.itens) { mais(j.itens, k, P.premio.itens[k]); linhas.push(`${P.premio.itens[k]}× ${ITENS[k].nome}.`); }
+    return { ...base, texto: P.achou, premio: P.premio, linhas, vinculo: this.vincular(m, 'habilidade') };
+  }
+
+  // ---------- começar batalhas ----------
+  abrir(tipo, inimigos, extra = {}) {
+    for (const m of inimigos) this.j.vistos[m.sp] = 1;
+    this.b = { s: criarBatalha(tipo, this.j.time, inimigos), id: (tipo === 'selvagem' ? 'b' : 'd') + this.agora().toString(36) + (++this.seq), regiao: this.regiao, ia: 0, ...extra };
+    return { ok: true, b: this.estado().b };
+  }
+  pronto() { return this.b ? nao('Já em batalha.') : !this.acordado() ? nao('Sem criatura de pé. Cure o time na Enfermaria.') : null; }
+  encontrar(fichaId) {
+    const e = this.pronto(); if (e) return e;
+    const f = this.fichas.get(fichaId); if (!f || f.regiao !== this.regiao) return nao('Esse selvagem já foi embora.');
+    const R = REGIOES.find(q => q.id === this.regiao);
+    const berco = !!R && this.iniciante(R), m = darIdentidade(criar(f.sp, f.lv, { est: f.est, shiny: f.shiny }));
+    if (berco && R.berco) { m.chefe = { vida: R.berco.vida, forca: R.berco.forca }; m.hp = atributos(m).hp; }   // 1.16: no berço da Ilha do Vitral os selvagens ainda são filhotes fracos (a força volta ao normal quando capturado)
+    this.fichas.delete(fichaId);
+    if (f.enxame) {   // 1.21: enxame. Três seguidos, e dá para capturar os três
+      const mais2 = Array.from({ length: f.enxame - 1 }, (_, i) => { const lv = Math.max(R.niveis[0], f.lv - 1 - i); return darIdentidade(criar(f.sp, lv, { est: ESTAGIO_SELVAGEM(lv), shiny: sorteiaShiny(this.rng) })); });
+      return this.abrir('selvagem', [m, ...mais2], { ia: 0, enxame: true, pegos: [] });
+    }
+    return this.abrir('selvagem', [m], { ia: berco && f.lv <= INICIANTE.mansoAte ? -1 : 0 });
+  }
+  desafiar(id) {
+    const e = this.pronto(); if (e) return e;
+    const d = DESAFIADORES.find(q => q.id === id); if (!d || !estaLa(d, this.j)) return nao('Mestre desconhecido.');
+    const n = this.j.vencidos[id] || 0, time = (n ? d.revanche : d.time).map(([sp, lv, est]) => { const m = criar(sp, lv, { est }); if (d.reforco) { m.chefe = { ...d.reforco }; m.hp = atributos(m).hp; } return m; });
+    return this.abrir('npc', time, { nome: d.nome, ia: d.ia, desafio: id, premio: n ? { caixotas: Math.round(d.premio.caixotas * ECONOMIA.revanche), itens: {} } : d.premio });
+  }
+  chefe(id) {
+    const e = this.pronto(); if (e) return e;
+    // id = o da aparição: é ele que vale para a luta, para a vida compartilhada e para o pagamento
+    const agora = this.agora(), V = this.vivoLer(), b = (V.bosses || []).find(q => q.id === id); if (!b || b.morto || !bossVisivel(b, agora)) return nao('Esse boss já foi embora.');
+    if (b.regiao !== this.regiao) return nao('Você não está nessa região.');
+    if (this.j.pagas.includes('boss:' + id)) return nao('Você já venceu este boss.');
+    const m = Object.assign(criar(b.sp, b.lv, { est: b.est, shiny: b.shiny }), { chefe: { vida: BOSS.vida, forca: BOSS.forca } }), cheia = atributos(m).hp; m.hp = b.vida == null ? cheia : Math.max(1, Math.min(cheia, b.vida));   // a vida é uma só para todos que enfrentam esta aparição
+    b.lutaAte = Math.max(b.lutaAte || 0, agora + 10 * 60000); this.vivoGravar(V);   // se o tempo acabar durante a luta, ela vai até o fim
+    return this.abrir('npc', [m], { nome: b.nome, ia: BOSS.ia, chefeSelvagem: id, boss: { id, regiao: b.regiao, sp: b.sp, est: b.est, lv: b.lv, shiny: !!b.shiny, cheia }, vida0: m.hp });
+  }
+  cavaleiro() {
+    const e = this.pronto(); if (e) return e; const dia = this.dia();
+    if (this.j.cavaleiro === dia || cavaleiroHoje(this.j, dia) !== this.regiao) return nao('Não há ninguém aqui.');
+    const ref = Math.max(1, ...this.j.time.map(m => m.lv)), time = CAVALEIRO.time.map(([sp, d, est]) => criar(sp, Math.min(NIVEL_MAX, Math.max(12, ref + d)), { est }));
+    this.j.cavaleiro = dia; return this.abrir('npc', time, { nome: CAVALEIRO.nome, ia: CAVALEIRO.ia, cavaleiro: true, premio: CAVALEIRO.premio });
+  }
+  fenda() {
+    const e = this.pronto(); if (e) return e; const dia = this.dia();
+    if (this.regiao !== PASSAGEM.regiao) return nao('Não há fenda aqui.');
+    if (this.j.passagem === dia) return nao('Você já entrou hoje. Volte amanhã.');
+    this.j.passagem = dia; if (this.rng() >= PASSAGEM.chance) return { ok: true, vazia: true };
+    const [a, b] = PASSAGEM.nivel; return this.abrir('selvagem', [criar('key', a + Math.floor(this.rng() * (b - a + 1)), { shiny: sorteiaShiny(this.rng) })]);
+  }
+
+  // ---------- turno ----------
+  // a: { t: 'hab', id } | { t: 'troca', i } | { t: 'item', id, alvo } | { t: 'pilha', tipo } | { t: 'fugir' } | { t: 'desistir' }
+  turno(a) {
+    const B = this.b; if (!B) return nao('Sem batalha.'); const s = B.s, j = this.j, out = { ok: true };
+    if (s.pendente.includes(0)) return nao('Escolha quem entra.');
+    const eu = ativo(s, 0), alvo = ativo(s, 1); let minha = a;
+    if (!a || typeof a !== 'object') return nao('Ação inválida.');
+    if (a.t === 'desistir') { if (s.tipo === 'selvagem') return nao('De selvagem se foge.'); return { ...out, ev: [], fim: this.fim('desistiu') }; }
+    if (a.t === 'fugir' && s.tipo !== 'selvagem') return nao('Aqui não dá para fugir.');
+    if (a.t === 'item') {
+      const it = ITENS[a.id]; if (!it || it.cat !== 'consumivel') return nao('Item inválido.');
+      const quem = s.lados[0].time.find(m => m.id === a.alvo) || eu, r = usarItem(j, a.id, quem, true); if (!r.ok) return r;
+      out.item = { nome: it.nome, alvo: forma(quem).nome }; minha = { t: 'passa' };
+    } else if (a.t === 'caixa') {
+      if (s.tipo !== 'selvagem') return nao('Essa criatura tem dono.'); if (!CAIXAS[a.tipo] || !(j.itens['caixa_' + a.tipo] > 0)) return nao('Você não tem essa pilha.');
+      mais(j.cont, 'caixasJogadas');   // 1.18: para a taxa de captura do perfil
+      if (--j.itens['caixa_' + a.tipo] <= 0) delete j.itens['caixa_' + a.tipo];
+      const r = B.capturaCerta ? { ok: true, tremidas: 3 } : tentarCaptura(alvo, eu.lv, a.tipo, this.rng); out.captura = { ok: r.ok, tremidas: r.tremidas, tipo: a.tipo, nome: forma(alvo).nome };
+      if (r.ok && B.enxame) return this.pegarDoEnxame(alvo, out);
+      if (r.ok) return { ...out, ev: [], fim: this.fim('captura') };
+      minha = { t: 'passa' };
+    } else if (a.t === 'hab') { if (!eu.hab.includes(a.id)) return nao('Golpe não equipado.'); }
+    else if (a.t === 'troca') { const m = s.lados[0].time[a.i]; if (!m || m.hp <= 0 || a.i === s.lados[0].ativo) return nao('Troca inválida.'); }
+    else if (a.t !== 'fugir') return nao('Ação inválida.');
+    out.ev = resolverTurno(s, [minha, acaoIA(s, 1, this.rng, B.ia)], this.rng);
+    if (!s.fim && s.pendente.includes(1)) { const i = s.lados[1].time.findIndex(m => m.hp > 0); out.ev.push({ t: 'anuncio', txt: B.enxame ? this.vemOutro() : `${B.nome} vai mandar ${forma(s.lados[1].time[i]).nome}!` }, ...substituir(s, 1, i)); }
+    if (s.fim) out.fim = this.fim(s.fim.fugiu === 0 ? 'fuga' : s.fim.vencedor === 0 ? 'vitoria' : 'derrota');
+    else out.pendente = s.pendente.includes(0);
+    return out;
+  }
+  // ---------- 1.21: enxame (três selvagens seguidos) ----------
+  vemOutro() { const n = this.b.s.lados[1].time.filter(m => m.hp > 0).length; return n === 1 ? 'Vem o último do enxame!' : 'Vem outro do enxame!'; }
+  // Capturou um dos três: ele vai na hora para o armazém (se a conexão cair, ninguém perde nada) e, no fim, para o time, se couber. O próximo entra sem atacar.
+  pegarDoEnxame(alvo, out) {
+    const B = this.b, s = B.s, j = this.j, L = s.lados[1], m = JSON.parse(JSON.stringify(alvo)); delete m.b; delete m.chefe;
+    const novaEspecie = !j.bestiario[m.sp], novaForma = !(j.bestiario[m.sp] || {})[`${m.est}${m.shiny ? 's' : ''}`]; registrarChegada(m, 'captura', B.regiao, this.agora()); this.anotarCaptura(m); j.armazem.push(m);
+    B.pegos.push({ id: m.id, sp: m.sp, est: m.est, shiny: !!m.shiny, lv: m.lv, nome: forma(m).nome, novaEspecie, novaForma, armazem: true, raridade: ESPECIES[m.sp].raridade, pers: m.pers });
+    alvo.pego = true; alvo.hp = 0; alvo.b.status = null; out.pego = B.pegos.at(-1); const i = L.time.findIndex(x => x.hp > 0);
+    if (i < 0) return { ...out, ev: [], fim: this.fim('captura') };
+    const txt = this.vemOutro(); s.pendente = [1]; return { ...out, ev: [{ t: 'anuncio', txt }, ...substituir(s, 1, i)], pendente: false };
+  }
+  anotarCaptura(m) { const j = this.j; mais(j.cont, 'capturas'); mais(j.cont, 'capturasMedidas'); if (m.shiny) { mais(j.cont, 'shinies'); semanaAtual(j, this.dia()).shiny++; } mais(j.capturas, m.sp); this.registrar(m); }
+  // ---------- 1.21: captura de boss, depois da vitória (engine/caca.js) ----------
+  capturarBoss(id, tipo) {
+    if (this.b) return nao('Em batalha.'); const j = this.j, agora = this.agora(), c = cacasVivas(j, agora).find(q => q.id === String(id)); if (!c) return nao('Ele já foi embora.');
+    if (!Object.hasOwn(CACA.chance, String(tipo)) || !(j.itens['caixa_' + tipo] > 0)) return nao('Você não tem essa pilha.');
+    mais(j.cont, 'caixasJogadas'); if (--j.itens['caixa_' + tipo] <= 0) delete j.itens['caixa_' + tipo];
+    const pegou = this.rng() < CACA.chance[tipo]; c.n--; if (!pegou) { if (c.n <= 0) j.cacas = j.cacas.filter(q => q !== c); return { ok: true, pegou, tremidas: Math.floor(this.rng() * 3), restam: c.n, tipo }; }
+    j.cacas = j.cacas.filter(q => q !== c); const m = registrarChegada(criar(c.sp, c.lv, { est: c.est, shiny: c.shiny }), 'captura', c.regiao, agora), cheio = j.time.length >= 6, novaEspecie = !j.bestiario[m.sp], linhas = [];
+    this.anotarCaptura(m); (cheio ? j.armazem : j.time).push(m); this.contarMissoes('captura', [m], linhas, {}); this.tarefa('capturar');
+    return { ok: true, pegou, tremidas: 3, restam: 0, tipo, capturado: { id: m.id, sp: m.sp, est: m.est, shiny: !!m.shiny, lv: m.lv, nome: forma(m).nome, novaEspecie, armazem: cheio, raridade: ESPECIES[m.sp].raridade, pers: m.pers }, linhas };
+  }
+  substituir(i) { const B = this.b; if (!B || !B.s.pendente.includes(0)) return nao('Nada para trocar.'); const ev = substituir(B.s, 0, i); return ev.length ? { ok: true, ev } : nao('Troca inválida.'); }
+  fim(tipo) {
+    const B = this.b, s = B.s, j = this.j, ini = s.lados[1].time, inimigo = ini[0], linhas = [], xp = [], dia = this.dia(), R = { tipo, linhas, xp };
+    const agora = this.agora(), contra = B.nome || `${forma(inimigo).nome} selvagem`, P0 = s.lados[0].participou, lutou = P0 && typeof P0.has === 'function' ? j.time.filter(m => P0.has(m.id)) : [];   // 1.13: a batalha entra na ficha de quem lutou
+    if (B.boss) {   // o dano causado conta mesmo em derrota: a vida da aparição é uma só
+      const V = this.vivoLer(), b = (V.bosses || []).find(q => q.id === B.boss.id), dano = Math.max(0, B.vida0 - Math.max(0, inimigo.hp)), quem = String(this.o.quem ?? 'eu');
+      if (b) {
+        if (dano > 0) b.quem[quem] = (b.quem[quem] || 0) + dano;
+        if (tipo === 'vitoria') { b.morto = true; b.vida = 0; } else if (!b.morto) b.vida = Math.max(1, (b.vida == null ? B.boss.cheia : b.vida) - dano);
+        if (tipo !== 'vitoria' && b.morto && b.quem[quem]) { const n = ajudou(j, b, agora); if (n) { linhas.push(`Outro lumeiro deu o golpe final. Você ajudou: ${MOEDA.texto(n)}.`); R.caca = true; } }   // 1.21
+        this.vivoGravar(V); R.vidaBoss = b.vida; if (tipo === 'vitoria' && this.o.aoBossMorto) this.o.aoBossMorto(b);
+      }
+    }
+    const resumo = R.resumo = { caixotas: 0, itens: {}, xp: [], evolucoes: [], capturado: null, liberou: [], outras: [], vinculo: [], folego: [] }, sabidas = new Set();   // sabidas: linhas que a tela de resultados já mostra em forma de dados   // 1.12: os mesmos fatos das linhas, em forma de dados, para a tela de resultados
+    const vencidos = B.enxame ? ini.filter(m => !m.pego) : ini;
+    if (B.enxame && B.pegos.length) { resumo.capturados = B.pegos; const l = `Do enxame: ${B.pegos.length} ${B.pegos.length === 1 ? 'capturado' : 'capturados'}.`; sabidas.add(l); linhas.push(l); }
+    if (tipo === 'vitoria' || tipo === 'captura') {
+      if (!B.enxame) mais(j.cont, tipo === 'captura' ? 'capturas' : 'vitorias'); else if (vencidos.length) mais(j.cont, 'vitorias');
+      const forte = B.nome != null || !!B.lendario, r = sortearRecompensa(this.rng, Math.max(...ini.map(m => m.lv)), forte), pg = B.boss ? 'boss:' + B.boss.id : B.id;
+      if (tipo === 'vitoria') this.chocar(linhas, R);   // os ovos contam esta vitória (o ovo que cair agora começa do zero)
+      if (B.boss) { const P = j.pagas.includes(pg) ? { caixotas: 0, itens: {} } : this.premioBoss(B.boss, dia, R); r.caixotas = P.caixotas; r.itens = P.itens; }
+      else if (forte && B.premio) { r.xp = Math.round(r.xp * (1 + (ini.length - 1) * 0.6)); r.caixotas += B.premio.caixotas; for (const k in B.premio.itens) mais(r.itens, k, B.premio.itens[k]); }
+      if (B.enxame) { r.xp = Math.round(r.xp * (1 + (ini.length - 1) * 0.6)); r.caixotas = Math.round(r.caixotas * vencidos.length); if (!vencidos.length) r.itens = {}; }
+      const antes = new Map(j.time.map(m => [m.id, { lv: m.lv, xp: m.xp, est: m.est }]));   // depois de chocar: quem acabou de nascer também entra na conta
+      for (const e of distribuirXp(j.time, s.lados[0].participou, r.xp)) {
+        const m = j.time.find(x => x.id === e.id);
+        if (e.t === 'xp') { const a = antes.get(m.id); resumo.xp.push({ id: m.id, sp: m.sp, est: a.est, shiny: !!m.shiny, nome: nomeProprio(m), q: e.q, lv0: a.lv, xp0: a.xp, lv1: m.lv, xp1: m.xp }); }
+        else if (e.t === 'evoluiu') resumo.evolucoes.push({ id: m.id, sp: m.sp, est: m.est, shiny: !!m.shiny, de: e.de, para: e.para, novas: e.novas, antes: e.antes, depois: e.depois, primeira: !(j.bestiario[m.sp] || {})[`${m.est}${m.shiny ? 's' : ''}`] });
+        if (e.t === 'subiu') { xp.push({ t: 'subiu', nome: nomeProprio(m), lv: e.lv }); this.vincular(m, 'subiu', resumo.vinculo); }
+        else if (e.t === 'evoluiu') { xp.push({ t: 'evoluiu', de: e.de, para: e.para, sp: m.sp, est: m.est, shiny: m.shiny }); sabidas.add(`${e.de} evoluiu para ${e.para}!`); linhas.push(`${e.de} evoluiu para ${e.para}!`); mais(j.cont, 'evolucoes'); this.registrar(m); anotarEvolucao(m, agora); this.vincular(m, 'evoluiu', resumo.vinculo); }
+      }
+      for (const x of resumo.xp) { const m = j.time.find(q => q.id === x.id); x.lv1 = m.lv; x.xp1 = m.xp; x.nome = nomeProprio(m); }
+      for (const m of lutou) { anotarBatalha(m, tipo === 'captura' ? 'c' : 'v', contra, agora); this.vincular(m, tipo === 'captura' ? 'captura' : 'vitoria', resumo.vinculo); if (m === j.time[0]) this.vincular(m, 'lider', resumo.vinculo); }
+      if (tipo === 'vitoria') for (const m of lutou) { const f = folegoDe(m), max = atributos(m).hp, v = f && m.hp > 0 ? Math.min(max - m.hp, Math.ceil(max * f)) : 0; if (v > 0) { m.hp += v; resumo.folego.push({ id: m.id, nome: nomeProprio(m), v }); } }   // vínculo de Amigo em diante: um pouco de fôlego depois de vencer
+      for (const q of resumo.vinculo) if (q.lembranca) linhas.push(`${q.nome} e você são inseparáveis! Lembrança: ${MOEDA.texto(q.lembranca)}.`);
+      if (tipo === 'vitoria' || B.enxame) { if ((!B.enxame || vencidos.length) && pagar(j, pg, r)) { resumo.caixotas = r.caixotas; resumo.itens = { ...r.itens }; sabidas.add(`Você ganhou ${MOEDA.texto(r.caixotas)}.`); linhas.unshift(`Você ganhou ${MOEDA.texto(r.caixotas)}.`); for (const k in r.itens) { const l = `${forte ? 'Prêmio' : 'Caiu no chão'}: ${r.itens[k]}× ${ITENS[k].nome}.`; sabidas.add(l); linhas.push(l); } if (R.boss) linhas.push(...R.boss.linhas); } }
+      else { delete inimigo.b; delete inimigo.chefe; if (B.lendario) { const st = j.lendarios[B.lendario] ||= {}; st.pego = dia; st.n = (st.n || 0) + 1; R.lendario = B.lendario; } registrarChegada(inimigo, B.tutorial ? 'tutorial' : 'captura', B.regiao, agora); if (inimigo.shiny) mais(j.cont, 'shinies'); mais(j.cont, 'capturasMedidas'); const cheio = j.time.length >= 6; mais(j.capturas, inimigo.sp);
+        resumo.capturado = { id: inimigo.id, sp: inimigo.sp, est: inimigo.est, shiny: !!inimigo.shiny, lv: inimigo.lv, nome: forma(inimigo).nome, novaEspecie: !j.bestiario[inimigo.sp], novaForma: !(j.bestiario[inimigo.sp] || {})[`${inimigo.est}${inimigo.shiny ? 's' : ''}`], armazem: cheio, raridade: ESPECIES[inimigo.sp].raridade, pers: inimigo.pers }; (cheio ? j.armazem : j.time).push(inimigo); this.registrar(inimigo); const l = `${forma(inimigo).nome} agora é do seu time${cheio ? ', mas o time está cheio: foi para o armazém.' : '.'}`; sabidas.add(l); linhas.push(l); }
+      if (tipo === 'vitoria' && B.desafio) { const n = j.vencidos[B.desafio] || 0; j.vencidos[B.desafio] = n + 1; R.desafio = { id: B.desafio, primeira: !n }; if (!n && this.o.tempo && !j.recordes[B.desafio]) j.recordes[B.desafio] = Math.max(1, Math.round(this.o.tempo())); if (!n && B.desafio === RECOMECO.depois) { resumo.juntou = this.juntarIlhas(); linhas.push('As duas ilhas se juntaram: time, armazém, moedas e mochila agora são um só.'); } if (!n) resumo.liberou = (DESAFIADORES.find(d => d.id === B.desafio).libera || []).map(id => REGIOES.find(q => q.id === id).nome); }
+      if (tipo === 'vitoria' && B.boss) mais(j.cont, 'chefes');
+      if (tipo === 'vitoria' && B.cavaleiro) { mais(j.cont, 'cavaleiro'); R.cavaleiro = true; }
+      if (!B.enxame) this.contarMissoes(tipo, ini, linhas, R); else if (vencidos.length) { this.contarMissoes('vitoria', vencidos, linhas, R); this.tarefa('vencer'); if (lutou[0]) this.tarefa('lider', j.time[0].id); }
+      if (!B.tutorial && !B.enxame) { if (tipo === 'captura') this.tarefa('capturar'); else { this.tarefa('vencer'); if (lutou[0]) this.tarefa('lider', j.time[0].id); } }
+      if (B.tutorial && !j.tutorial.feito) { if (B.tutorial === 'treino' && tipo === 'vitoria') j.tutorial.passo = 'captura'; else if (B.tutorial === 'captura' && tipo === 'captura') j.tutorial.passo = 'cura'; R.tutorial = j.tutorial.passo; }
+    }
+    if (B.enxame) for (const p of B.pegos) { const k = j.armazem.findIndex(m => m.id === p.id); if (k >= 0 && j.time.length < 6) { j.time.push(j.armazem.splice(k, 1)[0]); p.armazem = false; } this.contarMissoes('captura', [p], linhas, R); this.tarefa('capturar'); }
+    encerrar(s);
+    if (tipo === 'derrota' || tipo === 'fuga') for (const m of lutou) anotarBatalha(m, tipo === 'derrota' ? 'd' : 'f', contra, agora);   // derrota e fuga entram na ficha, mas nunca tiram vínculo
+    if (tipo === 'derrota' && B.tutorial) { for (const m of j.time) m.hp = atributos(m).hp; linhas.push('Foi só um treino: a Anselma já cuidou do seu time. Tente de novo quando quiser.'); R.tutorial = j.tutorial.passo; }   // perder o treino não tira ninguém do Laboratório
+    else if (tipo === 'derrota') { for (const m of j.time) m.hp = atributos(m).hp; this.regiao = this.cidade(); j.sala = null; linhas.push(`Suas criaturas desmaiaram. Você voltou para a Enfermaria ${this.M().daCidade} com o time recuperado, sem perder nada.`); }
+    if (B.lendario && tipo !== 'captura') linhas.push(`${forma(inimigo).nome} desapareceu. Dizem que volta amanhã.`);
+    resumo.outras = linhas.filter(l => !sabidas.has(l));
+    this.b = null; R.s = s; return R;
+  }
+
+  // Prêmio de boss: decide se é completo (os 3 primeiros do dia), a Soberana garantida, o emblema da região e o ovo. Só é chamado se ainda não foi pago.
+  premioBoss(b, dia, R) {
+    const j = this.j, bd = j.bossDia && j.bossDia.dia === dia ? j.bossDia : (j.bossDia = { dia, n: 0 }), completo = bd.n < BOSS.completosPorDia, linhas = [];
+    const P = sortearPremioBoss(this.rng, { lv: b.lv, el: ESPECIES[b.sp].el, shiny: b.shiny }, { completo, garantida: completo && (j.bossSemSoberana || 0) >= BOSS.garantia });
+    bd.n++; if (completo) j.bossSemSoberana = P.soberana ? 0 : (j.bossSemSoberana || 0) + 1;
+    if (b.shiny) linhas.push('Era um boss prismático: ouro em dobro.');
+    if (!completo) linhas.push(`Você já venceu ${BOSS.completosPorDia} bosses hoje: daqui até amanhã, só ouro e experiência.`);
+    let emblema = null; if (EMBLEMAS[b.regiao] && !j.emblemas[b.regiao]) { j.emblemas[b.regiao] = dia; emblema = b.regiao; linhas.push(`${EMBLEMAS[b.regiao]}! Ele já está no quadro da sua casa.`); }
+    let ovo = false; if (P.ovo && b.sp !== 'key' && j.ovos.length < BOSS.ovo.max) { ovo = true; j.ovos.push({ id: 'ovo' + this.agora().toString(36) + (++this.seq), sp: b.sp, vitorias: 0 }); linhas.push(`O boss deixou um ovo! Ele choca depois de ${BOSS.ovo.vitorias} vitórias.`); }
+    const caca = abrirCaca(j, { ...b, nome: this.b.nome }, this.agora()); R.caca = caca; R.boss = { completo, caca, emblema, ovo, shiny: b.shiny, linhas }; return P;
+  }
+  // Ovos de boss: cada vitória conta; com 10, nasce a forma 1 da espécie (10% de chance de prismático)
+  chocar(linhas, R) {
+    const j = this.j, ficam = [];
+    for (const o of j.ovos || []) {
+      if (++o.vitorias < BOSS.ovo.vitorias || !ESPECIES[o.sp] || o.sp === 'key') { if (ESPECIES[o.sp] && o.sp !== 'key') ficam.push(o); continue; }
+      const m = registrarChegada(criar(o.sp, 1, { shiny: this.rng() < BOSS.ovo.shiny }), 'ovo', this.regiao, this.agora()), cheio = j.time.length >= 6; (cheio ? j.armazem : j.time).push(m); this.registrar(m);
+      linhas.push(`O ovo chocou! Nasceu ${forma(m).nome}${m.shiny ? ' prismático' : ''}${cheio ? ', que foi para o armazém' : ''}.`); (R.chocou ||= []).push({ sp: m.sp, shiny: m.shiny });
+    }
+    j.ovos = ficam;
+  }
+
+  // ---------- missões dos moradores (fase 8) ----------
+  // Tudo aqui: quem pode pedir, o que conta, quando está pronta e o pagamento (uma vez só por missão).
+  missaoLivre(M) { const j = this.j; return (!M.mapa || M.mapa === j.mapa) && !j.missoes.feitas[M.id] && (!M.depois || !!j.missoes.feitas[M.depois]) && (!M.aberta || regiaoAberta(j, M.aberta)); }
+  missaoPronta(M, a) { return M.tipo === 'trazer' ? this.j.time.some(m => m.sp === M.sp) : !!a && a.n >= M.n; }
+  // o que cada morador tem para o jogador agora: 'nova' (pode aceitar), 'ativa' ou 'pronta' (pode entregar)
+  missoes() {
+    const j = this.j, tem = j.time.length + j.armazem.length > 0, lista = [];
+    for (const M of MISSOES) {
+      const a = j.missoes.ativas[M.id];
+      if (a) lista.push({ id: M.id, de: M.de, estado: this.missaoPronta(M, a) ? 'pronta' : 'ativa', n: M.tipo === 'trazer' ? (this.missaoPronta(M, a) ? 1 : 0) : Math.min(a.n, M.n), total: M.n || 1 });
+      else if (tem && this.missaoLivre(M) && !lista.some(q => q.de === M.de)) lista.push({ id: M.id, de: M.de, estado: 'nova', n: 0, total: M.n || 1 });
+    }
+    return { ok: true, lista, feitas: Object.keys(j.missoes.feitas).length, total: MISSOES.length };
+  }
+  comMorador(M) { return this.b ? nao('Em batalha.') : M && (M.mapa || 'ilha1') !== this.j.mapa ? nao('Essa pessoa mora em outra ilha.') : this.regiao !== this.cidade() || this.j.sala ? nao(`Os moradores ficam na praça ${this.M().daCidade}.`) : !this.j.time.length && !this.j.armazem.length ? nao('Fale com a Anselma primeiro.') : null; }
+  aceitarMissao(id) {
+    const M = MISSAO[String(id)], e = this.comMorador(M), ms = this.j.missoes; if (e) return e; if (!M) return nao('Missão desconhecida.');
+    if (ms.feitas[M.id]) return nao('Essa missão já foi feita.'); if (ms.ativas[M.id]) return nao('Você já aceitou essa missão.');
+    if (!this.missaoLivre(M)) return nao('Essa pessoa ainda não tem esse pedido para você.');
+    if (Object.keys(ms.ativas).length >= MAX_MISSOES_ATIVAS) return nao(`Você já tem ${MAX_MISSOES_ATIVAS} missões. Termine uma antes de aceitar outra.`);
+    ms.ativas[M.id] = { n: 0, dia: this.dia() }; return { ok: true, id: M.id };
+  }
+  entregarMissao(id) {
+    const M = MISSAO[String(id)], e = this.comMorador(M), j = this.j, a = M && j.missoes.ativas[M.id]; if (e) return e; if (!M) return nao('Missão desconhecida.');
+    if (j.missoes.feitas[M.id]) return nao('Essa missão já foi paga.'); if (!a) return nao('Você ainda não aceitou essa missão.');
+    if (!this.missaoPronta(M, a)) return nao(M.tipo === 'trazer' ? `Leve um ${ESPECIES[M.sp].formas[0].nome} no seu time.` : `Ainda falta: ${a.n} de ${M.n}.`);
+    delete j.missoes.ativas[M.id]; j.missoes.feitas[M.id] = this.dia(); j.caixotas += M.premio; mais(j.cont, 'missoes'); this.vincular(j.time[0], 'missao');
+    return { ok: true, id: M.id, premio: M.premio, linhas: [`Você ganhou ${MOEDA.texto(M.premio)}.`] };
+  }
+  // fim de batalha: vitória conta para "vença N de tal elemento"; captura conta para "capture N"
+  contarMissoes(tipo, inimigos, linhas, R) {
+    const ms = this.j.missoes;
+    for (const id in ms.ativas) {
+      const M = MISSAO[id], a = ms.ativas[id]; if (!M) { delete ms.ativas[id]; continue; }   // missão que saiu do jogo
+      const conta = M.tipo === 'vencer' ? tipo === 'vitoria' && inimigos.some(m => ESPECIES[m.sp].el === M.el || familiaDe(ESPECIES[m.sp].el) === M.el) : M.tipo === 'capturar' && tipo === 'captura';
+      if (!conta || a.n >= M.n) continue; a.n++;
+      const quem = (MORADORES.find(q => q.id === M.de) || {}).nome || 'um morador';
+      linhas.push(a.n >= M.n ? `Missão pronta: ${M.titulo}. Volte para falar com ${quem} ${M.mapa === 'ilha2' ? 'no Vitral' : 'na Cidade'}.` : `Missão (${M.titulo}): ${a.n} de ${M.n}.`); (R.missoes ||= []).push({ id, n: a.n, total: M.n });
+    }
+  }
+
+  // 1.22: Páscoa, festa junina e Dia das Bruxas. Um presente por dia; o primeiro de cada festa traz uma peça para a casa.
+  presenteDaFesta() {
+    const j = this.j, dia = this.dia(), id = festaDe(this.agora()), F = FESTAS[id]; if (this.b) return nao('Em batalha.'); if (!F) return nao('A festa já passou.'); if (this.regiao !== this.cidade() || j.sala) return nao('A festa é na praça.');
+    const S = j.festas[id] || { n: 0 }; if (S.dia === dia) return nao('Você já pegou o de hoje. Amanhã tem mais!'); const P = presenteDaFesta(id, dia), linhas = []; for (const k in P) { mais(j.itens, k, P[k]); linhas.push(`${P[k]}× ${ITENS[k].nome}`); }
+    if (!S.peca) { mais(j.casa.guardados, F.peca); linhas.push(`${MOBILIA[F.peca].nome} para a sua casa!`); } j.festas[id] = { dia, n: S.n + 1, peca: 1 }; return { ok: true, festa: id, titulo: F.titulo, linhas };
+  }
+  // 1.17: um presente por dia na árvore da praça, só na época do Natal. O primeiro traz o gorro.
+  presenteDeNatal() {
+    const j = this.j, dia = this.dia(); if (this.b) return nao('Em batalha.'); if (!ehNatal(this.agora())) return nao('O Natal já passou.');
+    if (this.regiao !== this.cidade() || j.sala) return nao('A árvore fica na praça.'); if (j.natal.dia === dia) return nao('Você já abriu o presente de hoje. Amanhã tem outro!');
+    const P = presenteDoDia(dia), linhas = [], gorro = !j.natal.gorro; for (const k in P) { mais(j.itens, k, P[k]); linhas.push(`${P[k]}× ${ITENS[k].nome}.`); }
+    j.natal = { ...j.natal, dia, n: (j.natal.n || 0) + 1, gorro: true }; if (gorro) linhas.push('Gorro de Natal! Ele está em Personagem, na parte do Boné, e fica com você.');
+    return { ok: true, linhas, gorro };
+  }
+  // ---------- baús, comércio, time e mochila ----------
+  abrirBau(id) {
+    if (String(id).startsWith('bd')) {   // baú pequeno do dia: o lugar vem do dia e do id do mundo
+      const dia = this.dia(), b = bausDoDia(this.m, dia, this.idMundo()).find(q => q.id === id); if (!b || this.b) return nao('Baú desconhecido.');
+      if (b.regiao !== this.regiao) return nao('Você não está nessa região.');
+      if (!this.j.bausDia || this.j.bausDia.dia !== dia) this.j.bausDia = { dia, abertos: [] }; if (this.j.bausDia.abertos.includes(id)) return nao('Já está aberto.');
+      this.j.bausDia.abertos.push(id); this.j.caixotas += b.caixotas; const linhas = [`${MOEDA.texto(b.caixotas)}.`];
+      for (const k in b.itens) { mais(this.j.itens, k, b.itens[k]); linhas.push(`${b.itens[k]}× ${ITENS[k].nome}.`); }
+      this.vincular(this.j.time[0], 'bau'); this.tarefa('bau'); return { ok: true, linhas, doDia: true };
+    }
+    const p = this.m.pontos.find(q => q.tipo === 'bau' && q.id === id); if (!p || this.b) return nao('Baú desconhecido.');
+    if (p.def.regiao !== this.regiao) return nao('Você não está nessa região.'); if (this.j.baus[id]) return nao('Já está aberto.');
+    this.j.baus[id] = 1; this.j.caixotas += p.def.caixotas; const linhas = [`${MOEDA.texto(p.def.caixotas)}.`];
+    for (const k in p.def.itens) { mais(this.j.itens, k, p.def.itens[k]); linhas.push(`${p.def.itens[k]}× ${ITENS[k].nome}.`); }
+    this.vincular(this.j.time[0], 'bau'); return { ok: true, linhas };
+  }
+  // comércio: só na cidade e no balcão certo (a sala é a da gravação, decidida aqui, não a que o navegador diz).
+  // Vale o serviço da sala (content/interiores.js): a Loja do Nico e o Armazém do Vitral vendem a mesma coisa; o Mercado de criaturas só existe na Cidade.
+  naVila(servico) {
+    const aqui = SALAS[this.j.sala], certa = Object.values(SALAS).find(s => s.mapa === this.j.mapa && s.servico === servico);
+    return this.b ? nao('Em batalha.') : this.regiao !== this.cidade() ? nao(`Isso só ${this.M().naCidade}.`) : servico && !certa ? nao('Isso só na Cidade do Farol.') : servico && !(aqui && aqui.servico === servico) ? nao(`Isso só ${certa.balcao}.`) : !this.j.time.length && !this.j.armazem.length ? nao('Fale com a Anselma primeiro.') : null;
+  }
+  comprarItem(id, q) { return this.naVila('loja') || comprarItem(this.j, id, q); }
+  venderItem(id, q) { return this.naVila('loja') || venderItem(this.j, id, q); }
+  // ---------- 1.19: tarefas do dia ----------
+  tem() { return this.j.time.length + this.j.armazem.length > 0; }
+  quem() { return this.o.quem ?? 'eu'; }
+  diarias() { if (!this.tem()) return null; const d = diariasDeHoje(this.j, this.dia(), this.quem()); return { lista: vistaDiarias(d), extra: !!d.extra }; }
+  tarefa(tipo, que) { if (this.tem()) (this.fez ||= []).push(...contarDiaria(this.j, this.dia(), this.quem(), tipo, que)); }
+  // ---------- 1.19: roupas, móveis e a casa ----------
+  // Compras só no balcão certo; arrumar, só dentro da própria casa. Visita nunca passa por aqui: quem chama é sempre o dono da sessão.
+  pagarCompra(v) { if (this.j.caixotas < v) return nao(`Faltam ${MOEDA.texto(v - this.j.caixotas)}.`); this.j.caixotas -= v; return null; }
+  comprarRoupa(id) {
+    const e = this.naVila('roupas'); if (e) return e; if (!Object.hasOwn(ROUPAS, id)) return nao('A Mirela não tem isso.'); const R = ROUPAS[id];
+    if (this.j.roupas[id]) return nao('Você já tem essa.'); if (R.semana && !roupasDaSemana(this.dia()).includes(id)) return nao('Essa não está à venda nesta semana.');
+    const f = this.pagarCompra(R.preco); if (f) return f; this.j.roupas[id] = this.dia(); return { ok: true, id, nome: R.nome, total: R.preco };
+  }
+  movelAVenda(id) { const D = MOBILIA[id]; return D.preco > 0 && (!D.semana || moveisDaSemana(this.dia()).includes(id)) && (!D.natal || ehNatal(this.agora())); }
+  comprarMovel(id, q = 1) {
+    const e = this.naVila('moveis'); if (e) return e; if (!Object.hasOwn(MOBILIA, id) || !this.movelAVenda(id)) return nao('O Germano não tem isso hoje.'); if (!Number.isInteger(q) || q < 1 || q > 9) return nao('Quantidade inválida.');
+    const g = this.j.casa.guardados; if ((g[id] || 0) + q > 20) return nao('Você já tem muitas dessas guardadas.'); const v = MOBILIA[id].preco * q, f = this.pagarCompra(v); if (f) return f; mais(g, id, q); return { ok: true, id, nome: MOBILIA[id].nome, total: v };
+  }
+  venderMovel(id) {   // o Germano compra de volta, pela metade, o que está guardado
+    const e = this.naVila('moveis'), g = this.j.casa.guardados; if (e) return e; if (!Object.hasOwn(MOBILIA, id) || !(g[id] > 0)) return nao('Essa peça não está guardada.'); if (!(MOBILIA[id].preco > 0)) return nao('Presente não se vende.');
+    const v = Math.round(MOBILIA[id].preco / 2); if (--g[id] <= 0) delete g[id]; this.j.caixotas += v; return { ok: true, total: v };
+  }
+  comprarAcabamento(tipo, id) {
+    const e = this.naVila('moveis'); if (e) return e; const T = tipo === 'piso' ? PISOS : tipo === 'parede' ? PAREDES : null, c = this.j.casa; if (!T || !Object.hasOwn(T, id)) return nao('O Germano não tem isso.');
+    const l = tipo === 'piso' ? c.pisos : c.paredes; if (l.includes(id)) return nao('Você já tem esse.'); const f = this.pagarCompra(T[id][1]); if (f) return f; l.push(id); c[tipo] = id; return { ok: true, total: T[id][1], nome: T[id][0] };
+  }
+  crescerCasa() { const e = this.naVila('moveis'); if (e) return e; const T = TAMANHOS[this.j.casa.tam + 1]; if (!T) return nao('A casa já está no maior tamanho.'); const f = this.pagarCompra(T.preco); if (f) return f; crescer(this.j.casa); return { ok: true, total: T.preco, nome: T.nome }; }
+  emCasa() { return this.b ? nao('Em batalha.') : this.j.sala !== 'casa' ? nao('Só dentro da sua casa.') : null; }
+  porMovel(id, x, y, g, c) { return this.emCasa() || (Object.hasOwn(MOBILIA, id) ? porNaCasa(this.j.casa, id, x, y, g, c) : nao('Peça desconhecida.')); }
+  moverMovel(n, x, y, g, c) { return this.emCasa() || moverNaCasa(this.j.casa, n, x, y, g, c); }
+  guardarMovel(n) { return this.emCasa() || guardarPeca(this.j.casa, n); }
+  usarAcabamento(tipo, id) { const e = this.emCasa(); if (e) return e; const c = this.j.casa, l = tipo === 'piso' ? c.pisos : tipo === 'parede' ? c.paredes : []; if (!l.includes(id)) return nao('Você não tem esse.'); c[tipo] = id; return { ok: true }; }
+  // ---------- 1.19: perfil ----------
+  perfil() { return { ok: true, perfil: perfilDe(this.j), titulos: titulosDe(this.j).map(k => [k, TITULOS[k][0]]), ajustes: this.j.perfil }; }
+  ajustarPerfil(o) {
+    const P = this.j.perfil; if (!o || typeof o !== 'object') return nao('Pedido inválido.');
+    if ('titulo' in o) { if (!titulosDe(this.j).includes(o.titulo)) return nao('Você ainda não tem esse título.'); P.titulo = o.titulo; }
+    if ('soAmigos' in o) P.soAmigos = !!o.soAmigos;
+    if ('vitrine' in o) { if (!Array.isArray(o.vitrine)) return nao('Pedido inválido.'); P.vitrine = [...new Set(o.vitrine.map(String))].filter(id => this.porId(id)).slice(0, 3); }
+    return this.perfil();
+  }
+  refMercado() { const d = this.dia(), k = this.j.mercado; return k && k.dia === d ? k.ref : Math.max(3, ...[...this.j.time, ...this.j.armazem].map(m => m.lv)); }
+  ofertas() { const d = this.dia(), k = this.j.mercado; return { ok: true, lista: ofertasDoDia(d, this.refMercado()), comprados: k && k.dia === d ? k.comprados : [] }; }
+  comprarCriatura(n) { const e = this.naVila('mercado'); if (e) return e; const r = comprarCriatura(this.j, this.dia(), n, this.refMercado()); if (r.ok) registrarChegada(r.m, 'mercado', 'vila', this.agora()); return r.ok ? { ok: true, total: r.total, nome: forma(r.m).nome, noTime: r.noTime } : r; }
+  venderCriatura(id) { return this.naVila('mercado') || venderCriatura(this.j, id); }
+  usarItem(id, criaturaId) {
+    if (this.b) return nao('Em batalha, use o botão Item.'); const m = this.j.time.find(x => x.id === criaturaId); if (!m) return nao('Criatura fora do time.');
+    if (ITENS[id] && ITENS[id].usa.mimo) { const r = this.interagir(criaturaId, ITENS[id].usa.mimo); return r.ok ? { ...r, ev: { t: 'mimo' }, nome: nomeProprio(m) } : r; }   // petisco: é uma interação
+    const r = usarItem(this.j, id, m, false); if (!r.ok) return r; const ev = r.eventos[0];
+    if (ev.t === 'evoluiu') { this.registrar(m); mais(this.j.cont, 'evolucoes'); anotarEvolucao(m, this.agora()); this.vincular(m, 'evoluiu'); }
+    return { ok: true, ev, nome: forma(m).nome };
+  }
+  equipar(criaturaId, lista) { const m = this.porId(criaturaId); if (!m || this.b) return nao('Agora não.'); return equipar(m, Array.isArray(lista) ? lista.map(String) : []); }
+  lider(id) { const t = this.j.time, i = t.findIndex(m => m.id === id); if (i < 0 || this.b) return nao('Agora não.'); [t[0], t[i]] = [t[i], t[0]]; return { ok: true }; }   // 1.18: os dois trocam de lugar
+  // 1.18: favorito não pode ser vendido nem oferecido em troca
+  favoritar(id) { const m = this.porId(id); if (!m) return nao('Criatura desconhecida.'); if (m.fav) delete m.fav; else m.fav = 1; return { ok: true, fav: !!m.fav }; }
+  // 1.18: distância andada, em pixels do mapa, para o perfil. No online quem chama é o servidor, a cada posição recebida; saltos (portas, viagens) não contam.
+  andar(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return nao('Posição inválida.'); const p = this.passo, k = this.j.mapa + '|' + (this.j.sala || ''), t = this.agora(); this.passo = { x, y, k, t };
+    if (p && p.k === k) { const d = Math.hypot(x - p.x, y - p.y); if (d > 0 && d <= Math.min(200, (t - p.t) / 1000 * 130 + 12)) mais(this.j.cont, 'andou', Math.round(d)); }
+    return { ok: true };
+  }
+  // armazém: ver, pode em qualquer lugar; guardar e levar, só na Enfermaria (a da Cidade do Farol ou a do Vitral)
+  noArmazem() { return (SALAS[this.j.sala] || {}).servico !== 'enfermaria' ? nao(`O armazém fica na Enfermaria ${this.M().daCidade}.`) : null; }
+
+  // ---------- 1.16: o barco entre as ilhas ----------
+  // O Vaga-lume sai do porto de uma ilha e chega ao da outra. Para deixar a Ilha do Farol: ter vencido o Heitor e registrado três quartos das 45 espécies dela.
+  // A volta é livre. O time, a mochila e o armazém vão junto; só muda o mapa.
+  navegar() {
+    if (this.b) return nao('Em batalha.'); const j = this.j, de = this.M(), para = VIAGEM[j.mapa]; if (!para || !MAPAS[para]) return nao('O barco não vai a lugar nenhum daqui.');
+    if (j.sala || this.regiao !== de.porto.regiao) return nao('O barco sai do cais.');
+    if (!j.time.length && j.mapa === MAPA_INICIAL) return nao('Fale com a Anselma primeiro.');
+    if (j.mapa === 'ilha1') { const f = faltaParaNavegar(j); if (!f.campeao) return nao('O Seu Quirino só zarpa com quem venceu o Heitor.'); if (f.falta) return nao(`Você tem ${f.tem} espécies da Ilha do Farol no luminário. O barco sai com ${f.precisa}.`); }
+    const primeira = para !== MAPA_INICIAL && !j.viagens[para]; if (primeira) j.viagens[para] = this.dia();   // voltar para a ilha onde o jogo começa nunca é "primeira vez"
+    // 1.16, recomeço por ilha: o time e o armazém ficam guardados na ilha de onde se sai, e voltam quando o barco volta. 1.21: moedas, mochila e ovos também; só o luminário, a casa e as roupas são da conta toda.
+    if (j.unido) this.juntarIlhas();
+    else {
+      j.guardados[j.mapa] = { time: j.time, armazem: j.armazem, caixotas: j.caixotas, itens: j.itens, ovos: j.ovos };
+      const g = j.guardados[para] || { time: [], armazem: [], caixotas: 0, itens: { caixa_comum: 5, ...INICIANTE.kit }, ovos: [] }; delete j.guardados[para];   // primeira vez: a mochila de começo, que a Dona Odila entrega
+      j.time = g.time; j.armazem = g.armazem; j.caixotas = g.caixotas || 0; j.itens = g.itens || {}; j.ovos = g.ovos || [];
+    }
+    j.mapa = para; j.sala = null; this.m = this.o.mundo && this.o.mundo.id === para ? this.o.mundo : mundoPadrao(para); this.fichas.clear(); this.pos = null;
+    this.regiao = MAPAS[para].porto.regiao; const nova = !j.descobertas[this.regiao]; j.descobertas[this.regiao] = 1; if (nova && j.time[0]) this.vincular(j.time[0], 'descoberta');
+    return { ok: true, mapa: para, nome: MAPAS[para].nome, primeira, regiao: this.regiao, escolher: !j.time.length && !j.armazem.length };   // escolher: chegou sem criatura, a tela oferece os três iniciais da ilha
+  }
+  // Quem venceu o último desafio (a volta do Bento) usa tudo nas duas ilhas: criaturas da outra ilha vão para o armazém; moedas e mochila se somam.
+  juntarIlhas() {
+    const j = this.j, n = Object.values(j.guardados).reduce((a, g) => a + g.time.length + g.armazem.length, 0);
+    for (const g of Object.values(j.guardados)) juntarGuardado(j, g);
+    j.guardados = {}; j.unido = true; return n;
+  }
+
+  // ---------- 1.16: lendários ----------
+  // Um por ilha (content/regras.js, LENDARIO), num lugar fixo da região dele, só para quem venceu o campeão da ilha.
+  // Um encontro por dia: se fugir, vencer ou perder, ele some e volta amanhã; capturado, só volta depois de `aposCaptura` dias.
+  lendarioLivre(sp) {
+    const L = LENDARIO[sp], j = this.j, st = j.lendarios[sp] || {}, dia = this.dia(); if (!L || !ESPECIES[sp] || L.mapa !== j.mapa || !j.vencidos[L.depois]) return false;
+    if (L.periodo != null && periodoDoJogo(this.agora()) !== L.periodo) return false;   // cada lendário só aparece no período dele
+    return st.dia !== dia && !(st.pego != null && dia - st.pego < LENDARIO.aposCaptura);
+  }
+  lendarioShiny(sp) { return criarRng(semente(this.dia(), String(this.o.quem ?? 'eu') + '|' + sp, 91))() < LENDARIO.shiny; }   // decidido pelo dia: o que se vê no mapa é o que entra na batalha
+  lendarioAqui() {
+    for (const sp of Object.keys(LENDARIO)) { const L = LENDARIO[sp]; if (!L || !L.mapa || !this.lendarioLivre(sp)) continue; const p = lugarDoLendario(this.m, L.regiao); if (p) return { sp, regiao: L.regiao, lv: L.nivel, shiny: this.lendarioShiny(sp), x: p[0], y: p[1] }; }
+    return null;
+  }
+  lendario(sp) {
+    const e = this.pronto(); if (e) return e; sp = String(sp); const L = LENDARIO[sp];
+    if (!L || !L.mapa || !this.lendarioLivre(sp)) return nao('Não há nada aqui agora.');
+    if (L.regiao !== this.regiao || this.j.sala) return nao('Você não está nessa região.');
+    (this.j.lendarios[sp] ||= {}).dia = this.dia();
+    const m = Object.assign(criar(sp, L.nivel, { shiny: this.lendarioShiny(sp) }), { chefe: { ...LENDARIO.chefe } }); m.hp = atributos(m).hp;
+    return this.abrir('selvagem', [m], { ia: LENDARIO.ia, lendario: sp });
+  }
+  guardar(id) {
+    const i = this.j.time.findIndex(m => m.id === id); if (i < 0 || this.b) return nao('Agora não.'); const e = this.noArmazem(); if (e) return e;
+    if (!this.j.time.some((x, k) => k !== i && x.hp > 0)) return nao('Precisa sobrar no time pelo menos uma criatura acordada.');
+    this.j.armazem.push(this.j.time.splice(i, 1)[0]); return { ok: true };
+  }
+  levar(id) { const i = this.j.armazem.findIndex(m => m.id === id); if (i < 0 || this.b) return nao('Agora não.'); const e = this.noArmazem(); if (e) return e; if (this.j.time.length >= 6) return nao('O time já tem 6.'); this.j.time.push(this.j.armazem.splice(i, 1)[0]); return { ok: true }; }
+}

@@ -1,0 +1,39 @@
+// O que nasce no chão de cada bioma (1.25): o mapa diz só "aqui há uma árvore"; o desenho escolhe qual, sempre a mesma no mesmo lugar.
+// Os desenhos vêm de cenario-dados.js (gerados e recortados por tools/repaginada/cenario.py); o movimento e os efeitos são feitos aqui, na hora.
+import { arte } from './arte.js';
+import { hash2 } from '../../engine/mundo.js';
+
+// objeto do mapa: [desenho, peso]. "região:objeto" vale só naquela região.
+export const VARIEDADES = {
+  arvore: { arvore: 6, macieira: 2, arvoreta: 2, moita_rosa: 2, pedra_musgo: 1, tronco_oco: 0.6 },
+  'lago:arvore': { arvore: 4, salgueiro: 4, arvoreta: 2, moita_rosa: 1, pedra_musgo: 1.5 },
+  arvore_escura: { carvalho: 6, cipreste: 5, salgueiro: 2, toco: 1, tronco_musgo: 1, pedra_escura: 1.2 },
+  pedra: { pedra: 6, pico_pedra: 4, minerio: 1.4, vagonete: 0.7, tabuas: 0.7, pedra_redonda: 1 },
+  pedra_quente: { pedra_lava: 5, basalto: 4, arvore_queimada: 2.5, vulcaozinho: 1.6, obsidiana: 2, poca_lava: 1.8 },
+  pinheiro: { pinheiro: 7, pinheirinho: 3, galhos_neve: 2, cristal_gelo: 1.6, pedra_neve: 1.8, toco_neve: 0.8, boneco_neve: 0.35 },
+  coluna: { coluna: 4, coluna_hera: 3, coluna_caida: 1.6, arvore_breu: 3, obelisco: 1.2, gato_pedra: 0.8, tijolos: 1.6, cristal_roxo: 1.8 },
+  coqueiro: { coqueiro: 5, coqueirinho: 3, pedra_mar: 0.9, canoa: 0.35 }, 'porto_arca:coqueiro': { coqueiro: 1 },
+  mangue: { mangue: 6, manguinho: 4, toco_mangue: 1.4 }, bambu: { bambu: 7, bambuzinho: 4, lanterna_pedra: 0.5, pedra_redonda: 0.9 },
+  cacto: { cacto: 5, cactos: 3, arenito: 2.4 }, arbusto: { arbusto: 5, pedra_redonda: 1, arvoreta: 1.4 }, sucata: { sucata: 5, pneus: 3 }, destroco: { pedra_mar: 4, barril: 1.4, caixas: 1.2, ancora: 1.4, b_recife: 1.6 },
+  // 2.0: a barreira de cada bioma (um bloco cobre dois tiles), a muralha da Cidade e as pedras do mar
+  barreira: { b_musgo: 6, moita_rosa: 0.6, arvore: 0.9 }, 'bosque:barreira': { b_musgo: 4, carvalho: 1.4, cipreste: 1 }, 'lago:barreira': { b_musgo: 6, salgueiro: 0.8 }, 'pedreira:barreira': { b_granito: 6, pico_pedra: 0.6 }, 'vulcao:barreira': { b_basalto: 1 }, 'pico:barreira': { b_gelo: 6, pinheiro: 0.8 }, 'ruinas:barreira': { b_ruina: 4, b_granito: 1.6 }, 'arena:barreira': { b_granito: 1 },
+  'praia:barreira': { b_arenito: 1 }, 'mangue:barreira': { b_raizes: 5, mangue: 1 }, 'bambuzal:barreira': { b_musgo: 3, bambu: 2 }, 'dunas:barreira': { b_arenito: 1 }, 'turbinas:barreira': { b_musgo: 5, arbusto: 1 }, 'sucata:barreira': { b_sucata: 5, pneus: 0.6 }, 'baia:barreira': { b_recife: 1 },
+  muralha: { bloco: 1 }, recifes: { b_recife: 3, recife_mar: 2, pedra_mar: 1 },
+  // no chão, dá para pisar
+  flor: { flor_rosa: 3, flor_azul: 3, capim: 2 }, cogumelo: { cogumelo: 2, cogumelos: 2, samambaia: 4 }, junco: { taboa: 4, lirio: 2, capim: 2, seixos: 1 }, 'mangue:junco': { taboa: 3, lirio: 4, capim: 1 },
+  cascalho: { pedrinhas: 3, seixos: 2 }, brasa: { brasas: 4, flor_fogo: 2.4, costelas: 0.8 }, gelo: { gelinhos: 1 }, cristal: { cristalzinho: 1 }, concha: { concha: 3, estrela_mar: 1.6, coral: 0.8 }, broto: { broto: 3, lirio: 1, capim: 2 },
+  tufo_seco: { tufo_seco: 4, seixos: 0.8 }, flor_amarela: { flor_amarela: 4, capim: 1.5 }, parafuso: { engrenagem: 1 }, coral: { coral: 3, estrela_mar: 1.4, concha: 1.4 },
+};
+// quanto o vento mexe (pontos da tela no alto do desenho) · o que corre · o efeito solto por cima (ambiente.js)
+const VENTO = { arvore: 2, macieira: 2, arvoreta: 2, carvalho: 2, salgueiro: 3, cipreste: 2, pinheiro: 1.4, pinheirinho: 1, coqueiro: 4, coqueirinho: 3, mangue: 2, manguinho: 2, bambu: 3, bambuzinho: 3, taboa: 2, lirio: 2, capim: 2, flor_rosa: 1.4, flor_azul: 1.4, flor_amarela: 1.2, tufo_seco: 2, samambaia: 1.4, moita_rosa: 1, arbusto: 1, flor_fogo: 2, galhos_neve: 1, arvore_breu: 1 };
+const CORRE = { pedra_lava: 'lava', basalto: 'lava', vulcaozinho: 'lava', poca_lava: 'lava', brasas: 'lava' };
+export const EFEITO = { vulcaozinho: 'cratera', poca_lava: 'bolhas', brasas: 'fagulhas', flor_fogo: 'fagulhas', pedra_lava: 'fagulhas', cristal_gelo: 'brilho', gelinhos: 'brilho', cristal_roxo: 'brilho', cristalzinho: 'brilho', minerio: 'brilho', obsidiana: 'brilho', carvalho: 'folhas', arvore: 'folhas', macieira: 'folhas', salgueiro: 'folhas', lanterna_pedra: 'vagalume' };
+export const DESENHO = nome => arte(nome, { corre: CORRE[nome], vento: VENTO[nome] || 0 });
+export const FIXOS = new Set(['bloco']);   // sem o desencontro de lado: a muralha é uma linha só
+const TABELA = {}; for (const k in VARIEDADES) { const e = Object.entries(VARIEDADES[k]), t = e.reduce((a, [, p]) => a + p, 0); let s = 0; TABELA[k] = e.map(([n, p]) => [n, s += p / t]); }
+export function qualDesenho(obj, x, y, regiao) { const t = TABELA[regiao + ':' + obj] || TABELA[obj], r = hash2(x, y, 77); for (const [n, a] of t) if (r < a) return n; return t[t.length - 1][0]; }
+// o quadro de agora: a lava corre, a copa pende com uma onda de vento que atravessa o mapa
+export function quadroDe(nome, x, y, tempo) {
+  const q = DESENHO(nome); if (q.length === 1) return q[0]; if (CORRE[nome]) return q[Math.floor(tempo * 5 + x * 3) % q.length];
+  const v = Math.sin(tempo * 1.3 - x * 0.45 - y * 0.2) + Math.sin(tempo * 0.5 + x * 0.13) * 0.5; return q[v > 0.75 ? 2 : v < -0.75 ? 0 : 1];
+}

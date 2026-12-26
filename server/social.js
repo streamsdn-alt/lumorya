@@ -1,0 +1,265 @@
+// Amigos, mundos cooperativos, duelos amistosos e trocas. Recebe o "hub" do servidor (conexões abertas) e o banco.
+import { randomBytes } from 'node:crypto';
+import { criarBatalha, resolverTurno, substituir, ativo } from '../engine/combate.js';
+import { atributos, forma } from '../engine/criatura.js';
+import { aoTrocar } from '../engine/vinculo.js';
+import { HABILIDADES } from '../content/habilidades.js';
+import { diaReal } from '../engine/jogador.js';
+import { REGIOES } from '../content/regioes.js';
+import { regiaoAberta } from '../content/desafios.js';
+import { CHAT, limparFala } from '../content/chat.js';
+import { perfilDe, resumoDe } from '../engine/perfil.js';
+import { ajudou } from '../engine/caca.js';
+import { criarRua } from './rua.js';
+
+const nao = motivo => ({ ok: false, motivo });
+const MAX_MUNDO = 12, MAX_AMIGOS = 100, TURNO_MS = 60000;   // MAX_MUNDO: quantos podem estar online ao mesmo tempo no mundo único
+export const MUNDO_UNICO = 'LUMORYA', SO_UM = 'Lumorya agora é um mundo só: todo mundo joga junto.';
+const copia = o => JSON.parse(JSON.stringify(o));
+
+export function criarSocial({ db, contas, hub, agora, rng }) {
+  const pub = id => { const c = db.um('SELECT * FROM contas WHERE id = ?', id); return c ? { ...contas.publico(c), online: hub.online(id) } : null; };
+  const rel = (a, b) => { const r = db.um('SELECT estado FROM amizades WHERE a = ? AND b = ?', a, b); return r ? r.estado : null; };
+  const amigos = (a, b) => rel(a, b) === 'aceito' && rel(b, a) === 'aceito';
+  const bloqueio = (a, b) => rel(a, b) === 'bloqueado' || rel(b, a) === 'bloqueado';
+
+  // ---------- amigos ----------
+  const A = {
+    lista(eu) {
+      const linhas = db.todos('SELECT a, b, estado FROM amizades WHERE a = ? OR b = ?', eu, eu), out = { amigos: [], recebidos: [], enviados: [], bloqueados: [] };
+      for (const l of linhas) {
+        if (l.estado === 'aceito' && l.a === eu) out.amigos.push({ ...pub(l.b), mundo: hub.mundoDe(l.b) != null });
+        else if (l.estado === 'pedido') (l.a === eu ? out.enviados : out.recebidos).push(pub(l.a === eu ? l.b : l.a));
+        else if (l.estado === 'bloqueado' && l.a === eu) out.bloqueados.push(pub(l.b));
+      }
+      return { ok: true, ...out };
+    },
+    buscar(eu, nome) {
+      const m = /^(.{3,16})#(\d{4})$/u.exec(String(nome || '').trim()); if (!m) return nao('Escreva o apelido completo, com o número: Nome#0000.');
+      const c = db.um('SELECT id FROM contas WHERE apelido = ? COLLATE NOCASE AND tag = ?', m[1].trim(), m[2]);
+      if (!c || c.id === eu || rel(c.id, eu) === 'bloqueado') return nao('Ninguém com esse apelido.');
+      return { ok: true, achado: pub(c.id), relacao: amigos(eu, c.id) ? 'amigo' : rel(eu, c.id) || (rel(c.id, eu) === 'pedido' ? 'recebido' : null) };
+    },
+    pedir(eu, id) {
+      id = Number(id); if (!pub(id) || id === eu) return nao('Jogador não encontrado.'); if (bloqueio(eu, id)) return nao('Não foi possível enviar o pedido.');
+      if (amigos(eu, id)) return nao('Vocês já são amigos.'); if (rel(eu, id) === 'pedido') return nao('Pedido já enviado.');
+      if (db.um("SELECT COUNT(*) n FROM amizades WHERE a = ? AND estado != 'bloqueado'", eu).n >= MAX_AMIGOS) return nao('Lista de amigos cheia.');
+      if (rel(id, eu) === 'pedido') return A.responder(eu, id, true);   // os dois pediram: vira amizade
+      db.faz("INSERT OR REPLACE INTO amizades (a, b, estado, quando) VALUES (?, ?, 'pedido', ?)", eu, id, agora()); hub.avisar(id, { t: 'amigos' }); return { ok: true };
+    },
+    responder(eu, id, aceitar) {
+      id = Number(id); if (rel(id, eu) !== 'pedido') return nao('Esse pedido não existe mais.');
+      db.transacao(() => { db.faz('DELETE FROM amizades WHERE a = ? AND b = ?', id, eu); if (aceitar) for (const [x, y] of [[eu, id], [id, eu]]) db.faz("INSERT OR REPLACE INTO amizades (a, b, estado, quando) VALUES (?, ?, 'aceito', ?)", x, y, agora()); });
+      hub.avisar(id, { t: 'amigos' }); return { ok: true };
+    },
+    remover(eu, id) { id = Number(id); db.transacao(() => { db.faz("DELETE FROM amizades WHERE a = ? AND b = ? AND estado != 'bloqueado'", eu, id); db.faz("DELETE FROM amizades WHERE a = ? AND b = ? AND estado != 'bloqueado'", id, eu); }); hub.avisar(id, { t: 'amigos' }); return { ok: true }; },
+    bloquear(eu, id) { id = Number(id); if (!pub(id) || id === eu) return nao('Jogador não encontrado.'); db.transacao(() => { db.faz("DELETE FROM amizades WHERE a = ? AND b = ? AND estado != 'bloqueado'", id, eu); db.faz("INSERT OR REPLACE INTO amizades (a, b, estado, quando) VALUES (?, ?, 'bloqueado', ?)", eu, id, agora()); }); hub.avisar(id, { t: 'amigos' }); return { ok: true }; },
+    desbloquear(eu, id) { db.faz("DELETE FROM amizades WHERE a = ? AND b = ? AND estado = 'bloqueado'", eu, Number(id)); return { ok: true }; },
+  };
+
+  // ---------- mundos ----------
+  // estado do mundo (separado do progresso de cada um): chefes do dia com vida compartilhada e quem ajudou
+  const lerMundo = id => { const m = db.um('SELECT * FROM mundos WHERE id = ?', id); return m && { ...m, estado: JSON.parse(m.estado) }; };
+  const gravarEstado = (id, e) => db.faz('UPDATE mundos SET estado = ? WHERE id = ?', JSON.stringify(e), id);
+  const membros = id => db.todos('SELECT conta FROM membros WHERE mundo = ?', id).map(l => l.conta);
+  const vista = (m, eu) => ({ id: m.id, nome: m.nome, codigo: m.codigo, dono: m.dono, membros: membros(m.id).map(pub), presentes: hub.noMundo(m.id) });
+  const avisarMundo = id => { const m = lerMundo(id); if (m) for (const c of hub.noMundo(id)) hub.avisar(c, { t: 'mundo', mundo: vista(m, c) }); };
+  const M = {
+    // 1.14: o Lumorya é um mundo só. Toda conta entra nele sozinha ao conectar; não há mais mundo privado, código de convite nem "sair do mundo".
+    // Os pedidos antigos (criar, entrar com código) continuam respondendo, para a página da 1.13 que estiver aberta na hora da troca: caem todos no mundo único.
+    unico() { const l = db.um('SELECT id FROM mundos WHERE codigo = ?', MUNDO_UNICO); if (l) return l.id; return Number(db.faz('INSERT INTO mundos (codigo, nome, dono, criado) VALUES (?, ?, 0, ?)', MUNDO_UNICO, 'Lumorya', agora()).lastInsertRowid); },
+    chegar(eu) {
+      const id = M.unico(); if (hub.mundoDe(eu) === id) return vista(lerMundo(id), eu);
+      if (hub.noMundo(id).length >= MAX_MUNDO) return null;   // teto de segurança: quem não couber joga sem ver os outros
+      if (!membros(id).includes(eu)) db.faz('INSERT INTO membros (mundo, conta) VALUES (?, ?)', id, eu);
+      hub.porNoMundo(eu, id); avisarMundo(id); return vista(lerMundo(id), eu);
+    },
+    meus(eu) { return { ok: true, lista: [], atual: hub.mundoDe(eu) }; },
+    criar(eu) { return M.entrar(eu); },
+    entrar(eu) { const m = M.chegar(eu); return m ? { ok: true, mundo: m } : nao('O mundo está cheio agora. Tente de novo daqui a pouco.'); },
+    sair() { return nao(SO_UM); }, abandonar() { return nao(SO_UM); }, convidar() { return nao(SO_UM); }, pedirEntrada() { return nao(SO_UM); },
+    // ganchos da Sessao para o mundo vivo: num mundo com amigos, os bosses (e a vida deles) são do mundo, não de cada um
+    ganchos(eu) {
+      const meu = () => { const mid = hub.mundoDe(eu); return mid ? lerMundo(mid) : null; };
+      return {
+        quem: eu,
+        tempo: () => ((db.um('SELECT tempo_jogo t FROM contas WHERE id = ?', eu) || {}).t || 0) + (hub.ligadoHa ? hub.ligadoHa(eu) : 0),   // 1.22: segundos de jogo, para o recorde do campeão
+        vivo: {
+          idMundo() { const mid = hub.mundoDe(eu); return mid ? 'm' + mid : 'c' + eu; },   // sozinho, cada conta tem o seu dia; no mundo, todos veem o mesmo
+          ler() { const m = meu(); return m ? (m.estado.vivo ||= {}) : null; },
+          gravar(e) { const m = meu(); if (m) { m.estado.vivo = e; gravarEstado(m.id, m.estado); } },
+          // vale o que o jogador mais avançado que está online abriu (1.14: no mundo único, quem está offline não puxa boss para onde ninguém alcança)
+          abertas() { const m = meu(); if (!m) return null; const js = hub.noMundo(m.id).map(id => hub.sessao(id)?.j).filter(Boolean); if (!js.length) return null; return REGIOES.filter(r => js.some(j => (j.mapa || 'ilha1') === (r.mapa || 'ilha1') && regiaoAberta(j, r.id))).map(r => r.id); },   // 1.16: só conta quem está na ilha da região
+          jogadores() { const mid = hub.mundoDe(eu); return mid ? hub.posicoes(mid) : null; },
+        },
+        // boss vencido num mundo: quem ajudou (dois ou mais) ganha o crédito de equipe, uma vez por aparição
+        aoBossMorto(b) {
+          const m = meu(); if (!m) return; const v = (m.estado.vivo?.bosses || []).find(q => q.id === b.id); if (!v || v.pago) return;
+          const quem = Object.keys(v.quem || {}); v.pago = true; gravarEstado(m.id, m.estado);
+          for (const k of quem) { const id = Number(k), ses = hub.sessao(id); if (id === eu || ses?.b?.boss?.id === b.id) continue; hub.creditar(id, j => ajudou(j, v, agora())); }   // 1.21: quem ajudou ganha a parte dele e a chance de captura; quem ainda está lutando recebe quando a luta dele acabar
+          if (quem.length >= 2) for (const k of quem) hub.creditar(Number(k), j => { j.cont.coop = (j.cont.coop || 0) + 1; });
+          for (const c of hub.noMundo(m.id)) hub.avisar(c, { t: 'vivo' });   // os outros atualizam o mapa na hora
+        },
+      };
+    },
+  };
+
+  // ---------- duelo amistoso ----------
+  const duelos = new Map();   // conta → duelo
+  const espelho = (s, lado) => lado === 0 ? s : { ...s, lados: [s.lados[1], s.lados[0]], pendente: s.pendente.map(l => 1 - l), fim: s.fim && { ...s.fim, vencedor: s.fim.vencedor == null ? null : 1 - s.fim.vencedor } };
+  const evPara = (ev, lado) => lado === 0 ? ev : ev.map(e => e.lado == null ? e : { ...e, lado: 1 - e.lado });
+  function fecharDuelo(d, vencedor, motivo) {
+    if (d.fechado) return; d.fechado = true; clearTimeout(d.relogio); for (const id of d.ids) duelos.delete(id);
+    db.faz("INSERT INTO historico (tipo, a, b, dados, quando) VALUES ('pvp', ?, ?, ?, ?)", d.ids[0], d.ids[1], JSON.stringify({ vencedor: vencedor == null ? null : d.ids[vencedor], turnos: d.s.turno, motivo }), agora());
+    if (vencedor != null) hub.creditar(d.ids[vencedor], j => { j.cont.pvp = (j.cont.pvp || 0) + 1; });
+    return vencedor;
+  }
+  function resolver(d) {
+    clearTimeout(d.relogio); const s = d.s; let ev;
+    if (s.pendente.length) { ev = []; for (const l of [...s.pendente]) ev.push(...substituir(s, l, d.acoes[l].i)); }
+    else ev = resolverTurno(s, d.acoes, rng);
+    d.acoes = [null, null];
+    const fim = s.fim ? (fecharDuelo(d, s.fim.vencedor, 'batalha'), true) : false;
+    for (const l of [0, 1]) { const r = d.espera[l]; d.espera[l] = null; const msg = { ok: true, ev: evPara(ev, l), s: copia(espelho(s, l)), pendente: s.pendente.includes(l), fim: fim ? fimPvp(s.fim.vencedor === l ? 'vitoria' : 'derrota', d, l) : undefined }; if (r) r(msg); else hub.avisar(d.ids[l], { t: 'pvp.turno', ...msg }); }
+    if (!fim) armar(d);
+  }
+  const fimPvp = (tipo, d, l) => ({ tipo, amistoso: true, xp: [], linhas: [tipo === 'vitoria' ? `Você venceu ${d.nomes[1 - l]}!` : tipo === 'desistiu' ? 'Você desistiu do duelo.' : `${d.nomes[1 - l]} venceu desta vez.`, 'Duelo amistoso: ninguém perde nada e não há prêmio.'] });
+  const basico = m => m.hab.find(h => HABILIDADES[h].custo === 0);
+  function armar(d) {   // quem não agir em 60 s usa o golpe básico (ou entra o primeiro de pé)
+    d.relogio = setTimeout(() => { if (d.fechado) return; const s = d.s; for (const l of [0, 1]) if (!d.acoes[l] && (!s.pendente.length || s.pendente.includes(l))) d.acoes[l] = s.pendente.includes(l) ? { t: 'troca', i: s.lados[l].time.findIndex(m => m.hp > 0) } : { t: 'hab', id: basico(ativo(s, l)) }; if (s.pendente.length) for (const l of [0, 1]) if (!s.pendente.includes(l)) d.acoes[l] = { t: 'passa' }; resolver(d); }, TURNO_MS);
+    if (d.relogio.unref) d.relogio.unref();
+  }
+  const convites = new Map();   // 'tipo:de:para' → validade
+  const P = {
+    convidar(eu, id, tipo = 'pvp') {
+      id = Number(id); if (!hub.online(id) || id === eu) return nao('Esse jogador não está online.'); if (bloqueio(eu, id)) return nao('Não foi possível convidar.');
+      if (!amigos(eu, id) && !(hub.mundoDe(eu) && hub.mundoDe(eu) === hub.mundoDe(id))) return nao('Só com amigos ou com quem está no seu mundo.');
+      if (tipo === 'visita') { if (!amigos(eu, id)) return nao('Só amigos entram na sua casa.'); const e = V.podeReceber(eu); if (e) return e; }
+      convites.set(`${tipo}:${eu}:${id}`, agora() + 60000); hub.avisar(id, { t: tipo + '.convite', de: pub(eu) }); return { ok: true };
+    },
+    aceitar(eu, de, tipo, aceitar) {
+      de = Number(de); const k = `${tipo}:${de}:${eu}`, v = convites.get(k); convites.delete(k);
+      if (!v || v < agora() || !hub.online(de)) return nao('Esse convite não vale mais.');
+      if (!aceitar) { hub.avisar(de, { t: tipo + '.recusado', de: pub(eu) }); return { ok: true }; }
+      return tipo === 'pvp' ? P.comecar(de, eu) : tipo === 'visita' ? V.entrar(eu, de) : T.comecar(de, eu);
+    },
+    comecar(a, b) {
+      const ja = hub.sessao(a), jb = hub.sessao(b); if (!ja || !jb) return nao('Alguém saiu.');
+      if (duelos.has(a) || duelos.has(b) || trocas.has(a) || trocas.has(b) || ja.b || jb.b) return nao('Alguém está ocupado agora.');
+      const time = j => copia(j.j.time.slice(0, 6)).map(m => { delete m.b; m.hp = atributos(m).hp; return m; });   // cópias com a vida cheia: nada do duelo volta para o progresso
+      if (!ja.j.time.length || !jb.j.time.length) return nao('Os dois precisam ter criaturas no time.');
+      const d = { ids: [a, b], nomes: [pub(a).nome, pub(b).nome], s: criarBatalha('pvp', time(ja), time(jb)), acoes: [null, null], espera: [null, null] };
+      duelos.set(a, d); duelos.set(b, d); armar(d);
+      hub.avisar(a, { t: 'pvp.inicio', s: copia(d.s), rival: d.nomes[1] }); return { ok: true, inicio: { s: copia(espelho(d.s, 1)), rival: d.nomes[0] } };
+    },
+    acao(eu, a) {
+      const d = duelos.get(eu); if (!d) return nao('Sem duelo.'); const l = d.ids.indexOf(eu), s = d.s, m = ativo(s, l);
+      if (d.acoes[l]) return nao('Você já escolheu neste turno.');
+      if (!a || typeof a !== 'object') return nao('Ação inválida.');
+      if (a.t === 'desistir') { fecharDuelo(d, 1 - l, 'desistência'); const o = 1 - l, msg = { ok: true, ev: [], s: copia(espelho(s, o)), fim: fimPvp('vitoria', d, o) }; if (d.espera[o]) d.espera[o](msg); else hub.avisar(d.ids[o], { t: 'pvp.turno', ...msg }); return { ok: true, ev: [], s: copia(espelho(s, l)), fim: fimPvp('desistiu', d, l) }; }
+      if (s.pendente.length) { if (!s.pendente.includes(l)) return nao('Espere o rival escolher.'); const x = s.lados[l].time[a.i]; if (a.t !== 'troca' || !x || x.hp <= 0) return nao('Escolha quem entra.'); }
+      else if (a.t === 'hab') { if (!m.hab.includes(a.id)) return nao('Golpe não equipado.'); }
+      else if (a.t === 'troca') { const x = s.lados[l].time[a.i]; if (!x || x.hp <= 0 || a.i === s.lados[l].ativo) return nao('Troca inválida.'); }
+      else return nao('No duelo só valem golpes e trocas.');
+      d.acoes[l] = a.t === 'hab' ? { t: 'hab', id: a.id } : { t: 'troca', i: a.i };
+      return new Promise(res => { d.espera[l] = res; const falta = s.pendente.length ? s.pendente.filter(x => !d.acoes[x]) : [0, 1].filter(x => !d.acoes[x]); if (!falta.length) { if (s.pendente.length) for (const x of [0, 1]) if (!d.acoes[x]) d.acoes[x] = { t: 'passa' }; resolver(d); } });
+    },
+    saiu(eu) { const d = duelos.get(eu); if (d) { const l = d.ids.indexOf(eu), o = 1 - l; fecharDuelo(d, o, 'desconexão'); const msg = { ok: true, ev: [], s: copia(espelho(d.s, o)), fim: fimPvp('vitoria', d, o) }; if (d.espera[o]) d.espera[o](msg); else hub.avisar(d.ids[o], { t: 'pvp.turno', ...msg }); } const t = trocas.get(eu); if (t) T.cancelar(eu); V.saiu(eu); },
+    historico(eu) { return { ok: true, lista: db.todos("SELECT tipo, a, b, dados, quando FROM historico WHERE a = ? OR b = ? ORDER BY id DESC LIMIT 20", eu, eu).map(h => ({ tipo: h.tipo, com: (pub(h.a === eu ? h.b : h.a) || {}).nome, quando: h.quando, ...JSON.parse(h.dados), venceu: h.tipo === 'pvp' ? JSON.parse(h.dados).vencedor === eu : undefined })) }; },
+  };
+
+  // ---------- troca ----------
+  const trocas = new Map();   // conta → troca { ids, oferta: [idCriatura|null, …], ok: [bool, bool] }
+  const resumo = m => m && { id: m.id, nome: forma(m).nome, sp: m.sp, est: m.est, lv: m.lv, shiny: m.shiny };
+  const acha = (id, criatura) => { const s = hub.sessao(id); return s && (s.j.time.find(m => m.id === criatura) || s.j.armazem.find(m => m.id === criatura)); };
+  const vistaTroca = (t, l) => ({ com: pub(t.ids[1 - l]).nome, rosto: pub(t.ids[1 - l]).aparencia, minha: resumoDe(acha(t.ids[l], t.oferta[l])), dele: resumoDe(acha(t.ids[1 - l], t.oferta[1 - l])), euOk: t.ok[l], eleOk: t.ok[1 - l] });
+  const avisarTroca = t => { for (const l of [0, 1]) hub.avisar(t.ids[l], { t: 'troca.estado', troca: vistaTroca(t, l) }); };
+  const T = {
+    comecar(a, b) {
+      if (duelos.has(a) || duelos.has(b) || trocas.has(a) || trocas.has(b)) return nao('Alguém está ocupado agora.');
+      const sa = hub.sessao(a), sb = hub.sessao(b); if (!sa || !sb || sa.b || sb.b) return nao('Alguém está ocupado agora.');
+      if (sa.j.mapa !== sb.j.mapa) return nao('Vocês estão em ilhas diferentes. Cada criatura fica na ilha dela.');   // 1.19
+      const t = { ids: [a, b], oferta: [null, null], ok: [false, false] }; trocas.set(a, t); trocas.set(b, t); hub.avisar(a, { t: 'troca.estado', troca: vistaTroca(t, 0) }); return { ok: true, troca: vistaTroca(t, 1) };
+    },
+    oferecer(eu, criatura) {
+      const t = trocas.get(eu); if (!t) return nao('Sem troca aberta.'); const l = t.ids.indexOf(eu), s = hub.sessao(eu), m = acha(eu, criatura);
+      if (!m) return nao('Essa criatura não é sua.'); if (m.fav) return nao('Este é um favorito. Tire a estrela dele antes.'); if (s.b) return nao('Termine a batalha primeiro.');
+      if (s.j.time.includes(m) && !s.j.time.some(x => x !== m && x.hp > 0) && !(m.hp > 0)) return nao('Ofereça outra.');
+      t.oferta[l] = m.id; t.ok = [false, false]; avisarTroca(t); return { ok: true };   // mudar a oferta desfaz as duas confirmações
+    },
+    confirmar(eu) {
+      const t = trocas.get(eu); if (!t) return nao('Sem troca aberta.'); const l = t.ids.indexOf(eu);
+      if (!t.oferta[0] || !t.oferta[1]) return nao('Os dois precisam oferecer uma criatura.');
+      t.ok[l] = true; if (!(t.ok[0] && t.ok[1])) { avisarTroca(t); return { ok: true, esperando: true }; }
+      // dupla confirmação feita: troca atômica (as duas criaturas mudam de dono e os dois progressos são gravados juntos, ou nada muda)
+      const sa = hub.sessao(t.ids[0]), sb = hub.sessao(t.ids[1]), ma = acha(t.ids[0], t.oferta[0]), mb = acha(t.ids[1], t.oferta[1]);
+      const falha = motivo => { T.cancelar(eu, motivo); return nao(motivo); };
+      if (!sa || !sb || !ma || !mb || ma.fav || mb.fav || sa.b || sb.b || sa.j.mapa !== sb.j.mapa) return falha('A troca não pôde ser concluída.');
+      const lugar = (s, m) => s.j.time.includes(m) ? [s.j.time, s.j.time.indexOf(m)] : [s.j.armazem, s.j.armazem.indexOf(m)];
+      const [la, ia] = lugar(sa, ma), [lb, ib] = lugar(sb, mb), antes = [JSON.stringify(sa.j), JSON.stringify(sb.j)];
+      try {
+        db.transacao(() => {
+          la[ia] = mb; lb[ib] = ma; aoTrocar(mb, pub(t.ids[1]).nome.split('#')[0], agora()); aoTrocar(ma, pub(t.ids[0]).nome.split('#')[0], agora());   // 1.13: o registro acompanha a criatura e guarda de quem ela veio
+          for (const [s, m] of [[sa, mb], [sb, ma]]) { m.treino = 0; (s.j.bestiario[m.sp] ||= {})[`${m.est}${m.shiny ? 's' : ''}`] = 1; }
+          if (!sa.j.time.some(m => m.hp > 0) || !sb.j.time.some(m => m.hp > 0)) throw new Error('time sem ninguém de pé');
+          contas.gravar(t.ids[0], sa.j); contas.gravar(t.ids[1], sb.j);
+          db.faz("INSERT INTO historico (tipo, a, b, dados, quando) VALUES ('troca', ?, ?, ?, ?)", t.ids[0], t.ids[1], JSON.stringify({ deu: resumo(ma), recebeu: resumo(mb) }), agora());
+        });
+      } catch (e) { hub.restaurar(t.ids[0], JSON.parse(antes[0])); hub.restaurar(t.ids[1], JSON.parse(antes[1])); return falha('A troca não pôde ser concluída; nada mudou.'); }
+      for (const id of t.ids) trocas.delete(id);
+      for (const l2 of [0, 1]) hub.avisar(t.ids[l2], { t: 'troca.fim', ok: true, recebeu: resumoDe(l2 === 0 ? mb : ma), estado: hub.sessao(t.ids[l2]).estado() });
+      return { ok: true, feita: true };
+    },
+    cancelar(eu, motivo = 'A troca foi cancelada.') { const t = trocas.get(eu); if (!t) return { ok: true }; for (const id of t.ids) { trocas.delete(id); hub.avisar(id, { t: 'troca.fim', ok: false, motivo }); } return { ok: true }; },
+  };
+  // ---------- visitas (1.19) ----------
+  // Só entra na casa de alguém quem foi convidado pelo dono, com o dono lá dentro. A permissão vale para aquela visita: o dono saiu (ou caiu), todos saem.
+  // A visita olha e anda; quem arruma é só o dono, porque arrumar mexe na sessão de quem pede, nunca na de outra pessoa.
+  const visitas = new Map(), MAX_VISITAS = 6;   // visitante → dono
+  const naCasa = dono => [...visitas].filter(([, d]) => d === dono).map(([v]) => v);
+  const vistaCasa = dono => { const j = hub.sessao(dono).j; return { dono, nome: pub(dono).apelido, casa: j.casa, vencidos: j.vencidos, emblemas: j.emblemas }; };
+  const V = {
+    podeReceber(eu) { const s = hub.sessao(eu); return !s || s.j.sala !== 'casa' || visitas.has(eu) ? nao('Convide de dentro da sua casa.') : naCasa(eu).length >= MAX_VISITAS ? nao('Sua casa está cheia.') : null; },
+    entrar(eu, dono) {
+      const s = hub.sessao(eu); if (!s || s.b || duelos.has(eu) || trocas.has(eu)) return nao('Termine o que está fazendo primeiro.');
+      if (bloqueio(eu, dono) || V.podeReceber(dono)) return nao('Esse convite não vale mais.');
+      if (naCasa(eu).length) V.fechar(eu); if (s.j.sala && s.j.sala !== 'rua') s.chamar('sairSala', []);
+      visitas.set(eu, dono); hub.avisar(dono, { t: 'visita.chegou', de: pub(eu) }); return { ok: true, visita: vistaCasa(dono), estado: s.estado() };
+    },
+    sair(eu) { const d = visitas.get(eu); if (d == null) return { ok: true }; visitas.delete(eu); hub.avisar(d, { t: 'visita.saiu', de: pub(eu) }); return { ok: true }; },
+    tirar(eu, id) { id = Number(id); if (visitas.get(id) !== eu) return nao('Essa pessoa não está na sua casa.'); visitas.delete(id); hub.avisar(id, { t: 'visita.fim', motivo: 'A visita terminou.' }); return { ok: true }; },
+    fechar(dono) { for (const v of naCasa(dono)) { visitas.delete(v); hub.avisar(v, { t: 'visita.fim', motivo: 'O dono saiu de casa.' }); } },
+    quem(eu) { return { ok: true, lista: naCasa(eu).map(pub) }; },
+    saiu(eu) { V.sair(eu); V.fechar(eu); Rua.saiu(eu); },
+    // depois de cada pedido do dono: saiu de casa, a visita acaba; mexeu na casa, quem está vendo recebe a casa nova
+    conferir(eu, metodo) { if (visitas.has(eu) && ![null, undefined, 'rua'].includes(hub.sessao(eu).j.sala)) V.sair(eu); if (!naCasa(eu).length) return; if (hub.sessao(eu).j.sala !== 'casa') return V.fechar(eu); if (['porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento'].includes(metodo)) for (const v of naCasa(eu)) hub.avisar(v, { t: 'visita.casa', visita: vistaCasa(eu) }); },
+    // em que sala a pessoa aparece para os outros: cada casa é a de um dono
+    sala(id) { if (visitas.has(id)) return 'casa:' + visitas.get(id); const s = hub.sessao(id), q = s && s.j.sala; return q === 'casa' ? 'casa:' + id : q || null; },
+  };
+  const Rua = criarRua({ db, contas, hub, agora, rng, pub, amigos, bloqueio, V });   // 1.22
+  // ---------- perfil (1.19) ----------
+  function perfil(eu, id) {
+    id = Number(id) || eu; const p = pub(id); if (!p || (id !== eu && bloqueio(eu, id))) return nao('Perfil indisponível.');
+    const s = hub.sessao(id), linha = db.um('SELECT * FROM contas WHERE id = ?', id), j = s ? s.j : contas.jogador(linha), amigo = amigos(eu, id), base = { ok: true, pessoa: p, amigo, pedido: rel(eu, id) === 'pedido', eu: id === eu };
+    if (id !== eu && j.perfil.soAmigos && !amigo) return { ...base, fechado: true };
+    return { ...base, perfil: perfilDe(j), tempo: (linha.tempo_jogo || 0) + (hub.ligadoHa ? hub.ligadoHa(id) : 0) };
+  }
+  // ---------- chat do mundo (1.15) ----------
+  // Uma conversa só, para quem está online no mundo. O servidor limpa o texto, segura o ritmo e lembra as últimas falas só na memória
+  // (nada vai para o banco: reiniciar o servidor apaga a conversa). Quem bloqueou alguém não recebe as falas dessa pessoa, nem ela as suas.
+  const falas = new Map(), ritmo = new Map(); let nFala = 0;
+  const C = {
+    dizer(eu, texto) {
+      const mid = hub.mundoDe(eu); if (!mid) return nao('Você não está com os outros jogadores agora.');
+      const t = limparFala(texto); if (!t) return nao('Escreva alguma coisa.');
+      const h = agora(), r = (ritmo.get(eu) || []).filter(q => h - q < CHAT.janela);
+      if (r.length && h - r[r.length - 1] < CHAT.intervalo || r.length >= CHAT.porJanela) { ritmo.set(eu, r); return nao('Devagar: espere um instante.'); }
+      r.push(h); ritmo.set(eu, r);
+      const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: t, quando: h }, l = falas.get(mid) || []; l.push(f); if (l.length > CHAT.guarda) l.splice(0, l.length - CHAT.guarda); falas.set(mid, l);
+      for (const c of hub.noMundo(mid)) if (c !== eu && !bloqueio(eu, c)) hub.avisar(c, { t: 'chat', fala: f });
+      return { ok: true, fala: f };
+    },
+    recentes(eu) { const mid = hub.mundoDe(eu); return { ok: true, lista: mid ? (falas.get(mid) || []).filter(f => f.de === eu || !bloqueio(eu, f.de)) : [] }; },
+  };
+  return { A, M, P, T, C, V, Rua, perfil, ocupado: id => duelos.has(id) || trocas.has(id) };
+}

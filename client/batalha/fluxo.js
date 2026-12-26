@@ -1,0 +1,473 @@
+// Batalha no cliente: lê a escolha do jogador, pede o turno ao motor (engine/combate.js) e anima os eventos que voltam.
+// 1.12: cartões com barras, energia e condições; golpes com ícone, força, energia, efeito e vantagem; histórico; velocidade 1x/2x/3x;
+// entradas animadas, golpe supremo com faixa própria e tela de resultados (client/batalha/resultado.js).
+import { J, $, faixa } from '../jogo.js';
+import { ativo, podeUsar, multElemento, vidaAntes } from '../../engine/combate.js';
+import { atributos, forma, elemento, tipos } from '../../engine/criatura.js';
+import { abrirPintura, COR_DA_CAIXA } from './pintura.js';
+import { novaCaixa, jogarCaixa, abrirCaixa, capturou } from './captura.js';
+import { chanceCaptura } from '../../engine/captura.js';
+import { HABILIDADES } from '../../content/habilidades.js';
+import { ELEMENTOS, STATUS, COMBATE, CAIXAS, XP } from '../../content/regras.js';
+import { somDoGolpe } from '../../content/sons.js';
+import { ITENS } from '../../content/itens.js';
+import { TUTORIAL } from '../../content/guia.js';
+import { MISSAO } from '../../content/missoes.js';
+import { avisar } from '../hud.js';
+import { nomeProprio } from '../../engine/vinculo.js';
+import { cenaDeEvolucao } from '../cinema.js';
+import { pedirApelido } from '../companheiro.js';
+import { COR_RARO, RARO } from '../ui.js';
+import { ESPECIES } from '../../content/especies.js';
+import { A, resetCena, cenario, estouro, numero, posicoes, camera, tranco } from './cena.js';
+import { horaDoJogo } from '../../engine/jogador.js';
+import { tocar, grito } from '../audio.js';
+import { FX, lancar, impacto, estrelas, tensaoDaCaixa, zerarEfeitos, carga, batida, duracaoDoGolpe, poeira, pulsoDaCondicao, sinalDeAtributo, sinalDeCura, sinalDeEscudo } from './efeitos.js';
+import { entrada } from './entrada.js';
+import { mostrarResultado } from './resultado.js';
+import { el, chipElemento, chipsDeTipos, retrato, barra, corDaVida, elIcone, quadroDoItem } from '../ui.js';
+import { iconeDoGolpe, ehSupremo, ICONE_DA_CONDICAO, ICONE_DA_CATEGORIA } from '../icones.js';
+
+const CONF = 'lumorya-config';
+const lerConf = () => { try { return JSON.parse(localStorage.getItem(CONF) || '{}'); } catch (e) { return {}; } };
+const vibrar = ms => { try { if (lerConf().vibrar !== false && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* sem vibração neste aparelho */ } };
+// ---------- velocidade da batalha: 1x, 2x ou 3x (guardada neste aparelho) ----------
+let VEL = 1;
+export const velBatalha = () => (B ? VEL : 1);
+function porVel(v) { VEL = v === 2 || v === 3 ? v : 1; const b = $('#bVel'); if (b) { b.textContent = VEL + 'x'; b.title = `Velocidade da batalha: ${VEL}x (tecla V)`; } $('#bat').style.setProperty('--vel', VEL); }
+function trocarVel() { porVel(VEL % 3 + 1); try { localStorage.setItem(CONF, JSON.stringify({ ...lerConf(), velBatalha: VEL })); } catch (e) { /* sem armazenamento */ } tocar('clique'); }
+const dorme = ms => new Promise(r => setTimeout(r, ms / VEL));
+// anima de 0 a 1 em ms. Enquanto a cena está congelada no acerto (FX.pare), o tempo da animação também não anda.
+const anima = (ms, fn) => new Promise(res => { let t = 0, antes = performance.now(); const p = agora => { if (!(FX.pare > 0 && B)) t += (agora - antes) * VEL; antes = agora; const k = Math.min(1, t / ms); fn(k); if (k < 1) requestAnimationFrame(p); else res(); }; requestAnimationFrame(p); });
+const vai = (o, k, para, ms) => { const de = o[k]; return anima(ms, p => { o[k] = de + (para - de) * p * (2 - p); }); };
+let pular = null;
+// mostra uma frase na pilha de fala (e guarda no histórico); um toque na tela ou Enter passa adiante
+function dizer(txt, ms = 800) { $('#bLog').textContent = txt; if (B) lembrar(txt); return new Promise(res => { const fim = () => { clearTimeout(t); pular = null; res(); }, t = setTimeout(fim, ms / VEL); pular = fim; }); }
+export const pularFala = () => { if (pular) pular(); };
+
+let B = null;
+export const batalhaAtual = () => B;
+const nomeDe = (m, lado) => lado === 0 ? nomeProprio(m) : forma(m).nome + (B.s.tipo === 'selvagem' ? ' selvagem' : '');   // o apelido vale para as suas; a do outro lado aparece pelo nome da forma
+const FRASE = { queimadura: 'está pegando fogo!', veneno: 'sente o veneno!', sangramento: 'ficou com uma ferida aberta!', congelamento: 'virou um bloco de gelo!', sono: 'caiu no sono!', atordoamento: 'perdeu o equilíbrio!' };
+const ATTR = { atk: 'O ataque', def: 'A defesa', spd: 'A velocidade', mag: 'A magia' }, SIGLA = { atk: 'ATQ', def: 'DEF', spd: 'VEL', mag: 'MAG' }, NOME_ATTR = { atk: 'Ataque', def: 'Defesa', spd: 'Velocidade', mag: 'Magia' };
+const NOME_ITEM = Object.fromEntries(Object.entries(ITENS).map(([k, v]) => [k, v.nome]));
+export { NOME_ITEM };
+
+// ---------- histórico ----------
+function lembrar(txt) { const h = B.hist, u = h[h.length - 1]; if (u && u.n === B.turnoN) { if (u.linhas[u.linhas.length - 1] !== txt) u.linhas.push(txt); } else h.push({ n: B.turnoN, linhas: [txt] }); if (h.length > 40) h.shift(); }
+function abrirHistorico() {
+  if (!B) return; const h = $('#bHist'), c = h.querySelector('.rol'); c.textContent = '';
+  if (!B.hist.length) c.append(el('p', 'nota', 'Nada aconteceu ainda.'));
+  for (const g of B.hist) { c.append(el('h4', '', g.n ? `Turno ${g.n}` : 'Começo')); for (const l of g.linhas) c.append(el('p', '', l)); }
+  h.hidden = false; c.scrollTop = c.scrollHeight; tocar('clique');
+}
+const fecharHistorico = () => { $('#bHist').hidden = true; };
+
+// ---------- cartões ----------
+// O cartão é montado uma vez e depois só atualizado: assim a barra de vida desce devagar (e o rastro claro, mais devagar ainda) em vez de pular.
+function cartao(c, m, lado, quem, hp) {
+  const meu = lado === 0, a = atributos(m), p = Math.max(0, Math.min(1, hp / a.hp)), b = m.b || {}, st = b.status;
+  if (!c.querySelector('.vida')) c.innerHTML = `<div class="l1"><b class="nm"></b><span class="tm"></span><span class="nv"></span></div><div class="vida"><u></u><i></i><span class="hp"></span></div><div class="l3"><div class="en" title="Energia">${'<i></i>'.repeat(COMBATE.energiaMax)}</div><div class="etq"></div></div><div class="cond"></div>` + (meu ? '<div class="xp" title="Experiência"><i></i></div>' : '');
+  const q = s => c.querySelector(s), vida = q('.vida'), fita = vida.querySelector('i'), rastro = vida.querySelector('u'), outra = c.dataset.quem !== quem; c.dataset.quem = quem;
+  q('.nm').textContent = meu ? nomeProprio(m) : forma(m).nome; q('.nv').textContent = 'Nv ' + m.lv;
+  // etiquetas: elemento, prismático, condição, proteção e atributos alterados (só refaz quando algo muda)
+  const etq = q('.etq'), cond = q('.cond'), chave = [elemento(m), !!m.shiny, st && st.id, b.protege > 0, ...Object.entries(b.buffs || {}).map(([k, v]) => k + v.n)].join();
+  if (etq.dataset.k !== chave) {
+    etq.dataset.k = chave; etq.textContent = ''; cond.textContent = ''; etq.append(chipsDeTipos(ESPECIES[m.sp]));
+    if (m.shiny) { const s = el('i', 'el sh'); s.append(elIcone('brilho', '#fff4dc'), 'Prismático'); etq.append(s); }
+    if (st) { const [ic, cor] = ICONE_DA_CONDICAO[st.id], s = el('i', 'el st'); s.append(elIcone(ic, cor), STATUS[st.id].nome); s.title = 'Condição: ' + STATUS[st.id].nome; cond.append(s); }
+    if (b.protege > 0) { const s = el('i', 'el bom'); s.append(elIcone('escudo', '#22b8a6'), 'Protegido'); cond.append(s); }
+    for (const [k, v] of Object.entries(b.buffs || {})) if (v.n) { const s = el('i', 'el ' + (v.n > 0 ? 'bom' : 'ruim'), `${SIGLA[k]} ${v.n > 0 ? '▲' : '▼'}${Math.abs(v.n) > 1 ? Math.abs(v.n) : ''}`); s.title = `${NOME_ATTR[k]} ${v.n > 0 ? 'aumentada' : 'reduzida'}`; cond.append(s); }
+  }
+  if (outra) vida.classList.add('ja');   // outra criatura entrou: a barra já aparece no lugar, sem deslizar
+  fita.className = corDaVida(p); fita.style.width = rastro.style.width = p * 100 + '%';
+  if (outra) { void vida.offsetWidth; vida.classList.remove('ja'); }
+  q('.hp').textContent = meu ? Math.max(0, hp) + '/' + a.hp : Math.ceil(p * 100) + '%';
+  c.querySelectorAll('.en i').forEach((x, i) => x.classList.toggle('c', i < (b.en || 0)));
+  if (meu) q('.xp i').style.width = Math.min(1, m.xp / XP.paraSubir(m.lv)) * 100 + '%';
+  // o time: uma bolinha por criatura (dourada = em campo, cinza = desmaiada); sozinha, não aparece
+  const time = B.s.lados[lado].time, tm = q('.tm'), tk = time.map((x, i) => (x.hp > 0 ? 1 : 0) + (i === B.s.lados[lado].ativo ? 2 : 0)).join('');
+  if (tm.dataset.k !== tk) { tm.dataset.k = tk; tm.textContent = ''; if (time.length > 1) time.forEach((x, i) => tm.append(el('i', x.hp <= 0 ? 'x' : i === B.s.lados[lado].ativo ? 'a' : ''))); }
+}
+// B.ver = a vida que os cartões mostram enquanto um turno é animado (ver animar); fora disso vale a vida de verdade
+// 1.16: com um quarto da vida ou menos, a criatura em cena fica cansado (ofega, sua); quem desenha é a cena
+function telas() { for (const [l, id] of [[1, '#cIni'], [0, '#cMeu']]) { const m = ativo(B.s, l), hp = B.ver ? B.ver[l] : m.hp; (l ? A.ini : A.meu).fraca = hp > 0 && hp <= atributos(m).hp * 0.25; cartao($(id), m, l, [B.n, l, B.s.lados[l].ativo, m.sp, m.est].join(), hp); } }
+// Os sinais no corpo de cada criatura (a condição e a proteção). Durante o turno eles andam com os eventos (a marca nasce quando a condição pega e some
+// quando ela passa); fora dele valem os do estado. Assim nada vaza para quem entra depois, nem para a próxima batalha (a cena é zerada ao montar).
+function sinais() { for (const l of [0, 1]) { const m = ativo(B.s, l), a = l ? A.ini : A.meu, b = m.b || {}, vivo = m.hp > 0; a.cond = vivo && b.status ? b.status.id : null; a.escudo = vivo && b.protege > 0; } }
+const semSinais = a => { a.cond = null; a.escudo = false; };
+const COR_DA_DOR = { queimadura: '#ffb070', veneno: '#d9a8ff', sangramento: '#ff9a8f' };
+let batalhas = 0;   // número da batalha: cartão de outra batalha não desliza a barra
+
+// ---------- menu de comandos ----------
+// o que o golpe faz além do dano, em poucas palavras (aparece no botão)
+export function efeitoCurto(h) {
+  const f = h.efeito; if (!f) return '';
+  const p = [], pc = x => Math.round(x * 100) + '%';
+  if (f.status) p.push(`${pc(f.chance ?? 1)} ${STATUS[f.status].nome.toLowerCase()}`);
+  if (f.critico) p.push('crítico certo');
+  if (f.golpes) p.push(`${f.golpes} golpes`);
+  if (f.cura) p.push(`cura ${pc(f.cura)}`);
+  if (f.protege) p.push(f.protege > 1 ? `protege ${f.protege} turnos` : 'protege');
+  if (f.dreno) p.push(`rouba ${pc(f.dreno)}`);
+  if (f.recuo) p.push(`recuo ${pc(f.recuo)}`);
+  if (f.buff) for (const k in f.buff) p.push(`${f.em === 'alvo' ? 'rival: ' : ''}${SIGLA[k]} ${f.buff[k] > 0 ? '+' : '−'}${Math.abs(f.buff[k])}`);
+  return p.join(' · ');
+}
+const TIPO = { fisico: 'Golpe de corpo', magico: 'Golpe de magia', suporte: 'Apoio' };
+const explicar = id => { const h = HABILIDADES[id]; return `${h.nome}: ${h.desc}${h.tipo === 'suporte' ? '' : ` ${TIPO[h.tipo]}; sempre acerta.`}`; };
+const pergunta = () => `O que ${nomeDe(ativo(B.s, 0), 0)} faz?`;
+function menu(ligado) {
+  const M = $('#bMenu'), eu = ativo(B.s, 0), alvo = ativo(B.s, 1); M.textContent = ''; M.classList.toggle('off', !ligado);
+  const gh = M.appendChild(el('div', 'golpes')), ga = M.appendChild(el('div', 'acoes'));
+  const bt = (pai, cls, fn, off) => { const b = el('button', cls); b.type = 'button'; b.disabled = !!off; b.onclick = fn; pai.appendChild(b); return b; };
+  eu.hab.forEach((id, i) => {
+    const h = HABILIDADES[id], sup = h.tipo === 'suporte', mult = sup ? 1 : multElemento(h.el, tipos(alvo)), ic = iconeDoGolpe(id), pode = podeUsar(eu, id), falta = h.custo > eu.b.en;
+    let segurou = false, relogio = 0;
+    const b = bt(gh, 'hab' + (ehSupremo(id) ? ' sup' : '') + (mult > 1 ? ' vant' : mult < 1 ? ' fraco' : ''), () => { if (segurou) { segurou = false; return; } turno({ t: 'hab', id }); }, !pode);
+    b.style.setProperty('--cor', ic.cor); b.dataset.hab = id;
+    const q = el('span', 'ic'); q.append(elIcone(ic.nome, ic.cor, '', ic.marca));
+    const tx = el('span', 'tx'), dt = el('span', 'dt'), f = el('i', 'f', sup ? 'Apoio' : `Força ${h.efeito && h.efeito.golpes ? h.efeito.golpes + '×' : ''}${h.poder}`), e = el('i', 'e' + (falta ? ' falta' : ''));
+    e.append(elIcone('energia', falta ? '#e23d2f' : '#1f9fe0'), String(h.custo)); e.title = h.custo ? `Gasta ${h.custo} de energia` : 'Não gasta energia'; dt.append(f, e);
+    tx.append(el('b', '', h.nome), dt, el('span', 'ef', efeitoCurto(h) || TIPO[h.tipo]));
+    b.append(q, tx);
+    if (mult !== 1) { const v = el('span', 'vt'); v.append(el('i', '', mult > 1 ? '▲' : '▼'), el('em', '', '×' + String(mult).replace('.', ','))); v.title = mult > 1 ? `Vantagem de tipo: ${Math.round((mult - 1) * 100)}% a mais de dano` : `Desvantagem de tipo: ${Math.round((1 - mult) * 100)}% a menos de dano`; b.append(v); }
+    b.append(el('kbd', '', String(i + 1)));
+    b.title = explicar(id);
+    // passar o mouse (ou segurar o dedo) explica o golpe na pilha de fala, sem usar
+    b.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && B && !B.ocupado) $('#bLog').textContent = explicar(id); });
+    b.addEventListener('pointerleave', ev => { clearTimeout(relogio); if (ev.pointerType === 'mouse' && B && !B.ocupado) $('#bLog').textContent = pergunta(); });
+    b.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse') return; segurou = false; relogio = setTimeout(() => { segurou = true; if (B && !B.ocupado) $('#bLog').textContent = explicar(id); }, 420); });
+    for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => clearTimeout(relogio));
+  });
+  gh.dataset.n = eu.hab.length;   // 1.18: sem lugares vazios; com menos de quatro golpes, os que existem crescem e ocupam o espaço todo
+  const it = J.jogador.itens, caixas = ['soberana', 'arcana', 'comum'].filter(t => it['caixa_' + t] > 0), n = caixas.reduce((a, t) => a + it['caixa_' + t], 0), sel = B.s.tipo === 'selvagem';
+  const acao = (cls, icone, cor, nome, sub, tecla, fn, off) => { const b = bt(ga, 'acao ' + cls, fn, off), t = el('span', 'tx'); t.append(el('b', '', nome)); if (sub) t.append(el('span', '', sub)); b.append(elIcone(icone, cor), t, el('kbd', '', tecla)); b.dataset.tecla = tecla.toLowerCase(); return b; };
+  acao('cx', 'caixa', '#d9a05a', `Pilha ×${n > 99 ? '99+' : n}`, sel ? (n ? `até ${Math.round(chanceCaptura(alvo, eu.lv, caixas[0]) * 100)}%` : 'acabou') : 'tem dono', 'C', () => turno({ t: 'caixa' }), !sel || !n);
+  acao('', 'pocao', '#e2553d', 'Item', '', 'I', () => turno({ t: 'item' }), !!B.pvp || !Object.keys(it).some(k => ITENS[k] && ITENS[k].cat === 'consumivel' && it[k] > 0));
+  acao('', 'pata', '#22b8a6', 'Trocar', '', 'T', () => turno({ t: 'trocar' }), !B.s.lados[0].time.some(m => m.hp > 0 && m !== eu));
+  acao('', sel ? 'vento' : 'bandeira', '#8a7fd6', sel ? 'Fugir' : 'Desistir', '', 'F', () => turno({ t: sel ? 'fugir' : 'desistir' }));
+}
+// lista de escolha no painel: devolve o índice escolhido, ou null em Voltar. Cada opção: { txt } ou { no: elemento pronto }, mais off.
+function escolher(titulo, opcoes, voltar = true) {
+  return new Promise(res => {
+    $('#painel .caixa').className = 'caixa'; $('#pT').textContent = titulo; const c = $('#pC'), b = $('#pB'); c.textContent = ''; b.textContent = '';
+    opcoes.forEach((o, i) => { const x = el('button', 'linha' + (o.no ? ' rica' : '')); x.type = 'button'; x.disabled = !!o.off; if (o.no) x.append(o.no); else x.textContent = o.txt; x.onclick = () => { $('#painel').hidden = true; res(i); }; c.appendChild(x); });
+    if (voltar) { const x = el('button', 'volta', 'Voltar'); x.type = 'button'; x.onclick = () => { $('#painel').hidden = true; res(null); }; b.appendChild(x); }
+    $('#painel').hidden = false;
+  });
+}
+export { escolher };
+function painel(titulo, linhas, botoes = ['Continuar']) {
+  return new Promise(res => {
+    $('#painel .caixa').className = 'caixa'; $('#pT').textContent = titulo; const c = $('#pC'), b = $('#pB'); c.textContent = ''; b.textContent = '';
+    for (const l of linhas) { if (l instanceof Node) { c.appendChild(l); continue; } const p = document.createElement('p'); p.textContent = l; c.appendChild(p); }   // uma linha pode ser texto ou um pedaço pronto (o retrato da criatura na loja)
+    botoes.forEach((t, i) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (!i) x.className = 'pri'; x.onclick = () => { $('#painel').hidden = true; res(i); }; b.appendChild(x); });
+    $('#painel').hidden = false;
+  });
+}
+export { painel };
+// uma linha de criatura para escolher: retrato, nome, nível, barra de vida e como ela está
+function linhaCriatura(m, i) {
+  const a = atributos(m), no = el('span', 'lc'), t = el('span', 't'), st = m.b && m.b.status, sit = m.hp <= 0 ? 'desmaiou' : B && i === B.s.lados[0].ativo ? 'em campo' : st ? STATUS[st.id].nome.toLowerCase() : '';
+  const l1 = el('span', 'l1'); l1.append(el('b', '', nomeProprio(m)), el('em', '', 'Nv ' + m.lv), chipsDeTipos(ESPECIES[m.sp], true));
+  const l2 = el('span', 'l2'); l2.append(barra(m.hp / a.hp, corDaVida(m.hp / a.hp)), el('i', '', `${Math.max(0, m.hp)}/${a.hp}${sit ? ' · ' + sit : ''}`));
+  t.append(l1, l2); no.append(retrato(m, 40), t); return { no };
+}
+const linhaItem = (k, n, extra) => { const no = el('span', 'lc'), t = el('span', 't'), l1 = el('span', 'l1'); l1.append(el('b', '', `${ITENS[k] ? ITENS[k].nome : k}`), el('em', '', '×' + n)); t.append(l1, el('i', 'd', extra || (ITENS[k] ? ITENS[k].desc : ''))); no.append(quadroDoItem(k), t); return { no }; };
+const escolherTroca = obrigatoria => escolher('Quem entra na batalha?', B.s.lados[0].time.map((m, i) => ({ ...linhaCriatura(m, i), off: m.hp <= 0 || i === B.s.lados[0].ativo })), !obrigatoria);
+
+// ---------- entradas em cena ----------
+// a criatura sai de uma pilha jogada do lado do dono (lado 0 = eu, da esquerda; 1 = o rival, da direita)
+async function soltar(lado) {
+  const P = posicoes(), p = lado === 0 ? P.meu : P.ini, a = lado === 0 ? A.meu : A.ini, k = lado === 0 ? -1 : 1, x0 = p.x + k * 70, y0 = p.y - 46;
+  const cx = A.caixa = { x: x0, y: y0, aberta: false, treme: false }; tocar('caixa_joga', { vol: 0.7 });
+  await anima(300, q => { cx.x = x0 + (p.x - x0) * q; cx.y = y0 + (p.y - 12 - y0) * q - Math.sin(q * Math.PI) * 26; });
+  cx.aberta = true; tocar('troca'); estouro(p.x, p.y - 16, '#fff3d6', 12, 70); A.clarao = Math.max(A.clarao, FX.calmo ? 0.1 : 0.35);
+  a.dy = -10; await anima(260, q => { a.s = q < 0.7 ? 1.14 * (q / 0.7) : 1.14 - 0.14 * ((q - 0.7) / 0.3); a.dy = -10 * (1 - q); a.sx = 1 - 0.1 * Math.sin(q * Math.PI); a.sy = 1 + 0.12 * Math.sin(q * Math.PI); });
+  a.s = a.sx = a.sy = 1; a.dy = 0; A.caixa = null; poeira(p.x, p.y);
+  await quique(a, 9, 230);   // 1.16: cai no tablado e quica duas vezes, cada vez mais baixo
+}
+// dois quiques: achata no chão, sobe esticando, e de novo, mais baixo
+function quique(a, alto, ms) {
+  return anima(ms, q => { const v = Math.min(1, q / 0.85), u = v < 0.6 ? v / 0.6 : (v - 0.6) / 0.4, h = v < 0.6 ? alto : alto * 0.4, ar = Math.sin(u * Math.PI), chao = Math.max(0, 1 - ar * 3) * (q > 0.85 ? (1 - q) / 0.15 : 1); a.dy = -ar * h; a.sy = 1 + 0.1 * ar - 0.14 * chao; a.sx = 1 - 0.07 * ar + 0.12 * chao; }).then(() => { a.dy = 0; a.sx = a.sy = 1; });
+}
+// a comemoração da vitória: dois pulinhos com brilhos no alto de cada um
+async function comemorar() {
+  const a = A.meu, P = posicoes(); if (!(a.s > 0.9) || ativo(B.s, 0).hp <= 0) return; if (a.volta) { await a.volta; a.volta = null; }
+  for (const alto of [13, 9]) { estouro(P.meu.x, P.meu.y - 44, alto > 10 ? '#ffc93c' : '#fff3d6', 7, 55); await anima(250, q => { const ar = Math.sin(q * Math.PI), chao = Math.max(0, 1 - ar * 3); a.dy = -ar * alto; a.sy = 1 + 0.14 * ar - 0.16 * chao; a.sx = 1 - 0.09 * ar + 0.13 * chao; }); }
+  await anima(80, q => { a.sy = 0.84 + 0.16 * q; a.sx = 1.13 - 0.13 * q; }); a.dy = 0; a.sx = a.sy = 1;
+}
+// o selvagem pula do mato; o chefe cai do alto e a tela treme
+async function surgir(chefe) {
+  const P = posicoes(), a = A.ini;
+  if (chefe) { a.s = 1; a.dy = -P.ini.y - 70; await anima(360, q => { a.dy = (-P.ini.y - 70) * (1 - q * q); }); a.dy = 0; impacto(true); tocar('rugido', { vol: 0.9 }); estouro(P.ini.x, P.ini.y, '#c9b89a', 18, 90); await anima(220, q => { const o = Math.sin(q * Math.PI); a.sx = 1 + 0.2 * o; a.sy = 1 - 0.18 * o; }); a.sx = a.sy = 1; return; }
+  estouro(P.ini.x, P.ini.y - 4, '#7ddc74', 10, 60); a.s = 1; a.sy = 0.25;
+  await anima(380, q => { const pouso = q > 0.82 ? Math.sin((q - 0.82) / 0.18 * Math.PI) : 0; a.dy = -Math.sin(q * Math.PI) * 18 + 14 * (1 - Math.min(1, q * 2)); a.sy = Math.min(1, 0.25 + q * 1.6) * (1 - 0.12 * pouso); a.sx = 1 + 0.1 * pouso; });
+  a.dy = 0; a.sx = a.sy = 1; poeira(P.ini.x, P.ini.y);
+}
+// 1.18: a entrada de um lendário — a cena escurece, a câmera chega perto, a silhueta dele desce acesa, e um clarão mostra quem é
+async function surgirLenda(m) {
+  const P = posicoes(), a = A.ini; FX.escuroAlvo = 0.62; camera(0.2, P.ini.x, P.ini.y - 26); a.luz = 1; a.s = 1; a.dy = -46; tocar('rugido', { vol: 0.7, tom: 0.7 });
+  let k = 0; await anima(1500, q => { a.dy = -46 * (1 - q) * (1 - q); a.alfa = Math.min(1, q * 2); if (q > k) { k += 0.06; const g = q * 14; estouro(P.ini.x + Math.cos(g) * 34, P.ini.y - 26 + Math.sin(g) * 16, m.shiny ? '#9fe8ff' : '#ffd24a', 2, 20); } });
+  a.luz = 0; a.dy = 0; a.alfa = 1; A.clarao = FX.calmo ? 0.25 : 1; FX.escuroAlvo = 0; impacto(true, true); estrelas(P.ini.x, P.ini.y - 28); estouro(P.ini.x, P.ini.y - 24, '#ffffff', 26, 120); camera(0);
+  await faixaDoNome('Lendário', forma(m).nome, m, ELEMENTOS[elemento(m)].cor);
+}
+// a faixa com o nome de quem chegou (bosses e lendários)
+async function faixaDoNome(titulo, nome, m, cor) {
+  const c = $('#bCorte'), dur = (FX.calmo ? 800 : 1300) / VEL; c.textContent = ''; c.className = FX.calmo ? 'calmo' : ''; c.style.setProperty('--cor', cor); c.style.setProperty('--dur', dur + 'ms');
+  const fx = el('div', 'fx'), tx = el('div', 'tx'); tx.append(el('span', '', titulo), el('b', '', nome)); fx.append(retrato(m, 64), tx); c.append(fx); c.hidden = false; await new Promise(r => setTimeout(r, dur)); c.hidden = true; c.textContent = '';
+}
+// faixa do golpe supremo: a cena escurece e o nome do golpe atravessa a tela
+async function corteSupremo(m, h, id) {
+  const ic = iconeDoGolpe(id), c = $('#bCorte'), dur = (FX.calmo ? 700 : 1150) / VEL; c.textContent = ''; c.className = FX.calmo ? 'calmo' : '';
+  c.style.setProperty('--cor', ic.cor); c.style.setProperty('--dur', dur + 'ms');
+  const fx = el('div', 'fx'), tx = el('div', 'tx'); tx.append(el('span', '', 'Golpe supremo'), el('b', '', h.nome)); fx.append(retrato(m, 64, { espelha: true }), tx, elIcone(ic.nome, '#fff4dc', '', 2)); c.append(fx); c.hidden = false;
+  FX.escuroAlvo = 0.55; tocar('rugido', { vol: 0.8 }); tocar('conquista', { em: 0.15, vol: 0.7 }); grito(m.sp, m.est, { tom: 0.7 });
+  await new Promise(r => setTimeout(r, dur)); c.hidden = true; c.textContent = ''; FX.escuroAlvo = 0;
+}
+// fecha a tela com faixas, troca o que está por trás e abre de novo (entrar e sair da batalha)
+async function cortina(meio) {
+  const v = $('#veu'); if (!v) { meio(); return; }
+  v.hidden = false; void v.offsetWidth; v.classList.add('on'); await new Promise(r => setTimeout(r, 230)); meio();
+  await new Promise(r => setTimeout(r, 90)); v.classList.remove('on'); setTimeout(() => { if (!v.classList.contains('on')) v.hidden = true; }, 240);
+}
+
+// ---------- animação dos eventos do motor ----------
+async function animar(ev) {
+  const P = posicoes();
+  // O estado que chega (B.s) já é o do fim do turno. Para a barra só descer quando o golpe acerta, a vida mostrada volta ao começo do turno
+  // (vidaAntes) e anda de novo, evento por evento.
+  if (!B.ver) B.ver = vidaAntes(B.s, ev); telas();
+  let supremo = false, golpe = null;
+  for (const e of ev) {
+    if (!B) return;   // a batalha foi fechada no meio (a conexão caiu)
+    const l = e.lado, a = l === 0 ? A.meu : A.ini, p = l === 0 ? P.meu : P.ini, m = l != null ? ativo(B.s, l) : null, nm = m ? nomeDe(m, l) : '', k0 = l === 0 ? 1 : -1;   // k0: para que lado esta criatura olha
+    if (a && a.volta) { await a.volta; a.volta = null; }
+    if (e.t === 'usa') {
+      camera(0); const h = HABILIDADES[e.hab], k = l === 0 ? 1 : -1, alvo = l === 0 ? P.ini : P.meu, fis = h.tipo === 'fisico', vx = alvo.x - p.x, vy = alvo.y - p.y, f = fis ? 0.58 : 0.13; supremo = ehSupremo(e.hab); golpe = h;
+      const grau = supremo ? 2 : h.custo >= 4 ? 1 : 0, cor = h.el ? ELEMENTOS[h.el].cor : '#fff3d6';
+      if (supremo) { $('#bLog').textContent = `${nm} reúne toda a sua força...`; await corteSupremo(m, h, e.hab); if (!B) return; }
+      await dizer(`${nm} usou ${h.nome}!`, 480);
+      if (h.tipo === 'suporte') { tocar('apoio'); estouro(p.x, p.y - 22, cor, supremo ? 22 : 10, 40); await anima(220, q => { const o = Math.sin(q * Math.PI); a.sy = 1 + 0.12 * o; a.sx = 1 - 0.08 * o; }); a.sx = a.sy = 1; }
+      else {
+        // 1.16: antecipação (recua e encolhe; no golpe forte, treme juntando força com a cena mais escura), bote esticado deixando vultos
+        // (o físico vai até encostar no alvo e chega junto com o efeito; o mágico só dá o tranco do disparo) e volta com um pulinho.
+        if (h.visual && (!fis || supremo)) carga(h.visual, p.x, p.y - 24, supremo ? 0.4 : 0.19, grau);
+        if (supremo) FX.escuroAlvo = 0.34;
+        await anima(supremo ? 400 : fis ? 150 : 190, q => { const o = q * (2 - q), t = supremo && !FX.calmo ? Math.sin(q * 70) * 1.3 * q : 0; a.dx = -vx * 0.07 * o + t; a.dy = -vy * 0.07 * o; a.sx = 1 + 0.2 * o; a.sy = 1 - 0.18 * o; });
+        tocar(somDoGolpe(h.el)); FX.escuroAlvo = 0; if (supremo) estouro(p.x, p.y - 24, cor, 20, 100); if (fis) poeira(p.x, p.y);
+        a.vulto = 0.32;
+        // o físico sai na frente e o efeito nasce dele 70 ms depois, já perto do alvo: os dois chegam juntos (o bote dura 70 ms + a viagem curta do efeito)
+        const espera = fis && h.visual ? 70 : 0, bote = fis ? Math.max(140, espera + duracaoDoGolpe(h.visual, true) * 1000 - 20) : 120;
+        await Promise.all([anima(bote, q => { const o = q * (0.4 + 0.6 * q); a.dx = vx * (-0.07 + (f + 0.07) * o); a.dy = vy * (-0.07 + (f + 0.07) * o); a.sx = 1.2 - 0.34 * q; a.sy = 0.82 + 0.38 * q; }),
+          dorme(espera).then(() => lancar(h.visual, { x: p.x + k * 10, y: p.y - 24 }, { x: alvo.x, y: alvo.y - 22 }, fis, grau))]);
+        if (!h.visual) batida(alvo.x, alvo.y - 22, k);   // golpe de corpo: corte e estrela no alvo
+        if (supremo) { A.clarao = Math.max(A.clarao, FX.calmo ? 0.15 : 0.8); estouro(alvo.x, alvo.y - 24, cor, 26, 130); estouro(alvo.x, alvo.y - 24, '#ffffff', 12, 80); }
+        a.volta = anima(fis ? 210 : 170, q => { const r = 1 - q; a.dx = vx * f * r; a.dy = vy * f * r - (fis ? Math.sin(q * Math.PI) * 7 : 0); a.sx = 0.86 + 0.14 * q; a.sy = 1.2 - 0.2 * q; }).then(() => { a.dx = a.dy = 0; a.sx = a.sy = 1; });   // volta ao lugar enquanto o alvo sente o golpe
+      }
+    }
+    else if (e.t === 'dano') {
+      const z = l === 0 ? -1 : 1, forte = e.crit || supremo, g = forte ? 1.5 : 1; tocar(e.crit ? 'critico' : 'dano'); if (l === 0) vibrar(forte ? 60 : 25);
+      if (e.status) a.pisca = 0.16; else { impacto(e.crit, supremo); if (forte || e.mult > 1) tranco(forte ? 0.12 : 0.06, p.x, p.y - 26); a.branco = forte ? 0.27 : 0.09; }   // o acerto: a cena congela, a câmera treme e o alvo pisca em branco (no crítico, o dobro; no golpe forte, mais ainda)
+      B.ver[l] -= e.v; estouro(p.x, p.y - 24, e.status ? COR_DA_DOR[e.status] || '#ff8a2e' : '#fff3d6', forte ? 14 : 8);
+      numero(p.x, p.y - 50, '-' + e.v, e.status ? COR_DA_DOR[e.status] || '#ffb070' : e.crit ? '#ffc93c' : '#fff', { g: e.crit, rot: e.status ? '' : e.crit ? 'CRÍTICO!' : e.mult > 1 ? 'VANTAGEM' : e.mult < 1 ? 'FRACO' : e.protegido ? 'PROTEGIDO' : '', corRot: e.crit ? '#ffc93c' : e.mult > 1 ? '#8be37f' : '#c9bfd6' }); telas();
+      if (e.crit && !FX.calmo) A.clarao = Math.max(A.clarao, 0.3);
+      // 1.16: o tranco — o corpo é jogado para trás, amassa, tomba um pouco e volta balançando (a dor da condição é só um estremecer)
+      if (e.status) await anima(220, q => { const r = 1 - q, o = Math.cos(q * 9.4) * r; a.dx = Math.sin(q * 22) * 2 * r; a.sx = 1 + 0.09 * o; a.sy = 1 - 0.08 * o; });
+      else await anima(300, q => { const r = 1 - q, o = Math.cos(q * 9.4) * r; a.dx = z * 9 * g * r * Math.abs(Math.cos(q * 4.7)); a.dy = -z * 3 * g * r; a.sx = 1 + 0.2 * o; a.sy = 1 - 0.18 * o; a.rot = z * 0.13 * g * r * Math.cos(q * 6.3); });
+      a.dx = a.dy = a.rot = 0; a.sx = a.sy = 1;
+      if (e.crit) await dizer('Golpe crítico!', 420); if (e.mult > 1) await dizer('Vantagem de elemento: pegou em cheio!', 560); else if (e.mult < 1) await dizer('Desvantagem de elemento: pegou de raspão.', 560); if (e.recuo) await dizer(`${nm} se machucou com o impacto!`, 520);
+    }
+    // 1.16: a condição passa a aparecer no corpo no instante em que pega (a.cond; quem desenha é a cena) e fica até passar, a criatura sair ou desmaiar
+    else if (e.t === 'status') { tocar('status'); a.cond = e.id; pulsoDaCondicao(e.id, p.x, p.y - 22, p.y, k0); telas(); numero(p.x, p.y - 58, STATUS[e.id].nome.toUpperCase(), ICONE_DA_CONDICAO[e.id][1]); await dizer(`${nm} ${FRASE[e.id]}`, 620); }
+    else if (e.t === 'travado') { pulsoDaCondicao(e.id, p.x, p.y - 22, p.y, k0); anima(320, q => { a.dx = Math.sin(q * 26) * 2 * (1 - q); }).then(() => { a.dx = 0; }); await dizer(`${nm} não consegue agir!`, 620); }
+    else if (e.t === 'sofre') { tocar('status', { vol: 0.6 }); pulsoDaCondicao(e.id, p.x, p.y - 22, p.y, k0); await dizer(`${nm} sofre com ${STATUS[e.id].nome.toLowerCase()}!`, 480); }
+    else if (e.t === 'passou' || e.t === 'acordou') { if (a.cond) estouro(p.x, p.y - 26, '#fff3d6', 6, 36); a.cond = null; telas(); await dizer(`${nm} se recuperou.`, 480); }
+    else if (e.t === 'cura') { B.ver[l] += e.v; tocar('cura_b'); estouro(p.x, p.y - 24, '#7ddc74', 8); sinalDeCura(p.x, p.y - 24); numero(p.x, p.y - 50, '+' + e.v, '#8be37f'); telas(); await dizer(`${nm} recuperou ${e.v} de vida!`, 560); }
+    else if (e.t === 'protege') { tocar('protege'); a.escudo = true; sinalDeEscudo(p.x, p.y - 22); estouro(p.x, p.y - 24, '#22b8a6', 10, 50); telas(); await dizer(`${nm} se protegeu!`, 560); }
+    else if (e.t === 'buff') {
+      const d = golpe && golpe.efeito && golpe.efeito.buff ? golpe.efeito.buff[e.attr] : 0, sobe = d ? d > 0 : e.n > 0;   // para onde o atributo andou neste golpe (e.n é só onde ele ficou)
+      if (e.mudou) { tocar(sobe ? 'sobe' : 'desce'); sinalDeAtributo(p.x, p.y - 26, sobe); numero(p.x, p.y - 58, `${SIGLA[e.attr]} ${sobe ? '▲' : '▼'}`, sobe ? '#8be37f' : '#ff8f7a'); telas(); }
+      await dizer(e.mudou ? `${ATTR[e.attr]} de ${nm} ${sobe ? 'subiu' : 'caiu'}!` : `${ATTR[e.attr]} de ${nm} não muda mais.`, 560);
+    }
+    else if (e.t === 'falhou') { tocar('nao'); await dizer('Faltou energia!', 520); }
+    else if (e.t === 'desmaiou') {   // 1.16: tomba para trás, bate no chão levantando poeira e some
+      semSinais(a); a.fraca = false; if (m) grito(m.sp, m.est, { tom: 0.8, vol: 0.8 }); tocar('desmaio', { em: 0.12 }); let caiu = false;
+      await anima(460, q => { const c = Math.min(1, q / 0.5), o = c * c, quica = c >= 1 && q < 0.72 ? Math.sin((q - 0.5) / 0.22 * Math.PI) : 0; a.rot = -k0 * (1.5 * o - 0.12 * quica); a.dx = -k0 * 7 * o; a.dy = -9 * o - 2 * quica; a.sy = 1 - 0.08 * o; a.alfa = q < 0.66 ? 1 : 1 - (q - 0.66) / 0.34; if (c >= 1 && !caiu) { caiu = true; poeira(p.x - k0 * 16, p.y + 2); } });
+      a.s = 0; a.rot = a.dx = a.dy = 0; a.alfa = a.sy = 1; telas(); await dizer(`${nm} desmaiou!`, 620);
+    }
+    else if (e.t === 'troca') { a.s = 0; semSinais(a); telas(); await (l && B.enxame ? surgir(false) : soltar(l)); grito(ativo(B.s, l).sp, ativo(B.s, l).est); await dizer(l && B.enxame ? `${nomeDe(ativo(B.s, l), l)} apareceu!` : `${nomeDe(ativo(B.s, l), l)}, é com você!`, 520); }
+    else if (e.t === 'anuncio') await dizer(e.txt, 700);
+    else if (e.t === 'fuga') { tocar(e.ok ? 'fuga' : 'nao'); await dizer(e.ok ? 'Você escapou em segurança!' : 'Não deu para fugir!', 600); }
+    if (!B) return; telas();
+  }
+  if (B) { if (!B.acabou) B.ver = null; sinais(); telas(); }   // batalha encerrada: os cartões ficam como a luta terminou (o time curado depois de uma derrota só aparece no mapa)
+}
+
+// ---------- fluxo ----------
+// Toda decisão vem da Sessao (J.ses): aqui só se pede, se anima o que voltou e se mostra o resultado.
+const pedir = async (metodo, args) => { const r = await J.pedir(metodo, args); if (B && J.ses.b) B.s = J.ses.b.s; else if (B && r.fim && r.fim.s) B.s = r.fim.s; return r; };
+function montar(o) {
+  B = { ocupado: true, n: ++batalhas, hist: [], turnoN: 0, dica: 0, hora: J.hora ?? horaDoJogo(), ...o };   // hora: a luz da cena é a do mapa quando a batalha começou
+  resetCena(); cenario(B.regiao || 'campo'); porVel(lerConf().velBatalha); J.modo = 'batalha'; $('#bat').hidden = false; if (J.ajustar) J.ajustar(); $('#hud').hidden = true; $('#faixa').hidden = true; J.faixaT = 0; fecharHistorico(); $('#bCorte').hidden = true;
+  $('#bLog').textContent = ''; dica(); sinais(); telas(); menu(false);
+}
+const abrirCena = async r => { await abrirPintura(r.b.regiao); return cortina(() => { const b = r.b; montar({ s: J.ses.b ? J.ses.b.s : b.s, nome: b.nome, chefeSelvagem: b.chefeSelvagem, lendario: b.lendario || null, enxame: !!b.enxame, regiao: b.regiao, tutorial: b.tutorial || null }); }); };
+// a dica da Anselma no treino e na primeira captura (some fora do tutorial)
+function dica() { const d = $('#bDica'), L = B && B.tutorial ? TUTORIAL[B.tutorial === 'treino' ? 'dicaTreino' : 'dicaCaptura'] : null; d.hidden = !L; if (L) { d.textContent = ''; d.append(el('b', '', 'Anselma'), el('span', '', L[Math.min(B.dica, L.length - 1)])); } }
+// selv: { ficha, m } (selvagem do mapa) — ou r já aberto pela Sessao (fenda da Yurzo, tutorial)
+// Enquanto o pedido está no ar o mapa fica parado (J.encontrando): sem isso, no online, cada quadro mandava outro "encontrar" e o servidor
+// respondia "Já em batalha" — o aviso "Sumiu" que aparecia depois da batalha. A pausa vale até a cortina fechar e a batalha existir (B):
+// se o mapa voltasse a andar durante a cortina, o lumeiro encostava de novo no selvagem e saía um segundo pedido.
+export async function iniciarBatalha(selv, aberta) {
+  if (B || J.encontrando) return null;
+  let r = aberta;
+  if (!r) {
+    J.encontrando = true; const modo = J.modo; if (modo === 'mundo') J.modo = 'conversa';
+    try { r = await pedir('encontrar', [selv.ficha]); } catch (e) { r = { ok: false, motivo: 'Sem resposta.' }; }
+    if (!r.ok) { J.encontrando = false; if (J.modo === 'conversa' && modo === 'mundo') J.modo = 'mundo'; const i = J.selvagens.indexOf(selv); if (i >= 0) J.selvagens.splice(i, 1); J.carencia = 1.5; if (r.motivo !== 'Já em batalha.') faixa('Sumiu', r.motivo); return null; }
+  }
+  tocar('encontro'); try { await abrirCena(r); } finally { J.encontrando = false; }
+  B.selv = selv; B.musica = B.lendario ? 'boss' : 'selvagem'; const m = ativo(B.s, 1);   // o lendário tem a música dos bosses
+  if (B.lendario) await surgirLenda(m); else await surgir(false); grito(m.sp, m.est, B.lendario ? { tom: 0.8 } : undefined);
+  if (m.shiny) { const P = posicoes(); estouro(P.ini.x, P.ini.y - 28, '#fff', 24, 90); tocar('conquista', { vol: 0.6 }); await dizer('Um brilho diferente... é prismático!', 900); }
+  if (B.enxame) await dizer(`Um enxame! São ${B.s.lados[1].time.length} seguidos, e dá para capturar todos.`, 1300);
+  await dizer(B.lendario ? `${nomeDe(m, 1)}, o lendário, encara você!` : `${nomeDe(m, 1)} apareceu no seu caminho!`, B.lendario ? 900 : undefined);
+  await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
+  return new Promise(res => { B.res = res; pronto(); });
+}
+// Batalha contra lumeiro, chefe selvagem ou o Cavaleiro: metodo = 'desafiar' | 'chefe' | 'cavaleiro' | 'tutorial'. Resolve com o resultado do fim (ou null se não abriu).
+// quem = { nome, fala, cor, visual | imagem }: o mestre entra com faixa diagonal, retrato e uma fala curta.
+export async function iniciarDesafio(metodo, args = [], quem = null) {
+  if (B) return null;
+  const r = await pedir(metodo, args); if (!r.ok) { await painel('Agora não', [r.motivo]); return null; }
+  if (r.b && r.b.s && r.b.s.tipo === 'selvagem') return iniciarBatalha(null, r);   // o tutorial da captura abre um selvagem
+  tocar('encontro'); await abrirCena(r); B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
+  if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500 / VEL); if (!B) return null; }
+  await dizer(B.chefeSelvagem ? `${B.nome} bloqueia o caminho!` : `${B.nome} quer batalhar!`, 800);
+  if (B.chefeSelvagem) { await surgir(true); await faixaDoNome('Boss', B.nome, ativo(B.s, 1), '#e2553d'); if (!B) return null; grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
+  else { await soltar(1); grito(ativo(B.s, 1).sp, ativo(B.s, 1).est); await dizer(`${B.nome} mandou ${nomeDe(ativo(B.s, 1), 1)}!`, 700); }
+  await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
+  return new Promise(res => { B.res = res; pronto(); });
+}
+// Duelo amistoso contra outro jogador: o servidor resolve o turno quando os dois escolhem. canal = { acao(a), esperar() }.
+export async function iniciarPvp(s, rival, canal) {
+  tocar('encontro'); await abrirPintura('campo'); await cortina(() => montar({ s, nome: rival, regiao: 'campo', pvp: canal, musica: 'desafiador' }));
+  await dizer(`Duelo amistoso contra ${rival}!`, 900);
+  await soltar(1); await soltar(0);
+  return new Promise(res => { B.res = res; pronto(); });
+}
+function fecharTela() { zerarEfeitos(); const en = $('#bEntrada'); if (en) en.remove(); $('#bat').hidden = true; if (J.ajustar) J.ajustar(); $('#hud').hidden = false; $('#bCorte').hidden = true; fecharHistorico(); }
+// a conexão caiu no meio: fecha a cena sem resultado
+export function abortarBatalha() { if (!B) return; const res = B.res; B = null; fecharTela(); $('#painel').hidden = true; if (J.modo === 'batalha') J.modo = 'mundo'; if (res) res(null); }
+async function turnoPvp(minha) {
+  let r; const manda = async a => { $('#bLog').textContent = 'Esperando o rival escolher...'; const x = await B.pvp.acao(a); if (!B) return null; if (x.ok && x.s) B.s = x.s; return x; };
+  r = await manda(minha); if (!r) return; if (!r.ok) { await dizer(r.motivo, 900); return pronto(); }
+  for (;;) {
+    B.acabou = !!r.fim; await animar(r.ev); if (!B) return; if (r.fim) return fim(r.fim);
+    if (r.pendente) { const i = await escolherTroca(true); r = await manda({ t: 'troca', i }); if (!r) return; if (!r.ok) { await dizer(r.motivo, 900); r = { ev: [], pendente: true }; } continue; }
+    if (B.s.pendente.length) { $('#bLog').textContent = 'O rival está escolhendo quem entra...'; r = await B.pvp.esperar(); if (!B) return; if (r.s) B.s = r.s; continue; }
+    return pronto();
+  }
+}
+function pronto() { B.ocupado = false; telas(); menu(true); dica(); $('#bLog').textContent = pergunta(); }
+
+async function turno(a) {
+  if (!B || B.ocupado) return; B.ocupado = true; menu(false);
+  const s = B.s, eu = ativo(s, 0), alvo = ativo(s, 1); let minha = a;
+  if (a.t === 'trocar') { const i = await escolherTroca(false); if (i == null) return pronto(); minha = { t: 'troca', i }; }
+  else if (a.t === 'item') {
+    const jog = J.jogador, ids = Object.keys(jog.itens).filter(k => ITENS[k] && ITENS[k].cat === 'consumivel' && jog.itens[k] > 0);
+    const i = await escolher('Usar qual item?', ids.map(k => linhaItem(k, jog.itens[k]))); if (i == null) return pronto();
+    const id = ids[i], time = s.lados[0].time; let quem = eu;
+    if (ITENS[id].usa.revive || time.length > 1 && !ITENS[id].usa.energia) { const q = await escolher('Em quem?', time.map(linhaCriatura)); if (q == null) return pronto(); quem = time[q]; }
+    minha = { t: 'item', id, alvo: quem.id };
+  }
+  else if (a.t === 'caixa') {
+    const tipos = ['comum', 'arcana', 'soberana'].filter(t => J.jogador.itens['caixa_' + t] > 0);
+    if (tipos.length > 1) { const i = await escolher('Usar qual pilha?', tipos.map(t => linhaItem('caixa_' + t, J.jogador.itens['caixa_' + t], `Chance de captura: ${Math.round(chanceCaptura(alvo, eu.lv, t) * 100)}%`))); if (i == null) return pronto(); minha = { t: 'caixa', tipo: tipos[i] }; } else minha = { t: 'caixa', tipo: tipos[0] };
+  }
+  else if (a.t === 'desistir') { if (await painel('Desistir?', ['A batalha termina como derrota, mas você fica onde está e não perde nada.'], ['Continuar lutando', 'Desistir']) !== 1) return pronto(); }
+  B.turnoN++; B.dica++;
+  if (B.pvp) return turnoPvp(minha.t === 'troca' || minha.t === 'hab' || minha.t === 'desistir' ? minha : { t: 'passa' });
+  const nomeAlvo = forma(alvo).nome, repetida = !!(J.jogador.capturas || {})[alvo.sp], r = await pedir('turno', [minha]);
+  if (!B) return;
+  if (!r.ok) { B.turnoN--; await dizer(r.motivo, 900); return pronto(); }
+  B.ver = vidaAntes(B.s, r.ev || []); B.acabou = !!r.fim;   // os cartões mostram a vida de antes dos golpes deste turno
+  if (r.item) { if (ITENS[minha.id] && ITENS[minha.id].usa.status && minha.alvo === eu.id) A.meu.cond = null; telas(); tocar('cura_b'); await dizer(`Você usou ${r.item.nome} em ${r.item.alvo}.`, 700); }
+  if (r.captura) {
+    const P = posicoes(), tipo = r.captura.tipo, k = A.caixa = novaCaixa(tipo, P.meu.x, P.meu.y - 30);
+    $('#bLog').textContent = `Você usou uma ${CAIXAS[r.captura.tipo].nome}!`; lembrar($('#bLog').textContent); tocar('caixa_joga');
+    await jogarCaixa(k, P, anima, camera); await abrirCaixa(k, P, anima, A.ini, camera, tocar);
+    // a tensão: a cada tremida o som fica mais agudo, a pilha treme mais forte e a tela escurece um pouco mais
+    // 1.13: a primeira captura de cada espécie passa no tempo certo, sem acelerar; nas repetidas a espera é menor, segue a velocidade da batalha e Enter (ou um toque na fala) pula
+    const pausa = ms => repetida ? new Promise(res => { const fim = () => { clearTimeout(t); pular = null; res(); }, t = setTimeout(fim, ms * 0.6 / VEL); pular = fim; }) : new Promise(res => setTimeout(res, ms));
+    for (let i = 0; i < r.captura.tremidas; i++) { const ten = tensaoDaCaixa(i); await pausa(340 + i * 60); FX.escuroAlvo = ten.escuro; k.treme = true; k.forca = i + 1; tocar('caixa_treme', { tom: ten.tom, fixo: true }); camera(0.16 + 0.07 * (i + 1), P.ini.x, P.ini.y - 12); estouro(k.x, k.y - 4, COR_DA_CAIXA[tipo][1], 4 + i * 3, 34); await pausa(260 + i * 30); k.treme = false; }
+    await pausa(r.captura.tremidas ? 460 : 300); camera(0);
+    if (r.captura.ok) {
+      const c = r.pego || (r.fim && r.fim.resumo && r.fim.resumo.capturado) || {}, rar = ESPECIES[alvo.sp].raridade, grau = ['comum', 'incomum', 'raro', 'epico', 'lendario'].indexOf(rar), cor = COR_RARO[rar] || '#ffc93c', meioX = Math.round((P.ini.x + P.meu.x) / 2);   // as palavras grandes vão no meio do palco, para não sair da tela
+      FX.escuroAlvo = 0; tocar('captura', { fixo: true }); estrelas(k.x, k.y - 4); estouro(k.x, k.y, COR_DA_CAIXA[tipo][1], 12, 80); capturou(k, anima);
+      if (grau > 0) { estouro(k.x, k.y - 4, cor, 8 + grau * 6, 70 + grau * 22); if (grau >= 2) FX.clarao = 0.5; numero(meioX, k.y - 30, RARO[rar].toUpperCase() + '!', cor, { g: grau >= 2 }); }   // efeito pela raridade: quanto mais rara, mais brilho
+      anima(700, q => { A.meu.dy = -Math.abs(Math.sin(q * Math.PI * 2)) * 10 * (1 - q * 0.3); }).then(() => { A.meu.dy = 0; });                                                                                                                                                                   // a sua criatura comemora
+      await dizer(`Pronto! ${nomeAlvo} está na sua Lumbra!`, 1100);
+      if (alvo.shiny) { for (let i = 0; i < 3; i++) { estrelas(k.x + (i - 1) * 16, k.y - 10 - i * 6); tocar('critico', { tom: 1.3 + i * 0.15, vol: 0.5 }); await dorme(150); } await dizer(`✦ É um ${nomeAlvo} prismático! ✦`, 1300); }
+      if (c.novaEspecie) { tocar('conquista', { fixo: true }); for (const dx of [-26, 0, 26]) estouro(k.x + dx, k.y - 12, '#ffc93c', 10, 90); numero(meioX, k.y - 44, 'NOVA ESPÉCIE!', '#ffc93c', { g: true }); await new Promise(res => setTimeout(res, 300)); await dizer(`${nomeAlvo} entrou para o seu Luminário!`, 1700); }   // primeira descoberta: a comemoração não acelera
+    }
+    if (r.captura.ok && !r.fim) { A.caixa = null; A.ini.s = 0; semSinais(A.ini); }   // 1.21: enxame, o próximo já vem
+    if (!r.captura.ok) { FX.escuroAlvo = 0; k.aberta = true; tocar('escapou'); estouro(k.x, k.y, COR_DA_CAIXA[tipo][2], 14); await dorme(140); A.caixa = null; await vai(A.ini, 's', 1, 240); await dizer(`Ah, não! ${nomeAlvo} escapou da Lumbra!`); }
+  }
+  await animar(r.ev); if (!B) return;
+  if (r.fim) return fim(r.fim);
+  if (r.pendente) { const i = await escolherTroca(true); const t = await pedir('substituir', [i]); if (!B) return; await animar(t.ev || []); if (!B) return; }
+  pronto();
+}
+
+async function fim(f) {
+  $('#bDica').hidden = true;
+  if (f.tipo === 'vitoria') { await comemorar(); if (!B) return; }   // 1.16: quem venceu comemora com dois pulinhos antes do resultado
+  // a evolução não acelera com a velocidade da batalha: é um momento do jogo
+  const evos = f.resumo && f.resumo.evolucoes && f.resumo.evolucoes.length ? f.resumo.evolucoes : null;
+  if (evos) for (const e of evos) { await cenaDeEvolucao(e); if (!B) return; }   // 1.13: silhueta, partículas do elemento, clarão, comparação de atributos e registro no luminário
+  else for (const e of f.xp) if (e.t === 'evoluiu') { A.evo = { sp: e.sp, de: e.est - 1, para: e.est, shiny: e.shiny, t: 0 }; tocar('evolucao', { fixo: true }); await dizer(`O quê? ${e.de} está evoluindo!`, 2500 * VEL); await dizer(`${e.de} evoluiu para ${e.para}!`, 1800 * VEL); grito(e.sp, e.est); A.evo = null; if (!B) return; }
+  const tipo = f.tipo;
+  if (tipo === 'vitoria') tocar('vitoria', { fixo: true }); else if (tipo === 'derrota') tocar('derrota', { fixo: true });
+  const quer = (tipo !== 'fuga' || (f.resumo && f.resumo.capturados)) && (tipo !== 'desistiu' || f.amistoso) ? await mostrarResultado(f) : null;
+  if (!B) return;
+  if (quer === 'apelido') { const c = f.resumo.capturado, m = [...J.jogador.time, ...J.jogador.armazem].find(x => x.id === c.id); if (m) await pedirApelido(m, 'Apelido', 'Agora não'); if (!B) return; }   // 1.13: dar um nome a quem acabou de chegar
+  if (tipo === 'vitoria' || tipo === 'captura') { const i = J.selvagens.indexOf(B.selv); if (i >= 0) J.selvagens.splice(i, 1); }
+  const res = B.res, casa = tipo === 'derrota' && !f.amistoso && !B.tutorial;
+  await cortina(() => {
+    if (casa) J.naEnfermaria();   // de volta à porta da Enfermaria
+    B = null; fecharTela(); J.carencia = 2.5; J.vivoJa = true; J.modo = 'mundo'; if (J.aoMudar) J.aoMudar();
+  });
+  if (casa) faixa(J.jogador.mapa === 'ilha2' ? 'Vitral' : 'Cidade do Farol', 'Time recuperado');
+  for (const q of f.missoes || []) if (MISSAO[q.id]) avisar(q.n >= q.total ? `Missão pronta: ${MISSAO[q.id].titulo}` : `${MISSAO[q.id].titulo}: ${q.n} de ${q.total}`, q.n >= q.total ? 'exclama' : 'diario');   // o progresso das missões aparece como aviso no mapa
+  if (res) res(f);
+}
+
+// ---------- teclado ----------
+// Na batalha: 1 a 4 = golpes · C pilha · I item · T trocar · F fugir · H histórico · V velocidade · Enter ou Espaço passa a fala.
+// Com uma lista aberta: 1 a 9 escolhe, Esc volta, Enter confirma. Devolve true se a tecla foi usada.
+export function teclaBatalha(e) {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, P = $('#painel');
+  if (!P.hidden) {
+    if (/^[1-9]$/.test(k)) { const b = $('#pC').querySelectorAll('button')[k - 1]; if (b && !b.disabled) { b.click(); return true; } return false; }
+    if (k === 'Escape') { const b = $('#pB .volta') || ($('#pB').children.length > 1 ? $('#pB').lastElementChild : null); if (b) { b.click(); return true; } return false; }
+    if (k === 'Enter' || k === ' ') { const b = $('#pB .pri'); if (b && !b.disabled) { b.click(); return true; } }
+    return false;
+  }
+  if (!B) return false;
+  if (!$('#bHist').hidden) { if (k === 'Escape' || k === 'h' || k === 'Enter') { fecharHistorico(); return true; } return false; }
+  if (k === 'h') { abrirHistorico(); return true; }
+  if (k === 'v') { trocarVel(); return true; }
+  if (k === 'Enter' || k === ' ') { pularFala(); return true; }
+  if (B.ocupado) return false;
+  const M = $('#bMenu'), b = /^[1-4]$/.test(k) ? M.querySelectorAll('.hab')[k - 1] : M.querySelector(`.acao[data-tecla="${k}"]`);
+  if (b) { if (b.disabled) tocar('nao'); else b.click(); return true; }
+  return false;
+}
+export function iniciarTelaDeBatalha() {
+  $('#bVel').onclick = trocarVel; $('#bHistBt').onclick = abrirHistorico; $('#bHist').onclick = e => { if (e.target.id === 'bHist' || e.target.closest('button')) fecharHistorico(); };
+  porVel(lerConf().velBatalha);
+}

@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Vista do mundo</title>
+<body style="margin:0;background:#111">
+<canvas id="c"></canvas>
+<script type="module">
+// Conferência do cenário: ?tx=88&ty=100&z=3 mostra a vista do jogo centrada nesse tile
+import { gerarMundo } from '../engine/mundo.js';
+import { criarTiles } from '../client/mundo/tiles.js';
+import { criarObjetos } from '../client/mundo/objetos.js';
+import { desenharMundo, entidadesFixas } from '../client/mundo/render.js';
+import { criarConstrucoes } from '../client/mundo/construcoes.js';
+import { folhaPessoa, desenharPessoa, TREINADOR_PADRAO } from '../client/sprites/pessoas.js';
+const q = new URLSearchParams(location.search), Z = +q.get('z') || 3, VW = +q.get('vw') || 384, VH = +q.get('vh') || 216;
+const m = gerarMundo(), tiles = criarTiles(), objs = criarObjetos(), cv = document.getElementById('c');
+const base = Object.assign(document.createElement('canvas'), { width: VW, height: VH });
+desenharMundo(base.getContext('2d'), m, tiles, objs, { x: (+q.get('tx') || 88) * 16 - VW / 2, y: (+q.get('ty') || 100) * 16 - VH / 2 }, VW, VH, 0, [...entidadesFixas(m, criarConstrucoes(), 0), ...[0, 1, 2, 3].map(d => ({ y: 86.5 * 16, desenha: (c, ox, oy) => desenharPessoa(c, folhaPessoa(TREINADOR_PADRAO), (86 + d * 1.4) * 16 + ox, 86.5 * 16 + oy, d, d % 3) }))]);
+cv.width = VW * Z; cv.height = VH * Z; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(base, 0, 0, VW * Z, VH * Z);
+document.title = 'pronto';
+</script>

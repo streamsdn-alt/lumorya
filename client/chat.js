@@ -1,0 +1,77 @@
+// Chat do mundo (1.15): uma conversa só, para quem está online. Botão no alto da tela do mapa, painel com as últimas falas e os Campos de escrever,
+// a fala que chega aparece um instante entre os avisos e num balão em cima de quem falou. O servidor limpa o texto e segura o ritmo; aqui só se mostra.
+import { J, $ } from './jogo.js';
+import { O, pede, config } from './online.js';
+import { el, elIcone } from './ui.js';
+import { tocar } from './audio.js';
+import { CHAT, limparFala } from '../content/chat.js';
+
+export const C = { falas: [], novas: 0, aberto: false, baloes: new Map() };   // baloes: conta → { texto, ate, no }
+const GUARDA = 60, curto = nome => String(nome || '').split('#')[0];
+// o chat existe para quem está jogando online, dentro do mundo, e não o desligou na Config
+export const chatLigado = () => !!(O.conta && O.jogando && !O.portao && O.mundo && J.ses && J.ses.online) && (config().hud || {}).chat !== false;
+
+function linha(f) {
+  const p = el('p', f.de === (O.conta && O.conta.id) ? 'eu' : ''); p.append(el('b', '', curto(f.nome)), ' ', f.texto); return p;
+}
+function desenharLista() {
+  const L = $('#chLista'); L.textContent = '';
+  if (!C.falas.length) L.append(el('p', 'vazio', 'Ninguém falou ainda.')); else for (const f of C.falas) L.append(linha(f));
+  L.scrollTop = L.scrollHeight;
+}
+function botao() {
+  const b = $('#hChat'), n = $('#hChatN'), liga = chatLigado(); b.hidden = !liga;
+  n.hidden = !C.novas; n.textContent = C.novas > 9 ? '9+' : String(C.novas);
+  if (!liga && C.aberto) fecharChat();
+}
+// uma fala chegou (do servidor, ou a minha, na resposta do pedido)
+export function chegouFala(f, quieta = false) {
+  if (!f || C.falas.some(x => x.id === f.id)) return;
+  C.falas.push(f); C.falas.sort((a, b) => a.id - b.id); if (C.falas.length > GUARDA) C.falas.splice(0, C.falas.length - GUARDA);
+  if (quieta) return;
+  const minha = f.de === (O.conta && O.conta.id), ligado = chatLigado();
+  if (ligado) { const v = C.baloes.get(f.de); if (v && v.no) v.no.remove(); C.baloes.set(f.de, { texto: f.texto, ate: performance.now() + Math.min(9000, 3500 + f.texto.length * 55), no: null }); }
+  if (C.aberto) { const L = $('#chLista'), noFim = L.scrollHeight - L.scrollTop - L.clientHeight < 40; if (L.querySelector('.vazio')) L.textContent = ''; L.append(linha(f)); while (L.children.length > GUARDA) L.firstChild.remove(); if (noFim || minha) L.scrollTop = L.scrollHeight; }
+  else if (!minha && ligado) {
+    C.novas++; tocar('fala');
+    const cx = $('#hAvisos'), a = el('div', 'aviso-h fala'), t = el('span'); t.append(el('b', '', curto(f.nome)), ' ', f.texto); a.append(elIcone('balao', '#7ad7c8'), t); cx.append(a);
+    while (cx.children.length > 3) cx.firstChild.remove();
+    setTimeout(() => { a.classList.add('some'); setTimeout(() => a.remove(), 320); }, 6000);
+  }
+  botao();
+}
+// ao entrar (ou voltar depois de cair): pega as últimas falas, sem contar como novas
+export async function buscarFalas() { const r = await pede('chat.recentes'); if (r.ok) { for (const f of r.lista) chegouFala(f, true); if (C.aberto) desenharLista(); } }
+export function abrirChat() {
+  if (!chatLigado() || J.modo !== 'mundo') return false;
+  C.aberto = true; C.novas = 0; $('#chat').hidden = false; $('#chAviso').hidden = true; desenharLista(); botao(); for (const a of document.querySelectorAll('#hAvisos .fala')) a.remove();   // com a lista aberta o aviso seria repetição
+  const i = $('#chTxt'); i.maxLength = CHAT.max; i.focus({ preventScroll: true }); return true;
+}
+export function fecharChat() { C.aberto = false; $('#chTxt').blur(); $('#chat').hidden = true; }
+let avisoT = 0;
+async function enviar() {
+  const i = $('#chTxt'), t = limparFala(i.value); if (!t) return; i.value = '';
+  const r = await pede('chat.dizer', { texto: t });
+  if (r.ok) chegouFala(r.fala);
+  else { if (!i.value) i.value = t; const a = $('#chAviso'); a.textContent = r.motivo || 'Não foi possível enviar.'; a.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 2600); }
+}
+// chamado poucas vezes por segundo pelo HUD: mostra ou esconde o botão e fecha o painel quando o jogador sai do mapa
+export function passoChat() { botao(); if (C.aberto && J.modo !== 'mundo') fecharChat(); }
+// chamado a cada quadro junto com os nomes: o balão acompanha quem falou e some sozinho
+export function baloes(cx, mapa, sx, sy) {
+  if (!C.baloes.size) return; const h = performance.now(), eu = O.conta && O.conta.id, liga = mapa && chatLigado();
+  for (const [id, b] of C.baloes) {
+    const quem = id === eu ? J.eu : O.outros.get(id), tela = quem && quem.tela;
+    if (h > b.ate || !liga) { if (b.no) b.no.remove(); C.baloes.delete(id); continue; }
+    const ver = !!tela && tela.t === J.tempo && tela.x > -20 && tela.x < J.vw + 20 && tela.y > 0 && tela.y < J.vh + 10;
+    if (!b.no) { if (!ver) continue; b.no = el('span', 'balao', b.texto); cx.append(b.no); }
+    b.no.hidden = !ver; b.no.classList.toggle('indo', b.ate - h < 400);
+    if (ver) b.no.style.transform = `translate(${Math.round(tela.x * sx)}px,${Math.round(tela.y * sy)}px) translate(-50%,-100%) translateY(${id === eu ? -4 : -22}px)`;
+  }
+}
+export function iniciarChat() {
+  $('#hChat').prepend(elIcone('balao', '#22b8a6')); $('#hChat').onclick = () => { if (C.aberto) fecharChat(); else abrirChat(); };
+  $('#chEnviar').append(elIcone('sobe', '#fff')); $('#chFechar').append(elIcone('fechar', '#1b1430')); $('#chFechar').onclick = fecharChat;
+  $('#chForm').onsubmit = e => { e.preventDefault(); enviar(); };
+  $('#chTxt').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); fecharChat(); } };
+}

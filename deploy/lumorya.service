@@ -1,0 +1,23 @@
+[Unit]
+Description=Lumorya (jogo e servidor online)
+After=network.target
+
+[Service]
+User=lumorya
+Group=lumorya
+WorkingDirectory=/opt/lumorya
+EnvironmentFile=/etc/lumorya.env
+Environment=NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/node server/iniciar.js
+Restart=on-failure
+RestartSec=3
+# o processo só escreve na pasta do banco
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/lumorya
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

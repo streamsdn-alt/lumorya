@@ -1,0 +1,64 @@
+// As criaturas na tela (1.24): 276 formas, cada uma com cinco vistas (frente, diagonal, lado, diagonal de costas e costas); as três da direita são o espelho.
+// Os pontos vêm de vistas-dados.js; o movimento (respirar, bater asas, andar) é feito aqui, quadro a quadro, pelas regras de andar.js. Os efeitos soltos ficam em efeitos-vivos.js.
+import { infla } from './infla.js';
+import { VISTAS_DADOS as DADOS } from './vistas-dados.js';
+import { jeitoDeAndar, mover } from './andar.js';
+import { efeitoVivo } from './efeitos-vivos.js';
+import { tomDe, marcaDe } from '../../engine/unico.js';
+
+export const TAM = 84, PES = 4;                                       // o quadro é quadrado; os pés ficam 4 pixels acima da borda de baixo
+export const VISTAS = 'FDLEC';                                        // frente, diagonal de frente, lado, diagonal de costas, costas (todas olham para a esquerda)
+export const vistaDaDirecao = dir => 'FLLCDDEE'[dir] || 'F';          // na ordem das direções de pessoas.js
+export const espelhaVista = dir => dir === 2 || dir === 5 || dir === 7;
+export const temSprite = (sp, est = 0) => !!DADOS[`${sp}:${est}`];
+const formaCerta = (sp, est) => { let e = Math.max(0, est | 0); while (e > 0 && !temSprite(sp, e)) e--; return e; };   // forma fora da lista nunca derruba quem desenha
+const CADA = 96, quadros = new Map(), abertos = new Map();            // CADA é só o número de espécies, para a guarda não crescer sem fim
+// guarda com limite: o que não é usado há mais tempo sai primeiro (celular tem pouca memória)
+function daGuarda(mapa, chave, limite, faz) { let v = mapa.get(chave); if (v) { mapa.delete(chave); mapa.set(chave, v); return v; } v = faz(); mapa.set(chave, v); if (mapa.size > limite) mapa.delete(mapa.keys().next().value); return v; }
+function abrir(sp, est) {
+  return daGuarda(abertos, sp + ':' + est, CADA, () => {
+    const [med, cor, corShiny, z] = DADOS[`${sp}:${est}`], n = i => med[i * 3] * med[i * 3 + 1], total = [0, 1, 2, 3, 4].reduce((a, i) => a + n(i), 0), t = infla(Uint8Array.from(atob(z), c => c.charCodeAt(0)), total), h = c => c.match(/../g).map(x => parseInt(x, 16));
+    let ini = 0; const v = {}; for (let i = 0; i < 5; i++) { v[VISTAS[i]] = { L: med[i * 3], A: med[i * 3 + 1], topo: med[i * 3 + 2], pontos: t.subarray(ini, ini + n(i)) }; ini += n(i); }
+    return { v, cores: h(cor), coresShiny: h(corShiny) };
+  });
+}
+export function pontosDaVista(sp, est, v) { if (!temSprite(sp, est)) return null; const a = abrir(sp, est); return { ...a.v[v], cores: a.cores, coresShiny: a.coresShiny }; }
+// largura, altura e linha das costas, sem abrir o desenho
+export function medidaDaVista(sp, est, v = 'F') { const d = DADOS[`${sp}:${formaCerta(sp, est)}`][0], i = VISTAS.indexOf(v) * 3; return { L: d[i], A: d[i + 1], topo: d[i + 2] }; }
+// os números das cores num quadro (0 = vazio). quadro: 0 a 7 parado; anda: 0 a 3 andando; jeito: só para quem voa montado
+export function pontosDoQuadro(sp, est, quadro = 0, anda = null, v = 'F', jeito = null) { const p = abrir(sp, est).v[v]; return mover(p, { sp, est, v, quadro: quadro & 7, anda, jeito: jeito || jeitoDeAndar(sp, est) }, TAM, PES); }
+
+const tela = () => Object.assign(document.createElement('canvas'), { width: TAM, height: TAM });
+export function spriteCriatura(sp, est, shiny, quadro = 0, anda = null, v = 'F', jeito = null) {
+  const e = formaCerta(sp, est);
+  return daGuarda(quadros, `${sp}:${e}:${shiny ? 1 : 0}:${v}${quadro & 7}:${anda}:${jeito || ''}`, 420, () => {
+    const g = pontosDoQuadro(sp, e, quadro, anda, v, jeito), a = abrir(sp, e), cor = shiny ? a.coresShiny : a.cores, cv = tela(), c = cv.getContext('2d'), im = c.createImageData(TAM, TAM), d = im.data;
+    for (let i = 0; i < g.length; i++) { const q = g[i] * 3; if (q) { const o = i * 4; d[o] = cor[q - 3]; d[o + 1] = cor[q - 2]; d[o + 2] = cor[q - 1]; d[o + 3] = 255; } }
+    c.putImageData(im, 0, 0); return cv;
+  });
+}
+// 1.18: o desenho de uma criatura em particular: o tom dele (um pouco mais frio ou mais quente) e, em poucos, a marca de nascença. Sem id, é o desenho da espécie.
+export const TOM = { '-2': 'rgba(60,110,255,.17)', '-1': 'rgba(60,110,255,.08)', 1: 'rgba(255,150,40,.09)', 2: 'rgba(255,150,40,.18)' };
+const MARCAS = [null, ['..a..', 'aaaaa', '.aaa.', '.a.a.'], ['aa.aa', 'aaaaa', '.aaa.', '..a..'], ['.aa', 'aa.', 'aa.', '.aa']];
+export function spriteDe(m, quadro = 0, anda = null, v = 'F', jeito = null) {
+  const base = spriteCriatura(m.sp, m.est, m.shiny, quadro, anda, v, jeito), tom = tomDe(m), marca = 'FDL'.includes(v) ? marcaDe(m) : 0; if (!tom && !marca) return base;
+  return daGuarda(quadros, `${m.sp}:${m.est}:${m.shiny ? 1 : 0}:${v}${quadro & 7}:${anda}:${jeito || ''}:u${tom}:${marca}`, 420, () => {
+    const cv = tela(), c = cv.getContext('2d'); c.drawImage(base, 0, 0); c.globalCompositeOperation = 'source-atop';
+    if (tom) { c.fillStyle = TOM[tom]; c.fillRect(0, 0, TAM, TAM); }
+    if (marca) { const my = TAM - PES - Math.round(medidaDaVista(m.sp, m.est, v).A * 0.4); c.fillStyle = '#fff6d8'; MARCAS[marca].forEach((l, i) => [...l].forEach((q, k) => { if (q === 'a') c.fillRect(TAM / 2 - 2 + k, my + i, 1, 1); })); }   // no meio do corpo, um pouco abaixo da metade
+    return cv;
+  });
+}
+// a pilha que o desenho de frente ocupa no quadro, com a folga do movimento
+export function caixaDaForma(sp, est) { const { L, A } = medidaDaVista(sp, est), w = Math.min(TAM, L + 6), h = Math.min(TAM - PES + 1, A + 5); return { x: Math.round((TAM - w) / 2), y: TAM - PES + 1 - h, w, h }; }
+
+// desenha com os pés em (x, y); escala 0.5 no mapa, 1 na batalha
+// passo: nada = parada; um número (a distância andada, em pixels do mapa) = caminhando, e ele escolhe o quadro da caminhada.
+// dir: a direção de 0 a 7 (como a das pessoas). Sem ela, vale face (< 0 esquerda, > 0 direita): de lado quando anda, na diagonal quando para, de frente sem nada.
+// vivo: false = sem os efeitos soltos (reflexo na água, sombra)
+export function desenharCriatura(c, m, x, y, tempo, escala = 1, face = 0, passo = null, dir = null, vivo = true) {
+  const d = dir ?? (!face ? 0 : passo != null ? (face > 0 ? 2 : 1) : face > 0 ? 5 : 4), v = vistaDaDirecao(d), esp = espelhaVista(d), X = Math.round(x), Y = Math.round(y);
+  const anda = passo == null ? null : Math.floor(passo / 5) & 3, s = spriteDe(m, anda == null ? Math.floor(tempo * 6) & 7 : 0, anda, v), n = TAM * escala;
+  c.save(); c.translate(X, Y); if (esp) c.scale(-1, 1); c.drawImage(s, -n / 2, -n + PES * escala, n, n); c.restore();
+  if (vivo && tempo) efeitoVivo(c, m, X, Y, tempo, escala, esp ? 1 : -1, medidaDaVista(m.sp, m.est, v), v);
+}

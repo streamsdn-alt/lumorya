@@ -1,0 +1,11 @@
+[Unit]
+Description=Cópia do banco do Lumorya
+
+[Service]
+Type=oneshot
+User=lumorya
+Group=lumorya
+WorkingDirectory=/opt/lumorya
+EnvironmentFile=/etc/lumorya.env
+Environment=NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/node deploy/backup.mjs
