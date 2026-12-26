@@ -22,7 +22,7 @@ import { CACA } from '../../content/segredos.js';
 
 const T = 16, INTERVALO = 4, liso = cor => ({ cor, liso: true });
 const nomeDe = id => (REGIOES.find(r => r.id === id) || {}).nome || id, especie = sp => ESPECIES[sp].formas[0].nome;
-const ARTIGO = { pedreira: 'a', ruinas: 'as', vila: 'a', praia: 'a', dunas: 'as', baia: 'a' }, em = id => (id === 'porto_arca' ? 'no Vitral' : `n${ARTIGO[id] || 'o'} ${nomeDe(id)}`), oLugar = id => (id === 'porto_arca' ? 'Vitral' : `${ARTIGO[id] || 'o'} ${nomeDe(id)}`);   // "na Floresta Verdante", "na Serra do Clarão"
+const ARTIGO = { campo: 'os', bosque: 'a', arena: 'a', pedreira: 'a', ruinas: 'as', vila: 'a', praia: 'a', dunas: 'as', baia: 'a' }, em = id => (id === 'porto_arca' ? 'no Vitral' : `n${ARTIGO[id] || 'o'} ${nomeDe(id)}`), oLugar = id => (id === 'porto_arca' ? 'o Vitral' : `${ARTIGO[id] || 'o'} ${nomeDe(id)}`);   // "na Floresta Verdante", "na Serra do Clarão"
 export const MERCADOR = { nome: 'Mercador viajante', visual: { pele: '#c98d62', cabelo: '#3a2a2a', roupa: '#7a4a8a', calca: '#4a3a2a', chapeu: '#d9b45a', chapeuTipo: 'palha', roupaTipo: 'capa', capa: '#5a3a6a', barba: true, mochila: '#a8743a', corpo: 'largo' } };
 const MADEIRA = p => p[0] > 58 && p[0] < 178 && p[0] > p[2] + 12 && p[0] - p[1] < 74;
 let S = null;
@@ -40,7 +40,7 @@ const pontos = new Map();   // id → ponto do mapa (o mesmo objeto de uma consu
 const ponto = (tipo, o, extra) => { let p = pontos.get(o.id); if (!p) pontos.set(o.id, p = { tipo, id: o.id }); return Object.assign(p, { x: o.x, y: o.y, def: o, vivo: true }, extra); };
 function avisar(r) {
   const vistos = J.vivoVistos ||= new Set(), fila = [];
-  for (const b of r.bosses) if (!vistos.has(b.id)) { vistos.add(b.id); if (!b.venci) fila.push(b.de > r.agora - 90000 ? () => { J.tremor = 1.6; rugido(); faixa('A terra tremeu!', 'Veio lá d' + oLugar(b.regiao).replace(/^Porto/, 'e Porto')); } : () => faixa('A terra treme de leve', 'Vem lá d' + oLugar(b.regiao).replace(/^Porto/, 'e Porto'))); }
+  for (const b of r.bosses) if (!vistos.has(b.id)) { vistos.add(b.id); if (!b.venci) fila.push(b.de > r.agora - 90000 ? () => { J.tremor = 1.6; rugido(); faixa('A terra tremeu!', 'Veio lá d' + oLugar(b.regiao)); } : () => faixa('A terra treme de leve', 'Vem lá d' + oLugar(b.regiao))); }
   if (r.lendario && !vistos.has('lenda' + r.lendario.sp + r.dia)) { vistos.add('lenda' + r.lendario.sp + r.dia); fila.push(() => { tocar('aviso'); faixa('Uma presença lendária', em(r.lendario.regiao)); }); }
   for (const e of r.eventos) if (!vistos.has(e.id)) { vistos.add(e.id); const aviso = e.tipo === 'enxame' ? [`Enxame de ${especie(e.sp)}`, `${em(e.regiao)}: três seguidos`] : e.tipo === 'mercador' ? ['Mercador viajante', `Parou ${em(e.regiao)}`] : ['Brilho no ar', `Prismático mais fácil por ${VIVO.eventos.shiny.dura} minutos`]; fila.push(() => { tocar('aviso'); faixa(...aviso); }); }
   if (fila.length) { fila[0](); J.faixaT = 4.2; fila.slice(1).forEach((f, i) => setTimeout(() => { f(); J.faixaT = 4.2; }, 4400 * (i + 1))); }
