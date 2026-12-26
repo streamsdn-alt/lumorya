@@ -1,0 +1,87 @@
+# Assa as folhas das criaturas (3 fases x 5 vistas, fundo magenta) para client/sprites/vistas-dados.js
+#   python tools/arte/criaturas.py [previa.png]
+# Vistas: F frente, D diagonal, L lado, E diagonal de costas, C costas. No jogo todas olham para a ESQUERDA; ESPELHA diz quais sairam olhando para a direita na folha.
+import sys, os, base64, zlib
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); FOLHAS = os.path.join(RAIZ, 'arte/entrada/criaturas')
+N, CORES, V = 78, 31, 'FDLEC'
+DIR = 'DLE'
+# por especie: as vistas de cada fase que precisam ser espelhadas
+ESPELHA = {'quibo': ['D', 'D', 'DL'], 'mulbi': ['DL', 'DL', 'DLE'], 'lelumo': [DIR] * 3, 'zefiko': ['DLE', 'DL', 'DLE'], 'mofru': ['DL', 'DLE', 'DLE'], 'trizo': ['DL', 'DL', 'DLE'], 'ogalu': [DIR, 'DLE', 'DL'], 'vizu': ['DL', 'DL', 'DL'],
+           'orek': [DIR, DIR, 'DL'], 'hesvi': ['E', 'E', 'E'], 'dalquo': ['', DIR, DIR], 'auken': [DIR, 'DL', 'DL'], 'nubru': ['DLE', 'DL', 'DL'], 'fliku': ['DL', 'DL', 'DL'], 'plibo': [DIR, DIR, DIR], 'ezuvi': [DIR, DIR, DIR], 'sorvhael': ['']}
+TROCA = {}      # (especie, fase): {vista: vista usada no lugar}
+LENDA = {'sorvhael': dict(F=(0, 0, 340, 300), D=(355, 0, 612, 300), L=(630, 0, 880, 300), E=(0, 305, 325, 590), C=(285, 590, 600, 880))}
+PRISMA = 0.42   # quanto a roda de cores gira na versao prismatica
+def mascara(a):
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = np.minimum(r, b) - g
+    return ~((m > 88) & (abs(r - b) < 48) & (np.minimum(r, b) > 110) & (g < 90))
+def pedacos(nome):
+    a = np.asarray(Image.open(os.path.join(FOLHAS, nome + '.png')).convert('RGB')).astype(int); m = mascara(a); H, W = m.shape
+    for y in range(545, 880) if nome == 'zefiko' else []:   # as caudas da terceira fase se encostam na folha
+        x = int(np.interp(y, [545, 600, 680, 760, 880], [303, 306, 341, 336, 345])); m[y, x - 1:x + 2] = False; m[y, 549:552] = False
+    if nome in LENDA: return a, [{v: (lambda z, c=c: (z.__setitem__((slice(c[1], c[3]), slice(c[0], c[2])), m[c[1]:c[3], c[0]:c[2]]), z)[1])(np.zeros_like(m)) for v, c in LENDA[nome].items()}]
+    lab, q = ndimage.label(m, np.ones((3, 3))); ob = ndimage.find_objects(lab); tam = ndimage.sum(m, lab, range(1, q + 1))
+    # as linhas: agrupa os corpos grandes pela altura do pe
+    corpos = [(n + 1, s) for n, s in enumerate(ob) if tam[n] > 2500]; fases = [[], [], []]; pes = sorted((s[0].stop, n) for n, s in corpos)
+    cortes = sorted(range(1, len(pes)), key=lambda i: pes[i - 1][0] - pes[i][0])[:2]; cortes = sorted(cortes); k = 0; donos = {}
+    for i, (y, n) in enumerate(pes):
+        while k < 2 and i >= cortes[k]: k += 1
+        fases[k].append(n)
+    saida = []
+    for f in fases:
+        f.sort(key=lambda n: ob[n - 1][1].start + ob[n - 1][1].stop); d = {}
+        for n in f:
+            s = ob[n - 1][1]; col = min(4, int((s.start + s.stop) / 2 / (W / 5))); d.setdefault(col, []).append(n)
+        saida.append({V[c]: np.isin(lab, L) for c, L in d.items()})
+    for n, s in enumerate(ob):   # pedaco pequeno (chama, coroa): vai com o corpo mais perto
+        if tam[n] > 2500 or tam[n] < 70: continue
+        y, x = (s[0].start + s[0].stop) // 2, (s[1].start + s[1].stop) // 2; mel = None
+        for d in saida:
+            for v, z in d.items():
+                ys, xs = np.where(z); e = max(0, xs.min() - x, x - xs.max()) + max(0, ys.min() - y, y - ys.max())
+                if mel is None or e < mel[0]: mel = (e, z)
+        if mel and mel[0] < 26: mel[1][lab == n + 1] = True
+    return a, saida
+def corta(a, m, k, espelha):
+    ys, xs = np.where(m); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; k = max(k, (x1 - x0) / N, (y1 - y0) / N); L, A = max(1, round((x1 - x0) / k)), max(1, round((y1 - y0) / k)); fx, fy = (x1 - x0) / L, (y1 - y0) / A; o = np.zeros((A, L, 4), np.uint8)
+    for y in range(A):
+        for x in range(L):
+            s = (slice(int(round(y0 + y * fy)), max(int(round(y0 + y * fy)) + 1, int(round(y0 + (y + 1) * fy)))), slice(int(round(x0 + x * fx)), max(int(round(x0 + x * fx)) + 1, int(round(x0 + (x + 1) * fx))))); mm = m[s]
+            if mm.sum() * 2 < mm.size: continue
+            p = a[s][mm]; med = np.sort(p, 0)[len(p) // 2]; c = p[np.argmin(((p - med) ** 2).sum(1))]; o[y, x] = [*np.clip(c, 0, 255), 255]
+    q = np.pad(o[..., 3] > 0, 1); borda = (o[..., 3] > 0) & ~(q[:-2, 1:-1] & q[2:, 1:-1] & q[1:-1, :-2] & q[1:-1, 2:]); f = o.astype(int); sobra = np.minimum(f[..., 0], f[..., 2]) - f[..., 1]
+    mau = borda & (sobra > 50); o[mau, :3] = [27, 20, 48]   # franja do fundo vira contorno
+    return o[:, ::-1] if espelha else o
+def gira(c):   # prismatico: outra cor, a mesma luz
+    import colorsys
+    h, s, v = colorsys.rgb_to_hsv(*(np.array(c) / 255)); return [round(t * 255) for t in colorsys.hsv_to_rgb((h + PRISMA) % 1, min(1, s * 1.05), v)] if s > 0.12 and v > 0.2 else list(map(int, c))
+def assa(nome):
+    a, fases = pedacos(nome); saida = []
+    for i, d in enumerate(fases):
+        falta = [v for v in V if v not in d]
+        if falta: print('  falta', nome, i, falta)
+        Q = []
+        for v in V:
+            w = TROCA.get((nome, i), {}).get(v, v)
+            if w not in d: w = {'E': 'C', 'D': 'F', 'L': 'D', 'C': 'E', 'F': 'D'}[w]
+            Q.append(corta(a, d[w], 4.35 if nome in LENDA else 5, w in ESPELHA[nome][i]))
+        T = np.concatenate([q[q[..., 3] > 0][:, :3] for q in Q]); im = Image.fromarray(T[None]).quantize(CORES, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE); pal = np.array(im.getpalette()[:CORES * 3], int).reshape(-1, 3); idx = np.asarray(im)[0] + 1
+        sh = np.array([gira(c) for c in pal]); med, bruto, n = [], [], 0
+        for q in Q:
+            A, L = q.shape[:2]; o = q[..., 3] > 0; z = np.zeros((A, L), np.uint8); z[o] = idx[n:n + o.sum()]; n += int(o.sum()); bruto.append(z); meio = o[:, max(0, L // 2 - 7):L // 2 + 7].mean(1); cheio = [y for y in range(A - 3) if meio[y:y + 4].mean() > .8]; med += [L, A, int(cheio[0] if cheio else A // 3)]
+        hexa = lambda P: ''.join('%02x%02x%02x' % tuple(int(t) for t in c) for c in P)
+        saida.append((f'{nome}:{i}', [med, hexa(pal), hexa(sh), base64.b64encode(zlib.compress(b''.join(z.tobytes() for z in bruto), 9)[2:-4]).decode()], (bruto, pal, sh)))
+    return saida
+if __name__ == '__main__':
+    import json
+    T = [x for n in ESPELHA for x in assa(n)]
+    with open(os.path.join(RAIZ, 'client/sprites/vistas-dados.js'), 'w', encoding='utf8', newline='\n') as f: f.write('// Gerado por tools/arte/criaturas.py: as cinco vistas de cada criatura. Não editar à mão.\n// forma: [largura, altura e linha das costas de cada vista (F, D, L, E, C), cores, cores do prismático, pontos]\nexport const VISTAS_DADOS = {\n' + '\n'.join(f"  '{k}': {json.dumps(d, separators=(',', ':'))}," for k, d, _ in T) + '\n};\n')
+    print(len(T), 'formas')
+    if len(sys.argv) > 1:
+        por = 17; W = Image.new('RGB', (80 * 6 * 3 + 20, 80 * por), (120, 180, 110))
+        for n, (k, d, (br, pal, sh)) in enumerate(T):
+            for v in range(6):
+                z = br[min(v, 2) if v == 5 else v]; P = sh if v == 5 else pal; A, L = z.shape; r = np.zeros((A, L, 4), np.uint8); r[z > 0, :3] = P[z[z > 0] - 1]; r[z > 0, 3] = 255; e = Image.fromarray(r); W.paste(e, (n // por * 490 + v * 80 + (80 - L) // 2, n % por * 80 + 79 - A), e)
+        W.save(sys.argv[1])
