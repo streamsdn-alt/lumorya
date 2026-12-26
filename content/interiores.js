@@ -33,7 +33,7 @@ export const SALAS = {
     nome: 'Farol', mapa: 'ilha1', servico: 'enfermaria', piso: 'assoalho', parede: 'parede', tapete: [4, 8, 3, 3],
     moveis: [['estante', 1, 1], ['quadro_serra', 4, 1], ['estante', 8, 1], ['mesa_iniciais', 4, 5], ['telescopio', 9, 3], ['atril', 1, 6], ['planta', 1, 3], ['terminal', 9, 9], ['maquina_cura', 8, 6, 2], ['planta', 1, 13], ['planta', 9, 13]],
     npcs: [{ id: 'jean', nome: 'Anselma', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 6], visual: v('#f0c8a8', '#f4f4f8', '#ffc93c', '#5b6470', { cabeloTipo: 'tranca', roupaTipo: 'casaco', detalhe: '#e0a020', olho: '#9aa8b4', sapato: '#3b5a8c', acao: 'anota' }), fala: 'Anselma: Encoste numa criatura para batalhar. Quanto menos vida ela tiver, mais fácil a Lumbra segura.' }],
-    usos: [{ id: 'atril', rotulo: 'Luminário', x: 2, y: 6, alvo: [1, 6], acao: 'bestiario' }, { id: 'luz', rotulo: 'Descansar', x: 8, y: 7, alvo: [8, 6, 2, 1], acao: 'curar' }, { id: 'terminal', rotulo: 'Armazém', x: 8, y: 9, alvo: [9, 9], acao: 'armazem' }],
+    usos: [{ id: 'atril', rotulo: 'Coleção', x: 2, y: 6, alvo: [1, 6], acao: 'bestiario' }, { id: 'luz', rotulo: 'Descansar', x: 8, y: 7, alvo: [8, 6, 2, 1], acao: 'curar' }, { id: 'terminal', rotulo: 'Armazém', x: 8, y: 9, alvo: [9, 9], acao: 'armazem' }],
   },
   oficina: {
     nome: 'Oficina da Iolanda', mapa: 'ilha1', servico: 'oficina', balcao: 'no balcão da Iolanda', piso: 'assoalho_escuro', parede: 'parede', tapete: [4, 6, 3, 5],

@@ -1,4 +1,4 @@
-// Menu do mundo (1.16): seis abas (Time, Mochila, Mapa, Diário, Luminário, Perfil) e a engrenagem das Opções. Aqui moram a barra, as chaves de dentro das abas, o Time e a Mochila.
+// Menu do mundo (1.16): seis abas (Time, Mochila, Mapa, Diário, Coleção, Perfil) e a engrenagem das Opções. Aqui moram a barra, as chaves de dentro das abas, o Time e a Mochila.
 // As outras telas moram em menu2.js (Mapa, Conquistas), bestiario.js, diario.js (Missões, Guia) e online.js (Jogo, Amigos, Conta).
 import { J, $ } from './jogo.js';
 import { atributos, forma, elemento, podeEvoluir, ultimaForma } from '../engine/criatura.js';
@@ -13,6 +13,8 @@ import { O, desenharOnline, desenharConfig } from './online.js';
 import { desenharRanking } from './rua.js';
 import { desenharDiario } from './diario.js';
 import { desenharPerfil } from './perfil.js';
+import { vigiar } from './paginas.js';
+import { janela } from './lojas.js';
 import { el, botao, barra, corDaVida, retrato, chipsDeTipos, elIcone, chaves, RARO, COR_RARO, quadroDoItem } from './ui.js';
 import { iconeDoGolpe, ICONE_DA_CATEGORIA } from './icones.js';
 import { blocoIdentidade, nomeCompleto, nomeProprio, abrirCompanheiro, pedirApelido } from './companheiro.js';
@@ -23,7 +25,7 @@ import { NOME_DA_MARCA } from '../content/unico.js';
 
 const M = { aba: 'time', sub: { time: 'time', diario: 'missoes', conf: 'jogo', perf: 'perfil' }, sel: null, item: null, aviso: '', filtro: '', cat: '' };
 const CAT = { consumivel: 'Consumíveis', mimo: 'Mimos', caixa: 'Pilhas', prisma: 'Prismas', material: 'Materiais' };
-export const ABAS = [['time', 'Time', 'pata', '#22b8a6'], ['inv', 'Mochila', 'mochila', '#d9a05a'], ['mapa', 'Mapa', 'mapa', '#7fc46a'], ['diario', 'Diário', 'diario', '#e23d2f'], ['best', 'Luminário', 'livro', '#3f9cf0'], ['perf', 'Perfil', 'pessoas', '#22b8a6'], ['conf', 'Opções', 'engrenagem', '#8a7f99']];
+export const ABAS = [['time', 'Time', 'pata', '#22b8a6'], ['inv', 'Mochila', 'mochila', '#d9a05a'], ['mapa', 'Mapa', 'mapa', '#7fc46a'], ['diario', 'Diário', 'diario', '#e23d2f'], ['best', 'Coleção', 'livro', '#3f9cf0'], ['perf', 'Perfil', 'i_perfil', '#22b8a6'], ['conf', 'Opções', 'engrenagem', '#8a7f99']];
 // os nomes das abas de antes da 1.16 continuam levando ao lugar certo (o mural das conquistas, os convites, quem chama abrirMenu('on'))
 const ANTIGA = { conq: ['diario', 'conq'], on: ['perf', 'amigos'] };
 // as chaves de dentro de cada aba: [valor, texto]. Sem chaves, a aba é uma tela só.
@@ -31,7 +33,7 @@ function chavesDaAba() {
   const jog = J.jogador;
   if (M.aba === 'time') return jog.armazem.length || jog.sala === 'laboratorio' ? [['time', `Time ${jog.time.length}/6`], ['arm', `Armazém ${jog.armazem.length}`]] : null;
   if (M.aba === 'diario') return [['missoes', 'Missões'], ['conq', 'Conquistas'], ...(O.conta ? [['rank', 'Ranking']] : []), ['guia', 'Guia']];
-  if (M.aba === 'conf') return $('#menu').classList.contains('so') ? null : [['jogo', 'Jogo'], ['conta', 'Conta']];
+  if (M.aba === 'conf') return $('#menu').classList.contains('so') ? null : [['jogo', 'Som e luta'], ['tela', 'Tela'], ['conta', 'Conta']];
   if (M.aba === 'perf') return [['perfil', 'Meu perfil'], ['amigos', 'Amigos']];
   return null;
 }
@@ -61,9 +63,11 @@ function golpe(h, fn, cls = '') {
 // A ficha (1.16): o que se usa toda hora vem primeiro (vida, ações, atributos, golpes); evolução e vínculo depois; o texto longo fica em "Ver mais".
 // 1.18: em que este é melhor (▲) ou pior (▼) que a média da espécie. Não existe nota geral: cada um tem os seus pontos.
 function comSeta(s, m, i) { const v = (m.uni || [])[i] || 0; if (Math.abs(v) < 3) return s; const x = el('i', 'seta ' + (v > 0 ? 'mais' : 'menos'), v > 0 ? '▲' : '▼'); x.title = `${v > 0 ? '+' : '−'}${Math.abs(v)}% em relação à média da espécie`; s.append(x); return s; }
+// o texto longo: golpes explicados, vínculo e história da criatura
+const fichaCompleta = m => janela(nomeProprio(m), 'fichaToda', (c, b, fecha) => { c.append(familia(m)); for (const h of m.hab) c.append(golpe(h, () => {}, 'lido')); blocoIdentidade(c, m); c.querySelectorAll('details').forEach(x => { x.open = true; }); b.append(botao('Fechar', () => fecha(), 'pri')); });
 function detalheCriatura(d, m, noTime) {
   const a = atributos(m), E = ESPECIES[m.sp], jog = J.jogador, noFarol = jog.sala === 'laboratorio';
-  const topo = el('div', 'mtopo'), qd = el('div', 'quadro'); qd.style.background = `linear-gradient(${ELEMENTOS[E.el].cor}55, #e9dcc0 70%)`; qd.append(retrato(m, 76, { anima: true }));
+  const topo = el('div', 'mtopo'), qd = el('div', 'quadro'); qd.style.background = `linear-gradient(${ELEMENTOS[E.el].cor}66, #1e305a 75%)`; qd.append(retrato(m, 76, { anima: true }));
   const info = el('div', 'minfo'); info.append(el('h3', '', nomeProprio(m)), el('p', '', `${m.apelido ? forma(m).nome + ' · ' : ''}Nível ${m.lv} · ${E.esp}`));
   const chips = el('p', 'chips'), rar = el('i', 'el', RARO[E.raridade]); rar.style.background = COR_RARO[E.raridade]; chips.append(chipsDeTipos(E), rar); if (m.shiny) chips.append(el('i', 'el sh', 'Prismático ✦')); if (marcaDe(m)) chips.append(el('i', 'el marca', NOME_DA_MARCA[marcaDe(m)])); if (noTime && jog.time[0] === m) chips.append(el('i', 'el lid', 'Líder')); info.append(chips);
   const fav = botao('', async () => { const r = await J.pedir('favoritar', [m.id]); if (r.ok) M.aviso = r.fav ? 'Favorito: não pode ser vendido nem trocado.' : ''; mudou(); desenhar(); }, 'fav' + (m.fav ? ' on' : '')); fav.append(elIcone('estrela', m.fav ? '#ffc93c' : '#b9ab92')); fav.title = m.fav ? 'Tirar dos favoritos' : 'Favorito (protege de venda e troca)'; fav.setAttribute('aria-pressed', m.fav ? 'true' : 'false');
@@ -72,20 +76,16 @@ function detalheCriatura(d, m, noTime) {
   const bs = el('div', 'mbarras'); bs.append(comSeta(el('span', '', 'Vida'), m, 0), bv, el('b', '', `${m.hp}/${a.hp}`), el('span', '', 'XP'), bx, el('b', '', m.lv >= tetoDe(jog) ? 'no teto' : `${m.xp}/${XP.paraSubir(m.lv)}`)); d.append(bs);
   const ops = el('div', 'ops'), apelido = botao('Apelido', async () => { await pedirApelido(m); desenhar(); });
   if (noTime) {
-    ops.append(botao('Interagir', () => { fecharMenu(); abrirCompanheiro(id => abrirMenu('time', id), m.id); }, 'pri', m.hp <= 0));   // 1.13: o painel do companheiro também abre pela ficha (para quem escondeu o cartão do líder)
+    ops.append(botao('Mais', () => fichaCompleta(m))); ops.prepend(botao('Interagir', () => { fecharMenu(); abrirCompanheiro(id => abrirMenu('time', id), m.id); }, 'pri', m.hp <= 0));   // 1.13: o painel do companheiro também abre pela ficha (para quem escondeu o cartão do líder)
     if (jog.time[0] !== m) ops.append(botao('Virar líder', () => pedir('lider', [m.id])));
     ops.append(apelido); if (noFarol) ops.append(botao('Guardar', () => pedir('guardar', [m.id]), '', jog.time.length < 2));
   } else { if (noFarol) ops.append(botao('Levar no time', () => pedir('levar', [m.id]), 'pri', jog.time.length >= 6)); ops.append(apelido); }
   d.append(ops);
   if (!obedece(jog, m)) d.append(el('p', 'aviso', `Veio de troca e só obedece até o nível ${jog.lumeiro.lv + TROCA.folga}. Suba o seu nível de Lumeiro.`));
-  if (!noFarol && (!noTime || jog.time.length > 1)) d.append(el('p', 'nota', 'Guardar e levar: só no farol.'));
   const at = el('div', 'attrs a3'); for (const [n, v, ic, cor, i] of [['Ataque', a.atk, 'espada', '#e23d2f', 1], ['Defesa', a.def, 'escudo', '#3f9cf0', 2], ['Velocidade', a.spd, 'velocidade', '#22b8a6', 3]]) { const s = el('span'); s.append(elIcone(ic, cor), document.createTextNode(n)); at.append(comSeta(s, m, i), el('b', '', v)); } d.append(at);
-  const fora = m.aprendidas.filter(h => !m.hab.includes(h)), hg = el('h4', 'hd'); hg.append(document.createTextNode(`Golpes ${m.hab.length}/4`), el('em', '', 'toque para equipar ou tirar')); d.append(hg);
+  const fora = m.aprendidas.filter(h => !m.hab.includes(h)), hg = el('h4', 'hd'); hg.append(document.createTextNode(`Golpes ${m.hab.length}/${Math.max(m.est + 2, m.hab.length)}`), el('em', '', treino(m))); d.append(hg);
   const eq = el('div', 'mgolpes'); for (const h of m.hab) eq.append(golpe(h, () => pedir('equipar', [m.id, m.hab.filter(x => x !== h)]), 'eq'));
   for (const h of fora) eq.append(golpe(h, async () => { const cheio = m.hab.length >= 4, r = await pedir('equipar', [m.id, [...m.hab, h]]); if (!r.ok && cheio) { M.aviso = 'Já há 4 golpes equipados: tire um antes.'; desenhar(); } }, 'fora')); d.append(eq);
-  d.append(el('h4', '', 'Evolução')); d.append(familia(m));
-  d.append(el('p', 'nota', treino(m)));
-  blocoIdentidade(d, m);
 }
 
 async function usar(id) {
@@ -127,12 +127,11 @@ function tabTime(L, D, arm) {
 function tabItens(L, D) {
   const jog = J.jogador, ids = Object.keys(jog.itens).filter(k => ITENS[k] && jog.itens[k] > 0), cats = Object.keys(CAT).filter(c => ids.some(k => ITENS[k].cat === c)); if (!cats.includes(M.cat)) M.cat = '';
   const visiveis = ids.filter(k => !M.cat || ITENS[k].cat === M.cat); if (!visiveis.includes(M.item)) M.item = visiveis[0] || null;
-  L.append(el('p', 'nota', `Espaços: ${usados(jog.itens)} de ${espacos(jog)}`));
-  if (cats.length > 1) L.append(chaves([['', 'Tudo'], ...cats.map(c => [c, CAT[c]])], M.cat, k => { M.cat = k; desenhar(); }, 'filtro g3'));
-  for (const c in CAT) {
-    const lista = visiveis.filter(k => ITENS[k].cat === c); if (!lista.length) continue; if (!M.cat) { const h = el('h4', 'hc'); h.append(elIcone(ICONE_DA_CATEGORIA[c], '#e23d2f'), document.createTextNode(`${CAT[c]} · ${lista.reduce((n, k) => n + jog.itens[k], 0)}`)); L.append(h); }
-    for (const k of lista) { const it = ITENS[k], b = botao('', () => { M.item = k; M.aviso = ''; desenhar(); }, 'linha lc' + (k === M.item ? ' on' : '')), t = el('span', 't'), r = el('span', 'rr', RARO[it.raridade]); r.style.color = COR_RARO[it.raridade]; t.append(el('b', '', it.nome), r); b.append(quadroDoItem(k), t, el('em', 'qt', '×' + jog.itens[k])); L.append(b); }
-  }
+  L.append(el('p', 'nota esp', `${usados(jog.itens)} de ${espacos(jog)} espaços`));
+  if (cats.length > 1) L.append(chaves([['', 'Tudo'], ...cats.map(c => [c, CAT[c]])], M.cat, k => { M.cat = k; desenhar(); }, 'filtro cats'));
+  const total = espacos(jog), g = el('div', 'mgrade'), ordem = Object.keys(CAT); g.style.setProperty('--n', total > 40 ? 8 : total > 30 ? 7 : 6);
+  for (const k of [...visiveis].sort((a, b) => ordem.indexOf(ITENS[a].cat) - ordem.indexOf(ITENS[b].cat))) { const b = botao('', () => { M.item = k; M.aviso = ''; desenhar(); }, 'casaItem' + (k === M.item ? ' on' : '')); b.append(quadroDoItem(k), el('em', 'qt', String(jog.itens[k]))); b.title = ITENS[k].nome; b.setAttribute('aria-label', `${ITENS[k].nome}, ${jog.itens[k]}`); g.append(b); }
+  if (!M.cat) for (let i = usados(jog.itens); i < total; i++) g.append(el('span', 'casaItem vazia')); L.append(g);
   if (!ids.length) L.append(el('p', 'nota', 'A mochila está vazia.'));
   if (M.item) {
     const it = ITENS[M.item], topo = el('div', 'mtopo'), info = el('div', 'minfo'), rar = el('i', 'el', RARO[it.raridade]); rar.style.background = COR_RARO[it.raridade];
@@ -142,13 +141,20 @@ function tabItens(L, D) {
     else { const ops = el('div', 'ops'); ops.append(botao('Usar', () => usar(M.item), 'pri', !jog.time.length)); D.append(ops); }
   }
 }
+// no Diário, o detalhe abre por cima da lista (toque numa linha) e fecha no Voltar
+const fechaFolha = () => { delete $('#menu').dataset.folha; };
+let ligadas = false;
+function ligarPaginas(L, D) {
+  if (ligadas) return; ligadas = true; const k = q => () => [q, M.aba, M.sub[M.aba], M.cat, M.filtro, q === 'D' ? M.sel || M.item : ''].join(); vigiar(L, k('L')); vigiar(D, k('D'));
+  L.addEventListener('click', e => { if (M.aba === 'diario' && e.target.closest('button.linha')) $('#menu').dataset.folha = '1'; }); vigiar($('#pC'), () => 'p' + $('#pT').textContent); vigiar($('#pB'), () => 'b' + $('#pT').textContent);
+}
 function desenhar() {
-  const menu = $('#menu'), L = $('#mLista'), D = $('#mDet'), a = ABAS.find(x => x[0] === M.aba) || ABAS[0]; L.textContent = ''; D.textContent = ''; menu.dataset.aba = M.aba;
+  const menu = $('#menu'), L = $('#mLista'), D = $('#mDet'); ligarPaginas(L, D); const a = ABAS.find(x => x[0] === M.aba) || ABAS[0]; L.textContent = ''; D.textContent = ''; menu.dataset.aba = M.aba;
   document.querySelectorAll('#menu .mbar [data-aba]').forEach(b => { const on = b.dataset.aba === M.aba; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   // título da tela e chaves de dentro da aba (Time/Armazém, Missões/Conquistas/Guia, Meu perfil/Amigos)
   const ch = chavesDaAba(), sub = !ch ? '' : ch.some(c => c[0] === M.sub[M.aba]) ? M.sub[M.aba] : ch[0][0], T = $('#mTit'), S = $('#mSub'); if (ch) M.sub[M.aba] = sub; menu.dataset.sub = sub;
   T.textContent = ''; T.append(elIcone(a[2], a[3]), el('span', '', a[1])); S.textContent = ''; S.hidden = !ch; $('#menu .mcab').classList.toggle('sem', !ch);
-  if (ch) S.append(chaves(ch, sub, v => { if (M.sub[M.aba] !== v) subir(); M.sub[M.aba] = v; M.aviso = ''; desenhar(); }, 'sub'));
+  if (ch) S.append(chaves(ch, sub, v => { if (M.sub[M.aba] !== v) { subir(); fechaFolha(); } M.sub[M.aba] = v; M.aviso = ''; desenhar(); }, 'sub'));
   if (M.aba === 'time') tabTime(L, D, sub === 'arm');
   else if (M.aba === 'inv') tabItens(L, D);
   else if (M.aba === 'mapa') desenharAba('mapa', L, D, desenhar, fecharMenu);
@@ -158,6 +164,8 @@ function desenhar() {
   else if (sub === 'amigos' || sub === 'conta') desenharOnline(L, D, desenhar, sub);
   else desenharConfig(L, D, desenhar);
   if (M.aviso) D.prepend(el('p', 'aviso', M.aviso));
+  if (M.aba === 'best') L.dataset.rola = ''; else delete L.dataset.rola;
+  const f = M.aba === 'diario' && (sub === 'missoes' || sub === 'guia'); if (f) D.prepend(botao('‹ Voltar', fechaFolha, 'volta')); if (!f) delete menu.dataset.folha;
 }
 // Tela larga: as abas mostram ícone e nome quando cabem; se não couberem (celular deitado, janela estreita), ficam só os ícones e o nome da aba aberta.
 // Tela em pé: as abas ficam embaixo, sempre com ícone e nome.

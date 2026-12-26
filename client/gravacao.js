@@ -7,7 +7,7 @@ const MIGRA = {
   2: d => { normalizar(d.jogador); d.v = 3; return d; },
   4: d => { normalizar(d.jogador); d.v = 5; return d; },   // v5: missões dos moradores (quem gravou antes começa sem nenhuma aceita nem feita)
   6: d => { normalizar(d.jogador); d.v = 7; return d; },   // v7 (1.13): registro, personalidade e vínculo em cada criatura; pontos de exploração usados
-  5: d => { normalizar(d.jogador); d.v = 6; return d; },   // v6 (1.12): tutorial (quem já tem criatura entra com ele feito), capturas por espécie, marcos do luminário e a missão acompanhada
+  5: d => { normalizar(d.jogador); d.v = 6; return d; },   // v6 (1.12): tutorial (quem já tem criatura entra com ele feito), capturas por espécie, marcos da coleção e a missão acompanhada
   3: d => { normalizar(d.jogador); d.v = 4; return d; },   // v4: emblemas, ovos de boss, bosses e baús do dia (quem gravou antes começa sem nenhum; nada do que tinha muda)   // v3: mapa e sala (quem gravou antes estava na rua, na ilha1: a posição guardada continua valendo)
 };
 export { MIGRA, VERSAO };

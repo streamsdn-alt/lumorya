@@ -23,16 +23,16 @@ const especies = j => Object.keys(j.bestiario || {}).length;
 export const PRINCIPAIS = [
   { id: 'p_inicial', titulo: 'Sete luzes', npc: 'Anselma', regiao: 'vila', premio: 'A Lumbra, 15 Pilhas de Cobre e a sua primeira criatura',
     desc: 'Entre no farol, no meio da praça, e aponte a Lumbra para uma das sete luzes.', feita: j => j.time.length + j.armazem.length > 0 || especies(j) > 0 },
-  { id: 'p_especies', titulo: 'Luz dourada', npc: 'Anselma', regiao: 'campo', premio: 'Prêmio de marco do luminário',
-    desc: 'Registre 3 espécies no luminário. Os Campos Dourados ficam depois do portão leste.', feita: j => especies(j) >= 3, progresso: j => [Math.min(3, especies(j)), 3] },
+  { id: 'p_especies', titulo: 'Luz dourada', npc: 'Anselma', regiao: 'campo', premio: 'Prêmio de marco da coleção',
+    desc: 'Registre 3 espécies na coleção. Os Campos Dourados ficam depois do portão leste.', feita: j => especies(j) >= 3, progresso: j => [Math.min(3, especies(j)), 3] },
   { id: 'p_lumbra', titulo: 'Luz mais forte', npc: 'Iolanda', regiao: 'vila', premio: 'Capturas mais fáceis, para sempre',
     desc: 'Leve Fragmentos de Luz e ouro à Iolanda, na oficina, e melhore a Lumbra até o +2.', feita: j => (j.lumbra || 0) >= 2, progresso: j => [Math.min(2, j.lumbra || 0), 2] },
   { id: 'p_bento', titulo: 'A primeira Fagulha', npc: 'Bento Sálvia', regiao: 'campo', desafio: 'guilherme', premio: 'Fagulha Dourada: teto no nível 16',
     desc: 'O Bento Sálvia espera no Templo do Amanhecer, a nordeste dos Campos, com um time de nível 8.', feita: j => !!j.vencidos.guilherme },
   { id: 'p_evolucao', titulo: 'Segunda fase', npc: 'Anselma', regiao: 'campo', premio: 'Uma criatura transformada',
     desc: 'Leve uma criatura ao nível 12 e veja a primeira evolução dela.', feita: j => ((j.cont || {}).evolucoes || 0) > 0 },
-  { id: 'p_luminario', titulo: 'Os Campos inteiros', npc: 'Clarice', regiao: 'campo', premio: 'Prêmio de marco do luminário',
-    desc: 'Registre 10 espécies no luminário.', feita: j => especies(j) >= 10, progresso: j => [Math.min(10, especies(j)), 10] },
+  { id: 'p_luminario', titulo: 'Os Campos inteiros', npc: 'Clarice', regiao: 'campo', premio: 'Prêmio de marco da coleção',
+    desc: 'Registre 10 espécies na coleção.', feita: j => especies(j) >= 10, progresso: j => [Math.min(10, especies(j)), 10] },
 ];
 export const PRINCIPAL = Object.fromEntries(PRINCIPAIS.map(m => [m.id, m]));
 export const principalAtual = j => PRINCIPAIS.find(m => !m.feita(j)) || null;   // null = tudo feito até aqui

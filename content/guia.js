@@ -11,7 +11,7 @@ export const GUIA = [
     'Quando alguém captura ou vence uma, outra nasce ali depois de alguns minutos. As raras demoram mais.',
     'Quem começa a batalha segura a criatura. Se ela escapar, fica livre de novo.'] },
   { id: 'batalha', titulo: 'Golpes e energia', linhas: [
-    'Cada criatura tem quatro golpes: o básico, a marca (nível 4), a segunda luz (12) e a luz plena (26).',
+    'A primeira forma tem dois golpes, a segunda três e a última quatro. Um Prisma ensina um golpe de outra luz.',
     'O básico é de graça. Os outros gastam energia: você começa com 4 e ganha 2 por turno, até 10.',
     'Quem é mais veloz ataca primeiro. Trocar, usar item ou apontar a Lumbra gasta a sua vez.'] },
   { id: 'elementos', titulo: 'As sete luzes', linhas: [

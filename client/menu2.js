@@ -37,10 +37,9 @@ function mapa(L, D, fechar) {
     for (const e of V.eventos) if (e.tipo === 'mercador') lin('mochila', '#d9a05a', `Mercador viajante: ${nomeR(e.regiao)} · ${falta(e.ate)}`);
     const ceu = REGIOES.filter(r => r.mapa === m.id && V.clima && V.clima[r.id] && V.clima[r.id] !== 'limpo' && jog.descobertas[r.id]).map(r => `${CLIMA.nome[V.clima[r.id]]} (${r.nome})`); lin('nuvem', '#5db4ff', ceu.length ? ceu.join(' · ') : 'Céu limpo na ilha');
     lin('trofeu', '#c4810a', `Chefes vencidos hoje: ${V.hoje.bosses}`);
-    const como = recolhido('Como funciona', 'hoje'), ul = el('ul'); for (const l of ['Chefes surgem a cada 20 a 40 minutos e ficam 15. O mapa mostra a região; o lugar você descobre lá.', `Prêmio completo nos ${V.hoje.completos} primeiros chefes do dia.`, 'Celestial: aparece três dias na semana, à noite, e é forte demais para quem está começando.']) ul.append(el('li', '', l)); como.append(ul); hoje.append(como);
     L.append(hoje);
   }
-  D.append(el('h4', '', 'Regiões e portais'), el('p', 'dica', 'Entre num portal aceso para ir a outro.'));
+  
   for (const r of REGIOES.filter(q => q.mapa === m.id)) {
     const visto = !!jog.descobertas[r.id], breve = EM_BREVE.includes(r.id), aberta = !breve && regiaoAberta(jog, r.id), aqui = J.regiao === r && !jog.sala, dono = TRANCAS[r.id] && DESAFIADORES.find(d => d.id === TRANCAS[r.id]).nome, aceso = !!(jog.portais || {})[r.id];
     const b = el('div', 'linha lc vr' + (aqui ? ' aqui' : '')), t = el('span', 't');

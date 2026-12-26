@@ -1,4 +1,4 @@
-// As criaturas do Lumorya. Tudo sai de content/dados.js (gerado por tools/dados.mjs); aqui ficam só os textos do luminário.
+// As criaturas do Lumorya. Tudo sai de content/dados.js (gerado por tools/dados.mjs); aqui ficam só os textos da coleção.
 // base = [vida, ataque, defesa, velocidade] na Luz Plena; a fase da forma tira a parte dela (content/regras.js, FASES).
 import { CRIATURAS } from './dados.js';
 import { INICIAIS } from './regras.js';

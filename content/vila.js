@@ -17,7 +17,7 @@ export function dicaDoJean(j) {
   if (n < 3) return 'Saia pelo portão leste, o do cristal amarelo. Encoste numa criatura para batalhar e, com ela cansada, aponte a Lumbra.';
   if (!v.guilherme && (j.lumbra || 0) < 1) return 'Leve os seus Fragmentos de Luz à Iolanda, na oficina. Com a Lumbra melhorada, a captura fica mais fácil.';
   if (!v.guilherme) return 'O Bento Sálvia espera no Templo do Amanhecer, a nordeste dos Campos. O time dele é de nível 8, e quem vence ganha a primeira Fagulha.';
-  if (n < 10) return `Com a Fagulha, o seu teto agora é o nível 16. No 12 vem a primeira evolução. Faltam ${10 - n} espécies dos Campos no seu luminário.`;
+  if (n < 10) return `Com a Fagulha, o seu teto agora é o nível 16. No 12 vem a primeira evolução. Faltam ${10 - n} espécies dos Campos na sua coleção.`;
   return 'Às vezes o céu dos Campos acende sozinho. É o Sorvhael. Olhe de longe: ele ainda é forte demais para qualquer um de nós.';
 }
 export const INICIO = { x: 160, y: 154.6 };

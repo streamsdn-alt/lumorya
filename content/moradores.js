@@ -18,7 +18,7 @@ export const MORADORES = [
     rotina: [{ de: 5, ate: 11, em: [170.5, 154.5], anda: 1 }, { de: 11, ate: 18, em: [167.5, 157], anda: 1 }],
     falas: [
       { se: { semTime: true }, txt: ['Sem criatura não saia para os Campos. Passe na Anselma primeiro.'] },
-      { se: { especies: 10 }, txt: ['Dez espécies no seu luminário! A Berga vai querer saber de onde vem tanto bicho.'], cara: 'feliz' },
+      { se: { especies: 10 }, txt: ['Dez espécies na sua coleção! A Berga vai querer saber de onde vem tanto bicho.'], cara: 'feliz' },
       { se: { noite: true }, txt: ['De noite os vaga-lumes tomam conta do trigal. Vale a caminhada.'] },
       { txt: ['As criaturas dos Campos têm lugar certo. Se você sair e voltar, elas continuam lá.', 'A Berga troca as ofertas todo dia. Só vende Centelha, e cobra bem.'] },
     ] },
@@ -37,7 +37,7 @@ export const MORADORES = [
     falas: [
       { se: { semTime: true }, txt: ['Quando eu tiver uma criatura vai ser o Lelumo. Ele dorme igual a mim!'] },
       { se: { noite: true }, txt: ['Eu já devia ter entrado. Não conta para ninguém.'] },
-      { se: { especies: 6 }, txt: ['Deixa eu ver o seu luminário? Uau, quanta coisa!'], cara: 'feliz' },
+      { se: { especies: 6 }, txt: ['Deixa eu ver a sua coleção? Uau, quanta coisa!'], cara: 'feliz' },
       { txt: ['Quando o céu dos Campos fica dourado, é o Sorvhael! Juro que eu vi!', 'A Iolanda deixa a sua Lumbra mais forte. É só levar Fragmentos.'] },
     ] },
   { id: 'bento', nome: 'Raul', vel: 26,
@@ -54,7 +54,7 @@ export const MORADORES = [
     rotina: [{ de: 9, ate: 20, em: [164.5, 152.8], anda: 1 }],
     falas: [
       { se: { semTime: true }, txt: ['A Anselma está lá dentro, com sete luzes na mesa. Uma delas vai olhar para você.'] },
-      { se: { especies: 11 }, txt: ['Os Campos inteiros no luminário! A Anselma vai emoldurar.'], cara: 'feliz' },
+      { se: { especies: 11 }, txt: ['Os Campos inteiros na coleção! A Anselma vai emoldurar.'], cara: 'feliz' },
       { se: { noite: true }, txt: ['Eu anoto tudo o que brilha à noite. A lista cresce toda semana.'] },
       { txt: ['Cada espécie que você registra vem parar nas minhas anotações.', 'Um prismático tem outra cor e uma aura em volta: um em cada dois mil. Se vir um, não deixe escapar.'] },
     ] },

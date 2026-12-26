@@ -93,7 +93,7 @@ async function porNaFrente(id) {
   if (m.hp <= 0) { tocar('nao'); return avisar(`${nomeProprio(m)} desmaiou: cure antes`, 'cruz', '#e2553d'); }
   trocando = true; try { const r = await J.pedir('lider', [id]); if (!r.ok) avisar(r.motivo); else { tocar('troca', { vol: 0.6 }); J.aoMudar(); const L = $('#hLider'); L.classList.remove('troca'); void L.offsetWidth; L.classList.add('troca'); } } finally { trocando = false; }
 }
-const DESENHO_DO_PERIODO = [['sol', '#ffb52e'], ['sol', '#ff9d3c'], ['lua', '#c9bfff']];
+const DESENHO_DO_PERIODO = [['i_sol', '#ffb52e'], ['i_poente', '#ff9d3c'], ['i_lua', '#ffb52e']];
 let chaveRel = '', chaveMis = '';
 const agoraNoJogo = () => { const h = J.hora ?? horaDoJogo(), p = periodoDe(h), noPeriodo = (((h - PERIODOS.inicio) % 1 + 1) % 1) * 3 % 1; return { h, p, k: noPeriodo, faltam: Math.max(1, Math.ceil((1 - noPeriodo) * CICLO.minutosPorDia / 3)) }; };
 function relogioEMissoes(j) {

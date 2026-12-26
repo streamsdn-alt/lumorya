@@ -1,4 +1,4 @@
-// Luminário (1.12): marcos de completude e textos de comportamento. Quem paga os marcos é a Sessao (engine/sessao.js, premioBestiario).
+// Coleção (1.12): marcos de completude e textos de comportamento. Quem paga os marcos é a Sessao (engine/sessao.js, premioBestiario).
 // n = espécies registradas. Cada marco paga uma vez só.
 export const MARCOS_BESTIARIO = [
   { n: 3, premio: { caixotas: 30, itens: { caixa_comum: 3 } } },

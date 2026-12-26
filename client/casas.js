@@ -35,7 +35,7 @@ export async function atender(p) {
   if (p.papel === 'mentor') {
     if (await jeanDoTutorial(p, tem)) return;
     if (!tem) return escolherInicial();
-    const cansadas = J.jogador.time.some(m => m.hp < atributos(m).hp), i = await conversar(p, [cansadas ? 'Que caminhada! Quer deixar o time descansar na luz?' : 'Como vai a jornada?'], [cansadas ? 'Descansar na luz' : 'Pedir uma dica', 'Abrir o Luminário', 'Agora não']);
+    const cansadas = J.jogador.time.some(m => m.hp < atributos(m).hp), i = await conversar(p, [cansadas ? 'Que caminhada! Quer deixar o time descansar na luz?' : 'Como vai a jornada?'], [cansadas ? 'Descansar na luz' : 'Pedir uma dica', 'Abrir a Coleção', 'Agora não']);
     return i === 0 ? (cansadas ? descansar(p) : conversar(p, [dicaDoJean(J.jogador)])) : i === 1 ? menu('best') : null;
   }
   if (!tem) return conversar(p, [fala(p)]);

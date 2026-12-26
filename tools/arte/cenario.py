@@ -12,6 +12,10 @@ FOLHAS = {
   'cidade': (2, [('oficina', 90), ('loja', 88), ('mercado', 90), None]),
   'campos': (3, [('arvore_ouro', 88), ('arvore_laranja', 76), ('moita_ouro', 42), ('trigo', 34), ('girassois', 34), ('flores_ouro', 20), ('pedra_clara', 34), ('cristal_ouro', 42), ('poste', 73)]),
   'itens': (4, [None, None, None, ('i_pilha_cobre', 36), ('i_pilha_prata', 36), ('i_pilha_ouro', 36), ('i_pocao', 36), ('i_pocao_grande', 36), ('i_elixir', 38), ('i_tonico', 36), ('i_reanimador', 36), ('i_fragmento', 36), ('i_fagulha', 36), ('i_ouro', 36), ('i_mochila', 38), ('i_prisma', 32)]),
+  '../interface/simbolos1.jpg': (4, [(n, 40) for n in 'i_pata i_mochila i_mapa i_livro i_diario i_perfil i_engrenagem i_fechar i_balao i_bandeira i_trofeu i_relogio i_lua i_sol i_poente i_nuvem'.split()]),
+  '../interface/simbolos2.jpg': (4, [(n, 40) for n in 'i_chuva i_neve i_vento i_trovao i_coracao i_espada i_escudo i_velocidade i_energia i_estrela i_cadeado i_certo i_exclama i_lupa i_som i_mao'.split()]),
+  '../interface/simbolos3.jpg': (4, [(n, 40) for n in 'i_onda i_asa i_troca i_presente i_casa i_portal i_pessoas i_coroa i_medalha i_bussola i_sobe i_chefe i_sacola i_pena i_petisco i_sino'.split()]),
+  '../interface/luzes.jpg': (4, [(n, 40) for n in 'i_luz_rubra i_luz_ambar i_luz_dourada i_luz_verdante i_luz_boreal i_luz_anil i_luz_violeta i_luz_todas i_impacto i_proteger i_espinho i_espiral i_corrente i_explosao i_cura i_garra'.split()]),
 }
 VIDRO = {'i_pocao', 'i_pocao_grande', 'i_elixir', 'i_tonico', 'i_reanimador'}
 def peca(a, m, nome, alto):
@@ -31,7 +35,7 @@ def ler():
     return o
 tudo = ler(); novas = []
 for fl, (k, casas) in FOLHAS.items():
-    a = np.asarray(Image.open(os.path.join(ENT, fl + '.png')).convert('RGB')).astype(int); r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = ~((np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)); N = a.shape[0] / k
+    a = np.asarray(Image.open(os.path.join(ENT, fl if '.' in fl else fl + '.png')).convert('RGB')).astype(int); a = a[:min(a.shape[:2]), :min(a.shape[:2])]; r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = ~((np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)); N = a.shape[0] / k
     lab, q = ndimage.label(m, np.ones((3, 3))); cel = {}
     for n, (sy, sx) in enumerate(ndimage.find_objects(lab), 1): j = min(k - 1, int((sy.start + sy.stop) / 2 / N)) * k + min(k - 1, int((sx.start + sx.stop) / 2 / N)); cel.setdefault(j, []).append(n)
     for j, d in enumerate(casas):

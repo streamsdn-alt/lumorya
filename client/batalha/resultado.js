@@ -38,7 +38,7 @@ function quadroCaptura(c) {
   l1.append(el('b', '', c.nome), el('em', '', 'Nv ' + c.lv)); const l2 = el('div', 'l2'); l2.append(chipsDeTipos(ESPECIES[c.sp]), r); if (c.shiny) { const s = el('i', 'el sh'); s.append(elIcone('brilho', '#fff4dc'), 'Prismático'); l2.append(s); }
   if (c.pers && PERSONALIDADES[c.pers]) l2.append(el('i', 'el pers', PERSONALIDADES[c.pers].nome));
   t.append(l1, l2, el('p', '', c.armazem ? 'O time está cheio: foi para o armazém.' : 'Agora faz parte do seu time.'));
-  if (c.novaEspecie) t.append(el('span', 'rNovo', 'Nova espécie no Luminário!')); else if (c.novaForma) t.append(el('span', 'rNovo', c.shiny ? 'Primeiro prismático desta forma!' : 'Forma nova no Luminário!'));
+  if (c.novaEspecie) t.append(el('span', 'rNovo', 'Nova espécie na Coleção!')); else if (c.novaForma) t.append(el('span', 'rNovo', c.shiny ? 'Primeiro prismático desta forma!' : 'Forma nova na Coleção!'));
   q.append(retrato(c, 72, { anima: true }), t); return q;
 }
 function quadroEvolucao(e) {
@@ -47,7 +47,7 @@ function quadroEvolucao(e) {
   if (e.antes && e.depois) for (const k of ['hp', 'atk', 'def', 'spd']) { const d = e.depois[k] - e.antes[k]; tab.append(el('span', '', NOME_ATTR[k]), el('i', '', String(e.antes[k])), el('span', 'st', '▶'), el('b', '', String(e.depois[k])), el('em', d > 0 ? 'mais' : '', d > 0 ? '+' + d : d < 0 ? String(d) : '')); }
   q.append(topo, tab);
   if (e.novas && e.novas.length) q.append(el('p', '', 'Aprendeu: ' + e.novas.map(id => HABILIDADES[id] ? HABILIDADES[id].nome : id).join(', ') + '.'));
-  if (e.primeira) q.append(el('span', 'rNovo', 'Forma nova no Luminário!'));
+  if (e.primeira) q.append(el('span', 'rNovo', 'Forma nova na Coleção!'));
   return q;
 }
 // Mostra o resultado no painel e resolve quando o jogador toca em Continuar. Enquanto as barras andam, o primeiro toque só termina a animação.

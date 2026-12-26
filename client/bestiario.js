@@ -1,4 +1,4 @@
-// O Luminário: as criaturas da ilha. Quem só foi visto aparece em silhueta; quem ainda é desconhecido, como "?".
+// A Coleção: as criaturas da ilha. Quem só foi visto aparece em silhueta; quem ainda é desconhecido, como "?".
 // Os filtros só alcançam o que o jogador já sabe, para não entregar nada antes da hora.
 import { J } from './jogo.js';
 import { ESPECIES, ehLendario } from '../content/especies.js';

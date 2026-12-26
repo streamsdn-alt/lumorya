@@ -103,10 +103,10 @@ export const DESENHOS = {
 
 // O desenho de cada golpe. Golpe que não está aqui cai no desenho do elemento (ver iconeDoGolpe).
 // Cada criatura tem quatro golpes: o básico é um impacto; os outros usam o desenho da luz ou do que o golpe faz.
-const DO_ELEMENTO = { rubra: 'chama', ambar: 'pedra', dourada: 'sol', verdante: 'folha', boreal: 'floco', anil: 'gota', violeta: 'lua' };
-const DO_EFEITO = [['protege', 'escudo'], ['devolve', 'espinho'], ['desvia', 'vento'], ['cura', 'coracao'], ['regen', 'coracao'], ['reforco', 'brilho'], ['prende', 'cadeado'], ['energia', 'raio'], ['golpes', 'duplo'], ['sobe', 'explosao']];
-const desenhoDoGolpe = h => { if (!h) return 'impacto'; if (h.slot === 'luz_plena') return h.el === 'dourada' ? 'explosao' : h.el === 'rubra' ? 'vulcao' : h.el === 'anil' ? 'onda' : DO_ELEMENTO[h.el]; const q = DO_EFEITO.find(([k]) => h.efeito && h.efeito[k]); return q ? q[1] : h.slot === 'basico' ? 'impacto' : DO_ELEMENTO[h.el] || 'impacto'; };
-export const ICONE_DA_CONDICAO = { queimando: ['chama', '#ff7a3d'], lento: ['floco', '#5db4ff'], travado: ['cadeado', '#e0a030'], cego: ['olho', '#8a7f9a'], confuso: ['espiral', '#b06cf0'], protegido: ['escudo', '#22b8a6'] };
+const DO_ELEMENTO = Object.fromEntries('rubra ambar dourada verdante boreal anil violeta'.split(' ').map(l => [l, 'i_luz_' + l]));
+const DO_EFEITO = [['protege', 'i_proteger'], ['devolve', 'i_espinho'], ['desvia', 'i_vento'], ['cura', 'i_cura'], ['regen', 'i_cura'], ['reforco', 'i_luz_todas'], ['prende', 'i_corrente'], ['energia', 'i_energia'], ['golpes', 'i_garra'], ['sobe', 'i_sobe']];
+const desenhoDoGolpe = h => { if (!h) return 'i_impacto'; if (h.slot === 'luz_plena') return 'i_explosao'; const q = DO_EFEITO.find(([k]) => h.efeito && h.efeito[k]); return q ? q[1] : h.slot === 'basico' ? 'i_impacto' : DO_ELEMENTO[h.el] || 'i_impacto'; };
+export const ICONE_DA_CONDICAO = { queimando: ['i_luz_rubra', '#ff7a3d'], lento: ['i_luz_boreal', '#5db4ff'], travado: ['i_corrente', '#e0a030'], cego: ['i_luz_violeta', '#8a7f9a'], confuso: ['i_espiral', '#b06cf0'], protegido: ['i_proteger', '#22b8a6'] };
 export const ICONE_DA_CATEGORIA = { consumivel: 'pocao', caixa: 'caixa', material: 'i_fragmento', mimo: 'petisco', prisma: 'i_prisma' };
 // 1.15: cada item tem o seu ícone (antes era um desenho por categoria, e Poção, Elixir e Remédio saíam iguais). Pedras usam a cor do elemento.
 export const ICONE_DO_ITEM = {
@@ -135,7 +135,7 @@ export function icone(nome, cor = '#ffc93c', marca = 0) {
 }
 // ---------- 1.25: os ícones da interface pintados (cenario-dados.js, prefixo i_) ----------
 // Golpes, elementos e condições continuam no desenho de cima, que muda de cor; aqui entram os de menu, os itens e os avisos.
-const PINTADO = Object.fromEntries('mochila pata mapa livro trofeu engrenagem casa bandeira pessoas balao som coracao escudo cadeado petisco lupa relogio certo fechar exclama estrela troca espada asa onda portal diario presente'.split(' ').map(n => [n, 'i_' + n]).concat([['caixa', 'i_pilha_cobre']]));
+const PINTADO = Object.fromEntries('mochila pata mapa livro trofeu engrenagem casa bandeira pessoas balao som coracao escudo cadeado petisco lupa relogio certo fechar exclama estrela troca espada asa onda portal diario presente lua sol poente nuvem chuva neve vento trovao velocidade energia mao coroa medalha bussola sobe chefe sacola pena sino perfil'.split(' ').map(n => [n, 'i_' + n]).concat([['caixa', 'i_pilha_cobre'], ['chama', 'i_luz_rubra'], ['pedra', 'i_luz_ambar'], ['folha', 'i_luz_verdante'], ['floco', 'i_luz_boreal'], ['gota', 'i_luz_anil'], ['raio', 'i_energia'], ['tornado', 'i_vento'], ['pergaminho', 'i_pena'], ['brilho', 'i_luz_todas'], ['cruz', 'i_cura'], ['punho', 'i_impacto'], ['impacto', 'i_impacto'], ['espinho', 'i_espinho'], ['espiral', 'i_espiral'], ['explosao', 'i_explosao'], ['garra', 'i_garra'], ['globo', 'i_bussola'], ['historico', 'i_relogio']]));
 const PINTADO_COM_COR = { 'pocao#e2553d': 'i_pocao' };
 const LADO = 40, pintados = new Map(), rgb = c => { const h = c.slice(1), q = h.length === 3 ? [...h].map(x => x + x).join('') : h; return [0, 2, 4].map(i => parseInt(q.substr(i, 2), 16)); };
 // devolve a tela do ícone pintado, ou null se o pedido é de um desenho que precisa seguir a cor pedida (branco ou escuro, sobre botão colorido)
@@ -148,4 +148,4 @@ export function iconePintado(nome, cor = '#ffc93c') {
   pintados.set(k, cv); return cv;
 }
 // um <canvas class="ico"> novo, para pôr na página (o tamanho na tela vem do CSS). Quem passa `marca` (os golpes) quer o desenho na cor do elemento.
-export function elIcone(nome, cor, cls = '', marca = -1) { const p = marca < 0 ? iconePintado(nome, cor) : null, n = p ? LADO : T, cv = Object.assign(document.createElement('canvas'), { width: n, height: n, className: 'ico' + (p ? ' pint' : '') + (cls ? ' ' + cls : '') }); cv.getContext('2d').drawImage(p || icone(nome, cor, Math.max(0, marca)), 0, 0); cv.setAttribute('aria-hidden', 'true'); return cv; }
+export function elIcone(nome, cor, cls = '', marca = -1) { const p = marca < 0 || nome.startsWith('i_') ? iconePintado(nome, nome.startsWith('i_') && nome !== 'i_prisma' && !nome.startsWith('i_lumbra') ? '#ffc93c' : cor) : null, n = p ? LADO : T, cv = Object.assign(document.createElement('canvas'), { width: n, height: n, className: 'ico' + (p ? ' pint' : '') + (cls ? ' ' + cls : '') }); cv.getContext('2d').drawImage(p || icone(nome, cor, Math.max(0, marca)), 0, 0); cv.setAttribute('aria-hidden', 'true'); return cv; }

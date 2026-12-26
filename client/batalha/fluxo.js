@@ -442,7 +442,7 @@ async function turno(a) {
       if (grau > 0) { estouro(L[0], L[1], corR, 8 + grau * 6, 70 + grau * 22); if (grau >= 2) FX.clarao = 0.5; numero(meioX, P.ini.y - 30, RARO[rar].toUpperCase() + '!', corR, { g: grau >= 2 }); }   // quanto mais rara, mais brilho
       await dizer(`${nomeAlvo} voltou para a luz com você!`, 1100);
       if (alvo.shiny) { for (let i = 0; i < 3; i++) { estrelas(L[0] + (i - 1) * 16, L[1] - i * 6); tocar('critico', { tom: 1.3 + i * 0.15, vol: 0.5 }); await dorme(150); } await dizer(`✦ É um ${nomeAlvo} prismático! ✦`, 1300); }
-      if (c.novaEspecie) { tocar('conquista', { fixo: true }); for (const dx of [-26, 0, 26]) estouro(meioX + dx, P.ini.y - 12, '#ffc93c', 10, 90); numero(meioX, P.ini.y - 44, 'NOVA ESPÉCIE!', '#ffc93c', { g: true }); await new Promise(res => setTimeout(res, 300)); await dizer(`${nomeAlvo} entrou para o seu Luminário!`, 1700); }   // primeira descoberta: a comemoração não acelera
+      if (c.novaEspecie) { tocar('conquista', { fixo: true }); for (const dx of [-26, 0, 26]) estouro(meioX + dx, P.ini.y - 12, '#ffc93c', 10, 90); numero(meioX, P.ini.y - 44, 'NOVA ESPÉCIE!', '#ffc93c', { g: true }); await new Promise(res => setTimeout(res, 300)); await dizer(`${nomeAlvo} entrou para o seu Coleção!`, 1700); }   // primeira descoberta: a comemoração não acelera
     } else {
       await soltouSe(k, P, anima, A, tocar); FX.escuroAlvo = 0; estouro(P.ini.x, P.ini.y - 20, cor[2], 14); await dizer(['A luz falhou: ela nem chegou perto.', 'Ela veio um pouco e se soltou!', 'Quase! Ela se soltou no último instante!'][r.captura.tremidas] || 'Ela se soltou!', 900);
       await guardar(k, anima, A); A.luz = null;
@@ -459,7 +459,7 @@ async function fim(f) {
   if (f.tipo === 'vitoria') { await comemorar(); if (!B) return; }   // 1.16: quem venceu comemora com dois pulinhos antes do resultado
   // a evolução não acelera com a velocidade da batalha: é um momento do jogo
   const evos = f.resumo && f.resumo.evolucoes && f.resumo.evolucoes.length ? f.resumo.evolucoes : null;
-  if (evos) for (const e of evos) { await cenaDeEvolucao(e); if (!B) return; }   // silhueta, partículas do elemento, clarão, comparação de atributos e registro no luminário
+  if (evos) for (const e of evos) { await cenaDeEvolucao(e); if (!B) return; }   // silhueta, partículas do elemento, clarão, comparação de atributos e registro na coleção
   else for (const e of f.xp) if (e.t === 'evoluiu') { A.evo = { sp: e.sp, de: e.est - 1, para: e.est, shiny: e.shiny, t: 0 }; tocar('evolucao', { fixo: true }); await dizer(`O quê? ${e.de} está evoluindo!`, 2500 * VEL); await dizer(`${e.de} evoluiu para ${e.para}!`, 1800 * VEL); grito(e.sp, e.est); A.evo = null; if (!B) return; }
   const tipo = f.tipo;
   if (tipo === 'vitoria') tocar('vitoria', { fixo: true }); else if (tipo === 'derrota') tocar('derrota', { fixo: true });

@@ -1,0 +1,92 @@
+/* ---------- A cara do Lumorya: azul-noite com latão (molduras, papéis de parede e símbolos pintados; client/interface.css) ---------- */
+canvas.ico{image-rendering:auto}
+/* molduras: desenho de 30 pontos, três por ponto; `border-image` estica só o miolo */
+#mLista,#mDet,#painel .caixa,#portao .caixa,#bHist .caixa,#cine .cx{border:9px solid transparent!important;border-image:var(--m-painel) 15 fill/9px stretch!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+#menu{background:linear-gradient(rgba(8,14,32,.18),rgba(8,14,32,.42)),var(--w,var(--w-time)) center/cover no-repeat!important}
+#menu[data-aba=inv]{--w:var(--w-mochila)}#menu[data-aba=mapa]{--w:var(--w-mapa)}#menu[data-aba=diario]{--w:var(--w-diario)}#menu[data-aba=best]{--w:var(--w-colecao)}#menu[data-aba=perf]{--w:var(--w-perfil)}#menu[data-aba=conf]{--w:var(--w-opcoes)}
+#portao{background:linear-gradient(rgba(8,14,32,.05),rgba(8,14,32,.25)),var(--w-entrada) center/cover no-repeat!important}
+#portao[data-e=lobby],#portao[data-e=personagem]{background:rgba(8,14,32,.3)!important}
+#painel{background:rgba(8,14,32,.62)}
+/* botões */
+#painel button,#portao button:not(.liga),.ops button,#menu .mbar button,#mSub button,.chaves button,#btMenu,#acao,.bt{border:6px solid transparent!important;border-image:var(--m-noite) 9 fill/6px stretch!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--tinta)}
+#painel button.pri,#portao button.pri,.ops button.pri,#acao{border-image-source:var(--m-azul)!important;color:#fff}
+#btMenu,#menu .mbar button.on,#mSub button.on,.chaves button.on,#portao button.lbJogar{border-image-source:var(--m-ouro)!important;color:var(--noite)}
+#painel button:active,#portao button:active,.ops button:active,#acao:active,#btMenu:active{transform:translateY(2px);filter:brightness(.88)}
+/* títulos */
+#menu .mcab h2,#painel h2{color:var(--titulo);text-shadow:0 2px 0 var(--sombra)}
+.el{color:var(--noite);border-color:var(--noite)}
+.barra{background:var(--escuro)}
+input,select,textarea{color:var(--tinta)}
+/* ---------- Tudo em uma tela: nada rola, só a Coleção; o que passa vira página (client/paginas.js) ---------- */
+[data-fora]{display:none!important}
+.pgn{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:auto;padding-top:4px;height:42px;flex:none;grid-column:1/-1}
+.pgn b{font-size:13px;color:var(--titulo);min-width:56px;text-align:center}
+#app .pgn button{width:52px;min-height:36px!important;height:36px;padding:0!important;font-size:22px;line-height:1;text-align:center;border:6px solid transparent;border-image:var(--m-noite) 9 fill/6px stretch;background:none;box-shadow:none}
+.pgn button:disabled{opacity:.35}
+#app #menu:not([data-aba=best]) #mLista,#app #menu:not([data-aba=best]) #mDet{overflow:hidden!important;min-height:0}
+#app #menu:not([data-aba=best]) .mcorpo{overflow:hidden!important}
+#app.vertical #menu #mLista,#app.vertical #menu #mDet{padding:4px;gap:6px}
+#mLista,#mDet{scrollbar-width:thin;scrollbar-color:var(--borda) transparent}
+#mFechar .ico{filter:brightness(0) invert(.95)}
+/* mochila em grade */
+.mgrade{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:4px}
+#app .casaItem{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;min-height:0;padding:0;border:5px solid transparent!important;border-image:var(--m-casa) 15 fill/6px stretch!important;background:none!important;box-shadow:none!important}
+#app .casaItem.on{border-image-source:var(--m-quadro)!important;outline:2px solid var(--titulo);outline-offset:-2px;border-radius:6px}
+.casaItem .iti{width:100%;height:100%;border:0;background:none;box-shadow:none}.casaItem .iti .ico{width:88%;height:88%;max-width:36px;max-height:36px}
+.casaItem .qt{position:absolute;right:-1px;bottom:-2px;font:900 11.5px/1 inherit;font-style:normal;font-size:11.5px;font-weight:900;color:#fff;text-shadow:0 0 2px #0b1226,1px 1px 0 #0b1226,-1px 1px 0 #0b1226,1px -1px 0 #0b1226}
+.casaItem.vazia{opacity:.55}.nota.esp{margin:0;text-align:right;font-size:11px}
+#app .cats{display:flex;gap:4px}#app .cats button{flex:1 1 auto;min-width:0;padding:0 2px!important;font-size:11px;min-height:34px}
+#app.vertical #menu[data-aba=inv] .mcorpo{grid-template-rows:auto minmax(0,1fr)}
+/* time */
+#app.vertical #menu[data-aba=time] .mcorpo{grid-template-rows:auto minmax(0,1fr)}
+#app.vertical #menu[data-aba=time] .mtopo .quadro{width:74px;height:74px}
+#menu .ops{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}#menu .ops button{min-width:0;padding:2px!important;font-size:12.5px;min-height:38px}
+#menu .attrs.a3{padding:3px}
+/* mapa */
+#app.vertical #menu[data-aba=mapa] .mcorpo{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#app.vertical #menu[data-aba=mapa] canvas.mapa{width:auto;max-width:100%;max-height:43vh;margin:0 auto;display:block}
+#app.vertical #menu[data-aba=mapa] #mDet{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#app.vertical #menu[data-aba=mapa] #mDet .linha{min-height:46px;padding:3px 6px;margin:0}#app.vertical #menu[data-aba=mapa] #mDet .linha b{font-size:12.5px}#app.vertical #menu[data-aba=mapa] #mDet .linha span span{font-size:10.5px}
+#app.vertical #menu[data-aba=mapa] .hoje{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}#app.vertical #menu[data-aba=mapa] .hoje h4,#app.vertical #menu[data-aba=mapa] .hoje .boss,#app.vertical #menu[data-aba=mapa] .hoje button{grid-column:1/-1}.hoje .hl{font-size:12.5px}
+#app.vertical #menu[data-aba=mapa]>.mcorpo>div{margin:0!important}
+/* diário: a lista toma a tela; o detalhe abre por cima */
+#app.vertical #menu[data-aba=diario]:is([data-sub=missoes],[data-sub=guia]) .mcorpo{grid-template-rows:minmax(0,1fr)}
+#app.vertical #menu[data-aba=diario]:is([data-sub=missoes],[data-sub=guia]):not([data-folha]) #mDet,#app.vertical #menu[data-aba=diario][data-folha] #mLista{display:none}
+#app:not(.vertical) .volta{display:none}
+#app.vertical #menu[data-aba=diario][data-sub=conq] .mcorpo{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#app .volta{align-self:flex-start;min-height:34px!important}
+/* perfil e opções */
+#app.vertical #menu[data-aba=perf][data-sub=perfil] .mcorpo{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#app.vertical #menu[data-aba=perf] .mcorpo>div,#app.vertical #menu[data-aba=conf] .mcorpo>div{margin:0!important}
+.pfTopo{background:linear-gradient(#1d3566,#2c4f86 72%,#2f5a3c 72%)}.pfTopo b{color:#fff}.pfTopo span{color:#cfe0ff}
+.pfLum{background:var(--escuro)}
+#app.vertical #menu .pfTopo .bon{width:60px;height:80px}#app.vertical #menu .pfVit .fm{min-height:88px}#app.vertical #menu .pfNum>span{padding:3px 2px}
+#app.vertical #menu[data-aba=conf] .mcorpo{display:grid;grid-template-rows:minmax(0,1fr)}
+#app.vertical #menu[data-aba=conf][data-sub=jogo] #mDet,#app.vertical #menu[data-aba=conf][data-sub=tela] #mLista{display:none}
+#app.vertical #menu[data-aba=conf][data-sub=conta] .mcorpo,#app.vertical #menu[data-aba=perf][data-sub=amigos] .mcorpo,#app.vertical #menu.so .mcorpo{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+/* janelas */
+#painel .caixa{overflow:hidden!important;display:flex;flex-direction:column}#painel #pC{overflow:hidden!important;min-height:0}#painel #pT,#painel #pB{flex:none}
+/* batalha: painel de baixo na mesma noite */
+#bPainel{background:linear-gradient(#17244a,#0d1730)!important;border-top:3px solid var(--borda)}
+.fichaToda .golpe{min-height:0}
+#menu .attrs.a3{display:flex;justify-content:space-between;gap:4px;padding:4px 6px}
+#menu .attrs.a3>*{display:flex;flex-direction:row;align-items:center;gap:3px;font-size:10px}#menu .attrs.a3 b{font-size:14px;margin-left:-2px}
+#menu .mgolpes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#app.vertical #menu .pfNum{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#app.vertical #menu .pfNum i{font-size:9px}
+#app #menu .pfTit{display:flex;flex-wrap:wrap;gap:4px}#app #menu .pfTit button{min-height:32px;padding:0 6px!important;font-size:12px}
+#app.vertical #menu[data-aba=time] #mLista .gi,#app.vertical #menu[data-aba=time] #mLista>*{margin:0}
+#painel .grade,#painel .cartas,#painel .rol{max-height:none;overflow:visible}#bHist .rol{overflow-y:auto}
+#app #painel .chaves button.on,#app #portao .chaves button.on{border-image-source:var(--m-ouro)!important;color:var(--noite)}
+#painel .pfTopo,#painel .prova{color:#fff}
+.slot.vago{border-width:2px!important}
+#painel .caixa.loja2 #pC .grade,#painel .caixa #pC:has(.previa) .grade{max-height:none!important}
+.hab{background:var(--carta)!important}.hab:disabled{background:var(--painel)!important}
+#app.vertical #menu[data-aba=time][data-sub=arm] .mcorpo{grid-template-rows:minmax(0,42%) minmax(0,1fr)}
+#app .cq.on{background:#4a3d1c!important;opacity:1}#app .cq.on b{color:var(--titulo)}#app .cq.on span span{color:var(--tinta)}
+#painel .golpe.mg{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px;min-height:54px!important;height:auto;text-align:left}
+#app.vertical #menu[data-aba=diario][data-sub=guia] #mLista .linha{min-height:36px;padding-top:2px;padding-bottom:2px}#app.vertical #menu[data-aba=diario][data-sub=guia] #mLista{gap:5px}
+#portao{align-items:center;align-content:center}#portao #gT{font-size:30px;text-align:center;color:var(--titulo);letter-spacing:.12em;text-shadow:0 3px 0 var(--sombra)}
+#app.vertical #menu[data-aba=time][data-sub=arm] #mLista{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:4px}
+#app.vertical #menu[data-aba=time][data-sub=arm] #mLista>:is(.chaves,p,h4){grid-column:1/-1}
+#app.vertical #menu[data-aba=time][data-sub=arm] #mLista .chaves{display:flex;flex-wrap:nowrap;gap:3px}#app.vertical #menu[data-aba=time][data-sub=arm] #mLista .chaves button{flex:1 1 auto;min-width:0;padding:0!important;font-size:10.5px;min-height:32px}
+#app.vertical #menu[data-aba=time][data-sub=arm] #mLista .linha{min-height:44px;padding:2px 5px;gap:4px;margin:0}
