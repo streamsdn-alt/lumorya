@@ -24,6 +24,7 @@ import { cenaDeEvolucao } from './cinema.js';
 import { espacos, usados, obedece } from '../engine/lumbra.js';
 import { marcaDe } from '../engine/unico.js';
 import { NOME_DA_MARCA } from '../content/unico.js';
+import { BOSS } from '../content/segredos.js';
 
 const naLuz = sala => (SALAS[sala] || {}).servico === 'enfermaria';   // o farol ou o Cristal: onde fica o armazém
 const M = { aba: 'time', sub: { time: 'time', diario: 'missoes', conf: 'jogo', perf: 'perfil' }, sel: null, item: null, aviso: '', filtro: '', cat: '' };
@@ -136,6 +137,10 @@ function tabItens(L, D) {
   for (const k of [...visiveis].sort((a, b) => ordem.indexOf(ITENS[a].cat) - ordem.indexOf(ITENS[b].cat))) { const b = botao('', () => { M.item = k; M.aviso = ''; desenhar(); }, 'casaItem' + (k === M.item ? ' on' : '')); b.append(quadroDoItem(k), el('em', 'qt', String(jog.itens[k]))); b.title = ITENS[k].nome; b.setAttribute('aria-label', `${ITENS[k].nome}, ${jog.itens[k]}`); g.append(b); }
   if (!M.cat) for (let i = usados(jog.itens); i < total; i++) g.append(el('span', 'casaItem vazia')); L.append(g);
   if (!ids.length) L.append(el('p', 'nota', 'A mochila está vazia.'));
+  // 0.8.7: o cantinho de quem foi socorrido. Lugares fixos: dá para ver que ainda cabe mais alguém
+  const cama = el('div', 'socorro'), ov = jog.ovos || []; cama.append(el('h4', '', 'Descansando com você'));
+  const vagas = el('div', 'vagas'); for (let i = 0; i < BOSS.ovo.max; i++) { const o = ov[i], v = el('div', 'vaga' + (o ? '' : ' livre')); if (o) { const n = o.vitorias / BOSS.ovo.vitorias, b = el('span', 'barra ok'), f = el('i'); f.style.width = n * 100 + '%'; b.append(f); v.append(retrato({ sp: o.sp, est: 0 }, 48), el('b', '', ESPECIES[o.sp].formas[0].nome), b, el('em', '', `${o.vitorias} de ${BOSS.ovo.vitorias} vitórias`)); } else v.append(el('em', '', 'Livre')); vagas.append(v); }
+  cama.append(vagas); L.append(cama);
   if (M.item) {
     const it = ITENS[M.item], topo = el('div', 'mtopo'), info = el('div', 'minfo'), rar = el('i', 'el', RARO[it.raridade]); rar.style.background = COR_RARO[it.raridade];
     const chips = el('p', 'chips'); chips.append(rar, el('i', 'el', CAT[it.cat])); info.append(el('h3', '', it.nome), chips, el('p', '', `Você tem ${jog.itens[M.item]}${it.valor ? ` · a Loja paga ${MOEDA.curto(it.valor)}` : ''}`)); topo.append(quadroDoItem(M.item, 'g'), info); D.append(topo, el('p', '', it.desc));

@@ -8,6 +8,7 @@ import { portaisDe, obstaculosDe, quemLeva, leva } from '../../engine/caminhos.j
 import { sabeExplorar } from '../../engine/exploracao.js';
 import { CHAO, regiaoEm } from '../../engine/mundo.js';
 import { diaReal } from '../../engine/jogador.js';
+import { viuLugar, vistaDe } from '../../engine/neblina.js';
 import { regiaoAberta } from '../../content/desafios.js';
 import { REGIAO } from '../../content/regioes.js';
 import { PORTAL, MONTARIA, OBSTACULO } from '../../content/caminhos.js';
@@ -61,7 +62,7 @@ export function entidadesDosCaminhos(m, tempo) {
   for (const o of obstaculosDe(m)) { if (o.toca) continue; const x = o.x * T, y = (o.ty + 1) * T; if (aberto(o) || !vis(x, y)) continue; const im = sprite(o.tipo, false, 0); out.push({ y: y - 2, desenha: (c, ox, oy) => { c.fillStyle = 'rgba(24,14,48,.2)'; c.fillRect(Math.round(x + ox) - 9, y + oy - 3, 20, 4); pinta(c, im, Math.round(x + ox - larg(im) / 2), Math.round(y + oy - alto(im))); } }); }
   return out;
 }
-export const portaisNoMapa = m => portaisDe(m).filter(p => (J.jogador.descobertas || {})[p.regiao]).map(p => ({ ...p, aceso: aceso(p) }));
+export const portaisNoMapa = m => portaisDe(m).filter(p => viuLugar(m, vistaDe(J.jogador, m), p.x, p.y)).map(p => ({ ...p, aceso: aceso(p) }));
 export const luzesDosPortais = m => m.sala ? [] : portaisDe(m).filter(aceso).map(p => [p.x * T, p.y * T - 2, 34, '127,227,255']);
 
 // ---------- montaria ----------
@@ -85,7 +86,7 @@ function descer(ate = 3) {
 }
 let subindo = false;
 export async function montar(modo) {
-  if (J.modo !== 'mundo' || J.mundo.sala || subindo) return; const M = MONTARIA[modo];
+  if (J.modo !== 'mundo' || J.mundo.sala || subindo || !(J.jogador.conquistas || {})[modo]) return; const M = MONTARIA[modo];
   if (J.monta && J.monta.modo === modo) { if (!descer()) { avisar(modo === 'voar' ? 'Voe até um lugar livre para pousar' : 'Nade até a margem para sair', M.icone, M.cor); tocar('nao'); } return; }
   if (J.monta) { if (modo === 'nadar' && !agua(J.mundo, J.eu.x, J.eu.y)) return avisar('Chegue até a água para nadar', M.icone, M.cor); }
   if (!quemLeva(J.jogador.time, modo)) { tocar('nao'); return avisar(M.falta, M.icone, M.cor); }
@@ -129,7 +130,8 @@ export function desenharMontado(c, folha, x, y, dir, M, tempo, manto = null) {
 // ---------- os dois botões, no canto direito ----------
 let chave = '';
 export function passoBotoes() {
-  const cx = $('#hMonta'), j = J.jogador, fora = !J.mundo || J.mundo.sala || !j.time.length || J.modo === 'editar', k = fora ? '' : ['nadar', 'voar'].map(q => (quemLeva(j.time, q) ? 1 : 0) + (J.monta && J.monta.modo === q ? 'x' : '')).join('|');
-  cx.hidden = fora; if (k === chave) return; chave = k; cx.textContent = '';
-  if (!fora) for (const q of ['nadar', 'voar']) { const M = MONTARIA[q], on = J.monta && J.monta.modo === q, pode = !!quemLeva(j.time, q), b = el('button', (on ? 'on' : '') + (pode ? '' : ' sem')); b.type = 'button'; b.dataset.modo = q; b.title = `${M.nome} (tecla ${q === 'nadar' ? 'N' : 'V'})`; b.setAttribute('aria-disabled', !pode); b.append(elIcone(M.icone, pode ? M.cor : '#a79fb3'), el('span', '', on ? (q === 'voar' ? 'Pousar' : 'Sair') : M.nome)); b.onclick = () => { b.blur(); montar(q); }; cx.append(b); }
+  const cx = $('#hMonta'), j = J.jogador, fora = !J.mundo || J.mundo.sala || !j.time.length || J.modo === 'editar', tem = ['nadar', 'voar'].filter(q => (j.conquistas || {})[q]), k = fora ? '' : tem.map(q => (quemLeva(j.time, q) ? 1 : 0) + (J.monta && J.monta.modo === q ? 'x' : '') + q).join('|');
+  cx.hidden = fora || !tem.length; if (k === chave) return; chave = k; cx.textContent = '';
+  if (!fora) for (const q of tem) {   // 0.8.7: cada botão só existe depois da primeira criatura com esse poder
+    const M = MONTARIA[q], on = J.monta && J.monta.modo === q, pode = !!quemLeva(j.time, q), b = el('button', (on ? 'on' : '') + (pode ? '' : ' sem')); b.type = 'button'; b.dataset.modo = q; b.title = `${M.nome} (tecla ${q === 'nadar' ? 'N' : 'V'})`; b.setAttribute('aria-disabled', !pode); b.append(elIcone(M.icone, pode ? M.cor : '#a79fb3'), el('span', '', on ? (q === 'voar' ? 'Pousar' : 'Sair') : M.nome)); b.onclick = () => { b.blur(); montar(q); }; cx.append(b); }
 }

@@ -136,8 +136,8 @@ export const fimDaManutencao = () => { clearInterval(relManut); $('#manut').hidd
 function minimapa() {
   const cv = $('#hMini'), m = J.ilha, fora = !P.mini || !m || !J.mundo || !!J.mundo.sala; cv.hidden = fora; if (fora) return;
   const c = cv.getContext('2d'), N = cv.width, R = N / 8, ex = J.eu.x / 16, ey = J.eu.y / 16, x0 = Math.max(0, Math.min(m.w - R * 2, ex - R)), y0 = Math.max(0, Math.min(m.h - R * 2, ey - R));
-  c.imageSmoothingEnabled = false; c.fillStyle = '#285aa0'; c.fillRect(0, 0, N, N); c.drawImage(imagemDaIlha(m, J.jogador), x0, y0, R * 2, R * 2, 0, 0, N, N);
-  marcas(c, m, J.jogador, { x: ex, y: ey }, J.moradores || [], portaisNoMapa(m), (x, y) => { const px = (x - x0) * 4, py = (y - y0) * 4; return px < 0 || py < 0 || px >= N || py >= N ? null : [px, py]; }, 15);
+  c.imageSmoothingEnabled = false; c.fillStyle = '#285aa0'; c.fillRect(0, 0, N, N); c.drawImage(imagemDaIlha(m), x0, y0, R * 2, R * 2, 0, 0, N, N);
+  marcas(c, m, { x: ex, y: ey }, [...m.npcs, ...(J.moradores || [])], portaisNoMapa(m), (x, y) => { const px = (x - x0) * 4, py = (y - y0) * 4; return px < 0 || py < 0 || px >= N || py >= N ? null : [px, py]; }, 15);
 }
 // 2.0: o nome da região, pequeno e no alto, só ao passar de uma para outra. Quem fica indo e voltando na divisa não vê de novo.
 let ultimaRegiao = null, dita = {}, someEm = 0;

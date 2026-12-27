@@ -39,6 +39,9 @@ import { luzesDaExploracao } from './mundo/exploracao.js';
 import { passoLugares } from './mundo/lugares.js';
 import { aplicarObstaculos, livreMontado, soltarMonta, noChaoPerto, passoCaminhos, passoBotoes, montar, desenharMontado } from './mundo/caminhos.js';
 import { MONTARIA } from '../content/caminhos.js';
+import { sabeLevar } from '../engine/caminhos.js';
+import { verDaqui } from '../engine/neblina.js';
+import { painelDoPoder } from './poder.js';
 import { icone } from './icones.js';
 import { graduar } from './mundo/cor.js';
 import { pontosDeExploracao } from '../engine/exploracao.js';
@@ -251,7 +254,7 @@ function atualizarMundo(dt) {
   if (perto !== J.perto) { J.perto = perto; const b = $('#acao'); b.hidden = !perto; if (perto) b.textContent = perto.rotulo || (perto.papel ? 'Falar' : perto.sala ? (perto.nome === 'Sua casa' ? 'Minha casa' : perto.nome || 'Entrar') : perto.tipo ? rotuloDoPonto(perto) : 'Falar'); }
   J.tempoJogo += dt; if ((J.gravaT += dt) > 10) { J.gravaT = 0; gravar(J); }
   if (!m.sala) atualizarMoradores(J.moradores, J.ilha, dt, (J.hora ?? horaDoJogo()) * 24, eu, J.falando);
-  if (!J.ses.online && J.tempo - (J.andouT || 0) > 0.4) { J.andouT = J.tempo; J.ses.chamar('andar', [eu.x, eu.y]); }   // a distância andada, para o perfil (no online o servidor mede sozinho)
+  if (J.tempo - (J.andouT || 0) > 0.4) { J.andouT = J.tempo; if (J.ses.online) { if (!J.mundo.sala) verDaqui(J.jogador, J.mundo, eu.x / T, eu.y / T); } else J.ses.chamar('andar', [eu.x, eu.y]); }   // a distância andada, para o perfil (no online o servidor mede sozinho)
   passoLugares(dt); passoCaminhos(); passoBotoes(); passoVivo(dt); if (J.tremor > 0) J.tremor -= dt;
   const tocou = atualizarSelvagens(J, dt, rng);
   if (J.carencia > 0) J.carencia -= dt; else if (tocou && J.aoEncontrar) { if (J.jogador.time.some(m => m.hp > 0)) J.aoEncontrar(tocou); else { J.carencia = 3; faixa('Sem criatura', J.jogador.time.length ? 'Volte à luz que cura ou use um Reanimador' : 'Fale com a Anselma, no farol'); } }
@@ -387,7 +390,13 @@ const SOM_DO_PEDIDO = { abrirBau: 'bau', curar: 'cura', comprarItem: 'compra', c
 J.pedir = async (metodo, args) => { const r = await J.ses.chamar(metodo, args); J.sincronizar(r); if (SOM_DO_PEDIDO[metodo]) tocar(r && r.ok ? SOM_DO_PEDIDO[metodo] : 'nao'); if (metodo === 'curar' && r && r.ok) depoisDaCura(); return r; };
 // tarefa do dia que acabou de terminar: o aviso espera a batalha sair da tela
 const avisarTarefas = l => { if (J.modo !== 'mundo' && J.modo !== 'conversa') return setTimeout(avisarTarefas, 700, l); for (const d of l) avisar(`${d.txt}: +${d.premio} de ouro`, 'certo', '#4cc356'); tocar('moeda'); J.vivoJa = true; };
-J.sincronizar = r => { J.jogador = J.ses.jogador; if (r && r.astrosForam) faixa(r.astrosForam.join(' e '), 'O mês acabou: voltou para o céu'); if (r && r.diarias && r.diarias[0] && r.diarias[0].premio) avisarTarefas(r.diarias); if (r && r.conquistas) tocar('conquista'); if (r && r.conquistas) faixa('Conquista: ' + CONQUISTAS[r.conquistas[0]].nome, r.conquistas.length > 1 ? `e mais ${r.conquistas.length - 1}` : CONQUISTAS[r.conquistas[0]].desc); };
+// 0.8.7: a primeira criatura que nada ou voa. O aviso espera a batalha e a conversa saírem da tela
+const avisarPoder = async l => {
+  if (J.modo !== 'mundo' || !$('#painel').hidden) return setTimeout(avisarPoder, 500, l); J.modo = 'conversa';
+  for (const q of l) { const M = MONTARIA[q], c = [...J.jogador.time, ...J.jogador.armazem].find(m => sabeLevar(m, q)); tocar('conquista', { fixo: true }); await painelDoPoder(q, M, c); }
+  if (J.modo === 'conversa') J.modo = 'mundo';
+};
+J.sincronizar = r => { J.jogador = J.ses.jogador; if (r && r.astrosForam) faixa(r.astrosForam.join(' e '), 'O mês acabou: voltou para o céu'); if (r && r.diarias && r.diarias[0] && r.diarias[0].premio) avisarTarefas(r.diarias); const poder = ((r && r.conquistas) || []).filter(k => MONTARIA[k]); if (poder.length) avisarPoder(poder); else if (r && r.conquistas) tocar('conquista'); if (r && r.conquistas && !poder.length) faixa('Conquista: ' + CONQUISTAS[r.conquistas[0]].nome, r.conquistas.length > 1 ? `e mais ${r.conquistas.length - 1}` : CONQUISTAS[r.conquistas[0]].desc); };
 async function agir() {
   const p = J.perto; if (O.portao || J.modo !== 'mundo' || !p) return;
   J.rota = null;
@@ -459,6 +468,7 @@ function iniciar() {
   if (/[?&]dev\b/.test(location.search)) {   // diagnóstico: só com ?dev na URL
     globalThis.__BW = J; globalThis.__BWO = O; J.tocar = tocarNaTela; J.devBatalha = batalhaAtual; J.devSprite = sp => [0, 1, 2].forEach(e => spriteCriatura(sp, e, false, 0)); J.devPontos = () => pontosDeExploracao(J.mundo); J.devFx = { carga, batida, FX, A: cenaA, posicoes, lancar, impacto, estrelas, entrada: entradaDoDesafio, VISUAIS, desenhar: dt => desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt) }; J.devVida = { rastros, clima: climaTela, moitaEm, desenhar: () => desenhar() }; J.devSom = estadoAudio; J.devSomTocar = tocar; J.devGrito = grito; J.devVolumes = ajustarVolumes; J.devMedirSom = medirSom;
     J.devSala = async id => { const r = await J.pedir(id ? 'entrarSala' : 'sairSala', id ? [id] : []); if (r.ok) J.chegar(); return r; };   // entra direto numa sala (o pedido passa pela Sessao como qualquer outro)
+    J.devVista = (sp, est, v) => spriteCriatura(sp, est, false, 0, null, v);   // tools/encara.mjs
     J.devPontos = m => pontosDeExploracao(m);   // tools/toca-tudo.mjs
     J.devEvoluir = cenaDeEvolucao;
     J.devFalar = id => { const n = J.mundo.npcs.find(q => q.id === id) || J.mundo.usos.find(q => q.id === id); const [x, y] = n.conversa ? meio(...n.conversa) : n.acao ? meio(n.x, n.y) : [n.x * T, n.y * T + 14]; J.eu.x = x; J.eu.y = y; J.eu.dir = 3; J.perto = undefined; };

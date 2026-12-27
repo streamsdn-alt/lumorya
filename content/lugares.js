@@ -21,4 +21,5 @@ export const SINOS = { regiao: null, ordem: [], sinos: [], placa: null, premio: 
 export const ACHADO = { itens: [['petisco', 1], ['pocao', 1], ['caixa_comum', 1], ['fragmento', 1]], bons: [['pocao_grande', 1], ['petisco', 2], ['caixa_comum', 2], ['fragmento', 2]], moedas: nivel => 2 + Math.round(nivel / 2) };
 // além dos cantinhos da planta: quem nada, voa ou anda até um lugar sem baú também acha alguma coisa. A lista só cresce no fim (o id vem da ordem).
 export const ACHADOS_EXTRAS = { ilha1: [[274, 163], [250, 103], [106, 41], [188, 57], [208, 229], [104, 235], [234, 211], [46, 143], [108, 131]], ilha2: [[60, 153], [60, 131], [177, 41], [212, 68], [272, 140], [226, 132], [246, 201], [192, 184], [168, 40], [288, 248], [304, 262]] };
-export const NINHO = { alcance: 5 };   // cada ninho dá um ovo, uma vez por conta (choca com vitórias)
+// O monstrinho desmaiado: chance de haver um por dia em cada ilha (o mesmo lugar para todos). Socorrido, descansa na mochila e acorda depois de BOSS.ovo.vitorias vitórias.
+export const DESMAIADO = { chance: 0.3 };

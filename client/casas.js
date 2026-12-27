@@ -85,7 +85,7 @@ function emblemas() {
   const jog = J.jogador, ids = Object.keys(EMBLEMAS), tem = ids.filter(r => jog.emblemas[r]).length, nomeR = id => REGIOES.find(r => r.id === id).nome;
   const linhas = ids.map(r => jog.emblemas[r] ? `★ ${EMBLEMAS[r]}: ${nomeR(r)}.` : `☆ Lugar vazio: ${nomeR(r)}.`);
   linhas.push(temOsSete(jog) ? `Quadro completo! Você é ${TITULO_EMBLEMAS}. O boné dos emblemas está no guarda-roupa.` : 'Vença um chefe de cada região. Com todos, vêm um título e um boné só seu.');
-  for (const o of jog.ovos || []) linhas.push(`Ovo de ${ESPECIES[o.sp].formas[0].nome} no ninho: ${o.vitorias}/${BOSS.ovo.vitorias} vitórias para chocar.`);
+  for (const o of jog.ovos || []) linhas.push(`${ESPECIES[o.sp].formas[0].nome} descansa na sua mochila: ${o.vitorias} de ${BOSS.ovo.vitorias} vitórias para acordar.`);
   return painel(`Emblemas ${tem}/${ids.length}`, linhas);
 }
 // móveis que fazem algo (os `usos` de content/interiores.js)

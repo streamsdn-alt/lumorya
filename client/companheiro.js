@@ -15,7 +15,7 @@ import { tocar, grito } from './audio.js';
 
 const data = ms => { try { return new Date(ms).toLocaleDateString('pt-BR'); } catch (e) { return ''; } };
 const regiao = id => (REGIOES.find(r => r.id === id) || {}).nome || '';
-const COMO = { inicial: 'Entregue pela Anselma', captura: 'Capturado', tutorial: 'Capturado na visita guiada', ovo: 'Nasceu de um ovo de boss', mercado: 'Comprado no mercado da Berga' };
+const COMO = { inicial: 'Entregue pela Anselma', captura: 'Capturado', tutorial: 'Capturado na visita guiada', ovo: 'Socorrido por você', mercado: 'Comprado no mercado da Berga' };
 const RESULTADO = { v: 'vitória', c: 'captura', d: 'derrota', f: 'fuga' };
 export { nomeProprio };
 // "Fagulha (Quibo)" quando há apelido; só o nome da forma quando não há

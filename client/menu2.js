@@ -1,6 +1,6 @@
 // Aba Mapa (regiões, portais e o que acontece hoje) e a chave Conquistas do Diário.
 import { J, faixa } from './jogo.js';
-import { imagemDaIlha, marcas, forma, MARCAS } from './mapa.js';
+import { ilhaRevelada, marcas, forma, MARCAS } from './mapa.js';
 import { REGIOES } from '../content/regioes.js';
 import { TRANCAS, DESAFIADORES, EM_BREVE, regiaoAberta } from '../content/desafios.js';
 import { ESPECIES } from '../content/especies.js';
@@ -18,11 +18,11 @@ import { el, botao, barra, elIcone, recolhido } from './ui.js';
 
 function mapa(L, D, fechar) {
   const E = 3, m = J.ilha, jog = J.jogador, cv = Object.assign(el('canvas', 'mapa'), { width: m.w * E, height: m.h * E }), c = cv.getContext('2d');
-  c.imageSmoothingEnabled = false; c.drawImage(imagemDaIlha(m, jog), 0, 0, cv.width, cv.height);
+  c.imageSmoothingEnabled = false; c.drawImage(ilhaRevelada(m, jog), 0, 0, cv.width, cv.height);
   const porta = sala => m.portas.find(p => p.sala === sala || (p.sala === 'rua' && String(sala).startsWith('casa'))) || { x: m.inicio.x, y: m.inicio.y };   // quem está dentro de uma casa aparece na porta dela
   const V = J.vivo, agora = V ? V.agora + (J.tempo - V.em) * 1000 : 0, bosses = V ? V.bosses.filter(b => !b.venci && b.ate > agora) : [], falta = t => { const n = Math.max(1, Math.ceil((t - agora) / 60000)); return n + ' min'; };
-  marcas(c, m, jog, jog.sala ? porta(jog.sala) : { x: J.eu.x / 16, y: J.eu.y / 16 }, J.moradores || [], portaisNoMapa(m), (x, y) => [x * E, y * E], 9);
-  const leg = el('div', 'mleg'); for (const [qual, nome] of [['voce', 'Você'], ['cidade', 'Cidade'], ['portal', 'Portal']]) { const s = el('span'), q = Object.assign(document.createElement('canvas'), { width: 26, height: 26 }); forma(q.getContext('2d'), qual, 13, 13, 8, MARCAS[qual]); s.append(q, document.createTextNode(nome)); leg.append(s); }
+  marcas(c, m, jog.sala ? porta(jog.sala) : { x: J.eu.x / 16, y: J.eu.y / 16 }, [], portaisNoMapa(m), (x, y) => [x * E, y * E], 9);
+  const leg = el('div', 'mleg'); for (const [qual, nome] of [['voce', 'Você'], ['portal', 'Portal']]) { const s = el('span'), q = Object.assign(document.createElement('canvas'), { width: 26, height: 26 }); forma(q.getContext('2d'), qual, 13, 13, 8, MARCAS[qual]); s.append(q, document.createTextNode(nome)); leg.append(s); }
   L.append(cv, leg);
   if (V) {
     // Hoje: uma linha por assunto, com ícone. As regras (de quanto em quanto tempo, quantos prêmios) ficam em "Como funciona".

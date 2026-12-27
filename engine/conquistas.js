@@ -2,6 +2,7 @@
 import { ESPECIES, LENDARIOS } from '../content/especies.js';
 import { BAUS, EMBLEMAS } from '../content/segredos.js';
 import { LUMBRA } from '../content/regras.js';
+import { sabeLevar } from './caminhos.js';
 
 const formas = (j, shiny) => Object.values(j.bestiario).reduce((n, f) => n + Object.keys(f).filter(k => k.endsWith('s') === shiny).length, 0);
 const c = (j, k) => (j.cont && j.cont[k]) || 0;
@@ -16,6 +17,8 @@ export const CONQUISTAS = {
   vitorias250: { nome: 'Veterano', desc: 'Vença 250 batalhas.', ok: j => c(j, 'vitorias') >= 250 },
   metamorfose: { nome: 'Segunda luz', desc: 'Veja uma criatura sua evoluir.', ok: j => c(j, 'evolucoes') >= 1 },
   luz_plena: { nome: 'Luz plena', desc: 'Leve uma criatura à última fase.', ok: j => COMUNS.some(sp => tem(j, sp, '2') || tem(j, sp, '2s')) },
+  nadar: { nome: 'Nas costas da maré', desc: 'Tenha uma criatura que nade com você.', ok: j => todas(j).some(m => sabeLevar(m, 'nadar')) },   // 0.8.7: é esta conquista que faz o botão Nadar aparecer
+  voar: { nome: 'Primeiro voo', desc: 'Tenha uma criatura que voe com você.', ok: j => todas(j).some(m => sabeLevar(m, 'voar')) },
   brilho: { nome: 'Todas as cores', desc: 'Tenha uma criatura prismática.', ok: j => formas(j, true) >= 1 },
   meio_caminho: { nome: 'Meio caminho', desc: 'Registre 8 espécies.', ok: j => Object.keys(j.bestiario).length >= 8 },
   pesquisador: { nome: 'Pesquisador', desc: `Registre as ${COMUNS.length} espécies que já apareceram.`, ok: j => COMUNS.every(sp => j.bestiario[sp]) },

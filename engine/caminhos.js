@@ -37,5 +37,6 @@ function de(m) { if (!m || m.sala || !m.pontos) return { portais: [], obstaculos
 export const portaisDe = m => de(m).portais;
 export const obstaculosDe = m => de(m).obstaculos;
 // a criatura leva o lumeiro deste jeito? (precisa estar acordado)
-export const leva = (c, modo) => { const M = MONTARIA[modo], E = c && ESPECIES[c.sp]; return !!(M && E && c.hp > 0 && E.montaria === M.jeito && (c.est >= 1 || E.formas.length === 1)); };   // a partir da segunda fase
+export const sabeLevar = (c, modo) => { const M = MONTARIA[modo], E = c && ESPECIES[c.sp]; return !!(M && E && E.montaria === M.jeito && (c.est >= 1 || E.formas.length === 1)); };   // a partir da segunda fase
+export const leva = (c, modo) => sabeLevar(c, modo) && c.hp > 0;
 export const quemLeva = (time, modo) => (time || []).find(c => leva(c, modo)) || null;

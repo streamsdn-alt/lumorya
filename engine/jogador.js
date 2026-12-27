@@ -8,6 +8,7 @@ export function novoJogador() {
     lendarios: {}, natal: {}, viagens: 0, afinidade: null,   // viagens de barco entre as ilhas · a luz escolhida depois dos dois Guardiões
     expedicao: null, semana: null, recordes: {}, festas: {},   // 1.22: criaturas fora numa expedição { time, h, de, ate } · a semana do ranking (engine/semana.js) · tempo de jogo ao vencer { joao: s } · presentes das festas { festa: { dia, n } }
     cacas: [],   // chances de captura de chefe abertas (engine/caca.js)
+    visto: {},   // 0.8.7: o que já se viu de cada ilha (engine/neblina.js)
     atalhos: {}, achados: {},   // 2.0: porteiras abertas { id: dia } · achados, ninhos e sinos já pegos { id: dia }
     portais: {}, quebrados: {},   // 1.20: portais acesos { região: 1 } · obstáculos tirados { id: dia }
     economia: ECONOMIA.versao, roupas: {}, casa: casaNova(), diarias: null, fogueira: 0, perfil: { titulo: null, vitrine: [], soAmigos: false } };   // 1.19: economia (versão do ajuste do saldo) · roupas compradas · a casa · tarefas do dia · última fogueira (ms) · perfil

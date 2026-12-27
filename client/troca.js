@@ -11,7 +11,7 @@ import { PERSONALIDADES } from '../content/vinculo.js';
 import { tocar } from './audio.js';
 
 let escolhendo = false;
-const ORIGEM = { captura: 'Capturado', inicial: 'Inicial', mercado: 'Do Mercado', ovo: 'De um ovo', troca: 'De uma troca' };
+const ORIGEM = { captura: 'Capturado', inicial: 'Inicial', mercado: 'Do Mercado', ovo: 'Socorrido', troca: 'De uma troca' };
 function ficha(m, vazio) {
   const f = el('div', 'trF'); if (!m) { f.classList.add('vago'); f.append(el('span', 'q', '?'), el('b', '', vazio)); return f; }
   const n = el('b', '', m.nome + (m.shiny ? ' ✦' : '')), chips = el('p', 'chips'), at = el('div', 'trA'); chips.append(chipsDeTipos(ESPECIES[m.sp], true));

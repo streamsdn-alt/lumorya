@@ -1,8 +1,12 @@
-// Os lugares das plantas na tela (2.0): porteiras, túnel, jangadas, sinos, ninhos, achados, maré e esteiras.
+// Os lugares das plantas na tela (2.0): porteiras, túnel, jangadas, sinos, o monstrinho desmaiado, achados, maré e esteiras.
 // O que dá prêmio ou abre caminho é decidido pela Sessao; aqui só se desenha, se pede e se mexe o chão (maré e esteira).
 import { porteiraInteira } from './cercado.js';
 import { J, faixa, livreAPe } from '../jogo.js';
-import { tocar } from '../audio.js';
+import { tocar, grito } from '../audio.js';
+import { ESPECIES } from '../../content/especies.js';
+import { desmaiadoDoDia, socorrido } from '../../engine/desmaiado.js';
+import { diaReal } from '../../engine/jogador.js';
+import { spriteCriatura, medidaDaVista, PES } from '../sprites/criaturas.js';
 import { painel } from '../batalha/fluxo.js';
 import { CHAO } from '../../engine/mundo.js';
 import { horaDoJogo } from '../../engine/jogador.js';
@@ -46,6 +50,19 @@ export function passoLugares(dt) {
   const m = J.mundo; if (m.sala) return; mare(m); if (J.monta || J.modo !== 'mundo') return; const x = J.eu.x / T, y = J.eu.y / T;
   const E = (m.esteiras || []).find(e => x >= e[0] && x < e[0] + e[2] && y >= e[1] && y < e[1] + e[3]); if (E) { const nx = J.eu.x + E[4] * 46 * dt; if (livreAPe(nx, J.eu.y, true)) J.eu.x = nx; }
 }
+// ---------- o monstrinho desmaiado (0.8.7) ----------
+let doDia = null;
+function caido(m) { const dia = diaReal(); if (!doDia || J.devDesmaiado || doDia.m !== m || doDia.dia !== dia) doDia = { m, dia, d: J.devDesmaiado ? J.devDesmaiado(m) : desmaiadoDoDia(m, dia) }; const d = doDia.d; return d && !socorrido(jog(), d, dia) ? d : null; }
+// deitado de lado no chão, com um anel de luz que pulsa e as estrelinhas rodando na cabeça: de longe já se vê que alguém precisa de ajuda
+function desenhaCaido(c, d, X, Y, tempo) {
+  const s = spriteCriatura(d.sp, 0, false, 0, null, 'L'), b = medidaDaVista(d.sp, 0, 'L'), k = 0.5 + 0.5 * Math.sin(tempo * 2.2), mexe = Math.sin(tempo * 1.5) > 0.9 ? 1 : 0;
+  c.strokeStyle = `rgba(255,232,150,${(0.35 + k * 0.4).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(X, Y - 3, 17 + k * 3, 8 + k * 1.5, 0, 0, 7); c.stroke();
+  c.fillStyle = 'rgba(24,14,48,.28)'; c.beginPath(); c.ellipse(X, Y - 1, b.A / 4 + 3, 3.5, 0, 0, 7); c.fill();
+  c.save(); c.translate(X + b.A / 4, Y - b.L / 4 - mexe); c.rotate(-Math.PI / 2); c.drawImage(s, -s.width / 4, -(s.height - PES) / 2, s.width / 2, s.height / 2); c.restore();
+  const by = Math.round(Y - b.L / 2 - 24 - k * 2), px = (cor, ...L) => { c.fillStyle = cor; for (const q of L) c.fillRect(X + q[0], by + q[1], q[2], q[3]); };   // o balão com o coração: alguém pede ajuda
+  px('#1a1024', [-7, 0, 14, 12], [-8, 1, 16, 10], [-2, 12, 4, 2], [-1, 14, 2, 1]); px('#fff', [-7, 1, 14, 10], [-1, 11, 2, 2]); px('#e2445c', [-4, 3, 3, 1], [1, 3, 3, 1], [-5, 4, 10, 2], [-4, 6, 8, 1], [-3, 7, 6, 1], [-2, 8, 4, 1], [-1, 9, 2, 1]); px('#ff9aa8', [-4, 4, 1, 1]);
+  for (let i = 0; i < 3; i++) { const a = tempo * 2.4 + i * 2.1, x = Math.round(X - b.A / 4 + Math.cos(a) * 7), y = Math.round(Y - b.L / 2 - 6 + Math.sin(a) * 2.5); c.fillStyle = '#fff3b0'; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); }
+}
 // ---------- o que está ao alcance ----------
 const perto = (p, eu, r) => Math.hypot(p.x * T - eu.x, p.y * T - 4 - eu.y) < r;
 export function lugarPerto(m, eu) {
@@ -53,9 +70,10 @@ export function lugarPerto(m, eu) {
   for (const t of m.tuneis) for (const [x, y] of t.pontas) if (perto({ x, y }, eu, 22)) return t.ref ||= { tipo: t.tipo, lugar: 'passagem', t };
   const q = m.porteiras.find(q => !aberta(q) && q.tiles.some(([x, y]) => Math.hypot(x * T + 8 - eu.x, y * T + 8 - eu.y) < 24)); if (q) return q.ref ||= { tipo: 'porteira', lugar: 'porteira', q };
   const s = m.sinos.find(s => perto(s, eu, 24)); if (s) return s.ref ||= { tipo: 'sino', lugar: 'sino', s };
-  const a = [...m.ninhos, ...m.achados].find(p => !pego(p.id) && perto(p, eu, 20)); return a ? a.ref ||= { tipo: a.tipo, lugar: 'achado', a } : null;
+  const dm = caido(m); if (dm && perto(dm, eu, 28)) return dm.ref ||= { tipo: 'desmaiado', lugar: 'desmaiado', d: dm };
+  const a = m.achados.find(p => !pego(p.id) && perto(p, eu, 20)); return a ? a.ref ||= { tipo: a.tipo, lugar: 'achado', a } : null;
 }
-export const rotuloDoLugar = p => !p.lugar ? null : p.lugar === 'passagem' ? `${p.t.verbo}: ${destino(p.t)}` : { porteira: 'Abrir', sino: 'Tocar', achado: p.tipo === 'ninho' ? 'Ninho' : 'Pegar' }[p.lugar];
+export const rotuloDoLugar = p => !p.lugar ? null : p.lugar === 'passagem' ? `${p.t.verbo}: ${destino(p.t)}` : { porteira: 'Abrir', sino: 'Tocar', achado: 'Pegar', desmaiado: 'Socorrer' }[p.lugar];
 const destino = t => { const m = J.ilha, d = ([x, y]) => Math.hypot(x * T - J.eu.x, y * T - J.eu.y), q = d(t.pontas[0]) < d(t.pontas[1]) ? t.pontas[1] : t.pontas[0]; return regiaoEm(m, Math.floor(q[0]), Math.floor(q[1])).nome; };
 // a saída de um túnel ou de uma jangada: o ponto livre mais perto da ponta (de preferência na frente dela)
 export function saida(x, y) { for (let r = 0; r <= 56; r += 4) for (let k = 0; k < 16; k++) { const a = Math.PI / 2 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 8, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (livreAPe(X, Y, true)) return [X, Y]; } return [x, y]; }
@@ -70,7 +88,10 @@ export async function usarLugar(p) {
     const k = SINOS.sinos.findIndex(s => s.id === p.s.id); p.s.bate = J.tempo; tocar('aviso', { tom: [1.5, 1, 1.25][k], vol: 0.8 }); soltar('ar', p.s.x * T, p.s.y * T - 14, 6); toques = [...toques, p.s.id].slice(-3); if (toques.length < 3) return;
     const r = await J.pedir('tocarSinos', [toques]); if (!r.ok) return faixa('Sinos', r.motivo); if (!r.certo) return; toques = []; tocar('conquista'); mudou(); return r.linhas.length ? painel('Os três sinos cantam juntos', r.linhas) : faixa('Os três sinos cantam juntos');
   }
-  const r = await J.pedir('pegarAchado', [p.a.id]); if (!r.ok) return painel(p.tipo === 'ninho' ? 'Ninho' : 'Achado', [r.motivo]); tocar('bau'); J.perto = undefined; mudou(); return p.tipo === 'ninho' ? painel('Um ovo!', r.linhas) : faixa('Achado', r.linhas.join(' '));
+  if (p.lugar === 'desmaiado') {
+    const nome = ESPECIES[p.d.sp].formas[0].nome, r = await J.pedir('socorrer', []); if (!r.ok) return painel(nome, [r.motivo]); tocar('cura'); grito(p.d.sp, 0, { vol: 0.4 }); soltar('ar', p.d.x * T, p.d.y * T - 6, 18); J.perto = undefined; mudou(); return painel(`Você socorreu ${nome}`, r.linhas);
+  }
+  const r = await J.pedir('pegarAchado', [p.a.id]); if (!r.ok) return painel('Achado', [r.motivo]); tocar('bau'); J.perto = undefined; mudou(); return faixa('Achado', r.linhas.join(' '));
 }
 // ---------- desenho ----------
 const espalha = (s, k, x, y, c, ox, oy, sobe = 0) => pinta(c, s, Math.round(x + ox - larg(s) / 2), Math.round(y + oy - alto(s) - sobe));
@@ -81,7 +102,7 @@ export function entidadesDosLugares(m, tempo) {
     if (!q.cristal) { if (!aberta(q)) { const im = q.im ||= porteiraInteira(q.larg * 32, q.sobe || 0); out.push({ y, desenha: (c, ox, oy) => c.drawImage(im, Math.round(x + ox - q.larg * 8), Math.round(y + oy - im.height / 2), im.width / 2, im.height / 2) }); } continue; }
     if (!aberta(q)) for (let k = 0; k * 2 < q.larg; k++) { const X = (q.x - q.larg / 2 + 1 + k * 2) * T, meio = Math.abs(X - x) < T; out.push({ y: y + (meio ? 0 : -1), desenha: (c, ox, oy) => espalha(meio ? s : cerca, 0, X, y, c, ox, oy) }); } }
   for (const t of m.tuneis) for (const [a, b] of t.pontas) { const x = a * T, y = b * T; if (!vis(x, y)) continue; const s = arte(t.tipo === 'tunel' ? 'boca_tunel' : 'jangada')[0]; out.push({ y: y - 9, desenha: (c, ox, oy) => espalha(s, 0, x, y - 4, c, ox, oy, t.tipo === 'tunel' ? 0 : Math.round(Math.sin(tempo * 1.6) * 2) / 2) }); }
-  for (const p of m.ninhos) { const x = p.x * T, y = p.y * T; if (!vis(x, y)) continue; const s = arte('ninho')[0]; if (!pego(p.id)) out.push({ y, desenha: (c, ox, oy) => espalha(s, 0, x, y, c, ox, oy) }); }
+  { const d = caido(m); if (d && vis(d.x * T, d.y * T)) out.push({ y: d.y * T, desenha: (c, ox, oy) => desenhaCaido(c, d, Math.round(d.x * T + ox), Math.round(d.y * T + oy), tempo) }); }
   for (const p of m.achados) { const x = p.x * T, y = p.y * T; if (pego(p.id) || !vis(x, y)) continue; const f = (tempo * 0.8 + p.x) % 1; out.push({ y, desenha: (c, ox, oy) => { const X = Math.round(x + ox), Y = Math.round(y + oy); c.fillStyle = 'rgba(24,14,48,.22)'; c.fillRect(X - 5, Y - 2, 10, 3); c.fillStyle = '#4a3222'; c.fillRect(X - 4, Y - 8, 8, 7); c.fillStyle = '#b98a54'; c.fillRect(X - 3, Y - 7, 6, 5); c.fillStyle = '#e8c48a'; c.fillRect(X - 3, Y - 7, 6, 1); c.fillStyle = '#d9463c'; c.fillRect(X - 1, Y - 9, 2, 7); c.globalAlpha = Math.sin(f * 3.14); c.fillStyle = '#fff'; c.fillRect(X + 3, Y - 13, 1, 5); c.fillRect(X + 1, Y - 11, 5, 1); c.globalAlpha = 1; } }); }   // um pacotinho que brilha
   for (const s of m.sinos) if (s.bate != null && tempo - s.bate < 1) { const f = tempo - s.bate; out.push({ y: 1e8, desenha: (c, ox, oy) => { c.strokeStyle = `rgba(255,236,160,${(0.8 * (1 - f)).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(s.x * T + ox, s.y * T + oy - 16, 6 + f * 16, 0, 7); c.stroke(); } }); }
   // esteiras: setas que correm no sentido do empurrão
