@@ -169,6 +169,7 @@ export function passoOnline(dt) {
 // O.portao: null (jogo liberado) · 'procurando' · 'semServidor' · 'conta' · 'entrando' · 'reconectando' · 'caiu' · 'outro' · 'desatualizado' · 'lobby' · 'personagem'
 const F = {};   // o que foi digitado, para não se perder quando a tela é refeita com um aviso
 function abrirPortao(estado) {
+  document.documentElement.classList.toggle('rede', location.protocol.startsWith('http'));   // com servidor, a pintura da entrada vem em 4K
   O.portao = estado; $('#portao').hidden = !estado; $('#portao').dataset.e = estado || ''; $('#app').classList.toggle('nolobby', estado === 'lobby' || estado === 'personagem'); if (estado === 'conta') O.jogando = false; if (!estado) { $('#gC').textContent = ''; for (const k in F) delete F[k]; return; }
   abortarBatalha(); if (!$('#menu').hidden) $('#mFechar').click(); $('#painel').hidden = true; delete $('#painel').dataset.troca; J.modo = 'mundo';   // fecha o que estiver aberto por baixo
   desenharPortao();

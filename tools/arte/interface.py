@@ -7,7 +7,8 @@ RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); ENT
 url = lambda im, fmt, **k: (lambda b: im.save(b, fmt, **k) or f"url(data:image/{fmt.lower()};base64,{base64.b64encode(b.getvalue()).decode()})")(io.BytesIO())
 saida = []
 for n in ('time', 'mochila', 'mapa', 'diario', 'colecao', 'perfil', 'opcoes', 'entrada'):
-    im = Image.open(os.path.join(ENT, n + '.jpg')).convert('RGB').crop((0, 0, 529, 949)).resize((286, 512), Image.LANCZOS); saida.append(f'--w-{n}:{url(im, "WEBP", quality=74, method=6)}')
+    im = Image.open(os.path.join(ENT, 'entrada-celular.png')).convert('RGB') if n == 'entrada' else Image.open(os.path.join(ENT, n + '.jpg')).convert('RGB').crop((0, 0, 529, 949))   # a entrada em 4K vai à parte (entrada.py); esta é a miniatura
+    im = im.resize((286, 512), Image.LANCZOS); saida.append(f'--w-{n}:{url(im, "WEBP", quality=74, method=6)}')
 PX = 889 / 104   # um ponto da folha de molduras, em pixels da captura
 a = np.asarray(Image.open(os.path.join(ENT, 'molduras.jpg')).convert('RGB')).astype(int)[:889]
 P = dict(painel=(26, 36, 285, 294), papel=(311, 36, 578, 294), quadro=(604, 36, 863, 294), ouro=(26, 373, 285, 516), azul=(311, 373, 578, 516), noite=(604, 373, 863, 516), balao=(26, 595, 285, 862), titulo=(311, 595, 863, 685), casa=(729, 720, 863, 862))

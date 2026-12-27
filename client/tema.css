@@ -5,7 +5,10 @@ canvas.ico{image-rendering:auto}
 #menu{background:linear-gradient(rgba(8,14,32,.18),rgba(8,14,32,.42)),var(--w,var(--w-time)) center/cover no-repeat!important}
 #menu[data-aba=inv]{--w:var(--w-mochila)}#menu[data-aba=mapa]{--w:var(--w-mapa)}#menu[data-aba=diario]{--w:var(--w-diario)}#menu[data-aba=best]{--w:var(--w-colecao)}#menu[data-aba=perf]{--w:var(--w-perfil)}#menu[data-aba=conf]{--w:var(--w-opcoes)}
 #portao{background:linear-gradient(rgba(8,14,32,.05),rgba(8,14,32,.25)),var(--w-entrada) center/cover no-repeat!important}
-#portao[data-e=lobby],#portao[data-e=personagem]{background:rgba(8,14,32,.3)!important}
+/* pela internet a pintura vem em 4K, num arquivo à parte (tools/arte/entrada.py): em pé no celular, deitada no computador */
+.rede #portao{background:linear-gradient(rgba(8,14,32,.05),rgba(8,14,32,.25)),url(/imagens/entrada-celular.webp?1) 78% 100%/cover no-repeat,var(--w-entrada) center/cover no-repeat!important}
+@media (orientation:landscape){.rede #portao{background:linear-gradient(rgba(8,14,32,.05),rgba(8,14,32,.2)),url(/imagens/entrada-pc.webp?1) center/cover no-repeat,linear-gradient(#04123a,#0a4a78 55%,#0d1430)!important}}
+.rede #portao[data-e=lobby],.rede #portao[data-e=personagem],#portao[data-e=lobby],#portao[data-e=personagem]{background:rgba(8,14,32,.3)!important}
 #painel{background:rgba(8,14,32,.62)}
 /* botões */
 #painel button,#portao button:not(.liga),.ops button,#menu .mbar button,#mSub button,.chaves button,#btMenu,#acao,.bt{border:6px solid transparent!important;border-image:var(--m-noite) 9 fill/6px stretch!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--tinta)}

@@ -6,6 +6,7 @@ import { WebSocketServer } from 'ws';
 import { criarContas } from './contas.js';
 import { criarSocial } from './social.js';
 import { criarAudio } from './audio.js';
+import { servirImagem } from './imagens.js';
 import { Sessao, mundoPadrao } from '../engine/sessao.js';
 import { Aparicoes } from '../engine/aparicoes.js';
 import { regiaoAberta } from '../content/desafios.js';
@@ -49,6 +50,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
       if (req.method === 'GET' && rota === '/favicon.ico') { res.writeHead(204, CABECALHOS); return res.end(); }
       if (req.method === 'GET' && rota === '/saude') return responder(res, 200, { ok: true, online: conexoes.size, avisa: true });
       if (req.method === 'GET' && rota === '/api/versao') return responder(res, 200, versao());
+      if (req.method === 'GET' && servirImagem(req, res, rota, CABECALHOS)) return;
       if (req.method === 'GET' && som && som.servir(req, res, rota, CABECALHOS)) return;
       if (req.method === 'GET' && rota === '/api/eu') { const c = contas.porToken(tokenDe(req)); return c ? responder(res, 200, { ok: true, conta: contas.publico(c) }) : responder(res, 401, { ok: false, motivo: 'Sessão expirada. Entre de novo.' }); }
       if (req.method !== 'POST' || !rota.startsWith('/api/')) return responder(res, 404, { ok: false, motivo: 'Não encontrado.' });
