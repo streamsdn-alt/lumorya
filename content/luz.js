@@ -25,7 +25,7 @@ export const COR_DA_HORA = [
   [0.42, [1, 1, 0.98], [0, 0, 0]],
   [0.60, [1, 1, 0.98], [0, 0, 0]],
   [0.68, [1.00, 0.86, 0.68], [18, 8, 0]],     // fim de tarde
-  [0.74, [0.88, 0.66, 0.68], [22, 6, 16]],    // sol se pondo
+  [0.74, [0.86, 0.72, 0.74], [16, 6, 14]],    // sol se pondo
   [0.80, [0.56, 0.55, 0.74], [9, 8, 28]],
   [1.00, [0.47, 0.51, 0.70], [6, 8, 30]],
 ];
@@ -35,3 +35,9 @@ export const COR_DA_REGIAO = {
   cais: [[1, 0.98, 0.94], [4, 3, 2]], altar: [[1, 0.98, 0.96], [6, 5, 8]], fenda: [[0.76, 0.7, 0.88], [8, 0, 16]],
 };
 export const PASSAGEM = 1.6;   // segundos para a cor de uma região virar a da outra
+
+// ---------- 3. feixes ----------
+// volta: segundos para o farol dar uma volta · longe e largo: o tamanho do feixe em pixels do mundo · achata: a volta vista de cima, inclinada
+export const FEIXE_DO_FAROL = { volta: 14, longe: 330, largo: 104, achata: 0.55, forca: 0.62, cor: [255, 226, 150] };
+// a Lumbra na mão, no mapa: só aparece no escuro. Melhorar a Lumbra alonga um pouco o feixe (só no desenho).
+export const FEIXE_DA_LUMBRA = { longe: 88, porNivel: 1.6, largo: 84, forca: 0.85, cor: [255, 222, 150], mao: 13, mancha: 34 };

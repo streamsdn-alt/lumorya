@@ -1,6 +1,7 @@
 // A captura do Lumorya: o personagem do jogador entra em cena e aponta a Lumbra para a criatura. Nada é jogado.
 // O feixe sai na cor da pilha escolhida e puxa: a cada puxão ela vai virando luz e chega mais perto. Se vier, corre pelo feixe até a lente; se não, a luz falha e ela volta.
 // Só desenho: a chance e o resultado vêm da Sessao.
+import { feixe } from '../mundo/feixe.js';
 import { FX } from './efeitos.js';
 import { J } from '../jogo.js';
 import { ELEMENTOS } from '../../content/regras.js';
@@ -87,6 +88,8 @@ export function desenharFeixe(c, k, P, t) {
   for (const [l, f] of [[1, 0.3], [0.66, 0.34], [0.34, 0.4]]) {   // três cones, um dentro do outro
     const g = c.createLinearGradient(0, 0, d + r, 0); g.addColorStop(0, rgba(claro, f * 1.5 * k.luz)); g.addColorStop(0.75, rgba(cor, f * k.luz * pulsa)); g.addColorStop(1, rgba(cor, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(0, -3 * l); c.lineTo(d + r, -r * l * pulsa); c.lineTo(d + r, r * l * pulsa); c.lineTo(0, 3 * l); c.fill();
   }
+  feixe(c, 0, 0, 0, (d + r) * 1.05, r * 2.3, hex(claro), 0.26 * k.luz, t, { boca: 0.07, poeira: 0, calmo: FX.calmo });   // névoa que anda dentro da luz
+  c.globalCompositeOperation = 'lighter';
   // a mancha de luz em volta da criatura
   const h = c.createRadialGradient(d, 0, 2, d, 0, r * 1.15); h.addColorStop(0, rgba(claro, 0.5 * k.luz)); h.addColorStop(0.6, rgba(cor, 0.26 * k.luz)); h.addColorStop(1, rgba(cor, 0)); c.fillStyle = h; c.fillRect(d - r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
   c.globalCompositeOperation = 'source-over';
