@@ -98,7 +98,7 @@ export const pontosVivos = () => J.mundo.sala ? [] : [...pontos.values()];
 // não se atravessa um boss, um baú ou o mercador; mas quem já está em cima (apareceu ali) pode sair
 export const barraVivo = (x, y) => !J.mundo.sala && [...pontos.values()].some(p => { if (p.tipo === 'altar' || p.tipo === 'raid') return false; const dx = Math.abs(p.x * T - x), dy = Math.abs(p.y * T - 4 - y); return dx < 9 && dy < 6 && dx + dy < Math.abs(p.x * T - J.eu.x) + Math.abs(p.y * T - 4 - J.eu.y); });
 export const pontoVivoPerto = eu => J.mundo.sala ? null : [...pontos.values()].find(p => Math.hypot(p.x * T - eu.x, p.y * T - 6 - eu.y) < (p.tipo === 'raid' || p.tipo === 'altar' ? 40 : p.tipo === 'boss' || p.tipo === 'lendario' ? 30 : 24) && !(p.tipo === 'baudia' && p.def.aberto)) || null;
-export const rotuloVivo = p => ({ boss: 'Enfrentar', lendario: 'Enfrentar', raid: p.def.fase === 'chamada' ? 'Apontar' : 'Enfrentar', altar: 'Altar', baudia: 'Abrir', mercador: 'Falar' })[p.tipo];
+export { rotuloVivo } from './rotulo-vivo.js';
 
 export function entidadesDoVivo(tempo) {
   if (J.mundo.sala) return []; const s = sprites(), out = [];

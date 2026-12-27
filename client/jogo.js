@@ -384,7 +384,8 @@ async function agir() {
   J.rota = null;
   if (p.sala && !p.papel) return trocarSala(p.sala);   // uma porta
   J.modo = 'conversa'; J.falando = p;
-  if (p.acao) await usarMovel(p); else if (p.tipo) await usarPonto(p); else if (p.papel === 'desafio') await desafiar(p.desafio); else await atender(p);
+  try { if (p.acao) await usarMovel(p); else if (p.tipo) await usarPonto(p); else if (p.papel === 'desafio') await desafiar(p.desafio); else await atender(p); }
+  catch (e) { console.error('agir:', e); }   // um erro na conversa não deixa o lumeiro preso
   if (J.modo === 'conversa') J.modo = 'mundo';
   J.falando = null; J.perto = undefined;   // refaz o botão de ação (o baú aberto ou o chefe vencido somem)
 }
@@ -404,8 +405,14 @@ function etiquetas() {
   }
 }
 
+// Um erro num quadro não pode parar o jogo: o próximo quadro é marcado antes, e o erro vai para o console (o mesmo, só uma vez).
+const errosDoQuadro = new Set();
 function quadro(agora) {
-  if (J.medida) { J.medida(agora); requestAnimationFrame(quadro); return; }   // só com ?medir
+  requestAnimationFrame(quadro);
+  try { umQuadro(agora); } catch (e) { const k = String(e && e.message); if (!errosDoQuadro.has(k) && errosDoQuadro.size < 20) { errosDoQuadro.add(k); console.error('quadro:', e); } }
+}
+function umQuadro(agora) {
+  if (J.medida) { J.medida(agora); return; }   // só com ?medir
   if (ultimo && J.modo === 'mundo') {   // aparelho que não dá conta: o mapa fica sem capim, sem reflexo e com metade da chuva (por pelo menos um minuto)
     J.msQuadro = mediaDeQuadros(J.msQuadro ?? 16, agora - ultimo); const leve = modoLeve(!!J.leve, (agora - (J.leveEm || 0)) / 1000, J.msQuadro);
     if (leve && !J.leve) J.leveEm = agora; J.leve = leve; EFEITOS.desliga = leve || calmo();
@@ -421,7 +428,6 @@ function quadro(agora) {
   else if (J.modo === 'conversa' || J.modo === 'menu') { passoVida(dt); desenhar(); passoHud(dt); }
   else if (J.modo === 'batalha' && batalhaAtual()) desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt * velBatalha());
   etiquetas();
-  requestAnimationFrame(quadro);
 }
 function iniciar() {
   tela = $('#tela'); ctx = tela.getContext('2d');
@@ -444,6 +450,7 @@ function iniciar() {
   if (/[?&]dev\b/.test(location.search)) {   // diagnóstico: só com ?dev na URL
     globalThis.__BW = J; globalThis.__BWO = O; J.tocar = tocarNaTela; J.devBatalha = batalhaAtual; J.devSprite = sp => [0, 1, 2].forEach(e => spriteCriatura(sp, e, false, 0)); J.devPontos = () => pontosDeExploracao(J.mundo); J.devFx = { carga, batida, FX, A: cenaA, posicoes, lancar, impacto, estrelas, entrada: entradaDoDesafio, VISUAIS, desenhar: dt => desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt) }; J.devVida = { rastros, clima: climaTela, moitaEm, desenhar: () => desenhar() }; J.devSom = estadoAudio; J.devSomTocar = tocar; J.devGrito = grito; J.devVolumes = ajustarVolumes; J.devMedirSom = medirSom;
     J.devSala = async id => { const r = await J.pedir(id ? 'entrarSala' : 'sairSala', id ? [id] : []); if (r.ok) J.chegar(); return r; };   // entra direto numa sala (o pedido passa pela Sessao como qualquer outro)
+    J.devPontos = m => pontosDeExploracao(m);   // tools/toca-tudo.mjs
     J.devEvoluir = cenaDeEvolucao;
     J.devFalar = id => { const n = J.mundo.npcs.find(q => q.id === id) || J.mundo.usos.find(q => q.id === id); const [x, y] = n.conversa ? meio(...n.conversa) : n.acao ? meio(n.x, n.y) : [n.x * T, n.y * T + 14]; J.eu.x = x; J.eu.y = y; J.eu.dir = 3; J.perto = undefined; };
     J.devCenario = async (id, hora) => { await abrirPintura(id); const b = batalhaAtual(); b.regiao = id; b.hora = hora; cenario(id); };   // troca o cenário da batalha aberta (fotos)

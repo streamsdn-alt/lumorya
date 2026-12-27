@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.8.2';
+export const VERSAO_JOGO = '0.8.3';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.8.3', data: '2026-12-27', itens: ['Corrigido: o jogo travava perto de broto, tocha, rocha, fogueira e baú do mapa'] },
   { versao: '0.8.2', data: '2026-12-27', itens: ['Tela de entrada em 4K, com uma pintura para o celular e outra para o computador'] },
   { versao: '0.8.1', data: '2026-12-27', itens: ['A Lumbra não acende mais na frente do personagem no mapa'] },
   { versao: '0.8.0', data: '2026-12-27', itens: ['Criaturas, cristais, postes e farol agora brilham de verdade', 'Cada região tem a sua cor, do amanhecer à noite', 'O farol gira o feixe de luz sobre a cidade', 'Conta mais segura ao trocar de aparelho'] },
