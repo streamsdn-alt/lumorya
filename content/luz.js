@@ -8,7 +8,7 @@ export const ACESOS = {
   cogumelo_luz: { parte: 0.3 }, runa_mata: { parte: 0.12 }, cristal_mata: { parte: 0.4 }, cristal_lago: { parte: 0.4 }, cristal_fogo: { parte: 0.4 }, cristal_ouro: { parte: 0.4 }, cristal_ambar: { parte: 0.4 }, cristal_boreal: { parte: 0.4 }, cristal_violeta: { parte: 0.4 },
   cristal_pedestal: { parte: 0.22 }, cristalzinho: { parte: 0.4 }, cristal_gelo: { parte: 0.25 }, cristal_roxo: { parte: 0.35 }, pedra_simbolo: { parte: 0.12 }, cristal_vitral: { parte: 0.25 }, disco_aceso: { parte: 0.2 },
   flor_brasa: { parte: 0.3 }, capim_brasa: { parte: 0.2, forca: 0.6 }, monte_brasa: { parte: 0.2 }, arvore_fogo: { parte: 0.2, forca: 0.6 }, rocha_lava: { parte: 0.16 }, poca_lava: { parte: 0.45 }, vulcaozinho: { parte: 0.18 }, brasas: { parte: 0.3 }, flor_fogo: { parte: 0.3 },
-  ...Object.fromEntries(['norte', 'sul', 'leste', 'leste2', 'oeste', 'oeste2'].map(l => ['portao_' + l, { parte: 0.05 }])),
+  ...Object.fromEntries(['norte', 'sul', 'leste', 'oeste'].map(l => ['portao_' + l, { parte: 0.05 }])),
   braseiro: { parte: 0.25 }, fogueira: { parte: 0.4 }, fogueirinha: { parte: 0.4 }, forja: { parte: 0.06 }, poste_lago: { parte: 0.12 }, lanterna_pedra: { parte: 0.12 }, g_vulcao: { parte: 0.12 }, g_lava: { parte: 0.3 },
 };
 // quanto do corpo de uma criatura brilha: só os pontos mais vivos

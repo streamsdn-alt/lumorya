@@ -73,59 +73,18 @@ a = np.asarray(Image.open(os.path.join(ENT, 'lanterna.png')).convert('RGB')).ast
 for k, n in enumerate(['', '5', '10']):
     y = slice(int(k * 293), int((k + 1) * 293)); c = a[y]; m = ~magenta(c); tudo['lumbra' + n] = peca(c, m, 'lumbra', 30); novas.append('lumbra' + n)
     im = Image.fromarray(np.dstack([np.where(m[..., None], c, [255, 0, 255]).astype(np.uint8)])).rotate(32, Image.NEAREST, expand=True, fillcolor=(255, 0, 255)); q = np.asarray(im).astype(int); tudo['i_lumbra' + n] = peca(q, ~magenta(q), 'i_lumbra', 36); novas.append('i_lumbra' + n)
-# ---------- os portões: um arco para cada lado, com o cristal da luz da região. As folhas abrem SEMPRE para fora da cidade ----------
-c = np.asarray(Image.open(os.path.join(ENT, 'cidade.png')).convert('RGB')).astype(int)[455:880, 460:860]; M = ~magenta(c); H, W = M.shape
-folhaE, folhaD = (102, 171), (232, 304)   # colunas das duas folhas no desenho
-def tira(x0, x1):   # as folhas saem do arco: madeira e ferro entre as colunas
-    return x0, x1
-arco = c.copy(); mA = M.copy()
-lab, q = ndimage.label(M & (np.arange(W)[None] > 88) & (np.arange(W)[None] < 318) & (np.arange(H)[:, None] > 128), np.ones((3, 3)))
-def coluna(x): ys = np.where(M[130:, x])[0]; return (ys.min() + 130, ys.max() + 131) if len(ys) else None
-FE = {x: coluna(x) for x in range(108, 172)}; FD = {x: coluna(x) for x in range(232, 298)}
-for D in (FE, FD):
-    for x, v in D.items():
-        if v: mA[v[0]:v[1], x] = False
-mA[128:, 96:304] = False
-def reta(D, larg, alto):   # a folha vista de frente: cada coluna esticada para a mesma altura
-    xs = [x for x, v in D.items() if v and v[1] - v[0] > 120]; o = np.zeros((alto, larg, 3), int)
-    for i in range(larg): x = xs[int(i * len(xs) / larg)]; y0, y1 = D[x]; o[:, i] = c[np.clip((y0 + 2 + np.arange(alto) * (y1 - y0 - 4) / alto).astype(int), 0, H - 1), x]
-    o[magenta(o) | ((np.minimum(o[..., 0], o[..., 2]) - o[..., 1]) > 40)] = [58, 52, 70]; o[:5] = o[-5:] = [30, 26, 38]; o[:, :4] = o[:, -4:] = [30, 26, 38]; return o
-def tinta(img, m, cor):   # o cristal troca de cor
-    r, g, b = img[..., 0], img[..., 1], img[..., 2]; yy = (r - b > 70) & (g - b > 30) & (r > 150) & (np.arange(img.shape[0])[:, None] < 140) & (np.arange(img.shape[1])[None] > 145) & (np.arange(img.shape[1])[None] < 255) & m
-    l = (0.3 * r + 0.59 * g + 0.11 * b) / 190; o = img.copy(); o[yy] = np.clip(np.array(cor)[None] * l[yy][:, None] + np.clip(l[yy] - 1, 0, 1)[:, None] * 255, 0, 255); return o
+# ---------- os portões: sem folhas, a passagem fica sempre livre. Um arco (norte e sul) e um pilar (dois em cada lado); o cristal tem a cor da luz da região ----------
+for velha in [n for n in tudo if n.startswith('portao_')]: tudo.pop(velha)
+c = np.asarray(Image.open(os.path.join(ENT, 'portoes.png')).convert('RGB')).astype(int); M = ~magenta(c)
+def tinta(img, m, cor):   # só o cristal troca de cor: o maior pedaço amarelo no alto, no meio da peça. O friso dourado fica
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]; ys, xs = np.where(m); meio = (xs.min() + xs.max()) / 2; am = m & (r - b > 40) & (g - b > 20) & (r > 150) & (abs(np.arange(img.shape[1])[None] - meio) < 30) & (np.arange(img.shape[0])[:, None] < ys.min() + 76)
+    lab, q = ndimage.label(am); am = lab == 1 + np.argmax(ndimage.sum(am, lab, range(1, q + 1))); l = (0.3 * r + 0.59 * g + 0.11 * b) / 190; o = img.copy()
+    o[am] = np.clip(np.array(cor)[None] * l[am][:, None] + np.clip(l[am] - 1, 0, 1)[:, None] * 255, 0, 255); return o
 CRISTAL = {'norte': (86, 200, 96), 'sul': (70, 150, 240), 'leste': None, 'oeste': (236, 72, 62)}
-def monta(aberta):   # aberta: 'fundo' (para longe de quem olha), 'frente' (para perto) ou None (fechada)
-    alto = H + 70; o = np.zeros((alto, W, 3), int); m = np.zeros((alto, W), bool)
-    def cola(img, x, y, mk=None): h, w = img.shape[:2]; mk = np.ones((h, w), bool) if mk is None else mk; o[y:y + h, x:x + w][mk] = img[mk]; m[y:y + h, x:x + w] |= mk
-    if aberta == 'fundo':
-        for D in (FE, FD):
-            for x, v in D.items():
-                if v: cola(c[v[0]:v[1], x:x + 1], x, v[0])
-    if aberta is None: cola(reta(FE, 104, 262), 96, H - 268); cola(reta(FD, 104, 262), 200, H - 268)
-    cola(c, 0, 0, mA)
-    if aberta == 'frente':   # a ponta solta vem para perto: desce e cresce
-        for D, solta in ((FE, 1), (FD, 0)):
-            f = reta(D, 72, 250)
-            for i in range(72): q = (i / 71) if solta else 1 - i / 71; cola(np.repeat(f[:, i:i + 1], 1, 1), (98 if solta else 230) + i, H - 262 + int(q * 62))
-    m[magenta(o) | ((np.minimum(o[..., 0], o[..., 2]) - o[..., 1]) > 60)] = False; return o, m   # sobra de rosa do fundo
-pecas = {}
-for lado, jeito in (('norte', 'fundo'), ('sul', 'frente')):
-    for f in ('', '_f'): o, m = monta(None if f else jeito); pecas[f'portao_{lado}{f}'] = (tinta(o, m, CRISTAL[lado]), m)
-# portões dos lados: um pilar em cima e outro embaixo; cada folha encosta no muro, para fora
-pil = c[190:425, 318:400]; mp = mA[190:425, 318:400]; cr = c[8:140, 158:242]; mc = M[8:140, 158:242] & ((c[8:140, 158:242, 0] - c[8:140, 158:242, 2]) > 40); lb, qq = ndimage.label(mc); mc = lb == (1 + np.argmax(ndimage.sum(mc, lb, range(1, qq + 1)))); mc = ndimage.binary_dilation(ndimage.binary_fill_holes(mc), iterations=5)
-for lado in ('leste', 'oeste'):
-    dirr = lado == 'leste'
-    for parte in ('', '2', '2_f'):
-        o = np.zeros((380, 330, 3), int); m = np.zeros((380, 330), bool); X = 124
-        if not parte.endswith('_f'):
-            f = reta(FE if dirr else FD, 118, 212); x = X + 70 if dirr else X - 106; y = 150; o[y:y + 212, x:x + 118] = f; m[y:y + 212, x:x + 118] = True
-        o[130:365, X:X + 82][mp] = pil[mp]; m[130:365, X:X + 82] |= mp
-        k = cr.copy(); 
-        if CRISTAL[lado]: l = (k @ [0.3, 0.59, 0.11]) / 190; k = np.clip(np.array(CRISTAL[lado])[None, None] * l[..., None] + np.clip(l - 1, 0, 1)[..., None] * 255, 0, 255).astype(int)
-        o[10:142, X - 1:X + 83][mc] = k[mc]; m[10:142, X - 1:X + 83] |= mc
-        pecas[f'portao_{lado}{parte}'] = (o, m)
-f = reta(FE, 60, 262); pecas['portao_folha'] = (np.pad(f, ((6, 6), (6, 6), (0, 0))), np.pad(np.ones(f.shape[:2], bool), 6))   # a folha fechada, vista de lado
-for n, (o, m) in pecas.items(): ys, xs = np.where(m); tudo[n] = peca(o, m, n, round((ys.max() - ys.min() + 1) * 74 / 425)); novas.append(n)
+for lado, cor in CRISTAL.items():
+    m = M.copy(); m[365:] = False
+    if lado in ('leste', 'oeste'): m = M & ~m
+    n = 'portao_' + lado; tudo[n] = peca(tinta(c, m, cor) if cor else c, m, n, 106 if lado in ('leste', 'oeste') else 117); novas.append(n)
 tx = np.asarray(Image.open(os.path.join(ENT, 'torre.png')).convert('RGB')).astype(int)   # as texturas da Torre Afundada: a folha tem 4 pontos por ponto
 for n, x in (('piso_torre', 0), ('parede_torre', 512)): o = tx[514:1022, x + 2:x + 510]; tudo[n] = peca(o, np.ones(o.shape[:2], bool), n, 128); novas.append(n)
 tudo.pop('portao', None)

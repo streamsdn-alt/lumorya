@@ -57,10 +57,8 @@ export function criarCidade() {
     portico: { q: arte('portal', { grande: true }), eixo: 47.5, porta: [VAO.x, VAO.y + 4, VAO.w, 40], semVao: true, atras: portal, janelas: [[5, 33, 4, 5, 1], [86, 33, 4, 5, 1]], clarao: [47, 54, 58, '96,190,255'], sombra: false },
     fonte: { q: arte('fonte', { grande: true, corre: 'agua' }), ambiente: 'fonte' }, fontinha: { q: arte('fonte', { corre: 'agua' }), ambiente: 'fonte' },
     torre_azul: { q: arte('torre_azul', { grande: true }), sombra: true }, torre_vermelha: { q: arte('torre_vermelha', { grande: true }), sombra: true },
-    // os portões da cidade: aberto, a folha fica sempre do lado de fora da muralha (norte, sul, leste e oeste iguais). sobe: quanto a folha do sul passa da linha do pilar
-    portao_norte: grande('portao_norte', 32.5, { sombra: false }), portao_norte_f: grande('portao_norte_f', 33, { sombra: false, sobe: -3 }), portao_sul: grande('portao_sul', 33, { sombra: false, sobe: -12 }), portao_sul_f: grande('portao_sul_f', 33, { sombra: false, sobe: -3 }),
-    portao_leste: grande('portao_leste', 7.5, { sombra: false }), portao_leste2: grande('portao_leste2', 7.5, { sombra: false }), portao_leste2_f: grande('portao_leste2_f', 7.5, { sombra: false, folhas: arte('portao_folha', { grande: true })[0] }),
-    portao_oeste: grande('portao_oeste', 25.5, { sombra: false }), portao_oeste_f: grande('portao_oeste2_f', 7.5, { sombra: false }), portao_leste_f: grande('portao_leste2_f', 7.5, { sombra: false }), portao_oeste2: grande('portao_oeste2', 25.5, { sombra: false }), portao_oeste2_f: grande('portao_oeste2_f', 7.5, { sombra: false, folhas: arte('portao_folha', { grande: true })[0] }),
+    // os portões da cidade: um arco ao norte e ao sul, dois pilares a leste e a oeste. Não têm folhas: a passagem está sempre livre
+    ...Object.fromEntries(['norte', 'sul', 'leste', 'oeste'].map(l => ['portao_' + l, solto('portao_' + l)])),
     // Vitral: medidas tiradas dos desenhos, em pontos da tela
     cristal_vitral: solto('cristal_vitral', { eixo: 35.5, sombra: true, porta: [28, 65, 15, 20], janelas: [], clarao: [35, 32, 92, '210,150,255'] }),
     vitral_rosacea: solto('vitral_rosacea', { eixo: 40, sombra: true, porta: [47, 64, 11, 17], janelas: [[42, 34, 18, 18]], clarao: [51, 43, 44, '255,150,220'] }), vitral_torre: solto('vitral_torre', { eixo: 32, sombra: true, porta: [27, 74, 12, 17], janelas: [[28, 44, 9, 12]] }),

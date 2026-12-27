@@ -14,7 +14,7 @@ ESPELHA = {'quibo': ['D', 'D', 'DL'], 'mulbi': ['DL', 'DL', 'DLE'], 'lelumo': [D
            'fizco': ['DLE', 'DLE', 'DLE'], 'yurzo': ['', '', ''], 'vimbo': ['DL', 'DL', 'DL'], 'ozen': ['D', 'DL', 'DL'], 'druvo': ['D', 'DL', 'D'], 'gombu': ['DLE', 'DLE', 'DL'], 'kezun': ['DLE', 'DLE', 'DLE'], 'suvra': ['', 'D', 'DL'], 'obrox': ['DL', 'DL', 'DL'], 'varkhendu': ['E'],
            'lhumbe': ['DLE', 'DL', 'DL'], 'fopi': ['DLE', 'DLE', 'DLE'], 'glyvu': ['DLE', 'DLE', 'DLE'], 'yulmi': ['DLE', 'DLE', 'DLE'], 'karkub': ['LE', 'DL', 'DL'], 'dhoskel': ['', 'DL', 'DL'], 'trundi': ['DLE', 'DL', 'DL'], 'ulvane': ['D', 'DL', 'DL'], 'bhorum': ['', 'D', 'DLE'], 'ioruamel': ['DLE'],
            'gludo': ['', '', ''], 'xufi': ['DL', 'DL', 'DL'], 'lhozi': ['', '', 'DL'], 'barug': ['DLE', 'DLE', 'DLE'], 'ghunko': ['DLE', 'DL', 'DL'], 'bipru': ['DLE', 'DLE', 'DLE'], 'uivro': ['DLE', 'DLE', 'DL'], 'caziro': ['DLE', 'DLE', 'DL'], 'vorgu': ['DL', 'DL', 'DL'], 'naluve': ['DLE'],
-           'duxi': ['', '', 'DL'], 'tobrun': ['DL', 'DL', 'DL'], 'nhoko': ['DLE', 'DLE', 'DLE'], 'hargo': ['DLE', 'DLE', 'DLE'], 'ivivi': ['', '', 'DLE'], 'pazelo': ['DLE', 'DL', 'DLE'], 'uzhelo': ['', '', ''], 'wezi': ['DL', 'DL', 'DL'], 'ubrak': ['', 'D', 'DL'], 'othumare': [''],
+           'duxi': ['', '', 'DL'], 'tobrun': ['DL', 'DL', 'DL'], 'nhoko': ['DL', 'DL', 'DL'], 'hargo': ['DLE', 'DLE', 'DLE'], 'ivivi': ['', '', 'DLE'], 'pazelo': ['DLE', 'DL', 'DLE'], 'uzhelo': ['', '', ''], 'wezi': ['DL', 'DL', 'DL'], 'ubrak': ['', 'D', 'DL'], 'othumare': [''],
            'nipro': ['', '', 'L'], 'qizu': ['DLE', 'DLE', 'DLE'], 'huomi': ['DL', 'DL', 'DL'], 'pufru': ['DLE', 'DLE', 'DL'], 'umolo': ['DL', 'DL', 'DLE'], 'zuivo': ['', 'E', 'E'], 'eilhume': ['DL', 'DLE', 'DLE'], 'zondru': ['DLE', 'DLE', 'DLE'], 'gromval': ['DLE', 'DLE', 'DLE'], 'yelune': ['DL'],
            'razhi': ['DL', 'DL', 'DLE'], 'pimfu': ['DLE', 'DL', 'DLE'], 'dobrak': ['DL', 'DL', 'DL'], 'unkelo': ['', 'D', 'DL'], 'okhu': ['', '', ''], 'trive': ['DL', 'DL', 'DL'], 'zhuma': ['DLE', 'DLE', 'D'], 'loyru': ['DLE', 'DLE', 'DLE'], 'zeptu': ['D', 'D', 'DLE'], 'kuzael': ['DLE'], 'aurivael': [''], 'nolumei': ['E'], 'vesperuon': ['']}
 TROCA = {('zuivo', 1): {'L': 'D'}, ('nipro', 2): {'L': 'D'}, ('unkelo', 1): {'L': 'D'}, ('mofru', 0): {'D': 'L'}, ('gludo', 0): {'D': 'L'}, ('gludo', 2): {'D': 'L'}}      # (especie, fase): {vista: vista usada no lugar}
@@ -39,7 +39,7 @@ def mascara(a):
 def pedacos(nome):
     a = np.asarray(Image.open(os.path.join(FOLHAS, nome + '.png')).convert('RGB')).astype(int); m = mascara(a)
     if nome == 'unkelo': m = ~((np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 150) & (a[..., 0] > 190))   # a capa roxa nao e fundo
-    if nome in ('hargo', 'ivivi'): m &= ~((a[..., 0] > 190) & (a[..., 2] > a[..., 1] + 8) & (a[..., 2] > 90))   # o clarao do sol sobre o rosa
+    if nome == 'ivivi': m &= ~((a[..., 0] > 190) & (a[..., 2] > a[..., 1] + 8) & (a[..., 2] > 90))   # o clarao do sol sobre o rosa
     H, W = m.shape
     for y in range(545, 880) if nome == 'zefiko' else []:   # as caudas da terceira fase se encostam na folha
         x = int(np.interp(y, [545, 600, 680, 760, 880], [303, 306, 341, 336, 345])); m[y, x - 1:x + 2] = False; m[y, 549:552] = False

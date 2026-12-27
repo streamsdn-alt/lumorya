@@ -9,7 +9,7 @@ import { acesoNoChao } from './brilho.js';
 import { qualDesenho, quadroDe, EFEITO, FIXOS } from './objetos.js';
 import { AMBIENTE } from './ambiente.js';
 import { REGIOES } from '../../content/regioes.js';
-import { regiaoAberta, estaLa } from '../../content/desafios.js';
+import { estaLa } from '../../content/desafios.js';
 import { ARENAS } from '../pinturas-dados.js';
 // água doce com terra a um ou dois tiles, mas não encostada
 const naBeira = (m, x, y) => { let perto = false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const n = CHAO[m.chao[(y + b) * m.w + x + a]]; if (n === 'agua') continue; if (Math.abs(a) < 2 && Math.abs(b) < 2 || n === 'mar' || n === 'ponte') return false; perto = true; } return perto; };
@@ -75,8 +75,7 @@ import { casaPintada } from './cidade.js';
 const T = 16;
 // S: { constr, movel } · o: { aberta: id da construção de porta aberta, jogador, marca: id da construção para onde a seta aponta }
 const SOLTAS = {};   // 2.0: as peças dos lugares são desenhos soltos do cenário
-const trancado = (e, o) => e.regiao && !e.fechado && /^portao_/.test(e.tipo) && o.jogador && !regiaoAberta(o.jogador, e.regiao);   // o portão da região trancada aparece fechado só para quem ainda não pode passar
-const desenhoDe = (m, S, e, o) => trancado(e, o) ? S.constr[e.tipo + '_f'] : e.fora ? casaPintada(e.fora) : S.constr[(e.tipo === 'barco' && o.barco) || e.tipo] || (!m.sala && temArte(e.tipo) ? (SOLTAS[e.tipo] ||= { q: arte(e.tipo) }) : S.movel(e, m.sala, o.jogador));   // o.barco: o Vaga-lume em obras ou pronto, no lugar do encalhado (1.16)
+const desenhoDe = (m, S, e, o) => e.fora ? casaPintada(e.fora) : S.constr[(e.tipo === 'barco' && o.barco) || e.tipo] || (!m.sala && temArte(e.tipo) ? (SOLTAS[e.tipo] ||= { q: arte(e.tipo) }) : S.movel(e, m.sala, o.jogador));   // o.barco: o Vaga-lume em obras ou pronto, no lugar do encalhado (1.16)
 function lugar(e, d, tempo) { const s = d.q[Math.floor(tempo * 6) % d.q.length]; return { s, bx: Math.round(e.x * T + e.w * T / 2 - (d.eixo ?? larg(s) / 2)), by: (e.y + e.h) * T - alto(s) - (d.sobe || 0) }; }
 export function entidadesFixas(m, S, tempo, o = {}) {
   const out = [];
@@ -101,7 +100,6 @@ export function entidadesFixas(m, S, tempo, o = {}) {
       }
       if (o.marca === e.id && d.porta) { const [px, py, pw] = d.porta, q = Math.round(Math.abs(Math.sin(tempo * 4)) * 4), x = Math.round(bx + ox + px + pw / 2), y = by + oy + py - 9 - q; c.fillStyle = '#2a1c33'; c.fillRect(x - 4, y - 7, 8, 6); c.fillRect(x - 6, y - 2, 12, 2); c.fillRect(x - 4, y, 8, 2); c.fillRect(x - 2, y + 2, 4, 2); c.fillStyle = '#ffc93c'; c.fillRect(x - 3, y - 6, 6, 5); c.fillRect(x - 4, y - 1, 8, 1); c.fillRect(x - 3, y, 6, 1); c.fillRect(x - 1, y + 1, 2, 2); }   // seta: é aqui
     } });
-    if (d.folhas) for (const k of [3.9, 2.6, 1.4]) out.push({ y: pe - k * T, desenha: (c, ox, oy) => pinta(c, d.folhas, bx + ox + (larg(s) - larg(d.folhas)) / 2, pe - k * T + oy - alto(d.folhas) + 3) });   // portão lateral fechado: as folhas de perfil, de um pilar ao outro
     if (d.frente) out.push({ y: pe - 1, desenha: (c, ox, oy) => pinta(c, d.frente, bx + ox, by + oy) });
     if (d.bicho) out.push({ y: pe - 6, desenha: (c, ox, oy) => desenharCriatura(c, { sp: d.bicho[0], est: 0, shiny: false }, e.x * T + e.w * T * d.bicho[1] + ox, e.y * T + e.h * T * d.bicho[2] + oy, tempo + e.x, 0.5) });
   }

@@ -31,10 +31,10 @@ test('mapa: toda porta leva a uma sala com função e tudo que importa se alcan�
   const s = nova(); s.escolherInicial('lelumo'); for (const p of m.portas) { assert.ok(s.chamar('entrarSala', [p.sala]).ok, p.sala); s.chamar('sairSala'); }
   for (const n of m.npcs) assert.ok(chega(n.x, n.y), n.id); for (const p of m.pontos) if (p.tipo === 'prisma') assert.ok(chega(p.x, p.y), p.id); 
 });
-test('portões: quatro, um por lado, todos do mesmo jeito (dois pilares e folha para fora); o dos Campos aberto', () => {
-  const P = m.estruturas.filter(e => /^portao_/.test(e.tipo)), lados = new Set(P.map(e => e.tipo.split('_')[1].replace('2', ''))); assert.deepEqual([...lados].sort(), ['leste', 'norte', 'oeste', 'sul']);
-  for (const l of ['leste', 'oeste']) { const d = P.filter(e => e.tipo.split('_')[1].startsWith(l)); assert.equal(d.length, 2, l); assert.equal(new Set(d.map(e => /_f$/.test(e.tipo))).size, 1, l + ': os dois pilares no mesmo estado'); }
-  assert.ok(!P.some(e => /leste/.test(e.tipo) && /_f$/.test(e.tipo)), 'o portão dos Campos começa aberto');
+test('portões: quatro, um por lado, sem folhas e com a rua inteira livre', () => {
+  const P = m.estruturas.filter(e => /^portao_/.test(e.tipo)), n = l => P.filter(e => e.tipo === 'portao_' + l); assert.deepEqual([...new Set(P.map(e => e.tipo))].sort(), ['portao_leste', 'portao_norte', 'portao_oeste', 'portao_sul']);
+  for (const l of ['norte', 'sul']) { assert.equal(n(l).length, 1, l); const [e] = n(l); for (let x = e.x + 1; x < e.x + e.w - 1; x++) for (const d of [-1, 0, 1]) assert.ok(chega(x + 0.5, e.y + d + 0.5), l + ' ' + x); assert.equal(e.w - 2, 4, l + ': quatro blocos de passagem'); }
+  for (const l of ['leste', 'oeste']) { const [a, b] = n(l); assert.equal(n(l).length, 2, l); assert.equal(b.y - a.y - 1, 4, l); for (let y = a.y + 1; y < b.y; y++) for (const d of [-1, 0, 1]) assert.ok(chega(a.x + d + 0.5, y + 0.5), l + ' ' + y); }
 });
 test('gravação antiga: conta da Etapa 1 abre com os campos novos e não perde nada', () => {
   const j = novoJogador(); j.time = [criar('lelumo', 7)]; j.armazem = [criar('mofru', 3)]; j.caixotas = 432; j.itens = { caixa_comum: 4, pocao: 2 }; const ids = [j.time[0].id, j.armazem[0].id];

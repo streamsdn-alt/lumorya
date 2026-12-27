@@ -111,13 +111,13 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
       obj[i] = 0; if ((x >= x0 && x <= x1) || (y >= y0 && y <= y1)) { solido[i] = 0; continue; }
       obj[i] = O.muralha; solido[i] = 1; trilha[i] = 0; ocupa[i] = 1;
     }
-    // os quatro portões: o cristal tem a cor da luz da região; todos abrem para FORA da cidade. Fechado = as folhas no meio, e ninguém passa
+    // os quatro portões: o cristal tem a cor da luz da região; não há folhas, a passagem está sempre livre. Fechado (região que ainda não existe) = ninguém passa, e a placa explica
     const lados = { norte: ['bosque', x0, topo, x1 - x0 + 1, 1], sul: ['lago', x0, pe, x1 - x0 + 1, 1], leste: ['campo', dir, y0 - 1, 1, y1 - y0 + 3], oeste: ['vulcao', esq, y0 - 1, 1, y1 - y0 + 3] };
     for (const lado in lados) {
       const [regiao, X, Y, a, b] = lados[lado], fechado = EM_BREVE.includes(regiao), deitado = a > 1;
-      for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x, coluna = deitado ? x === X || x === X + a - 1 : y === Y || y === Y + b - 1; obj[i] = 0; ocupa[i] = 1; solido[i] = coluna || fechado ? 1 : 0; reg[i] = REGIOES.findIndex(q => q.id === regiao); }   // o vão já é da região: quem não pode entrar para antes das folhas
-      if (deitado) estruturas.push({ id: 'portao_' + lado, tipo: `portao_${lado}${fechado ? '_f' : ''}`, x: X, y: Y, w: a, h: b, regiao, fechado });
-      else { estruturas.push({ id: 'portao_' + lado, tipo: `portao_${lado}${fechado ? '_f' : ''}`, x: X, y: Y, w: 1, h: 1, regiao, fechado }); estruturas.push({ id: 'portao_' + lado + '2', tipo: `portao_${lado}2${fechado ? '_f' : ''}`, x: X, y: Y + b - 1, w: 1, h: 1, regiao, fechado }); }
+      for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x, coluna = deitado ? x === X || x === X + a - 1 : y === Y || y === Y + b - 1; obj[i] = 0; ocupa[i] = 1; chao[i] = coluna ? C.calcada : C.rua; solido[i] = coluna || fechado ? 1 : 0; reg[i] = REGIOES.findIndex(q => q.id === regiao); }   // o vão já é da região: quem não pode entrar para antes das folhas
+      if (deitado) estruturas.push({ id: 'portao_' + lado, tipo: 'portao_' + lado, x: X, y: Y, w: a, h: b, regiao, fechado });
+      else { estruturas.push({ id: 'portao_' + lado, tipo: 'portao_' + lado, x: X, y: Y, w: 1, h: 1, regiao, fechado }); estruturas.push({ id: 'portao_' + lado + '2', tipo: 'portao_' + lado, x: X, y: Y + b - 1, w: 1, h: 1, regiao, fechado }); }
       if (fechado) { const [px, py] = lado === 'norte' ? [x1 + 1, Y + 2] : lado === 'sul' ? [x1 + 1, Y - 2] : [X + 3, y0 - 2]; placas.push([px, py, regiao]); }
     }
     for (const a of W.torres) por({ id: 'torre' + a, tipo: 'torre_azul', x: Math.round(W.c[0] + Math.cos(a) * W.r[0]) - 1, y: Math.round(W.c[1] + Math.sin(a) * W.r[1]) - 1, w: 2, h: 2 });
