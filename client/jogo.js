@@ -15,6 +15,7 @@ import { usoDaFesta } from '../content/festas.js';
 import { montarRua, buscarRua, entidadesDaRua } from './rua.js';
 import { desenharMundo, entidadesFixas, luzes, abrirArena, casasNaTela } from './mundo/render.js';
 import { feixeDoFarol, feixeDaLumbra } from './mundo/feixe.js';
+import { iniciarMedida } from './medir.js';
 import { comecarLuz, brilhar, criaturaAcesa } from './mundo/brilho.js';
 import { atender, usarMovel } from './casas.js';
 import { folhaPessoa, folhaMontada, desenharPessoa, direcaoDoPasso, quadroAndando, quadroParado, TREINADOR_PADRAO, visualTreinador } from './sprites/pessoas.js';
@@ -406,6 +407,7 @@ function etiquetas() {
 }
 
 function quadro(agora) {
+  if (J.medida) { J.medida(agora); requestAnimationFrame(quadro); return; }   // só com ?medir
   if (ultimo && J.modo === 'mundo') {   // aparelho que não dá conta: o mapa fica sem capim, sem reflexo e com metade da chuva (por pelo menos um minuto)
     J.msQuadro = mediaDeQuadros(J.msQuadro ?? 16, agora - ultimo); const leve = modoLeve(!!J.leve, (agora - (J.leveEm || 0)) / 1000, J.msQuadro);
     if (leve && !J.leve) J.leveEm = agora; J.leve = leve; EFEITOS.desliga = leve || calmo();
@@ -440,6 +442,7 @@ function iniciar() {
   iniciarMenu(); $('#acao').onclick = agir; entrada.acao = agir; entrada.tecla = e => !O.portao && (J.modo === 'batalha' || !$('#painel').hidden ? teclaBatalha(e) : $('#fala').hidden && teclaMundo(e)); entrada.toque = tocarNaTela; hud(); iniciarHud();
   addEventListener('pagehide', () => gravar(J));
   $('#app').addEventListener('pointerdown', e => { if (!e.target.closest('button')) { pularFala(); pularViagem(); } });   // tocar na tela pula a frase da batalha
+  if (/[?&]medir\b/.test(location.search)) iniciarMedida(desenhar);
   if (/[?&]dev\b/.test(location.search)) {   // diagnóstico: só com ?dev na URL
     globalThis.__BW = J; globalThis.__BWO = O; J.tocar = tocarNaTela; J.devBatalha = batalhaAtual; J.devSprite = sp => [0, 1, 2].forEach(e => spriteCriatura(sp, e, false, 0)); J.devPontos = () => pontosDeExploracao(J.mundo); J.devFx = { carga, batida, FX, A: cenaA, posicoes, lancar, impacto, estrelas, entrada: entradaDoDesafio, VISUAIS, desenhar: dt => desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt) }; J.devVida = { rastros, clima: climaTela, moitaEm, desenhar: () => desenhar() }; J.devSom = estadoAudio; J.devSomTocar = tocar; J.devGrito = grito; J.devVolumes = ajustarVolumes; J.devMedirSom = medirSom;
     J.devSala = async id => { const r = await J.pedir(id ? 'entrarSala' : 'sairSala', id ? [id] : []); if (r.ok) J.chegar(); return r; };   // entra direto numa sala (o pedido passa pela Sessao como qualquer outro)

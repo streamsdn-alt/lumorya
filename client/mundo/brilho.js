@@ -31,7 +31,8 @@ function fazHalo(s, d, parte, caixas) {
   for (let i = 0; i < w * h; i++) { const v = [0, 1, 2].map(q => perto[q][i] * 0.5 + longe[q][i] * 1.5), M = Math.max(...v); if (M < 1.5) continue; const a = Math.min(200, M); for (let q = 0; q < 3; q++) im.data[i * 4 + q] = v[q] / M * 255; im.data[i * 4 + 3] = a; }
   g.putImageData(im, 0, 0); return cv;
 }
-const halo = (chave, faz) => { let h = HALOS.get(chave); if (h === undefined) { h = faz(); HALOS.set(chave, h); if (HALOS.size > 260) HALOS.delete(HALOS.keys().next().value); } return h; };
+let feito = -99;   // só um halo novo a cada quadro, para não engasgar ao chegar num lugar novo
+const halo = (chave, faz) => { let h = HALOS.get(chave); if (h === undefined) { const t = performance.now(); if (t - feito < 12) return null; feito = t; h = faz(); HALOS.set(chave, h); if (HALOS.size > 260) HALOS.delete(HALOS.keys().next().value); } return h; };
 
 // ---------- o que está aceso neste quadro ----------
 // y: a profundidade (o pé), para um halo não atravessar uma casa que está na frente
