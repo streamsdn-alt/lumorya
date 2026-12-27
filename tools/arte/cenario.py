@@ -11,6 +11,11 @@ FOLHAS = {
   'farol': (2, [('farol', 142), None, None, None]),
   'cidade': (2, [('oficina', 90), ('loja', 88), ('mercado', 90), None]),
   'campos': (3, [('arvore_ouro', 88), ('arvore_laranja', 76), ('moita_ouro', 42), ('trigo', 34), ('girassois', 34), ('flores_ouro', 20), ('pedra_clara', 34), ('cristal_ouro', 42), ('poste', 73)]),
+  'bosque': (3, [('arvore_mata', 96), ('arvore_alta', 96), ('moita_mata', 40), ('samambaia_mata', 30), ('cogumelo_luz', 34), ('flor_branca', 26), ('tronco_mata', 42), ('runa_mata', 46), ('cristal_mata', 40)]),
+  'lago': (3, [('chorao', 90), ('arvore_azul', 78), ('moita_azul', 40), ('juncos_azuis', 38), ('lirio_azul', 30), ('conchas', 22), ('pedra_azul', 32), ('poste_lago', 62), ('cristal_lago', 42)]),
+  'vulcao': (3, [('arvore_fogo', 88), ('arvore_carvao', 84), ('rocha_lava', 64), ('pedra_carvao', 34), ('flor_brasa', 28), ('capim_brasa', 32), ('monte_brasa', 34), ('coluna_negra', 62), ('cristal_fogo', 42)]),
+  'vilas': (2, [('casa_copa', 184), ('casa_palafita', 160), ('barraca_pesca', 158), ('forja', 164)]),
+  'vilas-pecas': (3, [('bigorna', 40), ('braseiro', 42), ('varal_peixe', 50), ('rede_pesca', 34), ('cesto_peixe', 32), ('canoa_azul', 48), ('escada_corda', 48), ('cesto_fruta', 38), ('tear', 48)]),
   'itens': (4, [None, None, None, ('i_pilha_cobre', 36), ('i_pilha_prata', 36), ('i_pilha_ouro', 36), ('i_pocao', 36), ('i_pocao_grande', 36), ('i_elixir', 38), ('i_tonico', 36), ('i_reanimador', 36), ('i_fragmento', 36), ('i_fagulha', 36), ('i_ouro', 36), ('i_mochila', 38), ('i_prisma', 32)]),
   '../interface/simbolos1.jpg': (4, [(n, 40) for n in 'i_pata i_mochila i_mapa i_livro i_diario i_perfil i_engrenagem i_fechar i_balao i_bandeira i_trofeu i_relogio i_lua i_sol i_poente i_nuvem'.split()]),
   '../interface/simbolos2.jpg': (4, [(n, 40) for n in 'i_chuva i_neve i_vento i_trovao i_coracao i_espada i_escudo i_velocidade i_energia i_estrela i_cadeado i_certo i_exclama i_lupa i_som i_mao'.split()]),
@@ -20,6 +25,7 @@ FOLHAS = {
 VIDRO = {'i_pocao', 'i_pocao_grande', 'i_elixir', 'i_tonico', 'i_reanimador'}
 def peca(a, m, nome, alto):
     lab, q = ndimage.label(m, np.ones((3, 3))); tam = ndimage.sum(m, lab, range(1, q + 1)); m = np.isin(lab, [i + 1 for i, t in enumerate(tam) if t > 60])
+    if nome == 'poste_lago': r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = m & ~((r > g + 28) & (b > r + 20) & (r > 90))   # o halo da lanterna sobre o fundo rosa
     if nome in VIDRO: cheio = ndimage.binary_fill_holes(m); a = a.copy(); a[cheio & ~m] = [214, 232, 244]; m = cheio
     if nome == 'i_lumbra10': m = m | (ndimage.binary_fill_holes(m) & False)
     ys, xs = np.where(m); s = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1)); a, m = a[s].astype(float), m[s]

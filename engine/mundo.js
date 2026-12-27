@@ -5,7 +5,7 @@ import { MOBILIA } from '../content/casa.js';
 import { medidas, baseDe, usosDaCasa } from './casa.js';
 import { DESAFIADORES, EM_BREVE } from '../content/desafios.js';
 import { SEGREDOS } from '../content/segredos.js';
-import { BASE, EXTRAS } from '../content/marcos.js';
+import { BASE, EXTRAS, FORA, SERVICO_DE } from '../content/marcos.js';
 import { CIDADES } from '../content/cidade.js';
 import { TUNEIS, PORTEIRAS, ESTEIRAS, SINOS, MARE, PASSO_SECO, ARENA, ACHADOS_EXTRAS } from '../content/lugares.js';
 import * as ILHA1 from '../content/mapas/ilha1.js';
@@ -160,16 +160,18 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   // 9. ninhos e achados
   const cantinho = (tipo, L) => L.flatMap(([x, y], k) => { const c = perto(x, y, { raio: 5 }); if (!c) return []; reservar(...c); return [{ id: `${tipo}_${id}_${k + 1}`, tipo, regiao: (REGIOES[reg[c[1] * w + c[0]]] || {}).id, x: c[0] + 0.5, y: c[1] + 0.9 }]; });
   const ninhos = cantinho('ninho', P.ninhos), achados = cantinho('achado', [...P.achados, ...(ACHADOS_EXTRAS[id] || [])]);
+  const servicos = [];   // as casas das vilas: o que cada uma faz, na porta
   // 10. marcos e peças dos lugares: nunca em cima de trilha, porta, gente ou ponto
   if (opcoes.marcos !== false) {
     const gente = [...npcs, ...portas, ...usos.map(u => ({ x: u.x + 0.5, y: u.y + 0.5 })), ...tuneis.flatMap(t => t.pontas.map(([x, y]) => ({ x, y }))), ...ninhos, ...achados, ...pontos, ...portais];
     const cabe = (x, y, a, b) => { for (let v = y - 1; v <= y + b; v++) for (let u = x - 1; u <= x + a; u++) { const i = v * w + u, borda = v < y || v >= y + b || u < x || u >= x + a; if (borda ? false : trilha[i] === 1 || ocupa[i] || chao[i] === C.mar || chao[i] === C.agua || chao[i] === C.lava || chao[i] === C.gelo_liso || reg[i] === 255 || obj[i] === O.barreira) return false; } return !gente.some(p => p.x > x - 0.8 && p.x < x + a + 0.8 && p.y > y - 0.2 && p.y < y + b + 1.4); };
-    const pecas = [...P.marcos.map(m => [...m, true]), ...(EXTRAS[id] || []).map(m => [...m, true]), ...lugares.flatMap(l => l.pecas)];
+    const pecas = [...P.marcos.map(m => [...m, true]), ...(EXTRAS[id] || []).map(m => [...m, true]), ...lugares.flatMap(l => l.pecas.filter(q => !FORA.has(q[0])))];
     pecas.forEach(([peca, cx, cy, marco], k) => {
       const tipo = peca === 'costado' ? 'barril' : peca;   // o casco pequeno parecia barquinho de brinquedo
       const [a, b] = BASE[tipo] || [1, 1]; let q = null;
       for (let r = 0; r <= (marco ? 7 : 3) && !q; r++) for (let v = -r; v <= r && !q; v++) for (let u = -r; u <= r; u++) { if (Math.max(Math.abs(u), Math.abs(v)) !== r) continue; const x = Math.round(cx - a / 2) + u, y = Math.round(cy) - b + 1 + v; if (cabe(x, y, a, b)) { q = [x, y]; break; } }
       if (q) por({ id: `p${k}_${tipo}`, tipo, x: q[0], y: q[1], w: a, h: b, marco: !!marco || a > 3 });
+      if (q && SERVICO_DE[tipo]) servicos.push({ id: `s${k}_${tipo}`, tipo: 'servico', servico: SERVICO_DE[tipo][0], nome: SERVICO_DE[tipo][1], x: q[0] + a / 2, y: q[1] + b + 0.7 });
     });
   }
   // 11. ruas, praça e enfeites das cidades: o que bloqueia nunca cai em porta, gente, uso ou ponto
@@ -185,7 +187,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   const porteiras = (PORTEIRAS[id] || []).map(q => { const p = P.passagens.find(k => k.n === q.n), tiles = marcados('n', p.x, p.y, 6), xs = tiles.map(t => t[0]), ys = tiles.map(t => t[1]); return { ...q, tiles, x: (Math.min(...xs) + Math.max(...xs) + 1) / 2, y: Math.max(...ys) + 0.95, larg: Math.max(...xs) - Math.min(...xs) + 1 }; });
   // reservados: onde nada sorteado pode cair (pontos de exploração e obstáculos)
   const reservados = [...portais, ...ninhos, ...achados, ...sinos].map(p => [p.x, p.y]).concat(tuneis.flatMap(t => t.pontas));
-  return { id, w, h, chao, reg, obj, solido, trilha, estruturas, npcs, pontos, portas, usos, porto, portais, tuneis, porteiras, tocas, sinos, esteiras, ninhos, achados, lugares, reservados, arena: A || null, marSul: porto ? 6 : 0, inicio: M.inicio, cidade: M.cidade, nome: M.nome };
+  return { id, w, h, chao, reg, obj, solido, trilha, estruturas, npcs, pontos, portas, usos, porto, portais, tuneis, porteiras, tocas, sinos, esteiras, ninhos, achados, servicos, lugares, reservados, arena: A || null, marSul: porto ? 6 : 0, inicio: M.inicio, cidade: M.cidade, nome: M.nome };
 }
 // Uma sala de content/interiores.js, com a mesma forma de um mapa (o cliente anda e desenha do mesmo jeito). A região continua sendo a Cidade.
 // casa (1.19): a casa de um jogador (engine/casa.js). Com ela, a sala 'casa' sai com o tamanho, o piso, a parede e os móveis daquela pessoa.

@@ -82,7 +82,7 @@ function detalheCriatura(d, m, noTime) {
   } else { if (noFarol) ops.append(botao('Levar no time', () => pedir('levar', [m.id]), 'pri', jog.time.length >= 6)); ops.append(apelido); }
   d.append(ops);
   if (!obedece(jog, m)) d.append(el('p', 'aviso', `Veio de troca e só obedece até o nível ${jog.lumeiro.lv + TROCA.folga}. Suba o seu nível de Lumeiro.`));
-  const at = el('div', 'attrs a3'); for (const [n, v, ic, cor, i] of [['Ataque', a.atk, 'espada', '#e23d2f', 1], ['Defesa', a.def, 'escudo', '#3f9cf0', 2], ['Velocidade', a.spd, 'velocidade', '#22b8a6', 3]]) { const s = el('span'); s.append(elIcone(ic, cor), document.createTextNode(n)); at.append(comSeta(s, m, i), el('b', '', v)); } d.append(at);
+  const at = el('div', 'attrs a3'); for (const [n, v, ic, cor, i] of [['Ataque', Math.round(a.atk), 'espada', '#e23d2f', 1], ['Defesa', Math.round(a.def), 'escudo', '#3f9cf0', 2], ['Velocidade', Math.round(a.spd), 'velocidade', '#22b8a6', 3]]) { const s = el('span'); s.append(elIcone(ic, cor), document.createTextNode(n)); at.append(comSeta(s, m, i), el('b', '', v)); } d.append(at);
   const fora = m.aprendidas.filter(h => !m.hab.includes(h)), hg = el('h4', 'hd'); hg.append(document.createTextNode(`Golpes ${m.hab.length}/${Math.max(m.est + 2, m.hab.length)}`), el('em', '', treino(m))); d.append(hg);
   const eq = el('div', 'mgolpes'); for (const h of m.hab) eq.append(golpe(h, () => pedir('equipar', [m.id, m.hab.filter(x => x !== h)]), 'eq'));
   for (const h of fora) eq.append(golpe(h, async () => { const cheio = m.hab.length >= 4, r = await pedir('equipar', [m.id, [...m.hab, h]]); if (!r.ok && cheio) { M.aviso = 'Já há 4 golpes equipados: tire um antes.'; desenhar(); } }, 'fora')); d.append(eq);

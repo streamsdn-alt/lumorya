@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.4.0';
+export const VERSAO_JOGO = '0.5.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.5.0', data: '2026-12-27', itens: ['A ilha 1 está completa: Lago Anil e Vulcão Rubro abertos', 'Vinte e duas criaturas novas: agora são 47', 'Caetano, Zuleica e o Guardião do Farol esperam você', 'Vilas com casa de descanso, barraca e forja'] },
   { versao: '0.4.0', data: '2026-12-26', itens: ['A Floresta Verdante abriu: portão norte, níveis 8 a 14', 'Oito criaturas novas, até o celestial Ioruamel', 'Yara Montal guarda a segunda Fagulha', 'Baús, chefes, fogueira e missões da Floresta'] },
   { versao: '0.3.0', data: '2026-12-26', itens: ['Menus novos, com arte pintada para cada tela', 'Cada menu cabe inteiro na tela, sem arrastar', 'O Luminário agora se chama Coleção', 'Mochila em quadradinhos'] },
   { versao: '0.2.1', data: '2026-12-26', itens: ['Corrigido o travamento ao dar a volta na cidade', 'Cure o time na porta do farol, sem precisar entrar', 'Golpes por forma: dois, três e quatro', 'Prismas na loja: ensinam um golpe de outra luz'] },

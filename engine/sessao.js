@@ -221,6 +221,7 @@ export class Sessao {
     // a cura completa é na luz do farol, de graça. A fogueira devolve metade da vida ao time, com intervalo. A fonte da praça é enfeite.
     if (this.b) return nao('Em batalha.'); const j = this.j;
     if (this.regiao === this.cidade()) { if ((SALAS[j.sala] || {}).servico !== 'enfermaria' && !this.naPortaDaCura()) return nao('A luz que cura fica no farol, de graça.'); for (const m of [...j.time, ...j.armazem]) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
+    if (this.naVilaDeFora('descanso')) { for (const m of j.time) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
     if (!DESCANSOS.some(d => d.regiao === this.regiao)) return nao('Aqui não há onde descansar.');
     const agora = this.agora(), falta = (j.fogueira || 0) + FOGUEIRA.espera * 60000 - agora; if (falta > 0 && falta <= FOGUEIRA.espera * 60000) return nao(`A fogueira está fraca. Volte em ${Math.ceil(falta / 60000)} min.`);
     let n = 0; for (const m of j.time) { const max = atributos(m).hp, v = Math.min(max, m.hp + Math.ceil(max * FOGUEIRA.parte)); if (v > m.hp) { m.hp = v; n++; } }
@@ -540,7 +541,9 @@ export class Sessao {
   }
   // comércio: só na cidade e no balcão certo (a sala é a da gravação, decidida aqui, não a que o navegador diz).
   // Vale o serviço da sala (content/interiores.js): a Loja do Nico e o Armazém do Vitral vendem a mesma coisa; o Mercado de criaturas só existe na Cidade.
+  naVilaDeFora(servico) { return !this.b && !this.j.sala && !!this.passo && !!this.j.time.length && (this.m.servicos || []).some(s => s.servico === servico && !this.longe(s.x, s.y, 4)); }   // as casas das vilas (content/marcos.js)
   naVila(servico) {
+    if (servico && this.naVilaDeFora(servico)) return null;
     const aqui = SALAS[this.j.sala], certa = Object.values(SALAS).find(s => s.mapa === this.j.mapa && s.servico === servico);
     return this.b ? nao('Em batalha.') : this.regiao !== this.cidade() ? nao(`Isso só ${this.M().naCidade}.`) : servico && !certa ? nao('Isso só na Cidade do Farol.') : servico && !(aqui && aqui.servico === servico) ? nao(`Isso só ${certa.balcao}.`) : !this.j.time.length && !this.j.armazem.length ? nao('Fale com a Anselma primeiro.') : null;
   }

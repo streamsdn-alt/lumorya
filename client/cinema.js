@@ -85,7 +85,7 @@ export function cenaDeEvolucao(e) {
     const revelar = () => {
       if (revelou) return; revelou = true; if (S.t < T2) S.t = T2; cine.dataset.fase = 'depois'; titulo.textContent = `${e.de} virou ${e.para}!`; tocar(e.primeira ? 'conquista' : 'nivel', { fixo: true }); grito(e.sp, e.est);
       const chips = el('p', 'chips'); for (const t of nomes) chips.append(chipElemento(t)); if (e.shiny) chips.append(el('i', 'el sh', 'Prismático ✦')); info.append(chips);
-      if (e.antes && e.depois) { const tab = el('div', 'tab'); for (const a of ['hp', 'atk', 'def', 'spd']) { const d = e.depois[a] - e.antes[a]; tab.append(el('span', '', NOME_ATTR[a]), el('i', '', String(e.antes[a])), el('span', 'st', '▶'), el('b', '', String(e.depois[a])), el('em', d > 0 ? 'mais' : '', d > 0 ? '+' + d : d < 0 ? String(d) : '')); } info.append(tab); }
+      if (e.antes && e.depois) { const tab = el('div', 'tab'); for (const a of ['hp', 'atk', 'def', 'spd']) { const [v0, v1] = [e.antes[a], e.depois[a]].map(Math.round), d = v1 - v0; tab.append(el('span', '', NOME_ATTR[a]), el('i', '', String(v0)), el('span', 'st', '▶'), el('b', '', String(v1)), el('em', d > 0 ? 'mais' : '', d > 0 ? '+' + d : d < 0 ? String(d) : '')); } info.append(tab); }
       if (e.novas && e.novas.length) info.append(el('p', '', 'Aprendeu: ' + e.novas.map(id => HABILIDADES[id] ? HABILIDADES[id].nome : id).join(', ') + '.'));
       const reg = el('p', 'creg'); reg.append(elIcone('livro', '#3f9cf0'), e.primeira ? 'Forma nova registrada na Coleção!' : 'Forma já registrada na Coleção.'); info.append(reg);
       bts.append(botao('Continuar', fechar, 'pri'));

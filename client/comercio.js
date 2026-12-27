@@ -32,22 +32,22 @@ function cartaoDeCriatura(m, nome) {
   chips.append(chipsDeTipos(E), r); t.append(el('b', '', nome + (m.shiny ? ' ✦' : '')), el('em', '', 'Nível ' + m.lv), chips); c.append(retrato(m, 96, { anima: true }), t); return c;
 }
 
-export async function abrirLoja() {
+export async function abrirLoja(quem = 'Nico') {
   for (;;) {
-    const op = await escolher(`Nico · ${saldo()}`, [{ txt: 'Comprar' }, { txt: 'Vender o que sobra' }, ...(preco3() ? [{ txt: `Mochila maior: ${MOCHILA.espacos[(J.jogador.mochila || 0) + 1]} espaços · ${MOEDA.curto(preco3())}`, off: J.jogador.caixotas < preco3() }] : [])]); if (op == null) return;
-    if (op === 2) { const r = await pedir('aumentarMochila', []); await painel('Nico', [r.ok ? `Pronto: agora cabem ${r.espacos} espaços. Você usa ${usados(J.jogador.itens)}.` : r.motivo]); continue; }
+    const op = await escolher(`${quem} · ${saldo()}`, [{ txt: 'Comprar' }, { txt: 'Vender o que sobra' }, ...(preco3() ? [{ txt: `Mochila maior: ${MOCHILA.espacos[(J.jogador.mochila || 0) + 1]} espaços · ${MOEDA.curto(preco3())}`, off: J.jogador.caixotas < preco3() }] : [])]); if (op == null) return;
+    if (op === 2) { const r = await pedir('aumentarMochila', []); await painel(quem, [r.ok ? `Pronto: agora cabem ${r.espacos} espaços. Você usa ${usados(J.jogador.itens)}.` : r.motivo]); continue; }
     for (;;) {
       const jog = J.jogador;
       if (op === 0) {
         const ids = itensDaLoja(), i = await escolher(`Comprar · ${saldo()}`, ids.map(k => ({ no: linhaDeItem(k, ITENS[k].desc, MOEDA.curto(ITENS[k].preco)), off: jog.caixotas < ITENS[k].preco }))); if (i == null) break;
         const k = ids[i], q = await escolherQuantos({ titulo: 'Comprar', no: linhaDeItem(k, ITENS[k].desc, MOEDA.curto(ITENS[k].preco)), preco: ITENS[k].preco, max: Math.min(99 - (jog.itens[k] || 0), Math.floor(jog.caixotas / ITENS[k].preco)), verbo: 'Comprar' }); if (q == null) continue;
-        const r = await pedir('comprarItem', [k, q]); if (!r.ok) await painel('Nico', [r.motivo]);
+        const r = await pedir('comprarItem', [k, q]); if (!r.ok) await painel(quem, [r.motivo]);
       } else {
         const ids = Object.keys(jog.itens).filter(k => ITENS[k] && ITENS[k].valor && jog.itens[k] > 0);
-        if (!ids.length) { await painel('Nico', ['Você não tem nada que eu compre.']); break; }
+        if (!ids.length) { await painel(quem, ['Você não tem nada que eu compre.']); break; }
         const i = await escolher(`Vender · ${saldo()}`, ids.map(k => ({ no: linhaDeItem(k, '', '+' + MOEDA.curto(ITENS[k].valor)) }))); if (i == null) break;
         const k = ids[i], q = await escolherQuantos({ titulo: 'Vender', no: linhaDeItem(k, '', '+' + MOEDA.curto(ITENS[k].valor)), preco: ITENS[k].valor, max: jog.itens[k], verbo: 'Vender' }); if (q == null) continue;
-        const r = await pedir('venderItem', [k, q]); if (!r.ok) await painel('Nico', [r.motivo]);
+        const r = await pedir('venderItem', [k, q]); if (!r.ok) await painel(quem, [r.motivo]);
       }
     }
   }

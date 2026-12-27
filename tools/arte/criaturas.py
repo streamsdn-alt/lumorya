@@ -11,12 +11,13 @@ DIR = 'DLE'
 # por especie: as vistas de cada fase que precisam ser espelhadas
 ESPELHA = {'quibo': ['D', 'D', 'DL'], 'mulbi': ['DL', 'DL', 'DLE'], 'lelumo': [DIR] * 3, 'zefiko': ['DLE', 'DL', 'DLE'], 'mofru': ['DL', 'DLE', 'DLE'], 'trizo': ['DL', 'DL', 'DLE'], 'ogalu': [DIR, 'DLE', 'DL'], 'vizu': ['DL', 'DL', 'DL'],
            'orek': [DIR, DIR, 'DL'], 'hesvi': ['E', 'E', 'E'], 'dalquo': ['', DIR, DIR], 'auken': [DIR, 'DL', 'DL'], 'nubru': ['DLE', 'DL', 'DL'], 'fliku': ['DL', 'DL', 'DL'], 'plibo': [DIR, DIR, DIR], 'ezuvi': [DIR, DIR, DIR], 'sorvhael': [''],
-           'fizco': ['DLE', 'DLE', 'DLE'], 'yurzo': ['', '', ''], 'vimbo': ['DL', 'DL', 'DL'], 'ozen': ['D', 'DL', 'DL'], 'druvo': ['D', 'DL', 'D'], 'gombu': ['DLE', 'DLE', 'DL'], 'kezun': ['DLE', 'DLE', 'DLE'], 'suvra': ['', 'D', 'DL'], 'obrox': ['DLE', 'DLE', 'DL'], 'varkhendu': ['E'],
-           'lhumbe': ['DLE', 'DL', 'DL'], 'fopi': ['DL', 'DLE', 'DLE'], 'glyvu': ['DLE', 'DLE', 'DLE'], 'yulmi': ['DLE', 'DLE', 'DLE'], 'karkub': ['DLE', 'DLE', 'DLE'], 'dhoskel': ['', 'DL', 'DL'], 'trundi': ['DLE', 'DL', 'DL'], 'ulvane': ['DE', 'DL', 'DL'], 'bhorum': ['', 'D', 'DLE'], 'ioruamel': ['DLE'],
-           'gludo': ['', '', ''], 'xufi': ['DL', 'DL', 'DL'], 'lhozi': ['', '', 'DL'], 'barug': ['DLE', 'DLE', 'DLE'], 'ghunko': ['DLE', 'DL', 'DL']}
+           'fizco': ['DLE', 'DLE', 'DLE'], 'yurzo': ['', '', ''], 'vimbo': ['DL', 'DL', 'DL'], 'ozen': ['D', 'DL', 'DL'], 'druvo': ['D', 'DL', 'D'], 'gombu': ['DLE', 'DLE', 'DL'], 'kezun': ['DLE', 'DLE', 'DLE'], 'suvra': ['', 'D', 'DL'], 'obrox': ['DL', 'DL', 'DL'], 'varkhendu': ['E'],
+           'lhumbe': ['DLE', 'DL', 'DL'], 'fopi': ['DL', 'DL', 'DL'], 'glyvu': ['DLE', 'DLE', 'DLE'], 'yulmi': ['DLE', 'DLE', 'DLE'], 'karkub': ['LE', 'DL', 'DL'], 'dhoskel': ['', 'DL', 'DL'], 'trundi': ['DLE', 'DL', 'DL'], 'ulvane': ['DE', 'DL', 'DL'], 'bhorum': ['', 'D', 'DLE'], 'ioruamel': ['DLE'],
+           'gludo': ['', '', ''], 'xufi': ['DL', 'DL', 'DL'], 'lhozi': ['', '', 'DL'], 'barug': ['DLE', 'DLE', 'DLE'], 'ghunko': ['DLE', 'DL', 'DL'], 'bipru': ['DL', 'DL', 'DL'], 'uivro': ['DLE', 'DLE', 'DL'], 'caziro': ['DLE', 'DL', 'DLE'], 'vorgu': ['DL', 'DL', 'DL'], 'naluve': ['DLE']}
 TROCA = {}      # (especie, fase): {vista: vista usada no lugar}
 LENDA = {'sorvhael': dict(F=(0, 0, 340, 300), D=(355, 0, 612, 300), L=(630, 0, 880, 300), E=(0, 305, 325, 590), C=(285, 590, 600, 880)),
          'varkhendu': dict(F=(0, 0, 312, 440), D=(312, 0, 610, 440), L=(620, 0, 880, 440), E=(0, 440, 293, 880), C=(293, 440, 600, 880)),
+         'naluve': dict(F=(0, 0, 290, 440), D=(290, 0, 575, 440), L=(575, 0, 880, 440), E=(0, 440, 295, 880), C=(300, 440, 600, 880)),
          'ioruamel': dict(F=(0, 0, 300, 445), D=(300, 0, 580, 445), L=(590, 0, 880, 445), E=(0, 445, 280, 880), C=(285, 445, 600, 880))}
 # desenhos que se encostam na folha: (coluna, de, ate); APAGA: linhas que sobram (de, ate)
 CORTES = {'xufi': [(186, 600, 880), (354, 600, 880), (531, 600, 880), (704, 600, 880)], 'bhorum': [(705, 640, 880)]}

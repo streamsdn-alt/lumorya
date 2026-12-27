@@ -4,6 +4,7 @@ import { SALAS } from '../content/interiores.js';
 import { MUNDO, REGIOES, REGIAO, MAPAS } from '../content/regioes.js';
 import { INICIO } from '../content/vila.js';
 import { criarTiles } from './mundo/tiles.js';
+import { cenaDeEvolucao } from './cinema.js';
 import { criarMarcos } from './mundo/marcos.js';
 import { criarConstrucoes } from './mundo/construcoes.js';
 import { criarCidade } from './mundo/cidade.js';
@@ -424,6 +425,7 @@ function iniciar() {
   if (/[?&]dev\b/.test(location.search)) {   // diagnóstico: só com ?dev na URL
     globalThis.__BW = J; globalThis.__BWO = O; J.tocar = tocarNaTela; J.devBatalha = batalhaAtual; J.devSprite = sp => [0, 1, 2].forEach(e => spriteCriatura(sp, e, false, 0)); J.devPontos = () => pontosDeExploracao(J.mundo); J.devFx = { carga, batida, FX, A: cenaA, posicoes, lancar, impacto, estrelas, entrada: entradaDoDesafio, VISUAIS, desenhar: dt => desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt) }; J.devVida = { rastros, clima: climaTela, moitaEm, desenhar: () => desenhar() }; J.devSom = estadoAudio; J.devSomTocar = tocar; J.devGrito = grito; J.devVolumes = ajustarVolumes; J.devMedirSom = medirSom;
     J.devSala = async id => { const r = await J.pedir(id ? 'entrarSala' : 'sairSala', id ? [id] : []); if (r.ok) J.chegar(); return r; };   // entra direto numa sala (o pedido passa pela Sessao como qualquer outro)
+    J.devEvoluir = cenaDeEvolucao;
     J.devFalar = id => { const n = J.mundo.npcs.find(q => q.id === id) || J.mundo.usos.find(q => q.id === id); const [x, y] = n.conversa ? meio(...n.conversa) : n.acao ? meio(n.x, n.y) : [n.x * T, n.y * T + 14]; J.eu.x = x; J.eu.y = y; J.eu.dir = 3; J.perto = undefined; };
     J.devCenario = async (id, hora) => { await abrirPintura(id); const b = batalhaAtual(); b.regiao = id; b.hora = hora; cenario(id); };   // troca o cenário da batalha aberta (fotos)
     J.devNatal = v => { J_NATAL.forca = v; if (v !== false) arvoreNoMapa(J.ilha); };

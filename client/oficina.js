@@ -15,11 +15,11 @@ const lanterna = (nivel, tipo) => { const s = telaDaLumbra(nivel, tipo, 4), k = 
 const tem = k => J.jogador.itens[k] || 0;
 const moeda = () => { const cv = Object.assign(el('canvas', 'moeda'), { width: 16, height: 16 }); cv.getContext('2d').drawImage(quadroMoeda(0), 0, 0); return cv; };
 const custo = (k, n) => { const s = el('span', 'cst' + ((k ? tem(k) : J.jogador.caixotas) < n ? ' falta' : '')); s.append(k ? quadroDoItem(k) : moeda(), el('b', '', k ? `${tem(k)}/${n}` : MOEDA.curto(n))); return s; };
-export function abrirOficina() {
+export function abrirOficina(onde = 'Oficina') {
   let aba = 'lumbra', para = 'arcana', q = 1, diz = '', certo = false, ocupado = false;
   return janela('Oficina da Iolanda', 'loja2 oficina', (c, b, fecha, titulo) => {
     const desenha = () => {
-      titulo(`Oficina · ${MOEDA.curto(J.jogador.caixotas)}`); c.textContent = b.textContent = ''; const j = J.jogador, nv = j.lumbra || 0;
+      titulo(`${onde} · ${MOEDA.curto(J.jogador.caixotas)}`); c.textContent = b.textContent = ''; const j = J.jogador, nv = j.lumbra || 0;
       c.append(chaves([['lumbra', 'Lumbra'], ['refinar', 'Pilhas']], aba, v => { aba = v; q = 1; diz = ''; desenha(); }));
       const palco = el('div', 'ofPalco' + (diz ? (certo ? ' certo' : ' errou') : ''));
       if (aba === 'lumbra') {

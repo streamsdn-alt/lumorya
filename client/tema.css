@@ -1,7 +1,7 @@
 /* ---------- A cara do Lumorya: azul-noite com latão (molduras, papéis de parede e símbolos pintados; client/interface.css) ---------- */
 canvas.ico{image-rendering:auto}
 /* molduras: desenho de 30 pontos, três por ponto; `border-image` estica só o miolo */
-#mLista,#mDet,#painel .caixa,#portao .caixa,#bHist .caixa,#cine .cx{border:9px solid transparent!important;border-image:var(--m-painel) 15 fill/9px stretch!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+#mLista,#mDet,#painel .caixa,#portao .caixa,#bHist .caixa{border:9px solid transparent!important;border-image:var(--m-painel) 15 fill/9px stretch!important;border-radius:0!important;background:none!important;box-shadow:none!important}
 #menu{background:linear-gradient(rgba(8,14,32,.18),rgba(8,14,32,.42)),var(--w,var(--w-time)) center/cover no-repeat!important}
 #menu[data-aba=inv]{--w:var(--w-mochila)}#menu[data-aba=mapa]{--w:var(--w-mapa)}#menu[data-aba=diario]{--w:var(--w-diario)}#menu[data-aba=best]{--w:var(--w-colecao)}#menu[data-aba=perf]{--w:var(--w-perfil)}#menu[data-aba=conf]{--w:var(--w-opcoes)}
 #portao{background:linear-gradient(rgba(8,14,32,.05),rgba(8,14,32,.25)),var(--w-entrada) center/cover no-repeat!important}

@@ -4,8 +4,8 @@ import { BATALHAS, GOLPES } from '../pinturas-dados.js';
 import { luzDaHora } from './camadas.js';
 
 // onde os pés ficam em cada pintura (0 a 1): [rival x, y, meu x, y]
-export const TABLADOS = { campo: [.68, .48, .358, .765], bosque: [.703, .487, .322, .80] };
-const ACESO = {};
+export const TABLADOS = { campo: [.68, .48, .358, .765], bosque: [.703, .487, .322, .80], lago: [.66, .545, .345, .775], vulcao: [.655, .46, .325, .81] };
+const ACESO = { vulcao: 'fogo' };
 const abertas = new Map(); let pronta = null;
 const abre = dado => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/webp;base64,' + dado; });
 // abre a pintura da região (e as pilhas) antes de a cortina abrir; quem já abriu responde na hora

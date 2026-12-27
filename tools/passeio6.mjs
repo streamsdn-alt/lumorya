@@ -1,0 +1,4 @@
+// A cena da evolução inteira, em fotos: node tools/passeio6.mjs [especie]
+import { abrirJogo } from './navegador.mjs'; import { criar, atributos } from '../engine/criatura.js'; const sp = process.argv[2] || 'ozen', a = criar(sp, 25, { est: 1 }), b = criar(sp, 25, { est: 2 });
+const j = await abrirJogo({ porta: 8860 }); try { await j.ir('/?dev'); await j.entrar('Lume'); await j.preparar(o => { o.tutorial = { passo: 'fim', feito: true }; o.time = [criar(sp, 25, { est: 2 })]; }); await j.dorme(900);
+  await j.avaliar(`__BW.devEvoluir(${JSON.stringify({ sp, est: 2, de: 'Antes', para: 'Depois', antes: atributos(a), depois: atributos(b), novas: [], primeira: true })})`); for (const [n, t] of [[1, 1300], [2, 1500], [3, 1500], [4, 4000]]) { await j.dorme(t); await j.foto(`fotos/evolucao-${n}.png`); } } catch (e) { console.log('PAROU', e.message.slice(0, 200)); } console.log(j.erros); await j.fechar(); process.exit(0);
