@@ -97,13 +97,28 @@ export const MORADORES = [
     falas: [
       { txt: ['Aposto que dou a volta no farol antes de você!', 'Quando eu crescer vou morar bem do lado do portal.'], cara: 'feliz' },
     ] },
-  { id: 'quirino', nome: 'Seu Quirino', vel: 22,
+  { id: 'quirino', nome: 'Seu Quirino', vel: 22, barco: true,
     visual: { pele: '#c98a5e', cabelo: '#a8adb5', roupa: '#f4f0e6', calca: '#3b5a8c', corpo: 'largo', barba: true, chapeuTipo: 'bone', chapeu: '#2f6fb0', roupaTipo: 'listrada', detalhe: '#2f6fb0', sapato: '#c98a5e', manga: 'curta' },
     rotina: [{ de: 6, ate: 19, em: [157.4, 166.5], anda: 1 }, { de: 19, ate: 23, em: [157.4, 163.5], anda: 0 }],
     falas: [
-      { se: { noite: true }, txt: ['Noite boa para navegar. Pena que o Vaga-lume está no conserto.'] },
-      { txt: ['O Vaga-lume, meu barco, está sendo consertado. Quando ele flutuar, eu levo você para a outra ilha.', 'Conheço este mar há quarenta anos. E ele ainda me surpreende.'] },
+      { se: { semTime: true }, txt: ['O Vaga-lume leva até a outra ilha. Mas sem criatura eu não levo ninguém: passe na Anselma.'] },
+      { txt: ['Conheço este mar há quarenta anos. E ele ainda me surpreende.'] },
     ] },
+  // ---------- Vitral ----------
+  { id: 'mia', mapa: 'ilha2', nome: 'Mia', vel: 44, visual: { pele: '#f2c19a', cabelo: '#c8502e', roupa: '#8f6fd6', calca: '#3a3a6a', corpo: 'pequeno', cabeloTipo: 'rabo', roupaTipo: 'vestido', laco: '#4fd0e8' },
+    rotina: [{ de: 8, ate: 18, em: [105.5, 206.5], anda: 2 }], falas: [{ se: { noite: true }, txt: ['Só mais uma volta na praça e eu entro. Prometo!'] }, { se: { venceu: 'damiao' }, txt: ['Você tem a luz do Cânion! Dá para sentir daqui.'], cara: 'feliz' }, { txt: ['Se pisar na rachadura, brilha! Mas não pode, a Odila briga.', 'O chão da praça tem sete cores. Eu contei.'], cara: 'feliz' }] },
+  { id: 'joca', mapa: 'ilha2', nome: 'Joca', vel: 44, visual: { pele: '#8a5a3a', cabelo: '#2a1c33', roupa: '#22b8a6', calca: '#4a3a6a', corpo: 'pequeno', cabeloTipo: 'cacheado', roupaTipo: 'colete', detalhe: '#ffd24a' },
+    rotina: [{ de: 8, ate: 19, em: [107.5, 208], anda: 2 }], falas: [{ se: { noite: true }, txt: ['De noite a cidade inteira acende por baixo. É a melhor hora.'] }, { txt: ['A Mia sempre ganha no pique. Eu deixo.', 'O telhado da torre muda de cor quando chove. Juro!'], cara: 'feliz' }] },
+  { id: 'otto', mapa: 'ilha2', nome: 'Otto', vel: 22, visual: { pele: '#c98a5e', cabelo: '#6a5a50', roupa: '#d9a05a', calca: '#5a4630', corpo: 'largo', cabeloTipo: 'curto', barba: true, roupaTipo: 'avental', avental: '#8a5230', manga: 'curta' },
+    rotina: [{ de: 6, ate: 13, em: [96.5, 192.5], anda: 1 }, { de: 13, ate: 20, em: [89.5, 197], anda: 2 }], falas: [{ se: { venceu: 'damiao' }, txt: ['O Damião perdeu? Aquele homem não perde nem a paciência!'], cara: 'feliz' }, { txt: ['A ponte oeste vai para o Cânion. Leve água, e não leve pressa.', 'Pote bom é o que canta quando a gente bate com o dedo.'] }] },
+  { id: 'celina', mapa: 'ilha2', nome: 'Celina', vel: 24, visual: { pele: '#fbe0c8', cabelo: '#f4f0e6', roupa: '#4fb8d8', calca: '#4a5a8a', cabeloTipo: 'coque', roupaTipo: 'vestido', oculos: true, cachecol: true, laco: '#ff9ad8' },
+    rotina: [{ de: 9, ate: 19, em: [121.5, 209.5], anda: 1 }], falas: [{ se: { noite: true }, txt: ['Vidro velho brilha mais no escuro. Gente também.'] }, { se: { venceu: 'neusa' }, txt: ['Você venceu a Neusa? Então já sabe: frio bom é o que a gente escolhe.'], cara: 'feliz' }, { txt: ['A cidade foi montada com cacos de outra. Por isso nenhuma parede é igual.', 'O Lázaro só vende o que é dos outros. Se ninguém está vendendo, a banca fica vazia.'] }] },
+  { id: 'ravi', mapa: 'ilha2', nome: 'Ravi', vel: 26, visual: { pele: '#9a6238', cabelo: '#1f1a24', roupa: '#f4f0e6', calca: '#7a4fb8', corpo: 'fino', cabeloTipo: 'franja', roupaTipo: 'colete', detalhe: '#7a4fb8', oculos: true, mochila: '#6b4428' },
+    rotina: [{ de: 7, ate: 21, em: [128.5, 196.8], anda: 2 }], falas: [{ se: { venceu: 'selene' }, txt: ['Guardião do Vitral! Posso fazer umas perguntas? São só quarenta.'], cara: 'feliz' }, { se: { noite: true }, txt: ['As rachaduras seguem as ruas da cidade antiga. Eu fiz o mapa.'] }, { txt: ['A Ponte Violeta só acende por dentro das Ruínas Fundas. Depois disso, é atalho para sempre.', 'No norte é igual: a Ponte de Gelo abre do lado do Pico.'] }] },
+  { id: 'tomas', mapa: 'ilha2', nome: 'Tomás', figurante: true, vel: 24, visual: { pele: '#e0a878', cabelo: '#3a2a2a', roupa: '#5a6fc0', calca: '#2a2a4a', corpo: 'largo', chapeuTipo: 'bone', chapeu: '#3a2660', roupaTipo: 'casaco', laco: '#ffd24a' },
+    rotina: [{ de: 5, ate: 20, em: [115.5, 217.5], anda: 1 }, { de: 20, ate: 5, em: [115.5, 212], anda: 2 }], falas: [{ se: { noite: true }, txt: ['Ronda da noite. Com tanta luz no chão, é até fácil.'] }, { txt: ['Ao sul fica o cais. A Inês leva para a outra ilha e tem jangada para a Fenda.', 'A Fenda Sombria não é passeio. Só depois da Selene, se me ouvir.'] }] },
+  { id: 'lis', mapa: 'ilha2', nome: 'Lis', figurante: true, vel: 30, visual: { pele: '#c68a5a', cabelo: '#8f6fd6', roupa: '#ff9ad8', calca: '#f4f0e6', cabeloTipo: 'longo', roupaTipo: 'vestido', laco: '#4fd0e8' },
+    rotina: [{ de: 8, ate: 21, em: [99.5, 199.5], anda: 3 }], falas: [{ txt: ['Vim só ver o Cristal. Faz três anos.', 'A Nara costura com fio de luz. Dá para ver no escuro.'], cara: 'feliz' }] },
 ];
 // em que ponto da rotina a pessoa está (ou null: em casa)
 export function ondeEsta(m, hora) { return m.rotina.find(r => r.de <= r.ate ? hora >= r.de && hora < r.ate : hora >= r.de || hora < r.ate) || null; }
@@ -111,7 +126,7 @@ export const ehNoite = hora => hora < 6.5 || hora >= 17.5;
 // a fala de agora: depende da hora e do progresso; `vez` alterna as frases da regra que vale
 export function falaDe(m, jog, hora, vez = 0) {
   const v = jog.vencidos || {}, especies = Object.keys(jog.bestiario || {}).length, semTime = !((jog.time || []).length + (jog.armazem || []).length);
-  const bate = s => !s || ((s.noite == null || s.noite === ehNoite(hora)) && (s.semTime == null || s.semTime === semTime) && (!s.venceu || !!v[s.venceu]) && (!s.falta || !v[s.falta]) && (s.especies == null || especies >= s.especies) && (s.campeao == null || s.campeao === !!v.joao));   // "venceu" serve para qualquer mestre, das duas ilhas
+  const bate = s => !s || ((s.noite == null || s.noite === ehNoite(hora)) && (s.semTime == null || s.semTime === semTime) && (!s.venceu || !!v[s.venceu]) && (!s.falta || !v[s.falta]) && (s.especies == null || especies >= s.especies) && (s.campeao == null || s.campeao === !!v.heitor));   // "venceu" serve para qualquer mestre, das duas ilhas
   const r = m.falas.find(f => bate(f.se));
   return { txt: r.txt[vez % r.txt.length], cara: r.cara || 'normal' };
 }

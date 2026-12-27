@@ -1,4 +1,4 @@
-// Oficina da Iolanda: melhorar a Lumbra (até +10) e refinar pilhas. Tudo se vê antes de pagar. Quem sorteia, cobra e entrega é a Sessao (no online, o servidor).
+// Oficina da Iolanda: melhorar a Lumbra (até +20) e refinar pilhas. Tudo se vê antes de pagar. Quem sorteia, cobra e entrega é a Sessao (no online, o servidor).
 import { quadroMoeda } from './moeda.js';
 import { J } from './jogo.js';
 import { el, botao, chaves, quadroDoItem, elIcone } from './ui.js';
@@ -16,19 +16,20 @@ const tem = k => J.jogador.itens[k] || 0;
 const moeda = () => { const cv = Object.assign(el('canvas', 'moeda'), { width: 16, height: 16 }); cv.getContext('2d').drawImage(quadroMoeda(0), 0, 0); return cv; };
 const custo = (k, n) => { const s = el('span', 'cst' + ((k ? tem(k) : J.jogador.caixotas) < n ? ' falta' : '')); s.append(k ? quadroDoItem(k) : moeda(), el('b', '', k ? `${tem(k)}/${n}` : MOEDA.curto(n))); return s; };
 export function abrirOficina(onde = 'Oficina') {
-  let aba = 'lumbra', para = 'arcana', q = 1, diz = '', certo = false, ocupado = false;
-  return janela('Oficina da Iolanda', 'loja2 oficina', (c, b, fecha, titulo) => {
+  let aba = onde === 'Refinaria' ? 'refinar' : 'lumbra', comSelo = false, para = 'arcana', q = 1, diz = '', certo = false, ocupado = false;
+  return janela(onde, 'loja2 oficina', (c, b, fecha, titulo) => {
     const desenha = () => {
       titulo(`${onde} · ${MOEDA.curto(J.jogador.caixotas)}`); c.textContent = b.textContent = ''; const j = J.jogador, nv = j.lumbra || 0;
       c.append(chaves([['lumbra', 'Lumbra'], ['refinar', 'Pilhas']], aba, v => { aba = v; q = 1; diz = ''; desenha(); }));
       const palco = el('div', 'ofPalco' + (diz ? (certo ? ' certo' : ' errou') : ''));
       if (aba === 'lumbra') {
         const N = proximoNivel(j); palco.style.setProperty('--luz', COR_DA_PILHA.comum[1]); palco.append(lanterna(nv, 'comum'), el('b', '', N ? `+${nv} → +${nv + 1}` : `+${nv}`)); c.append(palco);
-        if (!N) c.append(el('p', 'nota', `A sua Lumbra está no +${LUMBRA.max}, o máximo por enquanto.`));
+        if (!N) c.append(el('p', 'nota', `A sua Lumbra está no +${LUMBRA.max}. Não há luz mais forte.`));
         else {
-          const luz = CAPTURA.porLumbra.comum, l = el('div', 'custos'); l.append(custo(null, N.ouro), custo('fragmento', N.fragmentos)); c.append(l, el('p', 'nota', `Chance de dar certo: ${N.sucesso}%${N.sucesso < 100 ? '. Se falhar, gasta o material e o nível fica.' : ''}`), el('p', 'nota', `Cada nível soma até ${String(luz).replace('.', ',')} ponto na chance de captura.`));
+          const luz = CAPTURA.porLumbra.comum, l = el('div', 'custos'), risco = nv >= LUMBRA.seguroAte, selos = tem('selo'); if (!selos) comSelo = false; l.append(custo(null, N.ouro), custo('fragmento', N.fragmentos)); c.append(l, el('p', 'nota', `Chance de dar certo: ${N.sucesso}%${N.sucesso < 100 ? risco ? comSelo ? '. Se falhar, o Selo segura o nível.' : `. Se falhar, a Lumbra volta para o +${nv - 1}.` : '. Se falhar, gasta o material e o nível fica.' : ''}`), el('p', 'nota', `Cada nível soma até ${String(luz).replace('.', ',')} ponto na chance de captura.`));
+          if (risco) { const x = botao('', () => { comSelo = !comSelo; diz = ''; desenha(); }, 'selo' + (comSelo ? ' on' : ''), !selos); x.append(quadroDoItem('selo'), el('b', '', comSelo ? 'Selo de Proteção: vai usar' : 'Usar Selo de Proteção'), el('i', '', `×${selos}`)); c.append(x); }
           b.append(botao('Melhorar', async () => {
-            if (ocupado) return; ocupado = true; tocar('lanterna_carga'); const r = await pedir('melhorarLumbra', []); ocupado = false; certo = !!(r.ok && r.deu); diz = !r.ok ? r.motivo : r.deu ? (r.visual ? `Lumbra +${r.nivel}, de cara nova!` : `Lumbra +${r.nivel}!`) : 'Não pegou desta vez. O nível continua o mesmo.'; tocar(certo ? 'conquista' : 'nao', { fixo: true }); desenha();
+            if (ocupado) return; ocupado = true; tocar('lanterna_carga'); const r = await pedir('melhorarLumbra', [comSelo]); ocupado = false; certo = !!(r.ok && r.deu); diz = !r.ok ? r.motivo : r.deu ? (r.visual ? `Lumbra +${r.nivel}, de cara nova!` : `Lumbra +${r.nivel}!`) : r.caiu ? `Não pegou, e a Lumbra voltou para o +${r.nivel}.` : r.segurou ? 'Não pegou, mas o Selo segurou o nível.' : 'Não pegou desta vez. O nível continua o mesmo.'; tocar(certo ? 'conquista' : 'nao', { fixo: true }); desenha();
           }, 'pri', j.caixotas < N.ouro || tem('fragmento') < N.fragmentos));
         }
       } else {

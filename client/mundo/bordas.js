@@ -2,7 +2,7 @@
 // Cada tile da beira vira um desenho próprio: em cada pixel, a presença de cada chão é a média dos quatro centros de tile em volta (muda aos poucos), mais um tremido fino.
 // Ganha o chão de prioridade maior que somar mais da metade. Onde ganha a água o pixel fica vazio, e a água animada aparece por baixo.
 import { CHAO, hash2 } from '../../engine/mundo.js';
-const T = 16, DURO = new Set(['ponte', 'deque', 'esteira']), molhado = n => n === 'agua' || n === 'mar' || n === 'lava', TAU = Math.PI * 2 / T;
+const T = 16, DURO = new Set(['ponte', 'deque', 'esteira']), molhado = n => n === 'agua' || n === 'mar' || n === 'lava' || n === 'luz', TAU = Math.PI * 2 / T;
 const PAGINA = 64, MAPAS = new WeakMap(), CELULAS = new Map(); let paginas = [], n = 0, FONTE = null;
 function fonte(tiles, nome, v) {   // os pixels de um tile liso do atlas
   FONTE ||= new Map(); const k = nome + v; let d = FONTE.get(k); if (!d) FONTE.set(k, d = tiles.cv.getContext('2d', { willReadFrequently: true }).getImageData(v * T, tiles.pos[nome] * T, T, T).data); return d;
@@ -26,6 +26,7 @@ function pinta(tiles, viz, v) {   // viz: os nomes dos 9 tiles em volta (linha p
         const s = soma(x, y); let t = 0; for (const z of terra) t += s[z] || 0; const longe = (0.5 - t - tremido(x, y)) * T, sombra = !molhado(em(x, y - 1)) || !molhado(em(x, y - 2)) || !molhado(em(x, y - 3));
         const e1 = Math.abs(longe - (2.6 + q * 1.1)) < 0.62, e2 = Math.abs(longe - (5.6 + q * 0.8)) < 0.4 && hash2(x >> 1, y >> 1, 5) > 0.45;
         if (k === 'lava') { if (longe < 1.3 && !sombra) d.set([92, 22, 18, 235], i); else if (e1 || longe < 2.4 && !sombra) d.set([255, 214, 104, 235 - q * 40], i); else if (sombra) d.set([64, 8, 14, 150], i); else if (e2) d.set([255, 232, 150, 120], i); }
+        else if (k === 'luz') { if (longe < 1.2 && !sombra) d.set([84, 52, 150, 235], i); else if (e1 || longe < 2.4 && !sombra) d.set([255, 246, 255, 240 - q * 45], i); else if (sombra) d.set([58, 30, 120, 150], i); else if (e2) d.set([255, 250, 214, 150], i); }
         else if (e1) d.set([244, 252, 255, 205 - q * 45], i); else if (sombra) d.set([8, 30, 80, 74], i); else if (e2) d.set([244, 252, 255, 85], i); else if (k === 'mar' && agua.length > 1) { const f = fonte(tiles, k, v); d.set([f[i], f[i + 1], f[i + 2], 255], i); }
       } else {
         const f = fonte(tiles, k, v), beira = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const z = em(x + a, y + b); return z !== k && tiles.prioridade(z) < tiles.prioridade(k); }), m = beira ? 0.72 : 1;

@@ -23,6 +23,9 @@ export const CHAOS = {
   nuvem: ['#eef2fd', 'neve', 1.5, 0.5], banco: ['#dcc691', 'duna', 2.1, 0.5], esteira: ['#5c626d', 'tabua', 4.2, 0.5],
   trilha_mata: ['#b0905f', 'seixo', 3, 0.5], trilha_lago: ['#d5cba9', 'seixo', 3, 0.5], trilha_pedra: ['#8f8b88', 'seixo', 3, 0.5], trilha_cinza: ['#97705c', 'seixo', 3, 0.5], trilha_neve: ['#c3d8e8', 'seixo', 3, 0.5], trilha_breu: ['#aaa5b4', 'seixo', 3, 0.5],
   trilha_concha: ['#dfba7c', 'seixo', 2.2, 0.5], trilha_lama: ['#a98e61', 'seixo', 3, 0.5], trilha_jade: ['#cbcfa6', 'seixo', 3, 0.5], trilha_duna: ['#d79a4c', 'duna', 2.5, 0.5], trilha_vento: ['#d0ab70', 'seixo', 3, 0.5], trilha_ferro: ['#8c939c', 'seixo', 3, 0.5], trilha_recife: ['#a88e68', 'seixo', 2.5, 0.5],
+  // ilha 2: a luz que corre pelas rachaduras e os chãos do Vitral, do Cânion, das Ruínas e da Fenda
+  grama_ambar: ['#d9b45c', 'grama', 12.6, 0.5], grama_neve: ['#cfe6e6', 'grama', 12.7, 0.5], grama_lilas: ['#a9b58e', 'grama', 12.8, 0.5],
+  luz: ['#b48cff', 'magma', 0.6, 0.8], terra_ambar: ['#df9a5e', 'duna', 2.7, 0.55], pedra_violeta: ['#b4a9ba', 'racha', 7.1, 0.5], pedra_sombria: ['#574a6e', 'brilho', 9.2, 0.6], calcada_vitral: ['#cdc6d6', 'liso', 5.1, 0.4], rua_vitral: ['#b9a9c9', 'tijolo', 4.6, 0.34], laje_vitral: ['#e6dcc8', 'laje', 6.1, 0.4],
   // interiores (content/interiores.js): sem franja, cada tile fecha em si
   vazio: ['#140d1f', 'nada', 0], muro: ['#5d4436', 'muro', 0, 0.22], parede: ['#ecdcb8', 'lambri', 0], rodape: ['#ecdcb8', 'rodape', 0], parede_fria: ['#dfe9ec', 'lambri', 0], rodape_frio: ['#dfe9ec', 'rodape', 0],
   assoalho: ['#c9995f', 'tabuado', 0, 0.34], ladrilho: ['#e3e8ec', 'piso', 0, 0.4], tapete: ['#c2553f', 'tapete', 0, 0.45], soleira: ['#7c5a3c', 'capacho', 0],
@@ -31,7 +34,7 @@ export const CHAOS = {
   parede_verde: ['#c3dfb4', 'lambri', 0], rodape_verde: ['#c3dfb4', 'rodape', 0], parede_rosa: ['#f0c6cd', 'lambri', 0], rodape_rosa: ['#f0c6cd', 'rodape', 0],
 };
 const LIQUIDO = new Set(['onda', 'magma']);
-const COM_FRANJA = new Set(['areia', 'trilha', 'rocha', 'cinza', 'breu', 'neve', 'grama_escura', 'grama', 'praia', 'recife', 'duna', 'ferrugem', 'lama', 'capim', 'relva', 'banco', ...Object.keys(CHAOS).filter(k => k.startsWith('trilha_'))]);
+const COM_FRANJA = new Set(['areia', 'trilha', 'rocha', 'cinza', 'breu', 'neve', 'grama_escura', 'grama', 'praia', 'recife', 'duna', 'ferrugem', 'lama', 'capim', 'relva', 'banco', 'terra_ambar', 'grama_ambar', 'grama_neve', 'grama_lilas', 'pedra_violeta', 'pedra_sombria', ...Object.keys(CHAOS).filter(k => k.startsWith('trilha_'))]);
 
 // tons de -2 a +2 para cada pixel de um tile
 function tons(nome, v, quadro) {

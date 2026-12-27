@@ -19,7 +19,7 @@ const LIMITE = 64 * 1024;   // posição máxima em pixels: folga para qualquer 
 
 export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya</title>', agora = () => Date.now(), rng = Math.random, confiarProxy = false, audio = null } = {}) {
   const som = audio ? criarAudio(audio) : null;   // pasta dos sons (músicas e efeitos); sem ela, o jogo usa só os sons feitos na hora
-  const aparicoes = new Aparicoes(mundoPadrao('ilha1'), rng, agora);   // as criaturas do mapa: uma lista só, igual para todos
+  const listas = {}, aparicoes = { de: mapa => (listas[mapa] ||= new Aparicoes(mundoPadrao(mapa), rng, agora)) };   // as criaturas de cada ilha: uma lista só, igual para todos
   const contas = criarContas(db, agora), conexoes = new Map();   // conta → { ws, conta, ses, mundo, pos }
   const hub = {
     online: id => conexoes.has(id),
@@ -129,6 +129,10 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         else if (m.t === 'troca.oferecer') r = S.T.oferecer(eu, m.criatura);
         else if (m.t === 'troca.confirmar') r = S.T.confirmar(eu);
         else if (m.t === 'troca.cancelar') r = S.T.cancelar(eu);
+        else if (m.t === 'banca.ver') r = S.B.ver(eu);
+        else if (m.t === 'banca.por') r = S.B.por(eu, m);
+        else if (m.t === 'banca.tirar') r = S.B.tirar(eu, m.id);
+        else if (m.t === 'banca.comprar') r = S.B.comprar(eu, m.id);
         else if (m.t === 'visita.convidar') r = S.P.convidar(eu, m.id, 'visita');
         else if (m.t === 'visita.responder') r = S.P.aceitar(eu, m.de, 'visita', !!m.aceitar);
         else if (m.t === 'visita.sair') r = S.V.sair(eu);

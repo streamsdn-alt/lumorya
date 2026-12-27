@@ -4,21 +4,23 @@ import { BATALHAS, GOLPES } from '../pinturas-dados.js';
 import { luzDaHora } from './camadas.js';
 
 // onde os pés ficam em cada pintura (0 a 1): [rival x, y, meu x, y]
-export const TABLADOS = { campo: [.68, .48, .358, .765], bosque: [.703, .487, .322, .80], lago: [.66, .545, .345, .775], vulcao: [.655, .46, .325, .81] };
+export const TABLADOS = { campo: [.68, .48, .358, .765], bosque: [.703, .487, .322, .80], lago: [.66, .545, .345, .775], vulcao: [.655, .46, .325, .81], canion: [.67, .51, .35, .745], pico: [.70, .41, .345, .69], ruinas: [.665, .415, .37, .755], fenda: [.695, .52, .345, .79], altar: [.675, .54, .36, .73] };
+// regiões que usam a pintura de outra
+const IGUAL = { ruinas2: 'ruinas', vitral: 'ruinas', cais: 'canion' }, qual = id => (BATALHAS[id] ? id : IGUAL[id] || 'campo');
 const ACESO = { vulcao: 'fogo' };
 const abertas = new Map(); let pronta = null;
 const abre = dado => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/webp;base64,' + dado; });
 // abre a pintura da região (e as pilhas) antes de a cortina abrir; quem já abriu responde na hora
 export async function abrirPintura(id) {
-  if (typeof Image === 'undefined') return; id = BATALHAS[id] ? id : 'campo';
+  if (typeof Image === 'undefined') return; id = qual(id);
   if (!abertas.has(id)) { if (abertas.size > 2) abertas.delete(abertas.keys().next().value); abertas.set(id, null); const im = await abre(BATALHAS[id]); if (im) abertas.set(id, im); else abertas.delete(id); }   // guarda só as três últimas: celular simples tem pouca memória
   if (!golpesTela) golpesTela = await abre(GOLPES);
 }
-export const temPintura = id => !!abertas.get(BATALHAS[id] ? id : 'campo');
+export const temPintura = id => !!abertas.get(qual(id));
 
 // Encaixa a pintura na área à vista Q { w, h, x0 }: os dois tablados precisam caber com folga para o corpo de cada criatura.
 export function encaixe(id, Q) {
-  const [ix, iy, mx, my] = TABLADOS[id] || TABLADOS.campo, folga = 66;   // folga: do alto da cena até os pés do rival
+  const [ix, iy, mx, my] = TABLADOS[qual(id)], folga = 66;   // folga: do alto da cena até os pés do rival
   let H = Math.max(Q.h * 1.02, Math.min(Q.h * 1.7, (Q.h - 12 - folga) / (my - iy))); if (Q.h > 236) H = Math.min(H, Q.h * 1.06);
   let W = H * Math.max(0.84, Math.min(1.22, 0.5 * Q.w / ((ix - mx) * H))); if (Q.x0 > 0) W = Math.min(H * 1.42, Math.max(W, Q.w + Q.x0 * 2));   // no computador a pintura toma a tela toda
   if (Q.h > 236) { H = Q.h * 1.25; W = Math.max(H * 0.84, Q.w + 4); if (Q.x0 > 0) W = Math.min(H * 1.42, Math.max(W, Q.w + Q.x0 * 2)); }   // em pé a câmera chega mais perto
@@ -50,7 +52,7 @@ function montar(id, im, Q, vw, VH, L) {
 }
 // desenha a pintura; devolve false se ela ainda não abriu (aí vale o fundo desenhado em código)
 export function desenharPintura(c, id, Q, vw, VH, hora, pan = 0) {
-  id = BATALHAS[id] ? id : 'campo'; const im = abertas.get(id); if (!im) return false;
+  id = qual(id); const im = abertas.get(id); if (!im) return false;
   const L = luzDaHora('campo', hora), chave = [id, Q.w, Q.h, Q.x0, vw, VH, L.noite, L.ouro].join(); if (!pronta || pronta.chave !== chave) pronta = { chave, ...montar(id, im, Q, vw, VH, L) };
   c.drawImage(pronta.cv, -pronta.M, -pronta.M, vw + pronta.M * 2, VH + pronta.M * 2); return true;
 }

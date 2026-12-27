@@ -14,6 +14,7 @@ export const ITENS = {
   reanimador: { nome: 'Reanimador', cat: 'consumivel', raridade: 'incomum', preco: 60, valor: v(60), usa: { revive: 0.5 }, desc: 'Acorda quem desmaiou, com metade da vida.' },
   petisco: { nome: 'Petisco', cat: 'mimo', raridade: 'comum', preco: 6, valor: v(6), usa: { mimo: 'comida' }, desc: 'Um agrado para o companheiro. Aumenta o vínculo (até 3 por dia para cada um).' },
   fragmento: { nome: 'Fragmento de Luz', cat: 'material', raridade: 'incomum', usa: { material: true }, desc: 'A Iolanda usa para melhorar a Lumbra. Cai em batalha e em captura.' },
+  selo: { nome: 'Selo de Proteção', cat: 'material', raridade: 'raro', preso: true, usa: { material: true }, desc: 'Do +11 em diante, segura o nível da Lumbra se a melhoria falhar. Vem de mestres e Guardiões.' },
 };
 for (const [luz, l] of Object.entries(LUZES)) {
   const P = PRISMAS[luz]; if (!P) continue;

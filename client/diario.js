@@ -3,7 +3,7 @@
 import { J } from './jogo.js';
 import { MISSOES, MISSAO, PRINCIPAIS, PRINCIPAL, principalAtual, MAX_MISSOES_ATIVAS } from '../content/missoes.js';
 import { MORADORES } from '../content/moradores.js';
-import { REGIOES } from '../content/regioes.js';
+import { REGIOES, MAPAS } from '../content/regioes.js';
 import { ESPECIES } from '../content/especies.js';
 import { ELEMENTOS, MOEDA } from '../content/regras.js';
 import { GUIA } from '../content/guia.js';
@@ -75,7 +75,7 @@ export function desenharDiario(L, D, redesenhar, guia) {
     const M = MISSAO[id], ok = !!ms.feitas[id], [n, t] = progresso(j, M);
     D.append(el('h3', '', M.titulo), el('p', 'dsub', ok ? 'Pedido · concluído' : n >= t ? 'Pedido · pronto para entregar' : 'Pedido · em andamento'), el('p', 'dfala', `"${ok ? M.obrigado : M.pedido}"`), el('p', '', ok ? 'Feito e pago.' : oQueFazer(M)));
     if (!ok) { const p = el('div', 'dprog'); p.append(barra(n / t), el('b', '', `${n}/${t}`)); D.append(p); }
-    D.append(ficha([['Quem', quem(M.de)], ['Onde', 'Praça da Cidade do Farol'], ['Prêmio', MOEDA.texto(M.premio)]]));
+    D.append(ficha([['Quem', quem(M.de)], ['Onde', MAPAS[M.mapa || 'ilha1'].praca], ['Prêmio', MOEDA.texto(M.premio)]]));
     if (!ok) { D.append(botao(segue === M.id ? 'Parar de acompanhar' : 'Acompanhar no mapa', () => seguir(segue === M.id ? null : M.id), segue === M.id ? '' : 'pri')); const dica = recolhido('Dica', 'dica'); dica.append(el('p', '', M.lembra)); D.append(dica); }
   }
   if (S.aviso) D.prepend(el('p', 'aviso', S.aviso));

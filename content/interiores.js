@@ -15,6 +15,7 @@ export const MOVEIS = {
 const v = (pele, cabelo, roupa, calca, extra) => ({ pele, cabelo, roupa, calca, ...extra });
 
 // npcs: x, y = centro dos pés · conversa: tile de onde se fala (na frente do balcão) · usos: mobília que faz algo (rotulo no botão de ação)
+// mapa: a ilha da porta · todas: a porta existe nas duas ilhas (a Rua das Casas e a casa de cada um)
 export const SALAS = {
   loja: {
     nome: 'Loja do Nico', mapa: 'ilha1', servico: 'loja', balcao: 'no balcão do Nico', piso: 'assoalho', parede: 'parede', tapete: [4, 6, 3, 6],
@@ -51,9 +52,38 @@ export const SALAS = {
     moveis: [['estante', 1, 1], ['quadro_serra', 4, 1], ['estante', 8, 1], ['balcao', 1, 3, 9], ['relogio_pe', 1, 5], ['abajur', 9, 5], ['sofa', 1, 7], ['poltrona', 9, 7], ['mesa_redonda', 1, 10], ['mesa_redonda', 8, 10], ['caixas', 1, 13], ['planta', 9, 13]],
     npcs: [{ id: 'vicente', nome: 'Germano', papel: 'moveis', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#e9b48a', '#c8502e', '#4a90d9', '#6b4a2f', { corpo: 'largo', roupaTipo: 'avental', barba: true, chapeuTipo: 'palha', chapeu: '#e6b13a', cabeloTipo: 'rabo', manga: 'curta' }), fala: 'Germano: Casa boa é casa com cara de gente. Pegue sua criatura e volte aqui.' }],
   },
-  rua: { nome: 'Rua das Casas', mapa: 'ilha1', aberta: true, piso: 'assoalho', parede: 'parede', moveis: [], npcs: [], usos: [] },   // 1.22: a céu aberto; quem monta é engine/rua.js
+  // ---------- Vitral (ilha 2) ----------
+  // Dentro do Cristal: a Odila, a luz que cura, a coleção e o armazém. É onde acorda quem perde nesta ilha.
+  cristal: {
+    nome: 'Cristal de Vitral', mapa: 'ilha2', servico: 'enfermaria', piso: 'ladrilho', parede: 'parede_azul', tapete: [4, 5, 3, 7],
+    moveis: [['estante', 1, 1], ['quadro_serra', 4, 1], ['estante', 8, 1], ['atril', 1, 6], ['telescopio', 9, 3], ['planta', 1, 3], ['terminal', 9, 9], ['maquina_cura', 8, 6, 2], ['mesa_redonda', 1, 9], ['vaso_flor', 1, 13], ['vaso_flor', 9, 13]],
+    npcs: [{ id: 'odila', nome: 'Odila', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 5], visual: v('#c98a5e', '#e4e6ee', '#7a4fb8', '#4a3570', { cabeloTipo: 'curto', roupaTipo: 'vestido', oculos: true, cachecol: true, laco: '#dcb8ff', acao: 'anota' }), fala: 'Odila: Oitenta anos olhando esta luz, e ela ainda me conta coisas novas.' }],
+    usos: [{ id: 'atril', rotulo: 'Coleção', x: 2, y: 6, alvo: [1, 6], acao: 'bestiario' }, { id: 'luz', rotulo: 'Descansar', x: 8, y: 7, alvo: [8, 6, 2, 1], acao: 'curar' }, { id: 'terminal', rotulo: 'Armazém', x: 8, y: 9, alvo: [9, 9], acao: 'armazem' }, { id: 'afinidade', rotulo: 'Afinidade', x: 3, y: 9, alvo: [1, 8, 2, 2], acao: 'afinidade' }],
+  },
+  loja_vitral: {
+    nome: 'Loja do Péricles', mapa: 'ilha2', servico: 'loja', balcao: 'no balcão do Péricles', piso: 'assoalho_escuro', parede: 'parede_rosa', tapete: [4, 6, 3, 6],
+    moveis: [['estante', 1, 1], ['prateleira', 4, 1], ['estante', 8, 1], ['balcao', 2, 3, 7], ['caixas', 1, 3], ['barril', 9, 3], ['vitrine', 8, 7], ['atril', 1, 7], ['caixas', 9, 10], ['saco', 1, 10], ['vaso_flor', 1, 13], ['planta', 9, 13]],
+    npcs: [{ id: 'pericles', nome: 'Péricles', papel: 'loja', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#e9b48a', '#d8dae2', '#8a8f99', '#5b6070', { cabeloTipo: 'careca', barba: true, roupaTipo: 'casaco', detalhe: '#c9a86a', acao: 'prateleira' }), fala: 'Péricles: Onde foi que eu deixei... Ah, você precisa de uma criatura primeiro.' }],
+  },
+  refinaria: {
+    nome: 'Refinaria da Zoraide', mapa: 'ilha2', servico: 'oficina', balcao: 'no balcão da Zoraide', piso: 'assoalho_escuro', parede: 'parede_verde', tapete: [4, 6, 3, 5],
+    moveis: [['bancada', 1, 1], ['quadro_serra', 5, 1], ['prateleira', 7, 1], ['balcao', 2, 3, 7], ['barril', 1, 3], ['barril', 9, 3], ['barril', 1, 7], ['caixas', 1, 8], ['mesa_redonda', 8, 7], ['caixas', 9, 11], ['barril', 1, 13], ['caixas', 9, 13]],
+    npcs: [{ id: 'zoraide', nome: 'Zoraide', papel: 'oficina', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#b9794f', '#f4f6fa', '#3f8f8a', '#4a3a2a', { cabeloTipo: 'rabo', roupaTipo: 'avental', avental: '#9a6238', oculos: true, manga: 'curta', acao: 'prateleira' }), fala: 'Zoraide: Sem Lumbra não tem pilha que sirva. Volte quando tiver a sua.' }],
+  },
+  // o mercado entre jogadores: o Lázaro só guarda a banca e cobra a taxa
+  mercadao: {
+    nome: 'Mercado de Vitral', mapa: 'ilha2', servico: 'mercadao', balcao: 'no balcão do Lázaro', piso: 'ladrilho', parede: 'parede_azul', tapete: [4, 5, 3, 8],
+    moveis: [['quadro_serra', 4, 1], ['prateleira', 1, 1], ['prateleira', 7, 1], ['balcao', 2, 3, 7], ['vitrine', 1, 6], ['vitrine', 8, 6], ['vitrine', 1, 9], ['vitrine', 8, 9], ['mural', 1, 12], ['mural', 8, 12]],
+    npcs: [{ id: 'lazaro', nome: 'Lázaro', papel: 'banca', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#d79a6c', '#2a1c33', '#c84fa0', '#2f3f7a', { corpo: 'fino', cabeloTipo: 'franja', roupaTipo: 'casaco', detalhe: '#4fd0e8', laco: '#ffd24a' }), fala: 'Lázaro: Aqui se vende de tudo, menos conversa. Volte com alguma coisa.' }],
+  },
+  atelie_vitral: {
+    nome: 'Ateliê da Nara', mapa: 'ilha2', servico: 'roupas', balcao: 'no Ateliê da Nara', piso: 'assoalho', parede: 'parede_verde', tapete: [4, 6, 3, 5],
+    moveis: [['espelho', 1, 1], ['prateleira', 4, 1], ['espelho', 9, 1], ['balcao', 1, 3, 9], ['vaso_flor', 1, 5], ['vaso_flor', 9, 5], ['manequim', 1, 7], ['arara', 8, 7], ['arara', 1, 9], ['manequim', 9, 9], ['sofa', 1, 12], ['arara', 8, 12]],
+    npcs: [{ id: 'nara', nome: 'Nara', papel: 'roupas', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#6b4028', '#241a24', '#2fb8a8', '#7a4fb8', { cabeloTipo: 'tranca', roupaTipo: 'vestido', laco: '#ffd24a' }), fala: 'Nara: Roupa a gente escolhe junto com a criatura. Traga a sua.' }],
+  },
+  rua: { nome: 'Rua das Casas', mapa: 'ilha1', todas: true, aberta: true, piso: 'assoalho', parede: 'parede', moveis: [], npcs: [], usos: [] },   // 1.22: a céu aberto; quem monta é engine/rua.js
   casa: {
-    nome: 'Sua casa', mapa: 'ilha1', piso: 'assoalho', parede: 'parede', tapete: [4, 7, 3, 4],
+    nome: 'Sua casa', mapa: 'ilha1', todas: true, piso: 'assoalho', parede: 'parede', tapete: [4, 7, 3, 4],
     moveis: [['guarda_roupa', 1, 1], ['janela', 4, 0], ['trofeus', 5, 1], ['emblemas', 8, 1], ['cama', 1, 4], ['mesa', 8, 6], ['mural', 8, 10], ['planta', 9, 3], ['planta', 1, 13], ['planta', 9, 13]],
     npcs: [],
     usos: [

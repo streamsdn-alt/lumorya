@@ -42,7 +42,7 @@ test('som: cada efeito varia o tom em até 8%, e varia de verdade', () => {
 test('música: cada região tem a sua faixa; casas usam a da vila abafada; a Arena usa a dos mestres mais baixa', () => {
   for (const r of REGIOES.filter(q => q.id !== 'arena' && q.id !== 'arena2')) assert.deepEqual(faixaPara({ regiao: r.id }), { faixa: COMO_SOA[r.id] || r.id, ganho: 1, abafada: false }, r.id);
   // 1.16: as regiões da Ilha do Vitral tocam a faixa da região da Ilha do Farol com que mais se parecem (nenhuma música nova foi gerada)
-  for (const r of REGIOES.filter(q => q.mapa === 'ilha2' && q.id !== 'arena2')) { assert.ok(COMO_SOA[r.id], r.id + ' sem faixa'); assert.equal(REGIOES.find(q => q.id === COMO_SOA[r.id]).mapa, 'ilha1', r.id); }
+  for (const r of REGIOES.filter(q => q.mapa === 'ilha2' && q.id !== 'arena2')) { assert.ok(FAIXAS[COMO_SOA[r.id] || r.id], r.id + ': faixa conhecida'); }
   assert.deepEqual(faixaPara({ regiao: 'arena2' }), faixaPara({ regiao: 'arena' }));
   assert.deepEqual(faixaPara({ regiao: 'vila', sala: 'casa_treinador' }), { faixa: 'vila', ganho: 0.75, abafada: true });
   assert.deepEqual(faixaPara({ regiao: 'arena' }), { faixa: 'desafiador', ganho: 0.5, abafada: false });

@@ -2,28 +2,35 @@
 // O feixe sai na cor da pilha escolhida e puxa: a cada puxão ela vai virando luz e chega mais perto. Se vier, corre pelo feixe até a lente; se não, a luz falha e ela volta.
 // Só desenho: a chance e o resultado vêm da Sessao.
 import { FX } from './efeitos.js';
+import { J } from '../jogo.js';
+import { ELEMENTOS } from '../../content/regras.js';
 import { dados, telaDe } from '../mundo/arte.js';
 import { folhaPessoa, PW, PH } from '../sprites/pessoas.js';
 import { quadroLanterna, lenteDaPose, POSE } from '../sprites/lumeiro.js';
 
 // [claro, cor, forte] de cada pilha: visor, lente e feixe
 export const COR_DA_PILHA = { comum: ['#ffe3c8', '#ff9147', '#b9521f'], arcana: ['#ffffff', '#c4dcff', '#7c98c6'], soberana: ['#fffbe0', '#ffd23e', '#d99512'] };
-export const visualDaLumbra = nivel => ((nivel || 0) >= 10 ? '10' : (nivel || 0) >= 5 ? '5' : '');
+// cada visual tem o seu desenho: +0, +5, +10, +15 e +20
+export const visualDaLumbra = nivel => ((nivel || 0) >= 20 ? '20' : (nivel || 0) >= 15 ? '15' : (nivel || 0) >= 10 ? '10' : (nivel || 0) >= 5 ? '5' : '');
 const suave = q => q * q * (3 - 2 * q), hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), telas = new Map();
 // a lanterna com o visor na cor da pilha. barras: 0 a 4 acesas; icone = a versão inclinada dos botões
+// +15 e +20 são a lanterna do +10 com outro corpo: violeta escuro e, no fim, pérola. Os frisos de ouro e o visor ficam.
+const CORPO = { 15: q => [40 + q * 150, 18 + q * 78, 72 + q * 170], 20: q => [150 + q * 105, 142 + q * 108, 168 + q * 87] };
+// quem tem Afinidade vê os frisos na cor da sua luz
+function corpoDe(p, v, af) { const c = CORPO[v]; if (af && p[0] - p[2] > 40) { const l = (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) / 165; return af.map(q => Math.min(255, Math.round(q * l))); } if (!c || p[0] - p[2] > 40) return p; const l = (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) / 255; return v === '20' && l < 0.07 ? p : c(Math.min(1, l * 2.2)).map(Math.round); }
 export function telaDaLumbra(nivel, tipo, barras = 4, icone = false) {
-  const nome = (icone ? 'i_lumbra' : 'lumbra') + visualDaLumbra(nivel), k = [nome, tipo, barras].join(); let cv = telas.get(k); if (cv) return cv;
+  const v = visualDaLumbra(nivel), nome = (icone ? 'i_lumbra' : 'lumbra') + (CORPO[v] ? '10' : v), luz = J.jogador && ELEMENTOS[J.jogador.afinidade], af = luz && hex(luz.cor), k = [nome, v, af, tipo, barras].join(); let cv = telas.get(k); if (cv) return cv;
   const [claro, cor] = (COR_DA_PILHA[tipo] || COR_DA_PILHA.comum).map(hex), D = dados(nome), ciano = p => p[2] > 150 && p[1] > 130 && p[0] < 130 && p[2] - p[0] > 80;
   cv = telaDe(D, (p, x) => {
-    if (!ciano(p)) return p; const lente = icone ? false : x > D.w * 0.85, b = Math.floor((x / D.w - 0.4) / 0.05), aceso = icone || (lente ? barras > 0 : b < barras), f = p[0] > 60 ? claro : cor;
+    if (!ciano(p)) return corpoDe(p, v, af); const lente = icone ? false : x > D.w * 0.85, b = Math.floor((x / D.w - 0.4) / 0.05), aceso = icone || (lente ? barras > 0 : b < barras), f = p[0] > 60 ? claro : cor;
     return aceso ? (lente ? claro : f) : [38, 34, 48];
   }); telas.set(k, cv); return cv;
 }
 
 // o personagem numa das quatro poses, com a lanterna na cor da pilha
 function telaDaPose(k) {
-  const n = ['pose', JSON.stringify(k.visual), k.pose, k.tipo, k.barras, k.nivel >= 10 ? 2 : k.nivel >= 5 ? 1 : 0].join(); let cv = telas.get(n); if (cv) return cv; const [claro, cor] = COR_DA_PILHA[k.tipo].map(hex);
-  cv = Object.assign(document.createElement('canvas'), { width: PW, height: PH }); cv.getContext('2d').putImageData(new ImageData(quadroLanterna(k.visual, k.pose, { claro, cor, barras: k.barras, anel: k.nivel >= 10 ? [255, 210, 62] : k.nivel >= 5 ? [236, 240, 248] : null }), PW, PH), 0, 0);
+  const n = ['pose', JSON.stringify(k.visual), k.pose, k.tipo, k.barras, visualDaLumbra(k.nivel)].join(); let cv = telas.get(n); if (cv) return cv; const [claro, cor] = COR_DA_PILHA[k.tipo].map(hex);
+  cv = Object.assign(document.createElement('canvas'), { width: PW, height: PH }); cv.getContext('2d').putImageData(new ImageData(quadroLanterna(k.visual, k.pose, { claro, cor, barras: k.barras, anel: k.nivel >= 20 ? [255, 244, 252] : k.nivel >= 15 ? [186, 120, 255] : k.nivel >= 10 ? [255, 210, 62] : k.nivel >= 5 ? [236, 240, 248] : null }), PW, PH), 0, 0);
   if (telas.size > 90) for (const q of telas.keys()) if (q.startsWith('pose')) telas.delete(q); telas.set(n, cv); return cv;
 }
 

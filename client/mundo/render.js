@@ -25,7 +25,7 @@ export function desenharMundo(c, m, tiles, cam, vw, vh, tempo, ents = [], vida =
       continue;
     }
     const i = y * m.w + x, nome = CHAO[m.chao[i]], agua = nome === 'agua' || nome === 'mar', px = x * T + ox, py = y * T + oy;
-    const borda = m.sala && !m.rua ? null : bordaDe(m, tiles, x, y), base = borda && borda.base ? borda.base : nome, onda = base === 'agua' || base === 'mar' || base === 'lava', col = (onda ? quadro * tiles.V : 0) + Math.floor(hash2(x, y, 3) * tiles.V);
+    const borda = m.sala && !m.rua ? null : bordaDe(m, tiles, x, y), base = borda && borda.base ? borda.base : nome, onda = base === 'agua' || base === 'mar' || base === 'lava' || base === 'luz', col = (onda ? quadro * tiles.V : 0) + Math.floor(hash2(x, y, 3) * tiles.V);
     c.drawImage(tiles.cv, col * T, tiles.pos[base] * T, T, T, px, py, T, T);
     if (borda) desenharBorda(c, borda, [0, 1, 2, 1][Math.floor(tempo * 1.4) & 3], px, py);   // 1.20: margens, praias e caminhos de contorno suave
     else if (agua && y > 0) { const cima = CHAO[m.chao[i - m.w]]; if (cima !== 'agua' && cima !== 'mar') { c.fillStyle = 'rgba(8,30,80,.28)'; c.fillRect(px, py + 3, T, 4); } }
@@ -80,7 +80,7 @@ export function entidadesFixas(m, S, tempo, o = {}) {
   const V = o.vista;   // 1.25: só o que está perto da tela [x0, y0, x1, y1] em tiles
   for (const e of m.estruturas) {
     if (V && (e.x + e.w < V[0] || e.x > V[2] || e.y + e.h < V[1] || e.y > V[3])) continue;
-    const d = desenhoDe(m, S, e, o); if (!d) continue;
+    if (e.tipo === 'vagalume' && o.semBarco) continue; const d = desenhoDe(m, S, e, o); if (!d) continue;
     const { s, bx, by } = lugar(e, d, tempo), pe = (e.y + e.h) * T;
     if (d.sombra) out.push({ y: -1e9, desenha: (c, ox, oy) => {   // sombra no chão: a luz vem de cima e da esquerda
       const L = sol(o.hora ?? 0.5), n = Math.round(Math.abs(L.dx) * 20) + 4, sobra = Math.min(34, alto(s) * 0.42), W = Math.round(larg(s)); c.fillStyle = `rgba(24,14,48,${L.forca})`; c.fillRect(bx + ox + 3, pe + oy - 1, W - 6, 5);
@@ -125,7 +125,7 @@ export function luzes(c, m, S, cam, noite, tempo) {
     for (const [x, y, w, h] of d.janelas) { c.fillStyle = `rgba(255,196,96,${(0.62 * noite * pisca).toFixed(3)})`; c.fillRect(bx + ox + x, by + oy + y, w, h); }
   }
   c.restore();
-  const L = luzesDosPortais(m).slice(); for (const e of m.estruturas) { const d = acesoDe(S, e); if (!d) continue; const { bx, by } = lugar(e, d, tempo); d.janelas.forEach(([x, y, w, h], k) => L.push([bx + x + w / 2, by + y + h / 2 + 3, e.tipo === 'poste' ? 44 : 18, '255,186,92'])); if (d.porta && d.janelas && !d.janelas.some(q => q[4])) L.push([bx + d.porta[0] + d.porta[2] / 2, by + d.porta[1] + d.porta[3], 24, '255,186,92']); }
+  const L = luzesDosPortais(m).slice(); for (const e of m.estruturas) { const d = acesoDe(S, e); if (!d) continue; const { bx, by } = lugar(e, d, tempo); d.janelas.forEach(([x, y, w, h], k) => L.push([bx + x + w / 2, by + y + h / 2 + 3, e.tipo.startsWith('poste') ? 44 : 18, e.tipo === 'poste_violeta' ? '200,150,255' : '255,186,92'])); if (d.porta && d.janelas && !d.janelas.some(q => q[4])) L.push([bx + d.porta[0] + d.porta[2] / 2, by + d.porta[1] + d.porta[3], 24, '255,186,92']); }
   for (const e of m.estruturas) { const d = S.constr[e.tipo]; if (d && d.clarao) { const { bx, by } = lugar(e, d, tempo), [x, y, r, cor] = d.clarao; L.push([bx + x, by + y, r, cor]); } }   // 1.25: a lava ilumina a noite
   if (!m.sala) for (let y = Math.max(0, Math.floor(cam.y / T)); y <= Math.min(m.h - 1, Math.floor(cam.y / T) + 40); y++) for (let x = Math.max(0, Math.floor(cam.x / T)); x <= Math.min(m.w - 1, Math.floor(cam.x / T) + 40); x++) if ((x + y * 2) % 4 === 0 && CHAO[m.chao[y * m.w + x]] === 'lava') L.push([x * T + 8, y * T + 8, 26, '255,120,50']);
   acender(c, L, cam, noite * 0.8);

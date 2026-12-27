@@ -6,16 +6,21 @@ import importlib.util
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'plantas.py'); sp = importlib.util.spec_from_file_location('plantas', _p); P = importlib.util.module_from_spec(sp); sp.loader.exec_module(P)
 np, nd = P.np, P.nd
 # chão: b base da região · m mar · a água · l lava · g gelo · s areia · t trilha · d rota difícil · c atalho · p ponte · v tábuas · f penhasco · h alto do platô · k banco de areia da maré
+# u rachadura de luz (não se nada) · q o outro chão da região (neve, areia, pedra)
 # parede: . livre · b barreira entre regiões · c crista de dentro do bioma · x obstáculo que se abre · n atalho que abre pelo outro lado
 def tile(m): return m[1::2, 1::2]
-INTERNO = dict(cidade='vila', campos='campo', floresta='bosque')   # as chaves que o motor usa; na tela aparece o nome de content/regioes.js
+INTERNO = dict(cidade='vila', campos='campo', floresta='bosque', altas='ruinas', fundas='ruinas2')   # as chaves que o motor usa; na tela aparece o nome de content/regioes.js
 nome_ = lambda r: INTERNO.get(r, r)
 def exporta(k):
     I = P.ILHAS[k](); P.planta(I); J = I['jogo']; W, H = I['tam']; ids = list(I['regioes']); t = {n: tile(v) for n, v in J.items()}
     yy, xx = np.mgrid[0:H, 0:W] + .5; terra = t['terra'] & ~t['canal']; ch = np.full((H, W), 'm'); ch[terra] = 'b'
     ch[terra & t['margem']] = 's'; ch[t['terra'] & (t['cm'] < 1.6)] = 's'; ch[t['gelo'] & terra] = 'g'; ch[t['agua'] & terra] = 'a'; ch[t['lava'] & terra] = 'l'
+    luz = 'luz' in I['barreiras'].values(); racha = t['bar'] & ~t['aberto'] & terra
+    if luz:
+        ch[(ch == 'a') & racha] = 'u'; g = np.random.default_rng(5).random((H, W))
+        for x, y, a, b, _ in I.get('chao', []): e = np.hypot((xx - x) / a, (yy - y) / b); ch[(ch == 'b') & (e + (g - .5) * .16 < 1)] = 'q'
     ch[t['alto']] = 'h'; ch[t['beira']] = 'f'; vivo = t['trilha'] | t['dura'] | t['atalho']
-    liq = np.isin(ch, list('mal')); perto = nd.distance_transform_edt(~vivo)
+    liq = np.isin(ch, list('malu')); perto = nd.distance_transform_edt(~vivo)
     ch[t['atalho'] & ~liq] = 'c'; ch[t['dura'] & ~liq] = 'd'; ch[t['trilha'] & ~liq] = 't'
     ponte = liq & t['terra'] & (perto < 1.6) & ~((ch == 'm') & ~t['terra']); ch[ponte & (nd.distance_transform_edt(~(t['aberto'] | t['bar'])) < 9)] = 'p'
     ch[t['tabua'] & np.isin(ch, list('amsb'))] = 'v'
@@ -23,7 +28,7 @@ def exporta(k):
     for a, b, balsa in I.get('pontes', []):
         if balsa: continue
         a, b = np.array(a, float), np.array(b, float); u = (b - a) / np.hypot(*(b - a)); q = (xx - a[0]) * u[0] + (yy - a[1]) * u[1]; d = abs(-(xx - a[0]) * u[1] + (yy - a[1]) * u[0]); ch[(d < 1.5) & (q > -2) & (q < np.hypot(*(b - a)) + 2) & (ch == 'm')] = 'p'
-    pa = np.full((H, W), '.'); seco = ~np.isin(ch, list('malpvk')); pa[t['bar'] & ~t['aberto'] & seco] = 'b'
+    pa = np.full((H, W), '.'); seco = ~np.isin(ch, list('malupvk')); pa[t['bar'] & ~t['aberto'] & seco] = 'b'
     cr = t['crista'] & seco & (perto > 1.4) & (pa == '.'); pa[cr] = 'c'
     for x, y, r, ang, tipo, obst in I.get('tocas', []):   # anel fechado, com uma entrada de três tiles
         e = np.hypot(xx - x, (yy - y) / .8); anel = (e > r - .8) & (e < r + .9) & seco; pa[anel & (pa == '.')] = 'c'; px, py = x + r * np.cos(ang), y + r * .8 * np.sin(ang); lado = abs(np.cos(ang)) > .7; m = (abs(yy - py) < 1.5 if lado else abs(xx - px) < 1.5) & (np.hypot(xx - px, yy - py) < 2.6) & anel; pa[m] = 'x'
@@ -42,7 +47,7 @@ def exporta(k):
     n = 'ilha' + k; os.makedirs(os.path.join(P.RAIZ, 'content/mapas'), exist_ok=True)
     with open(os.path.join(P.RAIZ, 'content/mapas', n + '.js'), 'w', encoding='utf-8', newline='\n') as f: f.write(f"// Gerado por tools/plantas_jogo.py a partir da planta aprovada. Não edite à mão: mude a planta e rode a ferramenta.\nexport const PLANTA = {json.dumps(D, ensure_ascii=False)};\n// chão, parede e região, um caractere por tile (deflate em base64)\nexport const GRADE = '{z}';\n")
     print(n, len(z), 'letras; paredes', int((pa != '.').sum()))
-    cores = dict(b=(150, 200, 120), m=(46, 104, 180), a=(92, 170, 236), l=(240, 104, 40), g=(180, 220, 240), s=(240, 220, 158), t=(226, 192, 130), d=(196, 128, 92), c=(214, 170, 240), p=(150, 96, 50), v=(180, 130, 80), f=(90, 74, 72), h=(235, 235, 200), k=(200, 190, 140))
+    cores = dict(u=(190, 160, 255), q=(240, 230, 220), b=(150, 200, 120), m=(46, 104, 180), a=(92, 170, 236), l=(240, 104, 40), g=(180, 220, 240), s=(240, 220, 158), t=(226, 192, 130), d=(196, 128, 92), c=(214, 170, 240), p=(150, 96, 50), v=(180, 130, 80), f=(90, 74, 72), h=(235, 235, 200), k=(200, 190, 140))
     im = np.zeros((H, W, 3), np.uint8)
     for q, v in cores.items(): im[ch == q] = v
     b = ch == 'b'; im[b] = np.array([I['regioes'][i]['cor'] for i in ids] + [[0, 0, 0]] * 60)[np.minimum(reg, len(ids))][b]

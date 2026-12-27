@@ -14,9 +14,11 @@ export const FUNDO = {   // [céu alto, céu baixo, morro, chão, chão escuro]
   porto_arca: ['#7fd0ff', '#d9f4ff', '#3fa35a', '#c69c64', '#a47c48'], praia: ['#7fd0ff', '#d9f4ff', '#3fa35a', '#f5e1a4', '#dcc27e'], mangue: ['#86c9b4', '#d4eedd', '#4f8a52', '#7d8a5c', '#5f6c44'],
   bambuzal: ['#9fdcc0', '#e2f6e4', '#5fae58', '#8ed36c', '#69b455'], dunas: ['#ffd27a', '#fff0c4', '#e0a850', '#efc166', '#d19f48'], turbinas: ['#8fd3ff', '#e3f6ff', '#8fbf5a', '#b3d063', '#8fae48'],
   sucata: ['#a8a4b0', '#e0d6cc', '#6e6470', '#96725e', '#74574a'], baia: ['#4a5a8a', '#b9a8c9', '#4b4a55', '#a9cfc6', '#84aba2'], arena2: ['#2a2f5c', '#7a6aa8', '#6a6a7a', '#c9c2b4', '#a39c90'],
+  // Lumorya 0.6.0: só aparecem se a pintura da região não abrir
+  canion: ['#8fd0f0', '#ffe2b0', '#c8743a', '#df9a5e', '#b87440'], ruinas2: ['#241a3d', '#55438a', '#352a55', '#52447a', '#3a2f5c'], fenda: ['#1a1230', '#4a2a78', '#2a2040', '#574a6e', '#3a3050'], altar: ['#9ad4ff', '#fff4d8', '#dcd4e8', '#eef0f6', '#c8c4d8'], vitral: ['#8fc8ff', '#eadcff', '#8f80b0', '#cdc6d6', '#a49ab4'], cais: ['#7fd0ff', '#d9f4ff', '#3fa35a', '#ecd798', '#d1b874'],
 };
 // no céu, na água e nas estrelas, as regiões novas se comportam como uma das antigas (o relevo é de cada uma)
-const COMO = { arena2: 'arena', baia: 'ruinas', sucata: 'pedreira', dunas: 'campo', turbinas: 'campo', praia: 'campo', porto_arca: 'vila', mangue: 'bosque', bambuzal: 'bosque' };
+const COMO = { canion: 'pedreira', ruinas2: 'ruinas', fenda: 'ruinas', altar: 'pico', vitral: 'ruinas', cais: 'lago', arena2: 'arena', baia: 'ruinas', sucata: 'pedreira', dunas: 'campo', turbinas: 'campo', praia: 'campo', porto_arca: 'vila', mangue: 'bosque', bambuzal: 'bosque' };
 // O que voa na frente, por região: [quantas, cores, queda (px/s; negativo sobe), vento (px/s), balanço (px), tamanho]
 export const PERTO = {
   vulcao: { nome: 'cinzas', n: 22, cores: ['#b8a8a0', '#8a7a78', '#ff8a2e', '#ffc93c'], cai: 14, vento: -9, balanco: 5, sobeBrasa: true },

@@ -8,7 +8,7 @@ export function usarItem(jogador, id, m) {
   const it = ITENS[id], u = it && it.usa, nao = motivo => ({ ok: false, motivo });
   if (!it || !(jogador.itens[id] > 0)) return nao('Você não tem esse item.');
   if (u.caixa) return nao('Pilhas só servem na Lumbra, durante a batalha.');
-  if (u.material) return nao('Isso a Iolanda usa, na oficina.');
+  if (u.material) return nao('Isso se usa na oficina.');
   if (u.mimo) return nao('Petisco se dá ao companheiro, fora de batalha.');   // quem decide é Sessao.interagir
   if (u.ensina) {
     if (m.b) return nao('Prisma se usa fora da batalha.'); if (m.aprendidas.includes(u.ensina)) return nao('Ela já sabe esse golpe.'); if (u.nivel && m.lv < u.nivel) return nao(`Só a partir do nível ${u.nivel}.`);
@@ -18,7 +18,7 @@ export function usarItem(jogador, id, m) {
   const max = atributos(m).hp, ev = [];
   if (u.revive) { if (m.hp > 0) return nao('Só funciona em quem desmaiou.'); m.hp = Math.round(max * u.revive); ev.push({ t: 'reviveu', id: m.id }); }
   else {
-    if (m.hp <= 0) return nao('Desmaiou: precisa de um Reanimador ou da luz do farol.');
+    if (m.hp <= 0) return nao('Desmaiou: precisa de um Reanimador ou da luz que cura.');
     const st = u.status && m.b && m.b.status, falta = max - m.hp;
     if (!(u.cura && falta > 0) && !st) return nao('Não teria efeito.');
     if (u.cura && falta > 0) { const v = Math.min(falta, u.cura); m.hp += v; ev.push({ t: 'cura', id: m.id, v }); }

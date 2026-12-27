@@ -46,7 +46,7 @@ export const PARECIDA = {
   selvagem: ['desafiador', 'boss'], desafiador: ['selvagem', 'boss'], boss: ['desafiador', 'selvagem'],
 };
 // 1.16, Ilha do Vitral: ainda sem faixas próprias, cada região toca a da Ilha do Farol que mais combina com ela (e o som de fundo também)
-export const COMO_SOA = { porto_arca: 'vila', praia: 'lago', mangue: 'bosque', bambuzal: 'bosque', dunas: 'pedreira', turbinas: 'campo', sucata: 'vulcao', baia: 'ruinas' };
+export const COMO_SOA = { porto_arca: 'vila', praia: 'lago', mangue: 'bosque', bambuzal: 'bosque', dunas: 'pedreira', turbinas: 'campo', sucata: 'vulcao', baia: 'ruinas', vitral: 'vila', cais: 'lago', canion: 'pedreira', ruinas2: 'ruinas', altar: 'pico', fenda: 'ruinas' };
 const somDe = regiao => COMO_SOA[regiao] || regiao;
 const comArquivo = (id, tem) => [id, ...(PARECIDA[id] || [])].find(f => tem('musicas/' + f)) || null;
 // A música da situação. s = { batalha: null | 'selvagem' | 'mestre' | 'boss', regiao, sala } · tem(nome) diz se o arquivo existe.

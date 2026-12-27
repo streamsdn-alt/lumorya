@@ -21,6 +21,19 @@ export const MISSOES = [
     pedido: 'Dizem que na Floresta Verdante mora uma criatura com uma flor de luz na testa. Traga uma Yulmi para eu desenhar?', lembra: 'A Yulmi é um Lampejo da Floresta Verdante, depois do portão norte.', obrigado: 'A flor abriu para mim! Isso vai para a capa do caderno.' },
   { id: 'verdante_do_firmino', de: 'tonho', aberta: 'bosque', depois: 'dourada_do_firmino', tipo: 'vencer', el: 'verdante', n: 6, premio: 110, titulo: 'Vença 6 verdantes',
     pedido: 'A mata está avançando para cima da estrada. Vença seis criaturas verdantes para abrir passagem.', lembra: 'A Floresta fica depois do portão norte.', obrigado: 'A estrada está livre. Você tem futuro na roça!' },
+  // ---------- Vitral ----------
+  { id: 'pufru_da_mia', mapa: 'ilha2', de: 'mia', tipo: 'trazer', sp: 'pufru', premio: 900, titulo: 'Traga um Pufru',
+    pedido: 'O Joca diz que existe um bicho que segura a nevasca na bochecha. Traz um Pufru para eu ver?', lembra: 'O Pufru é um Lampejo do Pico Boreal.', obrigado: 'Ele fez vento no meu cabelo! Joca, você viu isso?' },
+  { id: 'capturas_do_joca', mapa: 'ilha2', de: 'joca', tipo: 'capturar', n: 5, premio: 800, titulo: 'Capture 5 criaturas',
+    pedido: 'A Mia não acredita que dá para capturar cinco criaturas daqui. Dá?', lembra: 'Pilha de Prata ajuda bastante nesta ilha.', obrigado: 'Cinco! Agora ela me deve um doce.' },
+  { id: 'ambar_do_otto', mapa: 'ilha2', de: 'otto', tipo: 'vencer', el: 'ambar', n: 6, premio: 1100, titulo: 'Vença 6 âmbar',
+    pedido: 'Meu barro vem do Cânion, e as criaturas de lá não me deixam passar. Vence seis para mim?', lembra: 'O Cânion fica a oeste, depois da Ponte de Âmbar.', obrigado: 'Já posso voltar ao forno. O primeiro pote é seu, em ouro.' },
+  { id: 'umolo_da_celina', mapa: 'ilha2', de: 'celina', tipo: 'trazer', sp: 'umolo', premio: 1200, titulo: 'Traga um Umolo',
+    pedido: 'Coleciono coisas que cabem dentro do vidro. Dizem que o Umolo carrega neve na barriga. Mostra um para mim?', lembra: 'O Umolo é um Lampejo do Pico Boreal.', obrigado: 'Está nevando lá dentro! Nenhum vidro meu faz isso.' },
+  { id: 'loyru_do_ravi', mapa: 'ilha2', de: 'ravi', tipo: 'trazer', sp: 'loyru', premio: 2600, titulo: 'Traga um Loyru',
+    pedido: 'Estou escrevendo sobre criaturas que escutam pensamento. Preciso ver um Loyru de perto.', lembra: 'O Loyru é um Brilho das Ruínas, a leste.', obrigado: 'Ele já sabia o que eu ia perguntar. Isso muda o livro inteiro.' },
+  { id: 'violeta_do_ravi', mapa: 'ilha2', de: 'ravi', depois: 'loyru_do_ravi', tipo: 'vencer', el: 'violeta', n: 8, premio: 2400, titulo: 'Vença 8 violetas',
+    pedido: 'Último capítulo: como lutam as criaturas violeta. Vença oito e me conte.', lembra: 'As Ruínas ficam depois do Pico, pelo Arco Partido.', obrigado: 'Pronto. O seu nome vai na primeira página.' },
 ];
 // Missões principais: a história, na ordem. Não são aceitas nem pagas aqui: cada uma olha o progresso que já existe (feita(j) é pura).
 const especies = j => Object.keys(j.bestiario || {}).length;
@@ -51,6 +64,22 @@ export const PRINCIPAIS = [
     desc: 'A Zuleica Brasa espera na Forja dos Antigos, com um time de nível 26.', feita: j => !!j.vencidos.zuleica },
   { id: 'p_heitor', titulo: 'O Guardião do Farol', npc: 'Heitor Vigia', regiao: 'vila', desafio: 'heitor', premio: 'Fagulha do Farol: teto no nível 40',
     desc: 'Com as quatro Fagulhas da ilha, o Heitor Vigia aparece na praça do farol. O time dele é de nível 30.', feita: j => !!j.vencidos.heitor },
+  { id: 'p_viagem', titulo: 'O outro lado do mar', npc: 'Seu Quirino', regiao: 'vila', premio: 'Uma ilha nova',
+    desc: 'O Vaga-lume está pronto. Fale com o Seu Quirino, na praça do farol, e atravesse para a Ilha do Vitral.', feita: j => (j.viagens || 0) > 0 },
+  { id: 'p_odila', titulo: 'A cidade de cacos', npc: 'Odila', regiao: 'vitral', premio: 'Cura, armazém e coleção na ilha nova',
+    desc: 'Suba do cais até Vitral, no centro da ilha. A Odila cuida do Cristal, no meio da praça.', feita: j => !!j.descobertas.vitral },
+  { id: 'p_damiao', titulo: 'A quinta Fagulha', npc: 'Damião Terracota', regiao: 'canion', desafio: 'damiao', premio: 'Fagulha Âmbar: teto no nível 48',
+    desc: 'O Damião Terracota mora no alto do Cânion Âmbar, a oeste de Vitral, com um time de nível 38.', feita: j => !!j.vencidos.damiao },
+  { id: 'p_neusa', titulo: 'A sexta Fagulha', npc: 'Neusa Granizo', regiao: 'pico', desafio: 'neusa', premio: 'Fagulha Boreal: teto no nível 56',
+    desc: 'Do Cânion, suba o Degrau de Neve. A Neusa Granizo vigia o Pico Boreal, com um time de nível 46.', feita: j => !!j.vencidos.neusa },
+  { id: 'p_icaro', titulo: 'A sétima Fagulha', npc: 'Ícaro Véu', regiao: 'ruinas', desafio: 'icaro', premio: 'Fagulha Violeta: teto no nível 60',
+    desc: 'O Arco Partido leva do Pico às Ruínas Altas. O Ícaro Véu espera no observatório, com um time de nível 54.', feita: j => !!j.vencidos.icaro },
+  { id: 'p_selene', titulo: 'A Guardiã do Vitral', npc: 'Selene Prisma', regiao: 'vitral', desafio: 'selene', premio: 'Três Selos de Proteção e a chave da Afinidade',
+    desc: 'Com as três Fagulhas da ilha, a Selene Prisma aparece na praça de Vitral. O time dela é de nível 60.', feita: j => !!j.vencidos.selene },
+  { id: 'p_afinidade', titulo: 'Uma luz só', npc: 'Odila', regiao: 'vitral', premio: 'Mais 3% para as criaturas da sua luz',
+    desc: 'Guardião das duas ilhas: toque no Cristal de Vitral e escolha a sua luz.', feita: j => !!j.afinidade },
+  { id: 'p_fenda', titulo: 'Onde a luz acaba', npc: 'Inês', regiao: 'cais', premio: 'As criaturas mais fortes das duas ilhas',
+    desc: 'Da Enseada do Cais, uma jangada atravessa até a Fenda Sombria. Vá e volte inteiro.', feita: j => !!j.descobertas.fenda },
 ];
 export const PRINCIPAL = Object.fromEntries(PRINCIPAIS.map(m => [m.id, m]));
 export const principalAtual = j => PRINCIPAIS.find(m => !m.feita(j)) || null;   // null = tudo feito até aqui

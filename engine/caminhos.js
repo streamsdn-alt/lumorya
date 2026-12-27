@@ -1,6 +1,6 @@
 // Onde ficam os portais e os obstáculos, e quem do time leva o lumeiro pela água e pelo ar (1.20). Regras puras.
 // Os portais vêm da planta (m.portais); os obstáculos do caminho saem do mapa já gerado, sem mexer nele. As tocas (2.0) vêm da planta também.
-import { hash2, OBJ, SOLIDO_OBJ } from './mundo.js';
+import { hash2, OBJ, SOLIDO_OBJ, partidas } from './mundo.js';
 import { pontosDeExploracao } from './exploracao.js';
 import { REGIOES } from '../content/regioes.js';
 import { ESPECIES } from '../content/especies.js';
@@ -10,7 +10,7 @@ import { MONTARIA, OBSTACULO } from '../content/caminhos.js';
 
 const CACHE = new WeakMap(), V4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function calcular(m) {
-  const { w, h } = m, id = (x, y) => y * w + x, anda = new Uint8Array(w * h), fila = [[Math.floor(m.inicio.x), Math.floor(m.inicio.y)]]; anda[id(...fila[0])] = 1;
+  const { w, h } = m, id = (x, y) => y * w + x, anda = new Uint8Array(w * h), fila = partidas(m); for (const p of fila) anda[id(...p)] = 1;
   for (let i = 0; i < fila.length; i++) for (const [a, b] of V4) { const x = fila[i][0] + a, y = fila[i][1] + b; if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || anda[id(x, y)] || m.solido[id(x, y)]) continue; anda[id(x, y)] = 1; fila.push([x, y]); }
   const A = NATAL.arvore[m.id], usados = [...m.pontos.map(p => [p.x, p.y, 4]), ...m.reservados.map(p => [...p, 3.5]), ...pontosDeExploracao(m).flatMap(p => [[p.x, p.y, 4], ...(p.para ? [[...p.para, 4]] : [])]), ...m.npcs.map(n => [n.x, n.y, 4]), ...m.portas.map(p => [p.x, p.y, 3]), ...m.usos.map(u => [u.x, u.y, 3]), ...MORADORES.filter(p => (p.mapa || 'ilha1') === m.id).flatMap(p => p.rotina.map(r => [...r.em, r.anda + 2.2]))];
   const telhado = (x, y) => m.estruturas.some(e => x > e.x - 2 && x < e.x + e.w + 2 && y > e.y - 4 && y < e.y + e.h + 2);   // nada escondido atrás de uma casa

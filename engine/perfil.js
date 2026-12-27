@@ -8,7 +8,7 @@ export const donosDe = j => [...j.time, ...j.armazem, ...(j.expedicao ? j.expedi
 // títulos que a pessoa já conquistou (o primeiro é o de todo mundo)
 export const TITULOS = {
   novato: ['Lumeiro', () => true], pega: ['Mão de luz', j => n(j, 'capturas') >= 50], andarilho: ['Andarilho', j => n(j, 'andou') >= 16 * 42000], brilho: ['Caçador de brilho', j => n(j, 'shinies') >= 3], duelista: ['Duelista', j => n(j, 'pvp') >= 10],
-  chefes: ['Terror dos chefes', j => n(j, 'chefes') >= 25], fagulha: ['Portador da Fagulha', j => fag(j) >= 1], firme: ['Mão firme', j => (j.lumbra || 0) >= 5], oficina: ['Obra da Iolanda', j => (j.lumbra || 0) >= 10],
+  chefes: ['Terror dos chefes', j => n(j, 'chefes') >= 25], fagulha: ['Portador da Fagulha', j => fag(j) >= 1], firme: ['Mão firme', j => (j.lumbra || 0) >= 5], oficina: ['Obra da Iolanda', j => (j.lumbra || 0) >= 10], mestria: ['Lumbra sem par', j => (j.lumbra || 0) >= 20], guardiao: ['Guardião do Farol', j => !!(j.vencidos || {}).heitor], vitral: ['Guardião do Vitral', j => !!(j.vencidos || {}).selene], ilhas: ['Guardião das Duas Ilhas', j => !!(j.vencidos || {}).heitor && !!(j.vencidos || {}).selene],
 };
 export const titulosDe = j => Object.keys(TITULOS).filter(k => TITULOS[k][1](j));
 export const metros = j => Math.round(n(j, 'andou') / 16);   // um tile = um metro

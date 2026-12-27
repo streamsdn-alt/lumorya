@@ -2,7 +2,7 @@
 // Regra pura, sem tela e sem rede. O que depende só do dia e do id do mundo sai sempre igual: amigos no mesmo mundo veem a mesma coisa.
 // O terreno não muda: tudo aqui só escolhe lugares que já existem no mapa.
 import { criarRng } from './rng.js';
-import { CHAO } from './mundo.js';
+import { CHAO, partidas } from './mundo.js';
 import { REGIOES, REGIAO, mapaDaRegiao } from '../content/regioes.js';
 import { ENCONTROS } from '../content/encontros.js';
 import { BOSSES, BOSS, VIVO } from '../content/segredos.js';
@@ -18,7 +18,7 @@ export function semente(dia, idMundo, sal = 0) { let h = (2166136261 ^ sal) >>> 
 const LUG = new WeakMap();
 export function lugares(m) {
   let L = LUG.get(m); if (L) return L; L = {};
-  const { w, h } = m, alc = new Uint8Array(w * h), ini = m.inicio || INICIO, fila = [[Math.floor(ini.x), Math.floor(ini.y)]]; alc[fila[0][1] * w + fila[0][0]] = 1;   // a partir da praça da cidade deste mapa
+  const { w, h } = m, alc = new Uint8Array(w * h), fila = partidas({ inicio: m.inicio || INICIO, tuneis: m.tuneis }); for (const [x, y] of fila) alc[y * w + x] = 1;   // a partir da praça da cidade deste mapa
   for (let i = 0; i < fila.length; i++) { const [x, y] = fila[i]; for (const [a, b] of V4) { const nx = x + a, ny = y + b; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const k = ny * w + nx; if (alc[k] || m.solido[k]) continue; alc[k] = 1; fila.push([nx, ny]); } }
   const fixos = [...m.npcs.map(n => [n.x, n.y, 5]), ...m.pontos.map(p => [p.x, p.y, 4]), ...m.portas.map(p => [p.x, p.y, 4]), ...(m.reservados || []).map(p => [...p, 3])];
   for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) {

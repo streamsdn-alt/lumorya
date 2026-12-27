@@ -111,7 +111,7 @@ export const ICONE_DA_CATEGORIA = { consumivel: 'pocao', caixa: 'caixa', materia
 // 1.15: cada item tem o seu ícone (antes era um desenho por categoria, e Poção, Elixir e Remédio saíam iguais). Pedras usam a cor do elemento.
 export const ICONE_DO_ITEM = {
   pocao: ['i_pocao', '#57c26a'], pocao_grande: ['i_pocao_grande', '#4aa3ff'], elixir: ['i_elixir', '#ffb52e'], remedio: ['i_tonico', '#f4f4f8'], reanimador: ['i_reanimador', '#ff5a7a'],
-  petisco: ['petisco', '#d9a05a'], caixa_comum: ['i_pilha_cobre', '#ff9147'], caixa_arcana: ['i_pilha_prata', '#c4dcff'], caixa_soberana: ['i_pilha_ouro', '#ffd23e'], fragmento: ['i_fragmento', '#cfe4ff'],
+  petisco: ['petisco', '#d9a05a'], caixa_comum: ['i_pilha_cobre', '#ff9147'], caixa_arcana: ['i_pilha_prata', '#c4dcff'], caixa_soberana: ['i_pilha_ouro', '#ffd23e'], fragmento: ['i_fragmento', '#cfe4ff'], selo: ['escudo', '#b98cff'],
 };
 for (const [l, L] of Object.entries(ELEMENTOS)) { ICONE_DO_ITEM[`prisma_${l}`] = ['i_prisma', L.cor]; ICONE_DO_ITEM[`prisma_lendario_${l}`] = ['i_prisma', L.brilho]; }   // um Prisma de cada cor; o lendário é o mais claro
 for (const k of Object.keys(ICONE_DO_ITEM)) if (!ITENS[k]) delete ICONE_DO_ITEM[k];

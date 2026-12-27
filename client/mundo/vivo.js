@@ -112,7 +112,7 @@ export async function usarPontoVivo(p) {
       fala = r.ok ? { txt: `${r.nome} é seu. Mais alguma coisa?`, cara: 'feliz' } : { txt: r.motivo };
     }
   }
-  if (!J.jogador.time.some(m => m.hp > 0)) return painel('Sem criatura', ['Descanse na luz do farol antes de se arriscar.']);
+  if (!J.jogador.time.some(m => m.hp > 0)) return painel('Sem criatura', ['Descanse na luz que cura antes de se arriscar.']);
   if (p.tipo === 'lendario') {
     const m = p.criatura, nome = forma(m).nome;
     if (p.def.forte) { rugido(); J.tremor = 1.1; const r = await J.pedir('lendario', [p.def.sp]); return painel(nome, [r.motivo, `Ele vai embora em ${minutos(p.def.ate - agoraVivo())} e volta em outra noite.`]); }

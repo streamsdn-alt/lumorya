@@ -22,6 +22,10 @@ import { MISSAO } from '../content/missoes.js';
 import { MOEDA } from '../content/regras.js';
 import { tocar } from './audio.js';
 import { abrirOficina } from './oficina.js';
+import { abrirBanca } from './banca.js';
+import { abrirAfinidade } from './afinidade.js';
+import { embarcar } from './viagem.js';
+import { dicaDaOdila } from '../content/vitral.js';
 
 const menu = aba => { J.modo = 'mundo'; abrirMenu(aba); };   // abre uma aba do menu no lugar da conversa
 import { acaoDaRua } from './rua.js';
@@ -33,25 +37,27 @@ export async function atender(p) {
   const tem = J.jogador.time.length + J.jogador.armazem.length > 0;
   if (p.papel === 'morador') return falarComMorador(p, tem);
   if (p.papel === 'mentor') {
-    if (await jeanDoTutorial(p, tem)) return;
-    if (!tem) return escolherInicial();
+    if (p.id !== 'odila') { if (await jeanDoTutorial(p, tem)) return; if (!tem) return escolherInicial(); }
     const cansadas = J.jogador.time.some(m => m.hp < atributos(m).hp), i = await conversar(p, [cansadas ? 'Que caminhada! Quer deixar o time descansar na luz?' : 'Como vai a jornada?'], [cansadas ? 'Descansar na luz' : 'Pedir uma dica', 'Abrir a Coleção', 'Agora não']);
-    return i === 0 ? (cansadas ? descansar(p) : conversar(p, [dicaDoJean(J.jogador)])) : i === 1 ? menu('best') : null;
+    return i === 0 ? (cansadas ? descansar(p) : conversar(p, [(p.id === 'odila' ? dicaDaOdila : dicaDoJean)(J.jogador)])) : i === 1 ? menu('best') : null;
   }
   if (!tem) return conversar(p, [fala(p)]);
-  if (p.papel === 'oficina') return abrirOficina();
-  if (p.papel === 'loja') return abrirLoja();
+  if (p.papel === 'barqueiro') return embarcar(p);
+  if (p.papel === 'oficina') return abrirOficina(p.id === 'zoraide' ? 'Refinaria' : 'Oficina');
+  if (p.papel === 'loja') return abrirLoja(p.nome);
+  if (p.papel === 'banca') return abrirBanca(p);
   if (p.papel === 'mercado') return abrirMercado();
-  if (p.papel === 'roupas') return abrirRoupas();
+  if (p.papel === 'roupas') return abrirRoupas(p.nome);
   if (p.papel === 'moveis') return abrirMoveis();
   return conversar(p, [fala(p)]);
 }
 
 // a luz do farol: cura o time inteiro, de graça
-async function descansar(p) { const r = await J.pedir('curar', []); if (J.aoMudar) J.aoMudar(); const t = r.ok ? 'A luz passou por todos. Estão descansados!' : r.motivo; return p ? conversar(p, [{ txt: t, cara: r.ok ? 'feliz' : 'normal' }]) : faixa('Luz do farol', r.ok ? 'Time descansado' : r.motivo); }
+async function descansar(p) { const r = await J.pedir('curar', []); if (J.aoMudar) J.aoMudar(); const t = r.ok ? 'A luz passou por todos. Estão descansados!' : r.motivo; return p ? conversar(p, [{ txt: t, cara: r.ok ? 'feliz' : 'normal' }]) : faixa(J.jogador.mapa === 'ilha1' ? 'Luz do farol' : 'Luz do Cristal', r.ok ? 'Time descansado' : r.motivo); }
 // Morador da praça: a fala de sempre e, se a Sessao disser que ele tem uma missão para o jogador, o pedido, o lembrete ou a entrega.
 async function falarComMorador(p, tem) {
   const fala = falaDe(p.def, J.jogador, (J.hora ?? horaDoJogo()) * 24, p.vez++), r = tem ? await J.pedir('missoes', []) : null, q = r && r.ok && r.lista.find(x => x.de === p.id), M = q && MISSAO[q.id];
+  if (p.def.barco && tem && !(q && q.estado === 'pronta')) return embarcar(p);
   if (!M) return conversar(p, [fala]);
   if (q.estado === 'nova') {
     if (await conversar(p, [fala, M.pedido, `Missão: ${M.titulo}. Prêmio: ${MOEDA.texto(M.premio)}.`], ['Aceitar', 'Agora não']) !== 0) return;
@@ -87,6 +93,7 @@ export async function usarMovel(u) {
   if (u.acao === 'bestiario') return menu('best');
   if (u.acao === 'armazem') return J.jogador.time.length + J.jogador.armazem.length ? menu('time') : painel('Armazém', ['Vazio. Fale com a Anselma para escolher a sua primeira criatura.']);
   if (u.acao === 'curar') return J.jogador.time.length ? descansar() : faixa('Luz do farol', 'Fale com a Anselma primeiro');
+  if (u.acao === 'afinidade') return abrirAfinidade();
   if (u.acao === 'aparencia') return aparencia();
   if (u.acao === 'trofeus') return trofeus();
   if (u.acao === 'emblemas') return emblemas();

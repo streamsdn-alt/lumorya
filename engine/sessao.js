@@ -7,7 +7,7 @@ import { tentarCaptura, seguraNivel } from './captura.js';
 import { sortearRecompensa, sortearPremioBoss, distribuirXp, pagar } from './recompensas.js';
 import { bausDoDia, eventosAgora, passoBosses, bossVisivel, climas, lendarioAgora } from './vivo.js';
 import { Aparicoes } from './aparicoes.js';
-import { xpDoLumeiro, multDaCaptura, obedece, melhorar, refinar, aumentarMochila, cabe } from './lumbra.js';
+import { xpDoLumeiro, multDaCaptura, obedece, melhorar, refinar, aumentarMochila, cabe, escolherAfinidade, afinar } from './lumbra.js';
 import { usarItem, equipar } from './inventario.js';
 import { comprarItem, venderItem, ofertasDoDia, comprarCriatura, venderCriatura } from './comercio.js';
 import { novasConquistas } from './conquistas.js';
@@ -16,6 +16,7 @@ import { gerarMundo, regiaoEm } from './mundo.js';
 import { ACHADO, SINOS } from '../content/lugares.js';
 import { ESPECIES, ehLendario } from '../content/especies.js';
 import { ITENS } from '../content/itens.js';
+import { VIAGEM } from '../content/porto.js';
 import { REGIOES, REGIAO, MAPAS, MAPA_INICIAL, cidadeDe, mapaDaRegiao } from '../content/regioes.js';
 import { SALAS } from '../content/interiores.js';
 import { ENCONTROS } from '../content/encontros.js';
@@ -49,14 +50,14 @@ import { completarFora, premioDaExpedicao } from './rua.js';
 import { semanaAtual } from './semana.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO, PINTURA, CANTEIROS, JARDIM, NO_CERCADO, EXPEDICAO } from '../content/rua.js';
 import { FESTAS, festaDe, presenteDaFesta } from '../content/festas.js';
-export const METODOS = ['pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'escolherInicial', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'viajar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'acenderPortal', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos'];
+export const METODOS = ['pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'escolherInicial', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'viajar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'acenderPortal', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
 
 export class Sessao {
   // o: { agora(): ms, mundo, quem: id de quem joga, aoBossMorto(aparição),
   //      vivo: { ler() → estado do mundo cooperativo (ou null se joga sozinho), gravar(estado), idMundo(), abertas() → regiões abertas no mundo, jogadores() → [[x, y]] } }
   constructor(jogador, rng, o = {}) { this.j = jogador; this.rng = rng; this.agora = o.agora || (() => Date.now()); this.m = o.mundo || mundoPadrao(jogador.mapa); this.o = o; this.b = null; this.regiao = cidadeDe(jogador.mapa); this.seq = 0; }
   // as aparições fixas: no servidor, uma lista só para todos (o.aparicoes); sozinho, a da própria sessão
-  ap() { return this.o.aparicoes || (this.minhas ||= new Aparicoes(this.m, this.rng, this.agora)); }
+  ap() { const A = this.o.aparicoes; return A ? (A.de ? A.de(this.j.mapa) : A) : ((this.minhas ||= {})[this.j.mapa] ||= new Aparicoes(this.m, this.rng, this.agora)); }   // cada ilha tem a sua lista
   teto() { return tetoDe(this.j); }
   // quem saiu do jogo no meio de uma batalha solta a criatura
   largar() { if (this.b && this.b.aparicao) this.ap().soltar(this.b.aparicao, this.quem()); }
@@ -97,6 +98,7 @@ export class Sessao {
   chamar(metodo, args = []) {
     if (!METODOS.includes(metodo)) return nao('Pedido desconhecido.');
     this.fez = []; let r; try { r = this[metodo](...args); } catch (e) { return nao('Pedido inválido.'); }
+    afinar(this.j);   // quem entrou ou saiu do time e do armazém ganha ou perde o brilho da Afinidade
     if (this.fez.length) r.diarias = this.fez;   // tarefas do dia que terminaram agora, já pagas
     const novas = novasConquistas(this.j); for (const k of novas) this.j.conquistas[k] = this.agora();
     if (novas.length) r.conquistas = novas;
@@ -138,6 +140,13 @@ export class Sessao {
     if (!para) return nao('Não há portal lá.'); if (j.sala || !de || !j.portais[de.id] || this.longe(de.x, de.y, PORTAL.alcance)) return nao('Chegue perto de um portal aceso.');
     if (para === de) return nao('Você já está aqui.'); if (!j.portais[para.id]) return nao('Esse portal ainda está apagado. Vá até ele uma vez.');
     const r = this.entrarRegiao(para.id); if (!r.ok) return r; this.passo = null; this.monta = null; return { ...r, x: para.x, y: para.y };
+  }
+  // o Vaga-lume: da praça do farol para a Enseada do Cais, e de volta. O time, a mochila e o armazém vão junto.
+  navegar() {
+    if (this.b) return nao('Em batalha.'); const j = this.j, M = this.M(), para = MAPAS[VIAGEM[M.id]]; if (!para) return nao('O barco não sai daqui.');
+    if (j.sala || this.regiao !== M.embarque) return nao(`O barco sai ${M.id === 'ilha1' ? 'da praça do farol' : 'da Enseada do Cais'}.`); if (!this.acordado()) return nao(this.tem() ? 'Descanse o time antes de viajar.' : 'Fale com a Anselma primeiro.');
+    const primeira = !j.viagens; mais(j, 'viagens'); j.mapa = para.id; this.m = mundoPadrao(para.id); this.regiao = para.embarque; this.passo = null; this.monta = null; const r = this.entrarRegiao(para.embarque);
+    return { ok: true, primeira, nova: r.nova, mapa: para.id, nome: para.nome, ...para.chegada };
   }
   montar(modo) {
     if (this.b || this.j.sala) return nao('Agora não.'); const M = MONTARIA[String(modo)]; if (!M || !Object.hasOwn(MONTARIA, String(modo))) return nao('Agora não.');
@@ -191,7 +200,7 @@ export class Sessao {
   // casas da Cidade: a sala fica na gravação. Dentro de casa a região continua sendo a Cidade (comércio e cura só valem ali).
   entrarSala(id) {
     if (this.b) return nao('Em batalha.');
-    const s = SALAS[String(id)]; if (!s || s.mapa !== this.j.mapa) return nao('Essa porta não abre.');
+    const s = SALAS[String(id)]; if (!s || (s.mapa !== this.j.mapa && !s.todas)) return nao('Essa porta não abre.');
     if (this.regiao !== this.cidade()) return nao(`Essa casa fica ${this.M().naCidade}.`);
     this.j.sala = String(id); return { ok: true, sala: this.j.sala };
   }
@@ -220,7 +229,7 @@ export class Sessao {
   curar() {
     // a cura completa é na luz do farol, de graça. A fogueira devolve metade da vida ao time, com intervalo. A fonte da praça é enfeite.
     if (this.b) return nao('Em batalha.'); const j = this.j;
-    if (this.regiao === this.cidade()) { if ((SALAS[j.sala] || {}).servico !== 'enfermaria' && !this.naPortaDaCura()) return nao('A luz que cura fica no farol, de graça.'); for (const m of [...j.time, ...j.armazem]) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
+    if (this.regiao === this.cidade()) { if ((SALAS[j.sala] || {}).servico !== 'enfermaria' && !this.naPortaDaCura()) return nao(`A luz que cura fica ${this.M().luz}, de graça.`); for (const m of [...j.time, ...j.armazem]) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
     if (this.naVilaDeFora('descanso')) { for (const m of j.time) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
     if (!DESCANSOS.some(d => d.regiao === this.regiao)) return nao('Aqui não há onde descansar.');
     const agora = this.agora(), falta = (j.fogueira || 0) + FOGUEIRA.espera * 60000 - agora; if (falta > 0 && falta <= FOGUEIRA.espera * 60000) return nao(`A fogueira está fraca. Volte em ${Math.ceil(falta / 60000)} min.`);
@@ -297,7 +306,7 @@ export class Sessao {
     if (m.hp <= 0) return nao(`${nomeProprio(m)} desmaiou. Cure o time primeiro.`);
     const dia = this.dia(), cabe = cabeHoje(m, tipo, dia) > 0;
     if (I.item) {
-      if (!(this.j.itens[I.item] > 0)) return nao(`Você não tem ${ITENS[I.item].nome}. O Nico vende na Loja.`);
+      if (!(this.j.itens[I.item] > 0)) return nao(`Você não tem ${ITENS[I.item].nome}. A Loja vende.`);
       if (!cabe) return nao(`${nomeProprio(m)} já comeu bastante por hoje.`);
       if (--this.j.itens[I.item] <= 0) delete this.j.itens[I.item];
     }
@@ -326,7 +335,7 @@ export class Sessao {
     this.b = { s: criarBatalha(tipo, this.j.time, inimigos), id: (tipo === 'selvagem' ? 'b' : 'd') + this.agora().toString(36) + (++this.seq), regiao: this.regiao, ia: 0, ...extra };
     return { ok: true, b: this.estado().b };
   }
-  pronto() { return this.b ? nao('Já em batalha.') : !this.acordado() ? nao('Sem criatura de pé. Descanse na luz do farol.') : null; }
+  pronto() { return this.b ? nao('Já em batalha.') : !this.acordado() ? nao(`Sem criatura de pé. Descanse ${this.M().luz}.`) : null; }
   encontrar(fichaId) {
     const e = this.pronto(); if (e) return e;
     const eu = this.quem(), A = this.ap(), q = A.achar(String(fichaId)); if (!q || q.bicho.regiao !== this.regiao || this.j.sala) return nao('Essa criatura já foi embora.');
@@ -440,7 +449,7 @@ export class Sessao {
     encerrar(s);
     if (tipo === 'derrota' || tipo === 'fuga') for (const m of lutou) anotarBatalha(m, tipo === 'derrota' ? 'd' : 'f', contra, agora);   // derrota e fuga entram na ficha, mas nunca tiram vínculo
     if (tipo === 'derrota' && B.tutorial) { for (const m of j.time) m.hp = atributos(m).hp; linhas.push('Foi só um treino: a Anselma já cuidou do seu time. Tente de novo quando quiser.'); R.tutorial = j.tutorial.passo; }   // perder o treino não tira ninguém do farol
-    else if (tipo === 'derrota') { for (const m of j.time) m.hp = atributos(m).hp; this.regiao = this.cidade(); j.sala = 'laboratorio'; this.passo = null; linhas.push(`Suas criaturas desmaiaram. Você acordou no farol, com o time recuperado, sem perder nada.`); }
+    else if (tipo === 'derrota') { for (const m of j.time) m.hp = atributos(m).hp; this.regiao = this.cidade(); j.sala = this.M().sala; this.passo = null; linhas.push(`Suas criaturas desmaiaram. Você acordou ${this.M().luz}, com o time recuperado, sem perder nada.`); }
     if (B.lendario && tipo !== 'captura') linhas.push(`${forma(inimigo).nome} voltou para o céu.`);
     resumo.outras = linhas.filter(l => !sabidas.has(l));
     this.b = null; R.s = s; return R;
@@ -482,7 +491,7 @@ export class Sessao {
     }
     return { ok: true, lista, feitas: Object.keys(j.missoes.feitas).length, total: MISSOES.length };
   }
-  comMorador(M) { return this.b ? nao('Em batalha.') : M && (M.mapa || 'ilha1') !== this.j.mapa ? nao('Essa pessoa mora em outra ilha.') : this.regiao !== this.cidade() || this.j.sala ? nao(`Os moradores ficam na praça ${this.M().daCidade}.`) : !this.j.time.length && !this.j.armazem.length ? nao('Fale com a Anselma primeiro.') : null; }
+  comMorador(M) { return this.b ? nao('Em batalha.') : M && (M.mapa || 'ilha1') !== this.j.mapa ? nao('Essa pessoa mora em outra ilha.') : this.regiao !== this.cidade() || this.j.sala ? nao(`Os moradores ficam na praça ${this.M().daCidade}.`) : !this.j.time.length && !this.j.armazem.length ? nao(this.j.mapa === MAPA_INICIAL ? 'Fale com a Anselma primeiro.' : 'Você precisa de uma criatura.') : null; }
   aceitarMissao(id) {
     const M = MISSAO[String(id)], e = this.comMorador(M), ms = this.j.missoes; if (e) return e; if (!M) return nao('Missão desconhecida.');
     if (ms.feitas[M.id]) return nao('Essa missão já foi feita.'); if (ms.ativas[M.id]) return nao('Você já aceitou essa missão.');
@@ -505,7 +514,7 @@ export class Sessao {
       const conta = M.tipo === 'vencer' ? tipo === 'vitoria' && inimigos.some(m => ESPECIES[m.sp].el === M.el || familiaDe(ESPECIES[m.sp].el) === M.el) : M.tipo === 'capturar' && tipo === 'captura';
       if (!conta || a.n >= M.n) continue; a.n++;
       const quem = (MORADORES.find(q => q.id === M.de) || {}).nome || 'um morador';
-      linhas.push(a.n >= M.n ? `Missão pronta: ${M.titulo}. Volte para falar com ${quem} na Cidade.` : `Missão (${M.titulo}): ${a.n} de ${M.n}.`); (R.missoes ||= []).push({ id, n: a.n, total: M.n });
+      linhas.push(a.n >= M.n ? `Missão pronta: ${M.titulo}. Volte para falar com ${quem} ${MAPAS[M.mapa || MAPA_INICIAL].naCidade}.` : `Missão (${M.titulo}): ${a.n} de ${M.n}.`); (R.missoes ||= []).push({ id, n: a.n, total: M.n });
     }
   }
 
@@ -545,10 +554,11 @@ export class Sessao {
   naVila(servico) {
     if (servico && this.naVilaDeFora(servico)) return null;
     const aqui = SALAS[this.j.sala], certa = Object.values(SALAS).find(s => s.mapa === this.j.mapa && s.servico === servico);
-    return this.b ? nao('Em batalha.') : this.regiao !== this.cidade() ? nao(`Isso só ${this.M().naCidade}.`) : servico && !certa ? nao('Isso só na Cidade do Farol.') : servico && !(aqui && aqui.servico === servico) ? nao(`Isso só ${certa.balcao}.`) : !this.j.time.length && !this.j.armazem.length ? nao('Fale com a Anselma primeiro.') : null;
+    return this.b ? nao('Em batalha.') : this.regiao !== this.cidade() ? nao(`Isso só ${this.M().naCidade}.`) : servico && !certa ? nao('Isso só na Cidade do Farol.') : servico && !(aqui && aqui.servico === servico) ? nao(`Isso só ${certa.balcao}.`) : !this.j.time.length && !this.j.armazem.length ? nao(this.j.mapa === MAPA_INICIAL ? 'Fale com a Anselma primeiro.' : 'Você precisa de uma criatura.') : null;
   }
   // ---------- a oficina da Iolanda e a mochila ----------
-  melhorarLumbra() { return this.naVila('oficina') || melhorar(this.j, this.rng); }
+  melhorarLumbra(comSelo) { return this.naVila('oficina') || melhorar(this.j, this.rng, comSelo === true); }
+  escolherAfinidade(luz) { return this.b ? nao('Em batalha.') : this.j.sala !== 'cristal' ? nao('Isso se faz dentro do Cristal, em Vitral.') : escolherAfinidade(this.j, luz); }
   refinar(para, vezes = 1) { return this.naVila('oficina') || refinar(this.j, para, vezes, this.rng); }
   aumentarMochila() { return this.naVila('loja') || aumentarMochila(this.j); }
   comprarItem(id, q) { return this.naVila('loja') || comprarItem(this.j, id, q); }
@@ -562,7 +572,7 @@ export class Sessao {
   // Compras só no balcão certo; arrumar, só dentro da própria casa. Visita nunca passa por aqui: quem chama é sempre o dono da sessão.
   pagarCompra(v) { if (this.j.caixotas < v) return nao(`Faltam ${MOEDA.texto(v - this.j.caixotas)}.`); this.j.caixotas -= v; return null; }
   comprarRoupa(id) {
-    const e = this.naVila('roupas'); if (e) return e; if (!Object.hasOwn(ROUPAS, id)) return nao('A Mirela não tem isso.'); const R = ROUPAS[id];
+    const e = this.naVila('roupas'); if (e) return e; if (!Object.hasOwn(ROUPAS, id)) return nao('Essa peça não existe aqui.'); const R = ROUPAS[id];
     if (this.j.roupas[id]) return nao('Você já tem essa.'); if (R.semana && !roupasDaSemana(this.dia()).includes(id)) return nao('Essa não está à venda nesta semana.');
     const f = this.pagarCompra(R.preco); if (f) return f; this.j.roupas[id] = this.dia(); return { ok: true, id, nome: R.nome, total: R.preco };
   }
@@ -615,7 +625,7 @@ export class Sessao {
     return { ok: true };
   }
   // armazém: ver, pode em qualquer lugar; guardar e levar, só no farol
-  noArmazem() { return (SALAS[this.j.sala] || {}).servico !== 'enfermaria' ? nao('O armazém fica no farol.') : null; }
+  noArmazem() { return (SALAS[this.j.sala] || {}).servico !== 'enfermaria' ? nao(`O armazém fica ${this.M().luz}.`) : null; }
 
   // ---------- lendários: o Sorvhael no céu dos Campos ----------
   // A hora, o minuto e o lugar são iguais para todos (engine/vivo.js, lendarioAgora). Só encosta nele quem já é um Lumeiro forte.

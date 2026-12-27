@@ -61,6 +61,11 @@ export function criarCidade() {
     portao_norte: grande('portao_norte', 32.5, { sombra: false }), portao_norte_f: grande('portao_norte_f', 33, { sombra: false, sobe: -3 }), portao_sul: grande('portao_sul', 33, { sombra: false, sobe: -12 }), portao_sul_f: grande('portao_sul_f', 33, { sombra: false, sobe: -3 }),
     portao_leste: grande('portao_leste', 7.5, { sombra: false }), portao_leste2: grande('portao_leste2', 7.5, { sombra: false }), portao_leste2_f: grande('portao_leste2_f', 7.5, { sombra: false, folhas: arte('portao_folha', { grande: true })[0] }),
     portao_oeste: grande('portao_oeste', 25.5, { sombra: false }), portao_oeste_f: grande('portao_oeste2_f', 7.5, { sombra: false }), portao_leste_f: grande('portao_leste2_f', 7.5, { sombra: false }), portao_oeste2: grande('portao_oeste2', 25.5, { sombra: false }), portao_oeste2_f: grande('portao_oeste2_f', 7.5, { sombra: false, folhas: arte('portao_folha', { grande: true })[0] }),
+    // Vitral: medidas tiradas dos desenhos, em pontos da tela
+    cristal_vitral: solto('cristal_vitral', { eixo: 35.5, sombra: true, porta: [28, 65, 15, 20], janelas: [], clarao: [35, 32, 92, '210,150,255'] }),
+    vitral_rosacea: solto('vitral_rosacea', { eixo: 40, sombra: true, porta: [47, 64, 11, 17], janelas: [[42, 34, 18, 18]], clarao: [51, 43, 44, '255,150,220'] }), vitral_torre: solto('vitral_torre', { eixo: 32, sombra: true, porta: [27, 74, 12, 17], janelas: [[28, 44, 9, 12]] }),
+    vitral_oficina: solto('vitral_oficina', { eixo: 40, sombra: true, porta: [22, 65, 17, 18], janelas: [[16, 30, 28, 26]], fumaca: [62, 2], clarao: [30, 43, 48, '255,170,80'] }), vitral_hera: solto('vitral_hera', { eixo: 32, sombra: true, porta: [19, 67, 11, 19], janelas: [[42, 60, 9, 12]] }),
+    poste_violeta: solto('poste_violeta', { eixo: 6, janelas: [[11, 12, 6, 8]] }), fonte_vitral: solto('fonte_vitral', { ambiente: 'fonte' }), vagalume: solto('vagalume', { sobe: -8 }),
     naufragio: { q: arte('g_nau') },
     cercado_fora: cercadinho(), poste: solto('poste', { eixo: 4, janelas: [[10.5, 9, 4, 6]] }),
     ...Object.fromEntries('banco caixas barril poco placa placa_mare sino jardineira cerca_viva cerca vaso_flor vaso_bola carrinho mesinha banca canteiro mural'.split(' ').map(n => [n, solto(n)])),

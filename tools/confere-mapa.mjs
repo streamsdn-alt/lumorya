@@ -1,12 +1,12 @@
 // Mostra um resumo da ilha gerada: alcance por região, pontos fora do alcance e tempos. Uso: node tools/confere-mapa.mjs
-import { gerarMundo, CHAO } from '../engine/mundo.js';
+import { gerarMundo, CHAO, partidas } from '../engine/mundo.js';
 import { portaisDe, obstaculosDe } from '../engine/caminhos.js';
 import { pontosDeExploracao } from '../engine/exploracao.js';
 import { lugares } from '../engine/vivo.js';
 import { REGIOES } from '../content/regioes.js';
 import { MORADORES } from '../content/moradores.js';
-for (const id of ['ilha1']) {
-  const t0 = performance.now(), m = gerarMundo(id), t1 = performance.now(), { w, h } = m, v = new Uint8Array(w * h), f = [[Math.floor(m.inicio.x), Math.floor(m.inicio.y)]]; v[f[0][1] * w + f[0][0]] = 1;
+for (const id of ['ilha1', 'ilha2']) {
+  const t0 = performance.now(), m = gerarMundo(id), t1 = performance.now(), { w, h } = m, v = new Uint8Array(w * h), f = partidas(m); for (const [x, y] of f) v[y * w + x] = 1;
   for (let i = 0; i < f.length; i++) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const x = f[i][0] + a, y = f[i][1] + b, k = y * w + x; if (v[k] || m.solido[k]) continue; v[k] = 1; f.push([x, y]); }
   const L = lugares(m), falta = L2 => L2.filter(p => { const x = Math.floor(p.x), y = Math.floor(p.y); return ![[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([a, b]) => v[(y + b) * w + x + a]); }).map(p => p.id || p.nome);
   console.log(`== ${id}: ${(t1 - t0).toFixed(0)} ms, ${f.length} tiles a pé, ${m.estruturas.length} estruturas`);

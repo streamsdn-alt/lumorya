@@ -1,5 +1,6 @@
 // Menu do mundo (1.16): seis abas (Time, Mochila, Mapa, Diário, Coleção, Perfil) e a engrenagem das Opções. Aqui moram a barra, as chaves de dentro das abas, o Time e a Mochila.
 // As outras telas moram em menu2.js (Mapa, Conquistas), bestiario.js, diario.js (Missões, Guia) e online.js (Jogo, Amigos, Conta).
+import { SALAS } from '../content/interiores.js';
 import { J, $ } from './jogo.js';
 import { atributos, forma, elemento, podeEvoluir, ultimaForma } from '../engine/criatura.js';
 import { ESPECIES } from '../content/especies.js';
@@ -23,6 +24,7 @@ import { espacos, usados, obedece } from '../engine/lumbra.js';
 import { marcaDe } from '../engine/unico.js';
 import { NOME_DA_MARCA } from '../content/unico.js';
 
+const naLuz = sala => (SALAS[sala] || {}).servico === 'enfermaria';   // o farol ou o Cristal: onde fica o armazém
 const M = { aba: 'time', sub: { time: 'time', diario: 'missoes', conf: 'jogo', perf: 'perfil' }, sel: null, item: null, aviso: '', filtro: '', cat: '' };
 const CAT = { consumivel: 'Consumíveis', mimo: 'Mimos', caixa: 'Pilhas', prisma: 'Prismas', material: 'Materiais' };
 export const ABAS = [['time', 'Time', 'pata', '#22b8a6'], ['inv', 'Mochila', 'mochila', '#d9a05a'], ['mapa', 'Mapa', 'mapa', '#7fc46a'], ['diario', 'Diário', 'diario', '#e23d2f'], ['best', 'Coleção', 'livro', '#3f9cf0'], ['perf', 'Perfil', 'i_perfil', '#22b8a6'], ['conf', 'Opções', 'engrenagem', '#8a7f99']];
@@ -31,7 +33,7 @@ const ANTIGA = { conq: ['diario', 'conq'], on: ['perf', 'amigos'] };
 // as chaves de dentro de cada aba: [valor, texto]. Sem chaves, a aba é uma tela só.
 function chavesDaAba() {
   const jog = J.jogador;
-  if (M.aba === 'time') return jog.armazem.length || jog.sala === 'laboratorio' ? [['time', `Time ${jog.time.length}/6`], ['arm', `Armazém ${jog.armazem.length}`]] : null;
+  if (M.aba === 'time') return jog.armazem.length || naLuz(jog.sala) ? [['time', `Time ${jog.time.length}/6`], ['arm', `Armazém ${jog.armazem.length}`]] : null;
   if (M.aba === 'diario') return [['missoes', 'Missões'], ['conq', 'Conquistas'], ...(O.conta ? [['rank', 'Ranking']] : []), ['guia', 'Guia']];
   if (M.aba === 'conf') return $('#menu').classList.contains('so') ? null : [['jogo', 'Som e luta'], ['tela', 'Tela'], ['conta', 'Conta']];
   if (M.aba === 'perf') return [['perfil', 'Meu perfil'], ['amigos', 'Amigos']];
@@ -66,7 +68,7 @@ function comSeta(s, m, i) { const v = (m.uni || [])[i] || 0; if (Math.abs(v) < 3
 // o texto longo: golpes explicados, vínculo e história da criatura
 const fichaCompleta = m => janela(nomeProprio(m), 'fichaToda', (c, b, fecha) => { c.append(familia(m)); for (const h of m.hab) c.append(golpe(h, () => {}, 'lido')); blocoIdentidade(c, m); c.querySelectorAll('details').forEach(x => { x.open = true; }); b.append(botao('Fechar', () => fecha(), 'pri')); });
 function detalheCriatura(d, m, noTime) {
-  const a = atributos(m), E = ESPECIES[m.sp], jog = J.jogador, noFarol = jog.sala === 'laboratorio';
+  const a = atributos(m), E = ESPECIES[m.sp], jog = J.jogador, noFarol = naLuz(jog.sala);
   const topo = el('div', 'mtopo'), qd = el('div', 'quadro'); qd.style.background = `linear-gradient(${ELEMENTOS[E.el].cor}66, #1e305a 75%)`; qd.append(retrato(m, 76, { anima: true }));
   const info = el('div', 'minfo'); info.append(el('h3', '', nomeProprio(m)), el('p', '', `${m.apelido ? forma(m).nome + ' · ' : ''}Nível ${m.lv} · ${E.esp}`));
   const chips = el('p', 'chips'), rar = el('i', 'el', RARO[E.raridade]); rar.style.background = COR_RARO[E.raridade]; chips.append(chipsDeTipos(E), rar); if (m.shiny) chips.append(el('i', 'el sh', 'Prismático ✦')); if (marcaDe(m)) chips.append(el('i', 'el marca', NOME_DA_MARCA[marcaDe(m)])); if (noTime && jog.time[0] === m) chips.append(el('i', 'el lid', 'Líder')); info.append(chips);
@@ -137,7 +139,7 @@ function tabItens(L, D) {
     const it = ITENS[M.item], topo = el('div', 'mtopo'), info = el('div', 'minfo'), rar = el('i', 'el', RARO[it.raridade]); rar.style.background = COR_RARO[it.raridade];
     const chips = el('p', 'chips'); chips.append(rar, el('i', 'el', CAT[it.cat])); info.append(el('h3', '', it.nome), chips, el('p', '', `Você tem ${jog.itens[M.item]}${it.valor ? ` · a Loja paga ${MOEDA.curto(it.valor)}` : ''}`)); topo.append(quadroDoItem(M.item, 'g'), info); D.append(topo, el('p', '', it.desc));
     // o botão só aparece quando dá para usar aqui; pilha e item de energia dizem onde se usam
-    if (it.cat === 'caixa') D.append(el('p', 'nota', 'Vai na Lumbra, na batalha.')); else if (it.cat === 'material') D.append(el('p', 'nota', 'Leve para a Iolanda, na oficina.')); else if (it.usa.energia) D.append(el('p', 'nota', 'Usa-se na batalha.'));
+    if (it.cat === 'caixa') D.append(el('p', 'nota', 'Vai na Lumbra, na batalha.')); else if (it.cat === 'material') D.append(el('p', 'nota', 'Usa-se na oficina.')); else if (it.usa.energia) D.append(el('p', 'nota', 'Usa-se na batalha.'));
     else { const ops = el('div', 'ops'); ops.append(botao('Usar', () => usar(M.item), 'pri', !jog.time.length)); D.append(ops); }
   }
 }
@@ -175,7 +177,7 @@ function ajustarBarra() { const b = document.querySelector('#menu .mbar'); if (!
 export function abrirMenu(aba = 'time', sel, so = false) {
   if (J.modo !== 'mundo') return; let [a, sub] = ANTIGA[aba] || String(aba).split(':'); if (!ABAS.some(x => x[0] === a)) a = 'time';
   const jog = J.jogador; if (sel) M.sel = sel;
-  if (a === 'time' && !sub) sub = sel ? (jog.armazem.some(m => m.id === sel) ? 'arm' : 'time') : jog.sala === 'laboratorio' && jog.armazem.length ? 'arm' : 'time';   // no farol, o terminal abre direto no armazém
+  if (a === 'time' && !sub) sub = sel ? (jog.armazem.some(m => m.id === sel) ? 'arm' : 'time') : naLuz(jog.sala) && jog.armazem.length ? 'arm' : 'time';   // no farol, o terminal abre direto no armazém
   if (sub) M.sub[a] = sub; M.aba = a; M.aviso = ''; J.modo = 'menu'; $('#menu').classList.toggle('so', !!so); $('#menu').hidden = false; desenhar(); subir(); ajustarBarra();
 }
 export function fecharMenu() { $('#menu').hidden = true; if (J.modo === 'menu') J.modo = 'mundo'; if (J.aoFecharMenu) { const f = J.aoFecharMenu; J.aoFecharMenu = null; f(); } }   // só devolve o mapa se era o menu que estava aberto (nunca tira o jogo de uma batalha ou conversa)

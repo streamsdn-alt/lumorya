@@ -38,11 +38,11 @@ const etiqueta = (preco, tem) => el('span', 'pv' + (tem ? ' tem' : ''), tem || M
 const PARTE = { chapeu: [0, 36], roupa: [22, 42], extra: [12, 44] }, CAMPO_DA_COR = { chapeu: 'chapeu', roupa: 'roupa', extra: 'extra' };
 const coresDe = p => (p === 'extra' ? CORES_DO_EXTRA : PECAS[p].cores);
 export function miniaturaDaPessoa(v, [y, h]) { const m = Object.assign(el('canvas'), { width: 34, height: h }); m.getContext('2d').drawImage(figuraPessoa(visualTreinador(v)), 7, y, 34, h, 0, 0, 34, h); return m; }
-export function abrirRoupas() {
+export function abrirRoupas(quem = 'Mirela') {
   const LADOS = [0, 1, 3, 2]; let parte = 'novo', sel = null, cor = null, lado = 0;
   const semana = roupasDaSemana(diaReal()), aVenda = id => !ROUPAS[id].semana || semana.includes(id) || J.jogador.roupas[id];
   const comRoupa = (id, k) => { const [campo, t] = campoDaRoupa(id), p = id.split(':')[0]; return { ...J.eu.visual, [campo]: t, ...(k ? { [CAMPO_DA_COR[p]]: k } : p === 'extra' && !J.eu.visual.extra ? { extra: CORES_DO_EXTRA[0] } : {}), ...(p === 'chapeu' ? { bone: '' } : {}) }; };
-  return janela('Ateliê da Mirela', 'loja2', (c, b, fecha, titulo) => {
+  return janela('Ateliê da ' + quem, 'loja2', (c, b, fecha, titulo) => {
     const palco = el('div', 'pPalco'), cv = Object.assign(el('canvas', 'pBoneco'), { width: PW, height: PH }), x = cv.getContext('2d'), corpo = el('div', 'lj2');
     const pinta = () => { x.clearRect(0, 0, PW, PH); x.drawImage(folhaPessoa(visualTreinador(sel ? comRoupa(sel, cor) : J.eu.visual)), quadroParado(performance.now() / 1000, 0, false) * PW, LADOS[lado] * PH, PW, PH, 0, 0, PW, PH); };
     const rel = setInterval(() => { if (!cv.isConnected) return clearInterval(rel); pinta(); }, 150), gira = d => { lado = (lado + d + 4) % 4; pinta(); };

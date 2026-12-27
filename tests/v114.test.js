@@ -79,5 +79,5 @@ test('personagem: a conta guarda formatos e cores; conta antiga com cor fora da 
 test('chão: todo chão tem força de textura, e a calçada da Cidade é lisa (sem grade de tijolos)', () => {
   for (const [nome, c] of Object.entries(CHAOS)) { assert.match(c[0], /^#[0-9a-f]{6}$/i, nome); if (c[3] != null) assert.ok(c[3] > 0 && c[3] <= 1, `${nome}: força ${c[3]}`); }
   assert.equal(CHAOS.calcada[1], 'liso'); assert.ok(CHAOS.calcada[3] <= 0.5);
-  assert.deepEqual(Object.keys(CHAOS).filter(k => CHAOS[k][1] === 'tijolo'), ['rua'], '1.25: só as ruas da cidade têm tijolo'); assert.ok(CHAOS.rua[3] <= 0.4, 'e bem suave');
+  assert.deepEqual(Object.keys(CHAOS).filter(k => CHAOS[k][1] === 'tijolo'), ['rua', 'rua_vitral'], '1.25: só as ruas das cidades têm tijolo'); assert.ok(CHAOS.rua[3] <= 0.4, 'e bem suave');
 });

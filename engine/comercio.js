@@ -1,4 +1,4 @@
-// Comércio: loja do Nico (itens) e mercado da Berga (criaturas). Regras puras; valem igual no navegador e no servidor.
+// Comércio: lojas do Nico e do Péricles (itens) e mercado da Berga (criaturas). Regras puras; valem igual no navegador e no servidor.
 import { ITENS } from '../content/itens.js';
 import { ESPECIES } from '../content/especies.js';
 import { MERCADO, MOEDA } from '../content/regras.js';
@@ -9,14 +9,14 @@ import { cabe } from './lumbra.js';
 const inteiro = q => Number.isInteger(q) && q > 0 && q <= 99;
 export const itensDaLoja = () => Object.keys(ITENS).filter(k => ITENS[k].preco);
 export function comprarItem(jog, id, q = 1) {
-  const it = ITENS[id]; if (!it || !it.preco) return { ok: false, motivo: 'O Nico não vende isso.' };
+  const it = ITENS[id]; if (!it || !it.preco) return { ok: false, motivo: 'Isso não está à venda.' };
   if (!inteiro(q)) return { ok: false, motivo: 'Quantidade inválida.' };
   const total = it.preco * q; if (jog.caixotas < total) return { ok: false, motivo: `Faltam ${MOEDA.texto(total - jog.caixotas)}.` };
   if (!cabe(jog, id, q)) return { ok: false, motivo: 'A mochila está cheia.' };
   jog.caixotas -= total; jog.itens[id] = (jog.itens[id] || 0) + q; return { ok: true, total };
 }
 export function venderItem(jog, id, q = 1) {
-  const it = ITENS[id]; if (!it || !it.valor) return { ok: false, motivo: 'O Nico não compra isso.' };
+  const it = ITENS[id]; if (!it || !it.valor) return { ok: false, motivo: 'Isso ninguém compra aqui.' };
   if (!inteiro(q) || (jog.itens[id] || 0) < q) return { ok: false, motivo: 'Você não tem tudo isso.' };
   jog.itens[id] -= q; if (!jog.itens[id]) delete jog.itens[id];
   const total = it.valor * q; jog.caixotas += total; if (jog.cont) jog.cont.vendas = (jog.cont.vendas || 0) + 1; return { ok: true, total };

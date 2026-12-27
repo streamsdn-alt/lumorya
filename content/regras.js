@@ -1,6 +1,6 @@
 // Números centrais do Lumorya. Mudar o jogo começa por aqui. São valores de teste (docs/origem/lumorya-documento-final.md).
 import { LUZES, TABELA_XP, TABELA_LUMBRA } from './dados.js';
-export const VERSAO = '0.5.0';
+export const VERSAO = '0.6.0';
 export const NIVEL_MAX = 60;
 // Tetos de nível, para o Lumeiro e para as criaturas dele: cada Fagulha libera o próximo.
 export const TETOS = [10, 16, 22, 28, 30, 40, 48, 56, 60];
@@ -62,6 +62,9 @@ export const LENDARIO = {
   ioruamel: { mapa: 'ilha1', regiao: 'bosque', vez: 3, nivel: 60 },
   naluve: { mapa: 'ilha1', regiao: 'lago', vez: 6, nivel: 60 },
   varkhendu: { mapa: 'ilha1', regiao: 'vulcao', vez: 5, nivel: 60 },
+  yelune: { mapa: 'ilha2', regiao: 'pico', vez: 0, nivel: 60 },
+  othumare: { mapa: 'ilha2', regiao: 'canion', vez: 1, nivel: 60 },
+  kuzael: { mapa: 'ilha2', regiao: 'ruinas2', vez: 4, nivel: 60 },
   roda: 7, horas: 21, dura: 5, lumeiroMin: 55, fuso: -3, lugares: 3, chefe: { vida: 1.7, forca: 1.12 }, ia: 2,
 };
 
@@ -74,8 +77,12 @@ export const CAPTURA = {
   porLumbra: { comum: 0.25, incomum: 0.25, raro: 0.15, epico: 0.075, lendario: 0.025 },   // pontos por nível da Lumbra
   vidaBoa: 0.2, cheia: 0.25, condicao: 1.2, acimaDoLumeiro: 5,
 };
-// A oficina da Iolanda. Até o +10, falhar só gasta o material.
-export const LUMBRA = { max: 10, niveis: TABELA_LUMBRA.map(l => ({ sucesso: l.sucesso, ouro: l.ouro, fragmentos: l.fragmentos })), looks: [0, 5, 10] };
+// A oficina da Iolanda e a refinaria da Zoraide. Até o +10, falhar só gasta o material; daí em diante a Lumbra também desce um nível, a não ser que se use um Selo de Proteção.
+export const LUMBRA = { max: 20, seguroAte: 10, niveis: TABELA_LUMBRA.map(l => ({ sucesso: l.sucesso, ouro: l.ouro, fragmentos: l.fragmentos })), looks: [0, 5, 10, 15, 20] };
+// Afinidade: depois de vencer os dois Guardiões, o Lumeiro escolhe uma luz. A primeira escolha é de graça.
+export const AFINIDADE = { bonus: 1.03, troca: 50000 };
+// Mercado entre jogadores: a taxa some do jogo. Só aparece o que é de quem está online.
+export const BANCA = { taxa: 0.05, max: 6, precoMax: 1000000 };
 export const REFINARIA = { arcana: { de: 'caixa_comum', n: 3, ouro: 4, sucesso: 0.9 }, soberana: { de: 'caixa_arcana', n: 3, ouro: 15, sucesso: 0.9 } };
 export const FRAGMENTO = { captura: 1, especieNova: 3 };
 export const MOCHILA = { espacos: [30, 40, 50, 60], precos: [500, 2000, 8000], pilha: 99 };

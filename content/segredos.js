@@ -14,15 +14,39 @@ export const BAUS = [
   { id: 'b_vulcao2', lugar: 25, regiao: 'vulcao', itens: { caixa_arcana: 4, fragmento: 6 }, caixotas: 230 },
   { id: 'b_vulcao3', lugar: 26, especial: true, regiao: 'vulcao', itens: { caixa_soberana: 1, elixir: 1 }, caixotas: 320 },
 ];
-export const TODOS_BAUS = [...BAUS];
+export const BAUS2 = [
+  { id: 'b_canion1', lugar: 3, regiao: 'canion', itens: { pocao_grande: 3, caixa_arcana: 3 }, caixotas: 420 },
+  { id: 'b_canion2', lugar: 8, regiao: 'canion', itens: { elixir: 1, fragmento: 8 }, caixotas: 500 },
+  { id: 'b_canion3', lugar: 7, especial: true, regiao: 'canion', itens: { caixa_soberana: 2, reanimador: 2 }, caixotas: 700 },
+  { id: 'b_pico1', lugar: 11, regiao: 'pico', itens: { elixir: 1, caixa_arcana: 4 }, caixotas: 650 },
+  { id: 'b_pico2', lugar: 15, regiao: 'pico', itens: { elixir: 2, fragmento: 10 }, caixotas: 760 },
+  { id: 'b_pico3', lugar: 13, especial: true, regiao: 'pico', itens: { caixa_soberana: 3, fragmento: 6 }, caixotas: 1000 },
+  { id: 'b_ruinas1', lugar: 17, regiao: 'ruinas', itens: { elixir: 2, caixa_arcana: 5 }, caixotas: 950 },
+  { id: 'b_ruinas2', lugar: 16, regiao: 'ruinas', itens: { elixir: 2, fragmento: 12 }, caixotas: 1100 },
+  { id: 'b_ruinas3', regiao: 'ruinas', itens: { caixa_soberana: 3, reanimador: 2 }, caixotas: 1300 },
+  { id: 'b_fundas1', lugar: 25, regiao: 'ruinas2', itens: { elixir: 3, caixa_soberana: 1 }, caixotas: 1300 },
+  { id: 'b_fundas2', lugar: 22, regiao: 'ruinas2', itens: { elixir: 3, fragmento: 14 }, caixotas: 1500 },
+  { id: 'b_fundas3', lugar: 21, especial: true, regiao: 'ruinas2', itens: { caixa_soberana: 4, elixir: 2 }, caixotas: 2000 },
+  { id: 'b_fenda1', regiao: 'fenda', itens: { elixir: 3, fragmento: 16 }, caixotas: 1800 },
+  { id: 'b_fenda2', regiao: 'fenda', itens: { caixa_soberana: 3, elixir: 2 }, caixotas: 2200 },
+  { id: 'b_fenda3', especial: true, regiao: 'fenda', itens: { caixa_soberana: 6, reanimador: 3 }, caixotas: 3000 },
+];
+export const TODOS_BAUS = [...BAUS, ...BAUS2];
 // Pontos de descanso: fogueiras nas regiões avançadas (nenhuma nos Campos).
-export const DESCANSOS = [{ id: 'fogo_bosque', lugar: 11, regiao: 'bosque' }, { id: 'fogo_lago', lugar: 17, regiao: 'lago' }, { id: 'fogo_vulcao', lugar: 28, regiao: 'vulcao' }], TODOS_DESCANSOS = DESCANSOS;
+export const DESCANSOS = [{ id: 'fogo_bosque', lugar: 11, regiao: 'bosque' }, { id: 'fogo_lago', lugar: 17, regiao: 'lago' }, { id: 'fogo_vulcao', lugar: 28, regiao: 'vulcao' }];
+export const DESCANSOS2 = [{ id: 'fogo_canion', lugar: 2, regiao: 'canion' }, { id: 'fogo_pico', lugar: 10, regiao: 'pico' }, { id: 'fogo_ruinas', lugar: 18, regiao: 'ruinas' }, { id: 'fogo_fundas', regiao: 'ruinas2' }, { id: 'fogo_fenda', regiao: 'fenda' }];
+export const TODOS_DESCANSOS = [...DESCANSOS, ...DESCANSOS2];
 // Chefes: criaturas reforçadas, com muita vida. Quem guarda o mundo sorteia qual aparece, onde e quando (engine/vivo.js). A vida NÃO muda com o número de jogadores.
 const B = (id, nome, sp, est, lv) => ({ id, nome, sp, est, lv });
 export const BOSSES = { campo: [B('c_campo', 'Rei do Trigal', 'orek', 0, 8), B('c_campo2', 'Bola do Pomar', 'mofru', 0, 8), B('c_campo3', 'Voz do Meio-Dia', 'ogalu', 0, 9)],
   bosque: [B('c_bosque', 'Avô das Raízes', 'trundi', 1, 15), B('c_bosque2', 'Dona da Primavera', 'dhoskel', 1, 14), B('c_bosque3', 'Abraço da Mata', 'lhumbe', 1, 14)],
   lago: [B('c_lago', 'Três Marés', 'gludo', 1, 20), B('c_lago2', 'Gancho do Fundo', 'ghunko', 1, 21), B('c_lago3', 'Riso de Espuma', 'xufi', 1, 20)],
-  vulcao: [B('c_vulcao', 'Coração da Cratera', 'gombu', 2, 30), B('c_vulcao2', 'Serra de Brasa', 'druvo', 2, 30), B('c_vulcao3', 'Rei da Fornalha', 'yurzo', 2, 31)] };
+  vulcao: [B('c_vulcao', 'Coração da Cratera', 'gombu', 2, 30), B('c_vulcao2', 'Serra de Brasa', 'druvo', 2, 30), B('c_vulcao3', 'Rei da Fornalha', 'yurzo', 2, 31)],
+  canion: [B('c_canion', 'Muralha de Barro', 'tobrun', 2, 38), B('c_canion2', 'Duna que Anda', 'duxi', 2, 38), B('c_canion3', 'Cem Dedos de Luz', 'nhoko', 2, 39)],
+  pico: [B('c_pico', 'Lança do Inverno', 'nipro', 2, 46), B('c_pico2', 'Boca da Nevasca', 'pufru', 2, 46), B('c_pico3', 'Mil Olhos de Névoa', 'huomi', 2, 47)],
+  ruinas: [B('c_ruinas', 'Guarda das Colunas', 'dobrak', 2, 53), B('c_ruinas2', 'Escriba das Marcas', 'razhi', 2, 53), B('c_ruinas3', 'Fogo de Três Pontas', 'trive', 2, 54)],
+  ruinas2: [B('c_fundas', 'Quem Mudou de Rosto', 'unkelo', 2, 60), B('c_fundas2', 'Noite sem Teto', 'okhu', 2, 60), B('c_fundas3', 'Riso no Pó', 'pimfu', 2, 60)],
+  fenda: [B('c_fenda', 'Asa da Fenda', 'zhuma', 2, 60), B('c_fenda2', 'Silêncio de Âmbar', 'uzhelo', 2, 60), B('c_fenda3', 'Sino do Abismo', 'zondru', 2, 60)] };
 export const CHEFES = Object.entries(BOSSES).map(([regiao, l]) => ({ ...l[0], regiao }));
 // Tempos em minutos. moedas = multiplicador sobre a vitória comum de chefe.
 export const BOSS = {
@@ -36,8 +60,8 @@ export const BOSS = {
 export const CACA = { tentativas: 3, minutos: 15, max: 3, ajuda: 0.5 };
 export const CHEFE = BOSS;
 // Emblemas: um por região, na primeira vitória contra um chefe dali. Aparecem na casa do lumeiro.
-export const EMBLEMAS = { campo: 'Emblema do Trigo', bosque: 'Emblema da Folha', lago: 'Emblema da Onda', vulcao: 'Emblema da Brasa' };
-export const TITULO_EMBLEMAS = 'Guardião da Ilha do Farol', TODOS_EMBLEMAS = EMBLEMAS;
+export const EMBLEMAS = { campo: 'Emblema do Trigo', bosque: 'Emblema da Folha', lago: 'Emblema da Onda', vulcao: 'Emblema da Brasa', canion: 'Emblema do Âmbar', pico: 'Emblema do Gelo', ruinas: 'Emblema da Coluna', ruinas2: 'Emblema do Véu', fenda: 'Emblema da Fenda' };
+export const TITULO_EMBLEMAS = 'Guardião das Duas Ilhas', TODOS_EMBLEMAS = EMBLEMAS;
 export const VIVO = {
   bausDia: [3, 4],   // baús pequenos por dia, além dos três únicos de cada região
   eventos: { janelaMin: 120, chance: 0.75,
@@ -46,4 +70,4 @@ export const VIVO = {
 // Dia e noite: um dia de jogo dura 24 minutos reais. É só visual.
 export const CICLO = { minutosPorDia: 24, noite: [0.75, 0.25] };
 // O que o gerador do mundo esconde em cada mapa (engine/mundo.js)
-export const SEGREDOS = { ilha1: { baus: BAUS, chefes: CHEFES, passagem: null, descansos: DESCANSOS, cavaleiro: [] } };
+export const SEGREDOS = { ilha2: { baus: BAUS2, chefes: CHEFES, passagem: null, descansos: DESCANSOS2, cavaleiro: [] }, ilha1: { baus: BAUS, chefes: CHEFES, passagem: null, descansos: DESCANSOS, cavaleiro: [] } };

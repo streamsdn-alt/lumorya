@@ -1,4 +1,6 @@
 import { ESTRUTURAS, NPCS, INICIO } from './vila.js';
+import { ESTRUTURAS2, INICIO2 } from './vitral.js';
+import { PORTO2 } from './porto.js';
 // Regiões do mundo (ilha de 320×288 tiles, norte em cima). O terreno, as trilhas e as barreiras vêm da planta aprovada (content/mapas/).
 // chao: tile base · mata: densidade de árvores/pedras (0 a 1) · obst: objeto que bloqueia · enfeite: detalhe de chão · centro: a clareira do portal
 export const MUNDO = { w: 320, h: 288, tile: 16, semente: 20261226 };
@@ -10,11 +12,27 @@ const REGIOES1 = [   // a mesma ordem das letras da planta
   { id: 'vulcao', nome: 'Vulcão Rubro', luz: 'rubra', niveis: [20, 30], centro: [93, 157], chao: 'cinza', mata: 0.1, obst: 'pedra_quente', enfeite: 'brasa' },
 ];
 for (const r of REGIOES1) r.mapa = 'ilha1';
+// Ilha do Vitral: o gramado é o mesmo em todo lugar; a cor de cada região vem das árvores, das flores e dos cristais. chao2: o outro chão da região (manchas da planta)
+const REGIOES2 = [
+  { id: 'vitral', nome: 'Vitral', niveis: null, centro: [112, 200], chao: 'grama', mata: 0, obst: 'arvore', enfeite: 'flor' },
+  { id: 'canion', nome: 'Cânion Âmbar', luz: 'ambar', niveis: [30, 38], centro: [55, 165], chao: 'grama_ambar', chao2: 'terra_ambar', mata: 0.075, obst: 'cacto', enfeite: 'tufo_seco' },
+  { id: 'pico', nome: 'Pico Boreal', luz: 'boreal', niveis: [38, 46], centro: [108, 91], chao: 'grama_neve', chao2: 'neve', mata: 0.12, obst: 'pinheiro', enfeite: 'gelo' },
+  { id: 'ruinas', nome: 'Ruínas Altas', luz: 'violeta', niveis: [46, 53], centro: [255, 133], chao: 'grama_lilas', chao2: 'pedra_violeta', mata: 0.09, obst: 'coluna', enfeite: 'flor' },
+  { id: 'ruinas2', nome: 'Ruínas Fundas', luz: 'violeta', niveis: [53, 60], centro: [199, 211], chao: 'grama_lilas', chao2: 'pedra_violeta', mata: 0.12, obst: 'coluna', enfeite: 'flor' },
+  { id: 'cais', nome: 'Enseada do Cais', niveis: null, centro: [119, 236], chao: 'grama', chao2: 'areia', mata: 0.05, obst: 'arvore', enfeite: 'flor' },
+  { id: 'altar', nome: 'Altar dos Celestiais', niveis: null, centro: [28, 264], chao: 'neve', chao2: 'laje_vitral', mata: 0.03, obst: 'coluna', enfeite: 'flor' },
+  { id: 'fenda', nome: 'Fenda Sombria', niveis: [55, 60], centro: [296, 256], chao: 'pedra_sombria', chao2: 'pedra_violeta', mata: 0.1, obst: 'coluna', enfeite: 'cascalho' },
+];
+for (const r of REGIOES2) r.mapa = 'ilha2';
 // O mapa gerado guarda, em cada tile, o índice da região NESTA lista. Uma ilha nova entra no fim.
-export const REGIOES = [...REGIOES1];
+export const REGIOES = [...REGIOES1, ...REGIOES2];
 export const REGIAO = Object.fromEntries(REGIOES.map(r => [r.id, r]));
 export const MAPA_INICIAL = 'ilha1';
-export const MAPAS = { ilha1: { id: 'ilha1', nome: 'Ilha do Farol', mundo: MUNDO, regioes: REGIOES1, base: 0, cidade: 'vila', naCidade: 'na Cidade do Farol', daCidade: 'da Cidade do Farol', porto: null, estruturas: ESTRUTURAS, npcs: NPCS, inicio: INICIO, usos: [] } };
+// sala: onde quem perde acorda, onde o time se cura e onde fica o armazém
+export const MAPAS = {
+  ilha1: { id: 'ilha1', nome: 'Ilha do Farol', mundo: MUNDO, regioes: REGIOES1, base: 0, cidade: 'vila', naCidade: 'na Cidade do Farol', daCidade: 'da Cidade do Farol', praca: 'Praça da Cidade do Farol', sala: 'laboratorio', luz: 'no farol', aLuz: 'a luz do farol', embarque: 'vila', chegada: { x: 158.6, y: 168 }, porto: null, estruturas: ESTRUTURAS, npcs: NPCS, inicio: INICIO, usos: [] },
+  ilha2: { id: 'ilha2', nome: 'Ilha do Vitral', mundo: { ...MUNDO, semente: 20261227 }, regioes: REGIOES2, base: REGIOES1.length, cidade: 'vitral', naCidade: 'em Vitral', daCidade: 'de Vitral', praca: 'Praça de Vitral', sala: 'cristal', luz: 'dentro do Cristal', aLuz: 'a luz do Cristal', embarque: 'cais', chegada: { x: 112.4, y: 266.5 }, porto: PORTO2, estruturas: ESTRUTURAS2, npcs: [], inicio: INICIO2, usos: [] },
+};
 export const mapaDaRegiao = id => (REGIAO[id] || {}).mapa || null;
 export const cidadeDe = mapa => (MAPAS[mapa] || MAPAS[MAPA_INICIAL]).cidade;
 export const ehCidade = id => Object.values(MAPAS).some(M => M.cidade === id);

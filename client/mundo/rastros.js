@@ -10,7 +10,7 @@ export const R = { mexidas: new Map(), pegadas: [] };   // mexidas: tile → qua
 export function zerarRastros() { R.mexidas.clear(); R.pegadas.length = 0; }
 
 const nomeEm = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h ? null : CHAO[m.chao[ty * m.w + tx]];
-export const ehGrama = n => n === 'grama' || n === 'grama_escura';
+export const ehGrama = n => n.startsWith('grama');
 export const ehAgua = n => n === 'agua' || n === 'mar';
 // Moita: um tufo de capim em parte dos tiles de grama, sempre nos mesmos lugares (fora das trilhas e de onde há árvore ou flor).
 export function moitaEm(m, tx, ty) {

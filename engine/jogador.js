@@ -5,13 +5,13 @@ export function novoJogador() {
     missoes: { ativas: {}, feitas: {}, segue: null },   // segue (1.12): a missão acompanhada no HUD
     tutorial: { passo: 'oferta', feito: false }, capturas: {}, capturasParcial: false, premiosBest: {},
     explorados: {},
-    lendarios: {}, natal: {},
+    lendarios: {}, natal: {}, viagens: 0, afinidade: null,   // viagens de barco entre as ilhas · a luz escolhida depois dos dois Guardiões
     expedicao: null, semana: null, recordes: {}, festas: {},   // 1.22: criaturas fora numa expedição { time, h, de, ate } · a semana do ranking (engine/semana.js) · tempo de jogo ao vencer { joao: s } · presentes das festas { festa: { dia, n } }
     cacas: [],   // chances de captura de chefe abertas (engine/caca.js)
     atalhos: {}, achados: {},   // 2.0: porteiras abertas { id: dia } · achados, ninhos e sinos já pegos { id: dia }
     portais: {}, quebrados: {},   // 1.20: portais acesos { região: 1 } · obstáculos tirados { id: dia }
     economia: ECONOMIA.versao, roupas: {}, casa: casaNova(), diarias: null, fogueira: 0, perfil: { titulo: null, vitrine: [], soAmigos: false } };   // 1.19: economia (versão do ajuste do saldo) · roupas compradas · a casa · tarefas do dia · última fogueira (ms) · perfil
-    // lumeiro: nível e experiência de quem joga · lumbra: nível da lanterna (+0 a +10) · fagulhas { luz: dia } · mochila: quantas vezes cresceu · revanches { mestre: último dia } · missoes.segue: a acompanhada no HUD
+    // lumeiro: nível e experiência de quem joga · lumbra: nível da lanterna (+0 a +20) · fagulhas { luz: dia } · mochila: quantas vezes cresceu · revanches { mestre: último dia } · missoes.segue: a acompanhada no HUD
     // capturas: por espécie · explorados, achados, atalhos, quebrados { id: dia } · portais { região: 1 } · ovos de chefe · expedicao { time, h, de, ate } · natal { dia, n, gorro } · festas { festa: { dia, n } }
 }
 // completa campos que faltam em gravações antigas, sem apagar nada
@@ -25,6 +25,7 @@ export function normalizar(j) {
   if (j.expedicao && !(Array.isArray(j.expedicao.time) && j.expedicao.time.length)) j.expedicao = null;
   for (const k of ['quebrados', 'atalhos', 'achados']) if (typeof j[k] !== 'object' || !j[k]) j[k] = {};
   const n = novoJogador(); for (const k in n) if (j[k] == null && !['mercado', 'expedicao', 'semana'].includes(k)) j[k] = n[k];
+  if (j.afinidade && !Object.hasOwn(ELEMENTOS, j.afinidade)) j.afinidade = null; if (!(j.viagens >= 0)) j.viagens = 0;
   j.casa = completarCasa(j.casa); if (typeof j.roupas !== 'object') j.roupas = {}; if (typeof j.perfil !== 'object' || !Array.isArray(j.perfil.vitrine)) j.perfil = n.perfil;
   if (typeof j.missoes !== 'object' || !j.missoes.ativas || !j.missoes.feitas) j.missoes = { ativas: (j.missoes && j.missoes.ativas) || {}, feitas: (j.missoes && j.missoes.feitas) || {} };
   if (j.missoes.segue === undefined) j.missoes.segue = null;
@@ -37,13 +38,13 @@ export function normalizar(j) {
   if (antes113 && tem) j.itens.petisco = (j.itens.petisco || 0) + 3;   // presente de chegada da 1.13 para quem já jogava: três petiscos, uma vez só
   if (typeof j.lendarios !== 'object' || !j.lendarios) j.lendarios = {};   // 1.16: gravação de antes dos lendários e do barco
   if (!MAPAS[j.mapa]) j.mapa = MAPA_INICIAL;                                   // gravação de antes dos mapas, ou de um mapa que não existe mais
-  if (j.sala != null && !(SALAS[j.sala] && SALAS[j.sala].mapa === j.mapa)) j.sala = null;   // sala desconhecida: volta para a rua
+  if (j.sala != null && !(SALAS[j.sala] && (SALAS[j.sala].mapa === j.mapa || SALAS[j.sala].todas))) j.sala = null;   // sala desconhecida: volta para a rua
   return j;
 }
 // ---- tempo do mundo
 import { CICLO } from '../content/segredos.js';
 import { PERIODOS } from '../content/regras.js';
-import { ECONOMIA } from '../content/regras.js';
+import { ECONOMIA, ELEMENTOS } from '../content/regras.js';
 import { casaNova, completarCasa } from './casa.js';
 import { MAPAS, MAPA_INICIAL } from '../content/regioes.js';
 import { SALAS } from '../content/interiores.js';

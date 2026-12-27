@@ -1,6 +1,9 @@
 // O Lumeiro e a Lumbra: nível de quem joga, melhoria da lanterna, refinaria e mochila. Regras puras; quem chama é a Sessao.
-import { LUMBRA, REFINARIA, XP, NIVEL_MAX, MOEDA, MOCHILA, tetoDe, TROCA } from '../content/regras.js';
+import { LUMBRA, AFINIDADE, ELEMENTOS, REFINARIA, XP, NIVEL_MAX, MOEDA, MOCHILA, tetoDe, TROCA } from '../content/regras.js';
 import { ITENS } from '../content/itens.js';
+import { ESPECIES } from '../content/especies.js';
+import { GUARDIOES } from '../content/desafios.js';
+import { atributos } from './criatura.js';
 const nao = motivo => ({ ok: false, motivo });
 const tira = (o, k, n) => { o[k] -= n; if (o[k] <= 0) delete o[k]; };
 // ---------- nível de Lumeiro ----------
@@ -23,12 +26,15 @@ export function aumentarMochila(j) {
 }
 // ---------- oficina ----------
 export const proximoNivel = j => ((j.lumbra || 0) < LUMBRA.max ? LUMBRA.niveis[j.lumbra || 0] : null);
-export function melhorar(j, rng) {
-  const N = proximoNivel(j), de = j.lumbra || 0; if (!N) return nao('A Lumbra já está no máximo que a oficina consegue por enquanto.');
+// comSelo: usa um Selo de Proteção, que só se gasta se ele precisar segurar o nível
+export function melhorar(j, rng, comSelo = false) {
+  const N = proximoNivel(j), de = j.lumbra || 0; if (!N) return nao('A Lumbra já está no máximo.');
   if (j.caixotas < N.ouro) return nao(`Faltam ${MOEDA.texto(N.ouro - j.caixotas)}.`);
   if ((j.itens.fragmento || 0) < N.fragmentos) return nao(`Faltam ${N.fragmentos - (j.itens.fragmento || 0)} Fragmentos de Luz.`);
+  if (comSelo && !(j.itens.selo > 0)) return nao('Você não tem Selo de Proteção.');
   j.caixotas -= N.ouro; tira(j.itens, 'fragmento', N.fragmentos); const deu = rng() * 100 < N.sucesso; if (deu) j.lumbra = de + 1;
-  return { ok: true, deu, de, nivel: j.lumbra || 0, visual: deu && LUMBRA.looks.includes(j.lumbra) };
+  const risco = de >= LUMBRA.seguroAte, segurou = !deu && risco && !!comSelo, caiu = !deu && risco && !comSelo; if (segurou) tira(j.itens, 'selo', 1); if (caiu) j.lumbra = de - 1;
+  return { ok: true, deu, de, caiu, segurou, nivel: j.lumbra || 0, visual: deu && LUMBRA.looks.includes(j.lumbra) };
 }
 export function refinar(j, para, vezes, rng) {
   const R = REFINARIA[String(para)]; if (!R || !Object.hasOwn(REFINARIA, String(para))) return nao('A refinaria não faz isso.');
@@ -38,4 +44,15 @@ export function refinar(j, para, vezes, rng) {
   if (fez && !cabe(j, 'caixa_' + para, fez)) return nao('A mochila está cheia.');
   j.caixotas -= R.ouro * vezes; tira(j.itens, R.de, R.n * vezes); if (fez) j.itens['caixa_' + para] = (j.itens['caixa_' + para] || 0) + fez;
   return { ok: true, fez, falhou: vezes - fez, item: 'caixa_' + para, nome: ITENS['caixa_' + para].nome };
+}
+// ---------- Afinidade: uma luz só, depois dos dois Guardiões ----------
+export const podeAfinidade = j => GUARDIOES.every(g => (j.vencidos || {})[g]);
+export function escolherAfinidade(j, luz) {
+  if (!podeAfinidade(j)) return nao('O Cristal só responde a quem venceu os Guardiões das duas ilhas.'); if (!Object.hasOwn(ELEMENTOS, String(luz))) return nao('Escolha uma das sete luzes.');
+  if (j.afinidade === luz) return nao('Essa já é a sua luz.'); const v = j.afinidade ? AFINIDADE.troca : 0; if (j.caixotas < v) return nao(`Faltam ${MOEDA.texto(v - j.caixotas)}.`);
+  j.caixotas -= v; j.afinidade = luz; afinar(j); return { ok: true, luz, total: v };
+}
+// a marca fica em cada criatura (m.af), para os atributos saírem iguais em toda parte; quem troca de dono ou de luz perde ou ganha aqui
+export function afinar(j) {
+  for (const m of [...j.time, ...j.armazem, ...(j.expedicao ? j.expedicao.time : [])]) { const vale = !!j.afinidade && ESPECIES[m.sp].el === j.afinidade; if (vale === !!m.af) continue; const antes = atributos(m).hp; if (vale) m.af = 1; else delete m.af; const agora = atributos(m).hp; if (m.hp > 0) m.hp = Math.max(1, Math.min(agora, m.hp === antes ? agora : m.hp)); }
 }

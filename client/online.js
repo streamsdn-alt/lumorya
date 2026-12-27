@@ -20,6 +20,7 @@ import { buscarRua, avisarCorreio, chegouCorreio, daOutraRua, posicaoNaRua, naRu
 import { sha256 } from './sha256.js';
 import { ajustarVolumes, tocar } from './audio.js';
 import { volumes } from '../content/sons.js';
+import { MOEDA } from '../content/regras.js';
 import { prefs, guardarPrefs, ZOOMS, avisar, avisarVersao, avisarManutencao, fimDaManutencao } from './hud.js';
 import { chaves, recolhido, elIcone } from './ui.js';
 
@@ -127,6 +128,7 @@ function aviso(m) {
   else if (m.t === 'pvp.inicio') duelo(m);
   else if (m.t === 'pvp.turno') { if (O.pvp) O.pvp.chegou(m); }
   else if (m.t === 'troca.convite') pergunta(`${m.de.nome} quer trocar uma criatura com você.`, 'Aceitar', async () => { const r = await pede('troca.responder', { de: m.de.id, aceitar: true }); if (r.ok) { O.troca = r.troca; telaTroca(); } else faixa('Troca', r.motivo); }, () => pede('troca.responder', { de: m.de.id, aceitar: false }));
+  else if (m.t === 'banca.vendeu') { avisar(`${m.nome} vendido: +${MOEDA.curto(m.valor)}`, 'certo', '#4cc356'); tocar('moeda'); }
   else if (m.t === 'troca.estado') { O.troca = m.troca; telaTroca(); }
   else if (m.t === 'troca.fim') { if (m.estado) { J.ses.jogador = m.estado.jogador; J.sincronizar(); } fimDaTroca(m); if (J.aoMudar) J.aoMudar(); redesenhar(); }
 }

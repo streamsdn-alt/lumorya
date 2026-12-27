@@ -28,6 +28,13 @@ export const GUIA = [
     'A Iolanda melhora a Lumbra com ouro e Fragmentos de Luz. Até o +10, falhar só gasta o material.',
     'Fragmento vem de captura, sempre, e de batalha, às vezes. Espécie nova dá três.',
     'Na refinaria, 3 pilhas de Cobre viram uma de Prata, e 3 de Prata viram uma de Ouro.'] },
+  { id: 'vitral', titulo: 'A Ilha do Vitral', linhas: [
+    'O Seu Quirino, ao sul da praça do farol, leva você no Vaga-lume. A Inês traz de volta, no cais.',
+    'Lá as criaturas começam no nível 30. O time, a mochila e o armazém vão junto.',
+    'Quem cura em Vitral é o Cristal, no meio da praça.',
+    'Do +11 em diante, falhar derruba um nível da Lumbra. O Selo de Proteção segura.',
+    'Depois dos dois Guardiões, o Cristal deixa escolher a sua Afinidade: uma luz só, 3% mais forte.',
+    'No Mercado, o Lázaro guarda as ofertas de quem está jogando. A taxa é de 5%.'] },
   { id: 'niveis', titulo: 'Níveis e Fagulhas', linhas: [
     'Você também tem nível, o de Lumeiro. Ele cresce em batalha e, mais ainda, em captura.',
     'O teto começa no nível 10. Cada mestre vencido dá uma Fagulha, que abre o próximo teto.',

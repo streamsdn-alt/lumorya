@@ -32,10 +32,37 @@ export const DESAFIADORES = [
     time: [['auken', 28, 2], ['bhorum', 28, 2], ['ghunko', 29, 2], ['kezun', 29, 2], ['obrox', 30, 2]], revanche: [['auken', 38, 2], ['bhorum', 38, 2], ['barug', 39, 2], ['suvra', 39, 2], ['obrox', 40, 2]],
     premio: { caixotas: 1500, itens: { caixa_soberana: 3, fragmento: 15, elixir: 2 } } },
 ];
+// Ilha do Vitral. Aqui nenhuma região é trancada: o que segura é o nível. A Selene, Guardiã, só aparece para quem venceu os três.
+const M2 = d => DESAFIADORES.push({ mapa: 'ilha2', libera: [], ia: 2, ...d });
+M2({ id: 'damiao', nome: 'Damião Terracota', el: 'ambar', tipos: ['ambar'], rotulo: 'Luz Âmbar', nivel: 38, x: 34.5, y: 109.6, fagulha: 'ambar', entrada: 'Pedra não tem pressa.',
+  visual: { pele: '#a8683f', cabelo: '#8a7a6a', roupa: '#b5703a', calca: '#6a4a30', corpo: 'largo', barba: true, roupaTipo: 'capa', chapeuTipo: 'palha', chapeu: '#a8743a', laco: '#ffc46b' },
+  antes: ['Você subiu. Bom.', 'O barro ensina: aperte demais, quebra. Vamos ver a sua mão.'],
+  depois: 'Mão firme. Leve a Fagulha Âmbar.',
+  time: [['duxi', 36, 2], ['tobrun', 36, 2], ['hargo', 37, 2], ['pazelo', 37, 2], ['ubrak', 38, 2]], revanche: [['tobrun', 46, 2], ['ivivi', 46, 2], ['uzhelo', 47, 2], ['hargo', 47, 2], ['ubrak', 48, 2]],
+  premio: { caixotas: 2500, itens: { caixa_soberana: 3, fragmento: 16, elixir: 2, selo: 1 } } });
+M2({ id: 'neusa', nome: 'Neusa Granizo', el: 'boreal', tipos: ['boreal'], rotulo: 'Luz Boreal', nivel: 46, x: 162.5, y: 61.6, fagulha: 'boreal', entrada: 'Feche a porta, está entrando frio.',
+  visual: { pele: '#f0c8a8', cabelo: '#e8ecf6', cabeloTipo: 'tranca', roupa: '#f4f8fc', calca: '#5a86b8', roupaTipo: 'casaco', detalhe: '#4f8fd0', chapeuTipo: 'nenhum', laco: '#4f8fd0' },
+  antes: ['Pouca gente chega ao Pico com os dedos inteiros.', 'O gelo guarda tudo, até erro. Lute limpo.'],
+  depois: 'Limpo e bonito. A Fagulha Boreal é sua.',
+  time: [['nipro', 44, 2], ['pufru', 44, 2], ['zuivo', 45, 2], ['eilhume', 45, 2], ['gromval', 46, 2]], revanche: [['umolo', 54, 2], ['zuivo', 54, 2], ['zondru', 55, 2], ['eilhume', 55, 2], ['gromval', 56, 2]],
+  premio: { caixotas: 3500, itens: { caixa_soberana: 4, fragmento: 20, elixir: 3, selo: 1 } } });
+M2({ id: 'icaro', nome: 'Ícaro Véu', el: 'violeta', tipos: ['violeta'], rotulo: 'Luz Violeta', nivel: 54, x: 274.5, y: 113.6, fagulha: 'violeta', entrada: 'Eu já vi esta luta. Só não vi o final.',
+  visual: { pele: '#c98a5e', cabelo: '#2a1c3f', cabeloTipo: 'longo', roupa: '#7a4fb8', calca: '#3a2660', corpo: 'fino', roupaTipo: 'capa', chapeuTipo: 'faixa', chapeu: '#c9a0f0', olho: '#4fd0b8', laco: '#dcb8ff' },
+  antes: ['Um dos meus olhos vê você. O outro vê o que você teme.', 'Não se preocupe. Os dois gostaram do que viram.'],
+  depois: 'Esse final eu não esperava. A Fagulha Violeta é sua, e a Selene já sabe do seu nome.',
+  time: [['razhi', 52, 2], ['unkelo', 52, 2], ['trive', 53, 2], ['zhuma', 53, 2], ['zeptu', 54, 2]], revanche: [['okhu', 58, 2], ['trive', 58, 2], ['loyru', 59, 2], ['zhuma', 59, 2], ['zeptu', 60, 2]],
+  premio: { caixotas: 4500, itens: { caixa_soberana: 5, fragmento: 24, elixir: 3, selo: 2 } } });
+M2({ id: 'selene', so: 'icaro', nome: 'Selene Prisma', el: 'violeta', tipos: ['ambar', 'boreal', 'violeta'], rotulo: 'Guardiã do Vitral', nivel: 60, x: 114.6, y: 206.6, fagulha: null, entrada: 'Toda luz quebrada ainda é luz.',
+  visual: { pele: '#e9b48a', cabelo: '#2a1c33', cabeloTipo: 'longo', roupa: '#4fb8d8', calca: '#7a4fb8', roupaTipo: 'armadura', detalhe: '#ff9ad8', chapeuTipo: 'coroa', chapeu: '#dcb8ff', laco: '#ffd24a' },
+  antes: ['Eu juntei esta cidade caco por caco. Cada vidro lembra de alguém.', 'Se você vai guardar a luz daqui, mostre que ela não apaga com você.'],
+  depois: 'Vitral está em boas mãos. Entre no Cristal quando quiser: agora ele responde a você.',
+  time: [['ubrak', 58, 2], ['gromval', 58, 2], ['zeptu', 59, 2], ['obrox', 59, 2], ['zhuma', 60, 2], ['eilhume', 60, 2]], revanche: [['ubrak', 60, 2], ['gromval', 60, 2], ['zeptu', 60, 2], ['obrox', 60, 2], ['auken', 60, 2], ['eilhume', 60, 2]],
+  premio: { caixotas: 8000, itens: { caixa_soberana: 8, fragmento: 30, elixir: 5, selo: 3 } } });
+export const GUARDIOES = ['heitor', 'selene'];   // quem venceu os dois escolhe a Afinidade
 export const FAGULHAS = { dourada: 'Fagulha Dourada', verdante: 'Fagulha Verdante', anil: 'Fagulha Anil', rubra: 'Fagulha Rubra', ambar: 'Fagulha Âmbar', boreal: 'Fagulha Boreal', violeta: 'Fagulha Violeta', farol: 'Fagulha do Farol' };
 export const estaLa = (d, jog) => !d.so || !!(jog.vencidos && jog.vencidos[d.so]);
 // região: o mestre que precisa ser vencido antes. Até lá, o portão dela aparece fechado para aquele jogador.
 export const TRANCAS = { bosque: 'guilherme', lago: 'yara', vulcao: 'caetano' };
 // Regiões que já existem no mapa e abrem nas próximas etapas: os portões delas estão fechados para todos.
-export const EM_BREVE = [];
+export const EM_BREVE = ['altar'];
 export const regiaoAberta = (jog, regId) => !EM_BREVE.includes(regId) && (!TRANCAS[regId] || !!(jog.vencidos && jog.vencidos[TRANCAS[regId]]));

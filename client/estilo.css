@@ -538,8 +538,8 @@ p.pers{margin:0;font-size:13px;line-height:1.35}
 #app:not(.vertical) #cT{grid-column:1/-1}#app:not(.vertical) #cInfo{grid-column:2;grid-row:2;align-self:end}#app:not(.vertical) #cB{grid-column:2;grid-row:3}
 #app.pc #cine .cx{zoom:var(--h)}
 @media (prefers-reduced-motion:reduce){#cine[data-fase=depois] #cInfo,#cine[data-fase=depois] #cB{animation:none}}
-/* ---------- 1.16: travessia de barco: o HUD some, menos a faixa com o nome da ilha ---------- */
-#app.viajando #hud > :not(#faixa){visibility:hidden}
+/* ---------- 1.16: travessia de barco: o HUD some; a faixa com o nome da ilha entra na chegada ---------- */
+#app.viajando #hud > *{visibility:hidden}
 #app.viajando #faixa{animation:vFaixa .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes vFaixa{from{opacity:0;scale:.6}}
 @media (prefers-reduced-motion:reduce){#app.viajando #faixa{animation:none}}

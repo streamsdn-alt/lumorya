@@ -5,6 +5,7 @@ import { REGIOES } from '../content/regioes.js';
 
 export const COR = { lava: [236, 96, 36], gelo_liso: [176, 214, 236], rua: [206, 160, 124], mar: [40, 90, 160], areia: [236, 216, 150], grama: [120, 196, 100], grama_escura: [70, 150, 80], calcada: [214, 204, 186], rocha: [170, 162, 150], cinza: [96, 70, 70], neve: [240, 246, 250], breu: [98, 92, 122], laje: [214, 196, 160], trilha: [222, 190, 130], agua: [80, 160, 230], ponte: [140, 90, 50],
   praia: [245, 228, 170], lama: [122, 132, 92], relva: [140, 208, 104], duna: [240, 196, 110], capim: [172, 204, 96], ferrugem: [146, 110, 92], recife: [205, 196, 166], deque: [192, 150, 96], nuvem: [236, 240, 252], banco: [214, 196, 146], esteira: [92, 98, 109],
+  grama_ambar: [214, 178, 92], grama_neve: [206, 230, 230], grama_lilas: [166, 180, 142], luz: [196, 164, 255], terra_ambar: [222, 150, 92], pedra_violeta: [176, 166, 182], pedra_sombria: [84, 72, 106], calcada_vitral: [200, 192, 210], rua_vitral: [180, 164, 198], laje_vitral: [226, 216, 196],
   trilha_mata: [176, 144, 95], trilha_lago: [213, 203, 169], trilha_pedra: [128, 124, 122], trilha_cinza: [151, 112, 92], trilha_neve: [180, 204, 224], trilha_breu: [170, 165, 180], trilha_concha: [214, 172, 110], trilha_lama: [178, 152, 106], trilha_jade: [210, 214, 172], trilha_duna: [204, 142, 66], trilha_vento: [208, 171, 112], trilha_ferro: [180, 188, 198], trilha_recife: [158, 130, 92] };   // 1.16: Ilha do Vitral
 let guardada = null, chave = '';
 // canvas do tamanho do mapa (m.w × m.h); refeito só quando o jogador descobre outra região
