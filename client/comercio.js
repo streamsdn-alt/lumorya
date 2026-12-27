@@ -67,7 +67,7 @@ export async function abrirMercado() {
       } else {
         const todos = [...jog.time, ...jog.armazem], i = await escolher(`Vender criatura · ${saldo()}`, todos.map(m => ({ no: linhaDeCriatura(m, nomeCompleto(m), jog.time.includes(m) ? 'no time' : 'no armazém', m.fav ? '★ protegido' : '+' + MOEDA.curto(valorDeVenda(m)), m.fav ? 'foi' : ''), off: !!m.fav }))); if (i == null) break;
         const m = todos[i], rar = ESPECIES[m.sp].raridade; if (await painel('Berga', [cartaoDeCriatura(m, nomeCompleto(m)), `Vender por ${MOEDA.texto(valorDeVenda(m))}?`, 'Não dá para desfazer.'], ['Deixar', 'Vender']) !== 1) continue;
-        if ((m.shiny || m.est > 0 || rar === 'lendario' || rar === 'epico') && await painel('Tem certeza?', [`${forma(m).nome} é ${m.shiny ? 'prismática' : rar === 'lendario' ? 'um celestial' : rar === 'epico' ? 'um Fulgor, bem rara' : 'uma forma evoluída'}. Depois de vendida, não volta.`], ['Ficar com ela', 'Vender mesmo assim']) !== 1) continue;
+        if ((m.shiny || m.est > 0 || rar === 'lendario' || rar === 'epico') && await painel('Tem certeza?', [`${forma(m).nome} é ${m.shiny ? 'prismática' : rar === 'lendario' ? 'um lendário' : rar === 'epico' ? 'um Fulgor, bem rara' : 'uma forma evoluída'}. Depois de vendida, não volta.`], ['Ficar com ela', 'Vender mesmo assim']) !== 1) continue;
         const r = await pedir('venderCriatura', [m.id]); if (!r.ok) await painel('Berga', [r.motivo]);
       }
     }

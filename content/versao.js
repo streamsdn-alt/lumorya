@@ -1,10 +1,11 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.6.0';
+export const VERSAO_JOGO = '0.7.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.7.0', data: '2026-12-27', itens: ['Os celestiais descem no Altar às 12h, 18h e 21h', 'A vida é uma só: vençam juntos e apontem a Lumbra', 'Gestos no chat: oito carinhas em cima da cabeça', 'Vitrine da loja no Perfil, só de aparência'] },
   { versao: '0.6.0', data: '2026-12-27', itens: ['A Ilha do Vitral abriu: fale com o Seu Quirino e atravesse o mar', 'Trinta criaturas novas: agora são as 77', 'Lumbra até o +20, Afinidade e mercado entre jogadores', 'Damião, Neusa, Ícaro e a Guardiã Selene esperam você'] },
   { versao: '0.5.0', data: '2026-12-27', itens: ['A ilha 1 está completa: Lago Anil e Vulcão Rubro abertos', 'Vinte e duas criaturas novas: agora são 47', 'Caetano, Zuleica e o Guardião do Farol esperam você', 'Vilas com casa de descanso, barraca e forja'] },
-  { versao: '0.4.0', data: '2026-12-26', itens: ['A Floresta Verdante abriu: portão norte, níveis 8 a 14', 'Oito criaturas novas, até o celestial Ioruamel', 'Yara Montal guarda a segunda Fagulha', 'Baús, chefes, fogueira e missões da Floresta'] },
+  { versao: '0.4.0', data: '2026-12-26', itens: ['A Floresta Verdante abriu: portão norte, níveis 8 a 14', 'Oito criaturas novas, até o lendário Ioruamel', 'Yara Montal guarda a segunda Fagulha', 'Baús, chefes, fogueira e missões da Floresta'] },
   { versao: '0.3.0', data: '2026-12-26', itens: ['Menus novos, com arte pintada para cada tela', 'Cada menu cabe inteiro na tela, sem arrastar', 'O Luminário agora se chama Coleção', 'Mochila em quadradinhos'] },
   { versao: '0.2.1', data: '2026-12-26', itens: ['Corrigido o travamento ao dar a volta na cidade', 'Cure o time na porta do farol, sem precisar entrar', 'Golpes por forma: dois, três e quatro', 'Prismas na loja: ensinam um golpe de outra luz'] },
   { versao: '0.2.0', data: '2026-12-27', itens: ['Cidade do Farol e Campos Dourados, com mapa e arte novos', 'Dezessete criaturas, sete luzes e três fases', 'Aponte a lanterna: a pilha que você escolhe muda a cor da luz', 'Oficina da Iolanda, nível de Lumeiro e a primeira Fagulha'] },

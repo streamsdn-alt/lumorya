@@ -1,5 +1,6 @@
 // Portais, montaria e obstáculos na tela (1.20). Onde ficam e quem pode vem de engine/caminhos.js; quem decide é a Sessao.
-import { spriteDe, vistaDaDirecao, espelhaVista, medidaDaVista, TAM, PES } from '../sprites/criaturas.js';
+import { MANTOS } from '../../content/vitrine.js';
+import { spriteDe, vestirManto, vistaDaDirecao, espelhaVista, medidaDaVista, TAM, PES } from '../sprites/criaturas.js';
 import { efeitoVivo } from '../sprites/efeitos-vivos.js';
 import { J, faixa, livreAPe } from '../jogo.js';
 import { tocar, grito } from '../audio.js';
@@ -110,9 +111,9 @@ export function passoCaminhos() {
 // o lumeiro montado: no ar, a sombra fica no chão e a criatura bate asas; na água, só a parte de cima aparece, com ondinhas em volta
 // por vista: quanto quem monta anda para o lado (olhando para a esquerda), quanto afunda nas costas e se vai atrás da criatura
 const SELA = { F: [0, 0.14, true], D: [2, 0.1, true], L: [2, 0.16, false], E: [0, 0.3, false], C: [0, 0.3, false], alto: [5, 0.2, false] };   // alto: em diagonal, quem é comprido esconderia quem monta
-export function desenharMontado(c, folha, x, y, dir, M, tempo) {
+export function desenharMontado(c, folha, x, y, dir, M, tempo, manto = null) {
   const bicho = M.m || M, ar = M.modo === 'voar', k = M.t == null ? 1 : Math.min(1, (tempo - M.t) / 0.35), alt = ar ? Math.round(18 * k * (2 - k) + Math.sin(tempo * 3.2) * 1.6) : Math.round(Math.sin(tempo * 2.4) * 1) - 5;
-  const X = Math.round(x), Y = Math.round(y), v = vistaDaDirecao(dir), V = { v, ...medidaDaVista(bicho.sp, bicho.est, v) }, e = 0.72, s = espelhaVista(dir) ? -1 : 1, cv = spriteDe(bicho, Math.floor(tempo * (ar ? 8 : 6)) & 7, null, v, ar ? 'flutua' : 'desliza'), n = TAM * e;   // 1.24: bate asas e ondula de verdade
+  const X = Math.round(x), Y = Math.round(y), v = vistaDaDirecao(dir), V = { v, ...medidaDaVista(bicho.sp, bicho.est, v) }, e = 0.72, s = espelhaVista(dir) ? -1 : 1, liso = spriteDe(bicho, Math.floor(tempo * (ar ? 8 : 6)) & 7, null, v, ar ? 'flutua' : 'desliza'), cv = MANTOS[manto] ? vestirManto(liso, manto) : liso, n = TAM * e;   // 1.24: bate asas e ondula de verdade
   if (ar) { c.fillStyle = 'rgba(20,10,40,.24)'; c.beginPath(); c.ellipse(X, Y, 12 - k * 2, 4.5 - k, 0, 0, 7); c.fill(); }
   // 1.23.3: a criatura vira junto com quem monta. De frente (e na diagonal de frente) ele vai na frente, com o rosto à mostra; de lado e de costas quem monta vai por cima.
   const base = Y - alt + 3, costas = base - (V.A - V.topo) * e;

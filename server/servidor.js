@@ -91,6 +91,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         c.desde = agora();   // 1.14: o tempo de jogo da conta é o tempo ligado ao servidor (somado quando a ligação fecha)
         manda({ t: 'bemvindo', conta: c.conta, estado: ses.estado(), versao: VERSAO_JOGO, tempoJogo: linha.tempo_jogo || 0 });
         if (!velha && agora() - (saiuEm.get(linha.id) || 0) > 120000) for (const p of social.A.lista(linha.id).amigos) if (p.online) hub.avisar(p.id, { t: 'amigo.entrou', id: linha.id, nome: c.conta.nome });   // 1.18: os amigos ficam sabendo (uma queda rápida de conexão não conta)
+        social.L.entregar(linha.id); social.B.recados(linha.id);
         return void social.M.chegar(linha.id);   // 1.14: todo mundo entra no mundo único ao conectar (quem já está lá recebe o aviso; quem chegou recebe a lista)
       }
       const eu = c.conta.id;
@@ -133,6 +134,9 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         else if (m.t === 'banca.por') r = S.B.por(eu, m);
         else if (m.t === 'banca.tirar') r = S.B.tirar(eu, m.id);
         else if (m.t === 'banca.comprar') r = S.B.comprar(eu, m.id);
+        else if (m.t === 'loja.ver') r = S.L.ver(eu);
+        else if (m.t === 'loja.comprar') r = S.L.comprar(eu, m.id);
+        else if (m.t === 'gesto') r = S.L.gesto(eu, m.g);
         else if (m.t === 'visita.convidar') r = S.P.convidar(eu, m.id, 'visita');
         else if (m.t === 'visita.responder') r = S.P.aceitar(eu, m.de, 'visita', !!m.aceitar);
         else if (m.t === 'visita.sair') r = S.V.sair(eu);

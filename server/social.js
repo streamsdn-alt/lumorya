@@ -15,6 +15,9 @@ import { CHAT, limparFala } from '../content/chat.js';
 import { perfilDe, resumoDe } from '../engine/perfil.js';
 import { ajudou } from '../engine/caca.js';
 import { criarRua } from './rua.js';
+import { criarLoja } from './loja.js';
+import { premiarRaid } from '../engine/sessao.js';
+import { receberAstro, nomeDoAstro } from '../engine/raid.js';
 
 const nao = motivo => ({ ok: false, motivo });
 const MAX_MUNDO = 12, MAX_AMIGOS = 100, TURNO_MS = 60000;   // MAX_MUNDO: quantos podem estar online ao mesmo tempo no mundo único
@@ -22,6 +25,7 @@ export const MUNDO_UNICO = 'LUMORYA', SO_UM = 'Lumorya agora é um mundo só: to
 const copia = o => JSON.parse(JSON.stringify(o));
 
 export function criarSocial({ db, contas, hub, agora, rng }) {
+  const { direitos } = contas;
   const pub = id => { const c = db.um('SELECT * FROM contas WHERE id = ?', id); return c ? { ...contas.publico(c), online: hub.online(id) } : null; };
   const rel = (a, b) => { const r = db.um('SELECT estado FROM amizades WHERE a = ? AND b = ?', a, b); return r ? r.estado : null; };
   const amigos = (a, b) => rel(a, b) === 'aceito' && rel(b, a) === 'aceito';
@@ -87,6 +91,14 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
       const meu = () => { const mid = hub.mundoDe(eu); return mid ? lerMundo(mid) : null; };
       return {
         quem: eu,
+        nome: () => pub(eu).apelido,
+        // a raid do Altar: a vida é uma só; quem está nela vê cada golpe dos outros
+        aoRaid(r, todos) { for (const c of todos ? hub.noMundo(hub.mundoDe(eu)) : Object.keys(r.nomes).map(Number)) if (c !== eu) hub.avisar(c, { t: 'raid', id: r.id, vida: r.vida, cheia: r.cheia, fase: r.fase }); },
+        aoRaidVencida(r) {
+          for (const k of Object.keys(r.quem)) if (Number(k) !== eu) hub.creditar(Number(k), j => premiarRaid(j, r));
+          for (const c of hub.noMundo(hub.mundoDe(eu))) hub.avisar(c, { t: 'raid', id: r.id, vida: 0, cheia: r.cheia, fase: r.fase });
+        },
+        darAstro(g) { hub.creditar(Number(g.quem), j => receberAstro(j, g.sp, g.ate, agora())); for (const id of hub.noMundo(M.unico())) hub.avisar(id, { t: 'raid.fim', sp: g.sp, nome: g.nome, criatura: nomeDoAstro(g.sp), eu: String(id) === String(g.quem) }); },
         tempo: () => ((db.um('SELECT tempo_jogo t FROM contas WHERE id = ?', eu) || {}).t || 0) + (hub.ligadoHa ? hub.ligadoHa(eu) : 0),   // 1.22: segundos de jogo, para o recorde do campeão
         vivo: {
           idMundo() { const mid = hub.mundoDe(eu); return mid ? 'm' + mid : 'c' + eu; },   // sozinho, cada conta tem o seu dia; no mundo, todos veem o mesmo
@@ -171,7 +183,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
       d.acoes[l] = a.t === 'hab' ? { t: 'hab', id: a.id } : { t: 'troca', i: a.i };
       return new Promise(res => { d.espera[l] = res; const falta = s.pendente.length ? s.pendente.filter(x => !d.acoes[x]) : [0, 1].filter(x => !d.acoes[x]); if (!falta.length) { if (s.pendente.length) for (const x of [0, 1]) if (!d.acoes[x]) d.acoes[x] = { t: 'passa' }; resolver(d); } });
     },
-    saiu(eu) { const d = duelos.get(eu); if (d) { const l = d.ids.indexOf(eu), o = 1 - l; fecharDuelo(d, o, 'desconexão'); const msg = { ok: true, ev: [], s: copia(espelho(d.s, o)), fim: fimPvp('vitoria', d, o) }; if (d.espera[o]) d.espera[o](msg); else hub.avisar(d.ids[o], { t: 'pvp.turno', ...msg }); } const t = trocas.get(eu); if (t) T.cancelar(eu); V.saiu(eu); bancas.delete(eu); },
+    saiu(eu) { const d = duelos.get(eu); if (d) { const l = d.ids.indexOf(eu), o = 1 - l; fecharDuelo(d, o, 'desconexão'); const msg = { ok: true, ev: [], s: copia(espelho(d.s, o)), fim: fimPvp('vitoria', d, o) }; if (d.espera[o]) d.espera[o](msg); else hub.avisar(d.ids[o], { t: 'pvp.turno', ...msg }); } const t = trocas.get(eu); if (t) T.cancelar(eu); V.saiu(eu); },
     historico(eu) { return { ok: true, lista: db.todos("SELECT tipo, a, b, dados, quando FROM historico WHERE a = ? OR b = ? ORDER BY id DESC LIMIT 20", eu, eu).map(h => ({ tipo: h.tipo, com: (pub(h.a === eu ? h.b : h.a) || {}).nome, quando: h.quando, ...JSON.parse(h.dados), venceu: h.tipo === 'pvp' ? JSON.parse(h.dados).vencedor === eu : undefined })) }; },
   };
 
@@ -189,7 +201,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
     },
     oferecer(eu, criatura) {
       const t = trocas.get(eu); if (!t) return nao('Sem troca aberta.'); const l = t.ids.indexOf(eu), s = hub.sessao(eu), m = acha(eu, criatura);
-      if (!m) return nao('Essa criatura não é sua.'); if (m.fav) return nao('Este é um favorito. Tire a estrela dele antes.'); if (s.b) return nao('Termine a batalha primeiro.');
+      if (!m) return nao('Essa criatura não é sua.'); if (m.astro) return nao('Celestial não se troca.'); if (m.fav) return nao('Este é um favorito. Tire a estrela dele antes.'); if (s.b) return nao('Termine a batalha primeiro.');
       if (s.j.time.includes(m) && !s.j.time.some(x => x !== m && x.hp > 0) && !(m.hp > 0)) return nao('Ofereça outra.');
       t.oferta[l] = m.id; t.ok = [false, false]; avisarTroca(t); return { ok: true };   // mudar a oferta desfaz as duas confirmações
     },
@@ -219,44 +231,52 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
     cancelar(eu, motivo = 'A troca foi cancelada.') { const t = trocas.get(eu); if (!t) return { ok: true }; for (const id of t.ids) { trocas.delete(id); hub.avisar(id, { t: 'troca.fim', ok: false, motivo }); } return { ok: true }; },
   };
   // ---------- o mercado entre jogadores: a banca do Lázaro, em Vitral ----------
-  // Só fica à venda o que é de quem está online. A coisa continua com o dono até alguém comprar; na hora, o servidor confere tudo de novo e passa tudo de uma vez.
-  const bancas = new Map(); let nOferta = 0;   // conta → [{ id, tipo: 'item' | 'criatura', que, q, preco }]
+  // Só fica à venda o que é de quem está online, ou de quem tem a assinatura (etapa 5). As ofertas ficam no banco. A coisa continua com o dono até alguém comprar; na hora, o servidor confere tudo de novo e passa tudo de uma vez.
+  const bancas = new Map(); for (const o of db.todos('SELECT id, dono, tipo, que, q, preco FROM banca ORDER BY id')) { const { dono, ...x } = o; (bancas.get(dono) || bancas.set(dono, []).get(dono)).push(x); }   // conta → [{ id, tipo: 'item' | 'criatura', que, q, preco }]
   const noBalcao = eu => { const s = hub.sessao(eu); return !s ? 'Sem conexão.' : s.b ? 'Termine a batalha primeiro.' : (SALAS[s.j.sala] || {}).servico !== 'mercadao' ? 'Isso só no balcão do Lázaro.' : duelos.has(eu) || trocas.has(eu) ? 'Termine o duelo ou a troca primeiro.' : null; };
+  // o progresso do dono: o da sessão aberta ou, para o assinante que saiu, o do banco (lido uma vez por pedido)
+  let lidos = new Map(); const jogoDe = dono => { const s = hub.sessao(dono); if (s) return s.j; if (!direitos.assina(dono)) return null; if (!lidos.has(dono)) lidos.set(dono, contas.jogador({ id: dono })); return lidos.get(dono); };
+  const achaEm = (j, id) => j && [...j.time, ...j.armazem].find(m => m.id === id);
   const podeSair = (j, m) => !(j.time.includes(m) && !j.time.some(x => x !== m && x.hp > 0));
-  const aindaVale = (dono, o) => { const s = hub.sessao(dono); if (!s) return false; if (o.tipo === 'item') return (s.j.itens[o.que] || 0) >= o.q; const m = acha(dono, o.que); return !!m && !m.fav && podeSair(s.j, m) && !(s.b && s.j.time.includes(m)); };
-  const vistaOferta = (dono, o) => ({ id: o.id, tipo: o.tipo, que: o.que, q: o.q, preco: o.preco, dono: pub(dono).nome.split('#')[0], ...(o.tipo === 'criatura' ? { m: resumoDe(acha(dono, o.que)) } : {}) });
+  const aindaVale = (dono, o) => { const s = hub.sessao(dono), j = jogoDe(dono); if (!j) return false; if (o.tipo === 'item') return (j.itens[o.que] || 0) >= o.q; const m = achaEm(j, o.que); return !!m && !m.fav && !m.astro && podeSair(j, m) && !(s && s.b && j.time.includes(m)); };
+  const vistaOferta = (dono, o) => ({ id: o.id, tipo: o.tipo, que: o.que, q: o.q, preco: o.preco, dono: pub(dono).nome.split('#')[0], ...(o.tipo === 'criatura' ? { m: resumoDe(achaEm(jogoDe(dono), o.que)) } : {}) });
   const B = {
     ver(eu) {
-      const e = noBalcao(eu); if (e) return nao(e); const lista = [], minhas = [];
-      for (const [dono, l] of bancas) for (const o of l) { if (dono !== eu && (bloqueio(eu, dono) || !aindaVale(dono, o))) continue; if (o.tipo === 'criatura' && !acha(dono, o.que)) continue; (dono === eu ? minhas : lista).push(vistaOferta(dono, o)); }
-      return { ok: true, lista: lista.reverse(), minhas, taxa: BANCA.taxa, max: BANCA.max };
+      const e = noBalcao(eu); if (e) return nao(e); const lista = [], minhas = []; lidos = new Map();
+      for (const [dono, l] of bancas) for (const o of l) { if (dono !== eu && (bloqueio(eu, dono) || !aindaVale(dono, o))) continue; if (o.tipo === 'criatura' && !achaEm(jogoDe(dono), o.que)) continue; (dono === eu ? minhas : lista).push(vistaOferta(dono, o)); }
+      return { ok: true, lista: lista.reverse(), minhas, taxa: BANCA.taxa, max: BANCA.max, assina: direitos.assina(eu) };
     },
     por(eu, { tipo, que, q = 1, preco }) {
       const e = noBalcao(eu); if (e) return nao(e); const s = hub.sessao(eu), l = (bancas.get(eu) || []).filter(o => aindaVale(eu, o)); if (l.length >= BANCA.max) return nao(`Cabem ${BANCA.max} ofertas na sua banca.`);
       if (!Number.isInteger(preco) || preco < 1 || preco > BANCA.precoMax) return nao('Preço inválido.'); que = String(que);
       if (tipo === 'item') { if (!Object.hasOwn(ITENS, que)) return nao('Item desconhecido.'); if (ITENS[que].preso) return nao('Este item é preso à sua conta.'); const usado = l.filter(o => o.tipo === 'item' && o.que === que).reduce((a, o) => a + o.q, 0); if (!Number.isInteger(q) || q < 1 || q > 99 || (s.j.itens[que] || 0) < q + usado) return nao('Você não tem tudo isso.'); }
-      else if (tipo === 'criatura') { const m = acha(eu, que); q = 1; if (!m) return nao('Essa criatura não é sua.'); if (m.fav) return nao('Este é um favorito. Tire a estrela dele antes.'); if (l.some(o => o.tipo === 'criatura' && o.que === que)) return nao('Já está na banca.'); if (!podeSair(s.j, m)) return nao('Precisa sobrar no time pelo menos uma criatura acordada.'); }
+      else if (tipo === 'criatura') { const m = acha(eu, que); q = 1; if (!m) return nao('Essa criatura não é sua.'); if (m.astro) return nao('Celestial não se vende.'); if (m.fav) return nao('Este é um favorito. Tire a estrela dele antes.'); if (l.some(o => o.tipo === 'criatura' && o.que === que)) return nao('Já está na banca.'); if (!podeSair(s.j, m)) return nao('Precisa sobrar no time pelo menos uma criatura acordada.'); }
       else return nao('Pedido inválido.');
-      l.push({ id: ++nOferta, tipo, que, q, preco }); bancas.set(eu, l); return B.ver(eu);
+      for (const o of bancas.get(eu) || []) if (!l.includes(o)) db.faz('DELETE FROM banca WHERE id = ?', o.id);
+      const id = Number(db.faz('INSERT INTO banca (dono, tipo, que, q, preco, quando) VALUES (?, ?, ?, ?, ?, ?)', eu, tipo, que, q, preco, agora()).lastInsertRowid);
+      l.push({ id, tipo, que, q, preco }); bancas.set(eu, l); return B.ver(eu);
     },
-    tirar(eu, id) { bancas.set(eu, (bancas.get(eu) || []).filter(o => o.id !== id)); return B.ver(eu); },
+    tirar(eu, id) { db.faz('DELETE FROM banca WHERE id = ? AND dono = ?', Number(id) || 0, eu); bancas.set(eu, (bancas.get(eu) || []).filter(o => o.id !== id)); return B.ver(eu); },
     comprar(eu, id) {
-      const e = noBalcao(eu); if (e) return nao(e); let dono = null, o = null; for (const [d, l] of bancas) { const x = l.find(q => q.id === id); if (x) { dono = d; o = x; } }
+      const e = noBalcao(eu); if (e) return nao(e); lidos = new Map(); let dono = null, o = null; for (const [d, l] of bancas) { const x = l.find(q => q.id === id); if (x) { dono = d; o = x; } }
       if (!o || dono === eu || bloqueio(eu, dono) || !aindaVale(dono, o)) return nao('Essa oferta já saiu da banca.'); if (trocas.has(dono)) return nao('O dono está no meio de uma troca. Tente daqui a pouco.');
-      const sc = hub.sessao(eu), sv = hub.sessao(dono); if (sc.j.caixotas < o.preco) return nao(`Faltam ${MOEDA.texto(o.preco - sc.j.caixotas)}.`); if (o.tipo === 'item' && !cabe(sc.j, o.que, o.q)) return nao('A mochila está cheia.');
-      const antes = [JSON.stringify(sc.j), JSON.stringify(sv.j)], taxa = Math.ceil(o.preco * BANCA.taxa), nome = o.tipo === 'item' ? `${o.q}× ${ITENS[o.que].nome}` : resumoDe(acha(dono, o.que)).nome;
+      const sc = hub.sessao(eu), aberta = hub.sessao(dono), sv = { j: jogoDe(dono) }; if (sc.j.caixotas < o.preco) return nao(`Faltam ${MOEDA.texto(o.preco - sc.j.caixotas)}.`); if (o.tipo === 'item' && !cabe(sc.j, o.que, o.q)) return nao('A mochila está cheia.');
+      const antes = [JSON.stringify(sc.j), JSON.stringify(sv.j)], taxa = Math.ceil(o.preco * BANCA.taxa), nome = o.tipo === 'item' ? `${o.q}× ${ITENS[o.que].nome}` : resumoDe(achaEm(sv.j, o.que)).nome;
       try {
         db.transacao(() => {
           sc.j.caixotas -= o.preco; sv.j.caixotas += o.preco - taxa; let dado;
           if (o.tipo === 'item') { sv.j.itens[o.que] -= o.q; if (sv.j.itens[o.que] <= 0) delete sv.j.itens[o.que]; sc.j.itens[o.que] = (sc.j.itens[o.que] || 0) + o.q; dado = { que: o.que, q: o.q }; }
-          else { const m = acha(dono, o.que), de = sv.j.time.includes(m) ? sv.j.time : sv.j.armazem; de.splice(de.indexOf(m), 1); m.treino = 0; aoTrocar(m, pub(dono).nome.split('#')[0], agora()); (sc.j.time.length < 6 ? sc.j.time : sc.j.armazem).push(m); (sc.j.bestiario[m.sp] ||= {})[`${m.est}${m.shiny ? 's' : ''}`] = 1; dado = { criatura: resumo(m) }; }
+          else { const m = achaEm(sv.j, o.que), de = sv.j.time.includes(m) ? sv.j.time : sv.j.armazem; de.splice(de.indexOf(m), 1); m.treino = 0; aoTrocar(m, pub(dono).nome.split('#')[0], agora()); (sc.j.time.length < 6 ? sc.j.time : sc.j.armazem).push(m); (sc.j.bestiario[m.sp] ||= {})[`${m.est}${m.shiny ? 's' : ''}`] = 1; dado = { criatura: resumo(m) }; }
           sv.j.cont.vendas = (sv.j.cont.vendas || 0) + 1; afinar(sc.j); afinar(sv.j); contas.gravar(eu, sc.j); contas.gravar(dono, sv.j);
+          db.faz('DELETE FROM banca WHERE id = ?', o.id); if (!aberta) db.faz('INSERT INTO avisos (conta, dados, quando) VALUES (?, ?, ?)', dono, JSON.stringify({ t: 'banca.vendeu', nome, valor: o.preco - taxa, para: pub(eu).nome.split('#')[0] }), agora());
           db.faz("INSERT INTO historico (tipo, a, b, dados, quando) VALUES ('banca', ?, ?, ?, ?)", dono, eu, JSON.stringify({ ...dado, preco: o.preco, taxa }), agora());
         });
       } catch (x) { hub.restaurar(eu, JSON.parse(antes[0])); hub.restaurar(dono, JSON.parse(antes[1])); return nao('A compra não pôde ser concluída; nada mudou.'); }
-      bancas.set(dono, bancas.get(dono).filter(q => q !== o)); hub.avisar(dono, { t: 'estado', estado: sv.estado() }); hub.avisar(dono, { t: 'banca.vendeu', nome, valor: o.preco - taxa, para: pub(eu).nome.split('#')[0] });
+      bancas.set(dono, bancas.get(dono).filter(q => q !== o)); if (aberta) hub.avisar(dono, { t: 'estado', estado: aberta.estado() }); hub.avisar(dono, { t: 'banca.vendeu', nome, valor: o.preco - taxa, para: pub(eu).nome.split('#')[0] });
       return { ok: true, nome, total: o.preco, estado: sc.estado() };
     },
+    // o que foi vendido enquanto a pessoa estava fora
+    recados(eu) { for (const a of db.todos('SELECT id, dados FROM avisos WHERE conta = ? ORDER BY id', eu)) hub.avisar(eu, JSON.parse(a.dados)); db.faz('DELETE FROM avisos WHERE conta = ?', eu); },
   };
   // ---------- visitas (1.19) ----------
   // Só entra na casa de alguém quem foi convidado pelo dono, com o dono lá dentro. A permissão vale para aquela visita: o dono saiu (ou caiu), todos saem.
@@ -307,5 +327,6 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
     },
     recentes(eu) { const mid = hub.mundoDe(eu); return { ok: true, lista: mid ? (falas.get(mid) || []).filter(f => f.de === eu || !bloqueio(eu, f.de)) : [] }; },
   };
-  return { A, M, P, T, B, C, V, Rua, perfil, ocupado: id => duelos.has(id) || trocas.has(id) };
+  const L = criarLoja({ db, hub, agora, direitos, bloqueio });
+  return { A, M, P, T, B, C, V, L, Rua, perfil, ocupado: id => duelos.has(id) || trocas.has(id) };
 }

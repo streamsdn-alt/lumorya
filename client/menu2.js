@@ -32,6 +32,7 @@ function mapa(L, D, fechar) {
     lin(p === 2 ? 'lua' : p === 1 ? 'sol' : 'luz', p === 2 ? '#8a7fd6' : p === 1 ? '#ff8a3d' : '#ffc93c', `${PERIODOS.nomes[p]} · ${PERIODOS.horas[p]}`);
     for (const b of bosses) lin('exclama', b.shiny ? '#9fe8ff' : '#ff8a3d', `Chefe${b.shiny ? ' prismático' : ''}: ${nomeR(b.regiao)}${b.aberta ? '' : ' (trancada)'} · ${falta(b.ate)}`, 'boss');
     for (const c of V.cacas || []) if (c.ate > J.vivo.agora + (J.tempo - J.vivo.em) * 1000) { const x = el('button', 'pri', `Capturar ${sp(c.sp)}: ${c.n} ${c.n === 1 ? 'tentativa' : 'tentativas'}`); x.type = 'button'; x.onclick = () => { fechar(); telaDaCaca(c); }; hoje.append(x); }
+    if (V.raid) { const R = V.raid, sp1 = R.sp && sp(R.sp); if (R.fase === 'luta' && R.ate > agora) lin('i_coroa', '#ff8ad4', `${sp1} está no Altar · ${falta(R.ate)}`, 'boss'); else if (R.prox) lin('i_coroa', '#ff8ad4', `Altar: ${sp(R.prox.sp)} às ${new Date(R.prox.de).getHours()}h`); }
     if (!bosses.length) lin('relogio', '#8a7f99', 'Nenhum chefe agora');
     if (V.lendario) lin('estrela', '#ffb52e', `${sp(V.lendario.sp)} está sobre ${nomeR(V.lendario.regiao)}${V.lendario.forte ? ': forte demais para você, por enquanto' : ''} · ${falta(V.lendario.ate)}`, 'boss');
     for (const e of V.eventos) if (e.tipo === 'mercador') lin('mochila', '#d9a05a', `Mercador viajante: ${nomeR(e.regiao)} · ${falta(e.ate)}`);
@@ -43,7 +44,7 @@ function mapa(L, D, fechar) {
   for (const r of REGIOES.filter(q => q.mapa === m.id)) {
     const visto = !!jog.descobertas[r.id], breve = EM_BREVE.includes(r.id), aberta = !breve && regiaoAberta(jog, r.id), aqui = J.regiao === r && !jog.sala, dono = TRANCAS[r.id] && DESAFIADORES.find(d => d.id === TRANCAS[r.id]).nome, aceso = !!(jog.portais || {})[r.id];
     const b = el('div', 'linha lc vr' + (aqui ? ' aqui' : '')), t = el('span', 't');
-    t.append(el('b', '', visto || breve ? r.nome : '???'), el('span', '', breve ? 'Abre na próxima etapa' : !aberta ? `Trancada: vença ${dono}` : !visto ? 'Ainda não visitada' : (r.niveis ? `Níveis ${r.niveis[0]} a ${r.niveis[1]}` : 'Cidade') + (aceso ? '' : ' · portal apagado')));
+    t.append(el('b', '', visto || breve ? r.nome : '???'), el('span', '', breve ? 'Abre na próxima etapa' : !aberta ? `Trancada: vença ${dono}` : !visto ? 'Ainda não visitada' : (r.niveis ? `Níveis ${r.niveis[0]} a ${r.niveis[1]}` : r.id === 'altar' ? 'Raid: 12h, 18h e 21h' : 'Cidade') + (aceso ? '' : ' · portal apagado')));
     b.append(elIcone(!aberta ? 'cadeado' : !visto ? 'lupa' : 'portal', aberta && visto && aceso ? '#7fe3ff' : '#a79fb3'), t); if (aqui) b.append(el('em', 'ir', 'Aqui')); D.append(b);
   }
 }

@@ -14,6 +14,7 @@ import { O, desenharOnline, desenharConfig } from './online.js';
 import { desenharRanking } from './rua.js';
 import { desenharDiario } from './diario.js';
 import { desenharPerfil } from './perfil.js';
+import { desenharLoja } from './vitrine.js';
 import { vigiar } from './paginas.js';
 import { janela } from './lojas.js';
 import { el, botao, barra, corDaVida, retrato, chipsDeTipos, elIcone, chaves, RARO, COR_RARO, quadroDoItem } from './ui.js';
@@ -36,7 +37,7 @@ function chavesDaAba() {
   if (M.aba === 'time') return jog.armazem.length || naLuz(jog.sala) ? [['time', `Time ${jog.time.length}/6`], ['arm', `Armazém ${jog.armazem.length}`]] : null;
   if (M.aba === 'diario') return [['missoes', 'Missões'], ['conq', 'Conquistas'], ...(O.conta ? [['rank', 'Ranking']] : []), ['guia', 'Guia']];
   if (M.aba === 'conf') return $('#menu').classList.contains('so') ? null : [['jogo', 'Som e luta'], ['tela', 'Tela'], ['conta', 'Conta']];
-  if (M.aba === 'perf') return [['perfil', 'Meu perfil'], ['amigos', 'Amigos']];
+  if (M.aba === 'perf') return [['perfil', 'Meu perfil'], ['amigos', 'Amigos'], ...(O.conta ? [['loja', 'Loja']] : [])];
   return null;
 }
 const subir = () => { for (const s of ['#mLista', '#mDet', '#menu .mcorpo']) $(s).scrollTop = 0; };
@@ -45,7 +46,7 @@ const pedir = async (metodo, args) => { const r = await J.pedir(metodo, args); M
 const selecionada = () => { const jog = J.jogador; return jog.time.find(m => m.id === M.sel) || jog.armazem.find(m => m.id === M.sel) || null; };
 
 function treino(m) {   // quando vem a próxima evolução: nível 12 e nível 26
-  if (m.est >= ultimaForma(m)) return ultimaForma(m) ? 'Luz Plena: a última forma.' : 'Celestial: não evolui.';
+  if (m.est >= ultimaForma(m)) return ultimaForma(m) ? 'Luz Plena: a última forma.' : m.astro ? `Celestial: volta para o céu em ${Math.max(1, Math.ceil((m.astro - Date.now()) / 86400000))} dias.` : 'Lendário: não evolui.';
   return podeEvoluir(m) ? 'Pronta: vença uma batalha para evoluir.' : `Evolui no nível ${EVOLUCAO.niveis[m.est]}.`;
 }
 // a família da criatura: as formas que o jogador já registrou aparecem; as outras ficam como "?"
@@ -163,6 +164,7 @@ function desenhar() {
   else if (M.aba === 'diario') { if (sub === 'rank') { const d = el('div'), e = el('div'); L.append(d); D.append(e); desenharRanking(d, e); } else if (sub === 'conq') desenharAba('conq', L, D, desenhar, fecharMenu); else desenharDiario(L, D, desenhar, sub === 'guia'); }
   else if (M.aba === 'best') desenharBestiario(L, D, desenhar);
   else if (sub === 'perfil') desenharPerfil(L, D, desenhar);
+  else if (sub === 'loja') desenharLoja(L, D, desenhar);
   else if (sub === 'amigos' || sub === 'conta') desenharOnline(L, D, desenhar, sub);
   else desenharConfig(L, D, desenhar);
   if (M.aviso) D.prepend(el('p', 'aviso', M.aviso));

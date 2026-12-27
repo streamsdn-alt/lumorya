@@ -16,6 +16,7 @@ import { telaTroca, fimDaTroca } from './troca.js';
 import { abrirPerfil } from './perfil.js';
 import { entrarNaVisita, fimDaVisita, casaMudou, salaAtual, fecharEditor } from './casa.js';
 import { abrirMenu } from './menu.js';
+import { chegouGesto, zerarLoja } from './vitrine.js';
 import { buscarRua, avisarCorreio, chegouCorreio, daOutraRua, posicaoNaRua, naRuaDasCasas } from './rua.js';
 import { sha256 } from './sha256.js';
 import { ajustarVolumes, tocar } from './audio.js';
@@ -98,7 +99,7 @@ export function conectar(token) {
 function aviso(m) {
   if (m.t === 'bemvindo') {
     fimDaManutencao(); versaoDoServidor(m.versao);
-    O.conta = m.conta; O.tentativas = 0; O.aviso = ''; guarda.set(CHAVE, O.token); if (!config().temConta) salvarConfig({ ...config(), temConta: true }); abortarBatalha();
+    zerarLoja(); O.conta = m.conta; O.tentativas = 0; O.aviso = ''; guarda.set(CHAVE, O.token); if (!config().temConta) salvarConfig({ ...config(), temConta: true }); abortarBatalha();
     J.usarPorta(new PortaRemota(enviar, m.estado)); J.chegar(); J.eu.visual = { ...TREINADOR_PADRAO, ...m.conta.aparencia }; J.tempoJogo = m.tempoJogo || 0;   // quem saiu do jogo dentro de uma casa volta na porta dela, do lado de dentro
     // 1.14: quem acabou de abrir o jogo cai no lobby (Jogar, Personagem, Opções, Sair); quem só reconectou no meio do jogo volta direto para onde estava
     if (J.aoMudar) J.aoMudar(); atualizarListas(); buscarFalas(); buscarRua().then(avisarCorreio);
@@ -115,6 +116,9 @@ function aviso(m) {
   else if (m.t === 'mundo') { if (!O.mundo || O.mundo.id !== (m.mundo && m.mundo.id)) J.vivoJa = true; O.mundo = m.mundo; for (const id of [...O.outros.keys()]) if (!m.mundo.presentes.includes(id)) O.outros.delete(id); redesenhar(); }
   else if (m.t === 'amigos') atualizarListas();
   else if (m.t === 'chat') chegouFala(m.fala);
+  else if (m.t === 'gesto') chegouGesto(m.de, m.g);
+  else if (m.t === 'raid') { J.vivoJa = true; }
+  else if (m.t === 'raid.fim') { J.vivoJa = true; const diz = () => { if (J.modo === 'batalha') return setTimeout(diz, 900); tocar('conquista', { fixo: true }); faixa(m.eu ? `${m.criatura} escolheu você` : `${m.criatura} foi com ${m.nome}`, 'Por um mês. Depois, volta para o céu.'); J.faixaT = 5; }; diz(); }
   else if (m.t === 'pvp.convite') pergunta(`${m.de.nome} desafiou você para um duelo amistoso (6 contra 6, sem perdas e sem prêmio).`, 'Aceitar', async () => { const r = await pede('pvp.responder', { de: m.de.id, aceitar: true }); if (r.ok) duelo(r.inicio); else faixa('Duelo', r.motivo); }, () => pede('pvp.responder', { de: m.de.id, aceitar: false }));
   else if (m.t === 'visita.convite') pergunta(`${m.de.nome} convidou você para uma visita.`, 'Entrar', async () => { const r = await pede('visita.responder', { de: m.de.id, aceitar: true }); if (r.ok) entrarNaVisita(r); else faixa('Visita', r.motivo); }, () => pede('visita.responder', { de: m.de.id, aceitar: false }));
   else if (m.t === 'visita.chegou' || m.t === 'visita.saiu') avisar(`${m.de.nome.split('#')[0]} ${m.t === 'visita.chegou' ? 'chegou para a visita' : 'foi embora'}`, 'casa', '#22b8a6');

@@ -4,6 +4,7 @@ import { infla } from './infla.js';
 import { VISTAS_DADOS as DADOS } from './vistas-dados.js';
 import { jeitoDeAndar, mover } from './andar.js';
 import { efeitoVivo } from './efeitos-vivos.js';
+import { MANTOS } from '../../content/vitrine.js';
 import { tomDe, marcaDe } from '../../engine/unico.js';
 
 export const TAM = 84, PES = 4;                                       // o quadro é quadrado; os pés ficam 4 pixels acima da borda de baixo
@@ -37,6 +38,14 @@ export function spriteCriatura(sp, est, shiny, quadro = 0, anda = null, v = 'F',
     c.putImageData(im, 0, 0); return cv;
   });
 }
+// o manto da loja: as cores da criatura passam para a rampa do manto pela claridade; o contorno e o branco dos olhos continuam. Só vale para quem está sendo montado.
+export function vestirManto(base, manto) {
+  let g = mantos.get(manto); if (!g) mantos.set(manto, g = new WeakMap()); if (g.has(base)) return g.get(base);
+  const R = MANTOS[manto].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), cv = tela(), c = cv.getContext('2d'); c.drawImage(base, 0, 0); const im = c.getImageData(0, 0, TAM, TAM), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255; if (l < 0.17) continue; const t = Math.min(0.999, (l - 0.17) / 0.75) * (R.length - 1), k = Math.floor(t); for (let q = 0; q < 3; q++) d[i + q] = R[k][q] + (R[k + 1][q] - R[k][q]) * (t - k); }
+  c.putImageData(im, 0, 0); g.set(base, cv); return cv;
+}
+const mantos = new Map();
 // 1.18: o desenho de uma criatura em particular: o tom dele (um pouco mais frio ou mais quente) e, em poucos, a marca de nascença. Sem id, é o desenho da espécie.
 export const TOM = { '-2': 'rgba(60,110,255,.17)', '-1': 'rgba(60,110,255,.08)', 1: 'rgba(255,150,40,.09)', 2: 'rgba(255,150,40,.18)' };
 const MARCAS = [null, ['..a..', 'aaaaa', '.aaa.', '.a.a.'], ['aa.aa', 'aaaaa', '.aaa.', '..a..'], ['.aa', 'aa.', 'aa.', '.aa']];

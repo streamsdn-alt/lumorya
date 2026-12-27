@@ -62,7 +62,7 @@ export const GUARDIOES = ['heitor', 'selene'];   // quem venceu os dois escolhe 
 export const FAGULHAS = { dourada: 'Fagulha Dourada', verdante: 'Fagulha Verdante', anil: 'Fagulha Anil', rubra: 'Fagulha Rubra', ambar: 'Fagulha Âmbar', boreal: 'Fagulha Boreal', violeta: 'Fagulha Violeta', farol: 'Fagulha do Farol' };
 export const estaLa = (d, jog) => !d.so || !!(jog.vencidos && jog.vencidos[d.so]);
 // região: o mestre que precisa ser vencido antes. Até lá, o portão dela aparece fechado para aquele jogador.
-export const TRANCAS = { bosque: 'guilherme', lago: 'yara', vulcao: 'caetano' };
+export const TRANCAS = { bosque: 'guilherme', lago: 'yara', vulcao: 'caetano', altar: 'selene' };
 // Regiões que já existem no mapa e abrem nas próximas etapas: os portões delas estão fechados para todos.
-export const EM_BREVE = ['altar'];
+export const EM_BREVE = [];
 export const regiaoAberta = (jog, regId) => !EM_BREVE.includes(regId) && (!TRANCAS[regId] || !!(jog.vencidos && jog.vencidos[TRANCAS[regId]]));

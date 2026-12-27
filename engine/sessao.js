@@ -7,6 +7,8 @@ import { tentarCaptura, seguraNivel } from './captura.js';
 import { sortearRecompensa, sortearPremioBoss, distribuirXp, pagar } from './recompensas.js';
 import { bausDoDia, eventosAgora, passoBosses, bossVisivel, climas, lendarioAgora } from './vivo.js';
 import { Aparicoes } from './aparicoes.js';
+import { RAID } from '../content/astros.js';
+import { passoRaid, raidNoRelogio, criaturaDaRaid, entrarNaRaid, ferir, podeApontar, receberAstro, devolverAstros, nomeDoAstro } from './raid.js';
 import { xpDoLumeiro, multDaCaptura, obedece, melhorar, refinar, aumentarMochila, cabe, escolherAfinidade, afinar } from './lumbra.js';
 import { usarItem, equipar } from './inventario.js';
 import { comprarItem, venderItem, ofertasDoDia, comprarCriatura, venderCriatura } from './comercio.js';
@@ -50,7 +52,10 @@ import { completarFora, premioDaExpedicao } from './rua.js';
 import { semanaAtual } from './semana.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO, PINTURA, CANTEIROS, JARDIM, NO_CERCADO, EXPEDICAO } from '../content/rua.js';
 import { FESTAS, festaDe, presenteDaFesta } from '../content/festas.js';
-export const METODOS = ['pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'escolherInicial', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'viajar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'acenderPortal', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
+export const METODOS = ['enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'escolherInicial', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'viajar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'acenderPortal', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
+
+// o prêmio de quem ajudou: uma vez por raid
+export function premiarRaid(j, r) { if (!pagar(j, 'raid:' + r.id, { caixotas: RAID.premio.caixotas, itens: { ...RAID.premio.itens } })) return false; mais(j.cont, 'raids'); return true; }
 
 export class Sessao {
   // o: { agora(): ms, mundo, quem: id de quem joga, aoBossMorto(aparição),
@@ -83,7 +88,7 @@ export class Sessao {
       eventos: eventosAgora(this.m, agora, idM).map(e => ({ id: e.id, tipo: e.tipo, regiao: e.regiao || null, ate: e.ate, sp: e.sp, ...(e.tipo === 'mercador' && e.regiao === aqui ? { x: e.x, y: e.y, ofertas: e.ofertas, comprados: levou(e) } : {}) })),
       baus: bausDoDia(this.m, dia, idM).filter(b => b.regiao === aqui).map(b => ({ id: b.id, x: b.x, y: b.y, aberto: abertos.includes(b.id) })),
       hoje: { bosses: j.bossDia && j.bossDia.dia === dia ? j.bossDia.n : 0, completos: BOSS.completosPorDia },
-      clima: climas(agora, idM), climaAte: (Math.floor(agora / (CLIMA.janelaMin * 60000)) + 1) * CLIMA.janelaMin * 60000, missoes: this.missoes().lista, lendario: this.lendarioAqui(), cacas: cacasVivas(j, agora), diarias: this.diarias() };
+      clima: climas(agora, idM), climaAte: (Math.floor(agora / (CLIMA.janelaMin * 60000)) + 1) * CLIMA.janelaMin * 60000, missoes: this.missoes().lista, raid: this.raidAqui(), lendario: this.lendarioAqui(), cacas: cacasVivas(j, agora), diarias: this.diarias() };
   }
   comprarDoMercador(n) {
     if (this.b) return nao('Em batalha.');
@@ -97,7 +102,9 @@ export class Sessao {
   // porta única: confere o nome, executa, e anota conquistas novas
   chamar(metodo, args = []) {
     if (!METODOS.includes(metodo)) return nao('Pedido desconhecido.');
+    const foram = this.b ? [] : devolverAstros(this.j, this.agora());   // o mês com o celestial acabou
     this.fez = []; let r; try { r = this[metodo](...args); } catch (e) { return nao('Pedido inválido.'); }
+    if (foram.length) r.astrosForam = foram;
     afinar(this.j);   // quem entrou ou saiu do time e do armazém ganha ou perde o brilho da Afinidade
     if (this.fez.length) r.diarias = this.fez;   // tarefas do dia que terminaram agora, já pagas
     const novas = novasConquistas(this.j); for (const k of novas) this.j.conquistas[k] = this.agora();
@@ -368,6 +375,7 @@ export class Sessao {
   turno(a) {
     const B = this.b; if (!B) return nao('Sem batalha.'); const s = B.s, j = this.j, out = { ok: true };
     if (s.pendente.includes(0)) return nao('Escolha quem entra.');
+    if (B.raid && !this.vidaDaRaid()) return { ...out, ev: [], fim: this.fim(this.raidLer().raid.vida <= 0 ? 'vitoria' : 'desistiu') };   // os outros acabaram, ou o tempo acabou
     const eu = ativo(s, 0), alvo = ativo(s, 1); let minha = a; if (B.aparicao) this.ap().segurar(B.aparicao, this.quem());   // enquanto a luta anda, a criatura continua segura
     if (!a || typeof a !== 'object') return nao('Ação inválida.');
     if (a.t === 'desistir') { if (s.tipo === 'selvagem') return nao('De selvagem se foge.'); return { ...out, ev: [], fim: this.fim('desistiu') }; }
@@ -386,7 +394,8 @@ export class Sessao {
     } else if (a.t === 'hab') { if (!eu.hab.includes(a.id)) return nao('Golpe não equipado.'); if (!obedece(j, eu)) { minha = { t: 'passa' }; out.teimou = nomeProprio(eu); } }   // recebida em troca e forte demais: não obedece
     else if (a.t === 'troca') { const m = s.lados[0].time[a.i]; if (!m || m.hp <= 0 || a.i === s.lados[0].ativo) return nao('Troca inválida.'); }
     else if (a.t !== 'fugir') return nao('Ação inválida.');
-    out.ev = resolverTurno(s, [minha, acaoIA(s, 1, this.rng, B.ia)], this.rng);
+    const antes = alvo.hp; out.ev = resolverTurno(s, [minha, acaoIA(s, 1, this.rng, B.ia)], this.rng);
+    if (B.raid) this.ferirNaRaid(antes - Math.max(0, alvo.hp));
     if (!s.fim && s.pendente.includes(1)) { const i = s.lados[1].time.findIndex(m => m.hp > 0); out.ev.push({ t: 'anuncio', txt: `${B.nome} vai mandar ${forma(s.lados[1].time[i]).nome}!` }, ...substituir(s, 1, i)); }
     if (s.fim) out.fim = this.fim(s.fim.fugiu === 0 ? 'fuga' : s.fim.vencedor === 0 ? 'vitoria' : 'derrota');
     else out.pendente = s.pendente.includes(0);
@@ -405,6 +414,7 @@ export class Sessao {
   }
   substituir(i) { const B = this.b; if (!B || !B.s.pendente.includes(0)) return nao('Nada para trocar.'); const ev = substituir(B.s, 0, i); return ev.length ? { ok: true, ev } : nao('Troca inválida.'); }
   fim(tipo) {
+    if (this.b.raid) return this.fimDaRaid(tipo);
     const B = this.b, s = B.s, j = this.j, ini = s.lados[1].time, inimigo = ini[0], linhas = [], xp = [], dia = this.dia(), R = { tipo, linhas, xp };
     const agora = this.agora(), contra = B.nome || `${forma(inimigo).nome} selvagem`, P0 = s.lados[0].participou, lutou = P0 && typeof P0.has === 'function' ? j.time.filter(m => P0.has(m.id)) : [];   // 1.13: a batalha entra na ficha de quem lutou
     if (B.boss) {   // o dano causado conta mesmo em derrota: a vida da aparição é uma só
@@ -626,6 +636,45 @@ export class Sessao {
   }
   // armazém: ver, pode em qualquer lugar; guardar e levar, só no farol
   noArmazem() { return (SALAS[this.j.sala] || {}).servico !== 'enfermaria' ? nao(`O armazém fica ${this.M().luz}.`) : null; }
+
+  // ---------- a raid do Altar (engine/raid.js) ----------
+  raidLer() { const e = this.vivoLer(); e.astros ||= {}; return e; }
+  eu() { return String(this.o.quem ?? 'eu'); }
+  raidAqui() {
+    const h = this.o.vivo; if (this.o.quem != null && !(h && h.ler())) return null;   // no servidor, a raid é a do mundo de todos: quem está fora dele não tem uma só sua
+    const e = this.raidLer(), agora = this.agora(), p = passoRaid(e, agora, this.rng); if (p.mudou) this.vivoGravar(e);
+    if (p.ganhou) { if (this.o.darAstro) this.o.darAstro(p.ganhou); else receberAstro(this.j, p.ganhou.sp, p.ganhou.ate, agora); }
+    const r = e.raid, eu = this.eu(), { prox } = raidNoRelogio(agora), viva = r && (r.fase !== 'fim' || agora - (r.chamadaAte || r.ate) < 90000);
+    return { astros: Object.fromEntries(Object.entries(e.astros).map(([sp, a]) => [sp, { nome: a.nome, ate: a.ate, meu: a.quem === eu }])), prox: prox && { sp: prox.sp, de: prox.de },
+      ...(viva ? { id: r.id, sp: r.sp, de: r.de, ate: r.ate, fase: r.fase, vida: r.vida, cheia: r.cheia, mult: r.mult, gente: Object.keys(r.nomes).length, eco: r.eco, chamadaAte: r.chamadaAte || null, posso: podeApontar(e, eu), apontei: r.apontou.includes(eu), apontaram: r.apontou.length, dono: r.dono && r.nomes[r.dono], forte: this.j.lumeiro.lv < RAID.lumeiroMin } : {}), ...(this.regiao === RAID.regiao ? { x: RAID.lugar[0], y: RAID.lugar[1] } : {}) };
+  }
+  enfrentarCelestial() {
+    const e = this.pronto(); if (e) return e; if (!this.raidAqui()) return nao('Não há nenhum celestial no Altar agora.'); const V = this.raidLer(), r = V.raid, agora = this.agora(); if (!r || r.fase !== 'luta') return nao('Não há nenhum celestial no Altar agora.');
+    if (this.regiao !== RAID.regiao || this.j.sala || this.longe(RAID.lugar[0], RAID.lugar[1], APARICOES.alcance)) return nao('Chegue mais perto.');
+    if (this.j.lumeiro.lv < RAID.lumeiroMin) return { ok: false, forte: true, motivo: `É luz demais para a sua Lumbra. Volte com o nível ${RAID.lumeiroMin} de Lumeiro.` };
+    if ((this.raidPausa || 0) > agora) return nao(`Respire. Dá para voltar em ${Math.ceil((this.raidPausa - agora) / 1000)} segundos.`);
+    entrarNaRaid(V, this.eu(), this.o.nome ? this.o.nome() : 'Você'); this.vivoGravar(V); this.j.vistos[r.sp] = 1; const m = criaturaDaRaid(r); m.hp = Math.max(1, r.vida);
+    return this.abrir('npc', [m], { nome: nomeDoAstro(r.sp), ia: RAID.ia, raid: r.id, chefeSelvagem: true });
+  }
+  // a vida é a do mundo, não a desta luta: antes de cada turno ela é acertada. Falso = a raid já acabou.
+  vidaDaRaid() { const e = this.raidLer(), p = passoRaid(e, this.agora(), this.rng); if (p.mudou) this.vivoGravar(e); const r = e.raid; if (!r || r.id !== this.b.raid || r.fase !== 'luta') return false; const m = this.b.s.lados[1].time[0]; m.chefe.vida = r.mult; m.hp = Math.max(1, r.vida); return true; }
+  ferirNaRaid(dano) {
+    const e = this.raidLer(), r = e.raid, m = this.b.s.lados[1].time[0]; const caiu = ferir(e, this.eu(), dano, this.agora()); this.vivoGravar(e); if (r.vida > 0) m.hp = Math.max(1, r.vida);
+    if (caiu && this.o.aoRaidVencida) this.o.aoRaidVencida(r); else if (this.o.aoRaid) this.o.aoRaid(r);
+  }
+  premiarRaid(r) { return premiarRaid(this.j, r); }
+  fimDaRaid(tipo) {
+    const B = this.b, s = B.s, j = this.j, r = this.raidLer().raid, linhas = [], R = { tipo, linhas, xp: [], raid: true, resumo: { caixotas: 0, itens: {}, xp: [], evolucoes: [], capturado: null, liberou: [], outras: [], vinculo: [], folego: [] } };
+    encerrar(s); const nome = B.nome;
+    if (tipo === 'vitoria') { this.premiarRaid(r); R.resumo.caixotas = RAID.premio.caixotas; R.resumo.itens = { ...RAID.premio.itens }; linhas.push(r.eco ? `Era o eco de ${nome}: o de verdade está com um lumeiro.` : `${nome} se acalmou. Aponte a Lumbra: um de vocês vai levá-lo por um mês.`); for (const m of j.time) m.hp = atributos(m).hp; }
+    else if (tipo === 'derrota') { for (const m of j.time) m.hp = atributos(m).hp; this.raidPausa = this.agora() + RAID.espera * 1000; linhas.push(`O Altar levantou o seu time. O dano que você causou continua valendo: volte em ${RAID.espera} segundos.`); }
+    else linhas.push(`${nome} continua no Altar enquanto houver tempo.`);
+    R.resumo.outras = [...linhas]; this.b = null; R.s = s; return R;
+  }
+  apontarCelestial() {
+    if (!this.raidAqui()) return nao('Não há nenhum celestial no Altar agora.'); const e = this.raidLer(), eu = this.eu(); if (this.b) return nao('Em batalha.'); if (!podeApontar(e, eu)) return nao(Object.values(e.astros).some(a => a.quem === eu) ? 'Você já está com um celestial. Um de cada vez.' : 'A chamada já terminou.');
+    e.raid.apontou.push(eu); this.vivoGravar(e); const v = this.raidAqui(); if (this.o.aoRaid) this.o.aoRaid(this.raidLer().raid, true); return { ok: true, raid: v };
+  }
 
   // ---------- lendários: o Sorvhael no céu dos Campos ----------
   // A hora, o minuto e o lugar são iguais para todos (engine/vivo.js, lendarioAgora). Só encosta nele quem já é um Lumeiro forte.

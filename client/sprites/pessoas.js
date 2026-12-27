@@ -4,6 +4,7 @@
 //   0–7 caminhada · 8 parado · 9 respira · 10 pisca · 11 olha para a esquerda · 12 olha para a direita · 13–14 ação
 // No mapa a pessoa ocupa 24×32 (metade): a tela do mapa tem dois pontos por ponto do jogo (ver ajustarTela em jogo.js).
 import { infla } from './infla.js';
+import { TECIDOS } from '../../content/vitrine.js';
 import { TAM, DES, PAL, IND, Z } from './treinador-dados.js';
 
 export const PW = 48, PH = 64, COLUNAS = 15, DIRECOES = 8;
@@ -12,7 +13,7 @@ export const PASSO_PX = 5.5;   // um quadro de caminhada a cada 5,5 px andados: 
 export const TREINADOR_PADRAO = { pele: '#f2c19a', cabelo: '#5a3825', roupa: '#ff8a3d', calca: '#3b4a7a', chapeu: '#22b8a6' };
 export const TREINADOR_FIXO = { chapeuTipo: 'bone', mochila: '#8a5a3a' };   // o lumeiro de fábrica: boné e mochila
 // o lumeiro de um jogador (1.14): as escolhas do Personagem por cima do padrão; a mochila é de todos e o boné vale enquanto ele não escolher outra coisa
-export const visualTreinador = v => ({ ...TREINADOR_PADRAO, ...v, mochila: TREINADOR_FIXO.mochila, chapeuTipo: (v && v.chapeuTipo) || TREINADOR_FIXO.chapeuTipo, ...(v && v.extraTipo ? { laco: v.extra || '#e23d4b', cachecol: v.extraTipo === 'cachecol' } : {}) });   // extra (1.19): cachecol, gravata ou asas, compradas no Ateliê
+export const visualTreinador = v => ({ ...TREINADOR_PADRAO, ...v, ...(v && TECIDOS[v.tecido] ? { roupa: '~' + v.tecido } : {}), mochila: TREINADOR_FIXO.mochila, chapeuTipo: (v && v.chapeuTipo) || TREINADOR_FIXO.chapeuTipo, ...(v && v.extraTipo ? { laco: v.extra || '#e23d4b', cachecol: v.extraTipo === 'cachecol' } : {}) });   // extra (1.19): cachecol, gravata ou asas, compradas no Ateliê
 export const roupaDe = v => v.roupaTipo === 'camiseta' ? 'camisa' : v.roupaTipo || (v.avental ? 'avental' : v.capa ? 'capa' : 'camisa');   // camiseta = camisa de manga curta
 export const chapeuDe = v => v.chapeuTipo === 'nenhum' ? null : v.chapeuTipo || (v.chapeu ? 'bone' : null);
 
@@ -28,8 +29,15 @@ function peca(nome, vista, quadro) {
   const m = pecas.get(nome); return m && m[vista * 9 + quadro];
 }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), NIVEIS = 12, tintas = new Map();
+// os tecidos da loja (content/vitrine.js): uma rampa própria, um degradê de cima para baixo ou pontinhos acesos
+const rampa = cs => Array.from({ length: NIVEIS }, (_, n) => { const t = n / (NIVEIS - 1) * (cs.length - 1), i = Math.min(cs.length - 2, Math.floor(t)), a = rgb(cs[i]), b = rgb(cs[i + 1]); return a.map((v, k) => Math.round(v + (b[k] - v) * (t - i))); });
+function doTecido(h, x, y, nivel) {
+  const T = TECIDOS[h.slice(1)]; if (T.ponto && nivel > 4 && (x * 5 + y * 11) % 17 === 0) return rgb(T.ponto);
+  return tons(T.baixo && y + ((x + y) & 1) > 44 ? h + '_' : h)[nivel];
+}
 // os 12 tons de uma cor: abaixo de 1 escurece puxando para o roxo, acima clareia
 function tons(h, pele) {
+  if (h[0] === '~') { h = h.slice(1); const T = TECIDOS[h.replace('_', '')], k = '~' + h; if (!tintas.has(k)) tintas.set(k, rampa(h.endsWith('_') ? T.baixo : T.cor)); return tintas.get(k); }
   const k0 = pele ? 'p' + h : h; let t = tintas.get(k0); if (t) return t; const c = rgb(h); t = [];
   for (let n = 0; n < NIVEIS; n++) { const x = 0.2 + n / (NIVEIS - 1) * 1.3, f = x < 0.95 ? pele ? [0.99, 0.9, 0.86] : [0.96, 0.93, 1.02] : [1, 1, 1]; t.push(c.map((v, k) => Math.round(Math.min(255, x <= 1 ? v * x * f[k] : v + (255 - v) * Math.min(0.6, (x - 1) * 0.8))))); }
   if (tintas.size > 400) tintas.clear(); tintas.set(k0, t); return t;
@@ -40,7 +48,7 @@ function poe(o, p, cores, dy = 0, dx = 0, so = null) {
   if (!p) return; const [pos, x0, y0, w, h] = p;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = bytes[pos + y * w + x]; if (!i) continue; const k = i < 61 ? Math.floor((i - 1) / NIVEIS) + 1 : 0; if (so && !so(x + x0, y + y0, k)) continue;
-    ponto(o, x + x0 + dx + DX, y + y0 + dy + DY, i === 255 ? null : k ? tons(cores[k] || '#888888', k === 1)[(i - 1) % NIVEIS] : fixas[i - 61]);
+    ponto(o, x + x0 + dx + DX, y + y0 + dy + DY, i === 255 ? null : k && cores[k] && cores[k][0] === '~' ? doTecido(cores[k], x + x0, y + y0, (i - 1) % NIVEIS) : k ? tons(cores[k] || '#888888', k === 1)[(i - 1) % NIVEIS] : fixas[i - 61]);
   }
 }
 const em = (p, x, y) => { if (!p) return 0; const [pos, x0, y0, w, h] = p; return x < x0 || y < y0 || x >= x0 + w || y >= y0 + h ? 0 : bytes[pos + (y - y0) * w + x - x0]; };

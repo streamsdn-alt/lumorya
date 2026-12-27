@@ -6,7 +6,7 @@ import { LUMBRA } from '../content/regras.js';
 const formas = (j, shiny) => Object.values(j.bestiario).reduce((n, f) => n + Object.keys(f).filter(k => k.endsWith('s') === shiny).length, 0);
 const c = (j, k) => (j.cont && j.cont[k]) || 0;
 const todas = j => [...j.time, ...j.armazem, ...(j.expedicao ? j.expedicao.time : [])];
-const COMUNS = Object.keys(ESPECIES).filter(sp => ESPECIES[sp].raridade !== 'lendario'), LUZES = [...new Set(COMUNS.map(sp => ESPECIES[sp].el))];
+const COMUNS = Object.keys(ESPECIES).filter(sp => !['lendario', 'celestial'].includes(ESPECIES[sp].raridade)), LUZES = [...new Set(COMUNS.map(sp => ESPECIES[sp].el))];
 const tem = (j, sp, k) => !!(j.bestiario[sp] && j.bestiario[sp][k]);
 export const CONQUISTAS = {
   primeiro: { nome: 'Primeiro companheiro', desc: 'Receba sua primeira criatura.', ok: j => todas(j).length >= 1 },
@@ -43,7 +43,9 @@ export const CONQUISTAS = {
   comerciante: { nome: 'Comerciante', desc: 'Faça 25 vendas.', ok: j => c(j, 'vendas') >= 25 },
   equipe: { nome: 'Trabalho em equipe', desc: 'Vença um chefe ao lado de outro jogador.', online: true, ok: j => c(j, 'coop') >= 1 },
   duelista: { nome: 'Duelista', desc: 'Vença 25 duelos contra outros jogadores.', online: true, ok: j => c(j, 'pvp') >= 25 },
-  lenda: { nome: 'Frente a frente', desc: 'Traga um celestial de volta à luz.', secreta: true, ok: j => LENDARIOS.some(sp => j.bestiario[sp]) },
+  raid: { nome: 'Voz do Altar', desc: 'Ajude a acalmar um celestial no Altar.', ok: j => (j.cont.raids || 0) > 0 },
+  astro: { nome: 'Um mês de céu', desc: 'Fique com um celestial.', secreta: true, ok: j => (j.cont.astros || 0) > 0 },
+  lenda: { nome: 'Frente a frente', desc: 'Traga um lendário de volta à luz.', secreta: true, ok: j => LENDARIOS.some(sp => j.bestiario[sp]) },
   mestre: { nome: 'Mestre de Lumorya', desc: 'Ganhe todas as outras conquistas.', ok: j => Object.keys(CONQUISTAS).every(k => k === 'mestre' || j.conquistas[k]) },
 };
 // ids das conquistas que o jogador acabou de merecer (ainda não registradas)

@@ -1,7 +1,7 @@
 // A Coleção: as criaturas da ilha. Quem só foi visto aparece em silhueta; quem ainda é desconhecido, como "?".
 // Os filtros só alcançam o que o jogador já sabe, para não entregar nada antes da hora.
 import { J } from './jogo.js';
-import { ESPECIES, ehLendario } from '../content/especies.js';
+import { ESPECIES, ehLendario, ehCelestial } from '../content/especies.js';
 import { ELEMENTOS, MOEDA } from '../content/regras.js';
 import { HABILIDADES } from '../content/habilidades.js';
 import { ITENS } from '../content/itens.js';
@@ -53,9 +53,9 @@ export function desenharBestiario(L, D, redesenhar) {
       const E = ESPECIES[sp], r = reg(sp), v = visto(sp), t = tem(sp), lend = ehLendario(sp), b = botao('', () => { S.sp = sp; S.aviso = ''; S.shiny = false; redesenhar(); }, 'bc linha' + (sp === S.sp ? ' on' : '') + (r ? '' : v ? ' visto' : ' nao') + (lend ? ' lend' : ''));
       b.dataset.sp = sp; if (v) b.style.setProperty('--cor', ELEMENTOS[E.el].cor);
       const soShiny = r && t[0] == null && Object.keys(t).every(k => k.endsWith('s')), est = r ? Math.max(0, ...Object.keys(t).map(k => parseInt(k, 10))) : 0;
-      const canto = el('span', 'canto'); if (lend) { const s = elIcone('estrela', '#ffb52e'); s.title = 'Celestial'; canto.append(s); }
+      const canto = el('span', 'canto'); if (lend) { const s = elIcone('estrela', '#ffb52e'); s.title = 'Lendário'; canto.append(s); }
       b.append(el('em', 'num', numero(sp)), canto, v ? retrato({ sp, est: r ? est : 0, shiny: soShiny }, 46, { silhueta: !r }) : el('span', 'q', '?'), el('b', '', v ? E.formas[0].nome : '???'));
-      const pts = el('span', 'pts'); if (r) { for (let e = 0; e < E.formas.length; e++) pts.append(el('i', t[e] != null || t[e + 's'] != null ? 'ok' : '')); if (Object.keys(t).some(k => k.endsWith('s'))) pts.append(el('u', '', '✦')); } else pts.textContent = v ? 'visto' : lend ? 'celestial' : ''; b.append(pts);
+      const pts = el('span', 'pts'); if (r) { for (let e = 0; e < E.formas.length; e++) pts.append(el('i', t[e] != null || t[e + 's'] != null ? 'ok' : '')); if (Object.keys(t).some(k => k.endsWith('s'))) pts.append(el('u', '', '✦')); } else pts.textContent = v ? 'visto' : lend ? 'lendário' : ehCelestial(sp) ? 'celestial' : ''; b.append(pts);
       grade.append(b);
     }
     if (!lista.length) grade.append(el('p', 'nota', 'Nada com esses filtros.'));
@@ -64,7 +64,7 @@ export function desenharBestiario(L, D, redesenhar) {
   // ----- ficha -----
   const sp = S.sp, E = ESPECIES[sp], r = reg(sp), v = visto(sp), t = tem(sp), num = `Nº ${numero(sp)}`;
   if (S.aviso) D.append(el('p', 'aviso', S.aviso));
-  if (!v) { const q = el('div', 'bvazio'); q.append(el('span', 'q', '?'), el('h3', '', '???'), el('p', 'dsub', num), el('p', '', ehLendario(sp) ? 'Um celestial. Dizem que passa pelo céu da ilha de vez em quando.' : 'Ainda não encontrada.')); D.append(q); return; }
+  if (!v) { const q = el('div', 'bvazio'); q.append(el('span', 'q', '?'), el('h3', '', '???'), el('p', 'dsub', num), el('p', '', ehCelestial(sp) ? 'Um celestial. Só desce no Altar, três vezes por dia.' : ehLendario(sp) ? 'Um lendário. Dizem que passa pelo céu da ilha de vez em quando.' : 'Ainda não encontrada.')); D.append(q); return; }
   const cab = el('div', 'bcab'), chips = el('p', 'chips'), rar = el('i', 'el', RARO[E.raridade]); rar.style.background = COR_RARO[E.raridade]; chips.append(chipsDeTipos(E), rar);
   const tit = el('div'); tit.append(el('p', 'dsub', num + (r ? '' : ' · só visto')), el('h3', '', E.formas[0].nome), chips); cab.append(tit); D.append(cab);
   const temShiny = Object.keys(t).some(k => k.endsWith('s')); if (!temShiny) S.shiny = false;
@@ -81,10 +81,10 @@ export function desenharBestiario(L, D, redesenhar) {
   const topo = r ? Math.max(0, ...Object.keys(t).map(k => parseInt(k, 10))) : 0; D.append(el('p', 'bdesc', E.formas[topo].desc));
   const fichas = el('div', 'ficha'), par = (a, b) => fichas.append(el('span', '', a), el('b', '', b));
   par('Onde vive', E.habitat); if (r) par('Capturados', `${jog.capturas[sp] || 0}`); D.append(fichas);
-  if (!r) D.append(el('p', 'nota', 'Capture um para registrar a espécie e conhecer os golpes.'));
+  if (!r) D.append(el('p', 'nota', ehCelestial(sp) ? 'Ajude no Altar e aponte a Lumbra para ter chance de ficar com ele.' : 'Capture um para registrar a espécie e conhecer os golpes.'));
   // o resto fica a um toque: jeito, temperamento, a descrição de cada forma e os golpes da linhagem
   const tudo = recolhido('Ver mais', 'ficha-best'), f2 = el('div', 'ficha'), par2 = (a, b) => f2.append(el('span', '', a), el('b', '', b));
-  par2('Espécie', E.esp); par2('Jeito', ehLendario(sp) ? 'Celestial: um só na ilha. Não evolui.' : COMPORTAMENTO[JEITO_DE[sp] || 'normal']); par2('Temperamento', E.personalidade); tudo.append(f2);
+  par2('Espécie', E.esp); par2('Jeito', ehCelestial(sp) ? 'Celestial: um só no mundo. Fica um mês com alguém e volta para o céu.' : ehLendario(sp) ? 'Lendário: um só na ilha. Não evolui.' : COMPORTAMENTO[JEITO_DE[sp] || 'normal']); par2('Temperamento', E.personalidade); tudo.append(f2);
   E.formas.forEach((f, e) => { if (t[e] != null || t[e + 's'] != null || e === 0) tudo.append(el('p', 'bdesc', `${f.nome}: ${f.desc}`)); });
   if (r) {
     tudo.append(el('h4', '', 'Golpes'));

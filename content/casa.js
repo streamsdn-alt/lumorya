@@ -21,6 +21,8 @@ export const MOBILIA = {
   // novidades da semana
   trono: m('Trono', 900, 1, 1, { semana: 1 }), estatua: m('Estátua', 700, 1, 1, { semana: 1 }), fliperama: m('Fliperama', 800, 1, 1, { semana: 1, luz: 1 }), tenda: m('Tenda', 650, 2, 2, { semana: 1, cores: 5 }), piano: m('Piano', 950, 2, 1, { semana: 1 }),
   banheira: m('Banheira', 500, 2, 1, { semana: 1 }), lua: m('Luminária lua', 450, 1, 1, { semana: 1, luz: 1 }), bau_ouro: m('Baú do tesouro', 400, 1, 1, { semana: 1 }), telescopio: m('Telescópio', 350, 1, 1, { semana: 1 }), arvore_mini: m('Arvorezinha', 200, 1, 1, { natal: 1, luz: 1 }),
+  // da loja (etapa 5): só para quem tem o direito; também não se compram com ouro nem se vendem
+  luminaria_lua: m('Luminária de lua', 0, 1, 1, { festa: 1, luz: 1 }), tapete_estrelas: m('Tapete de estrelas', 0, 3, 2, { festa: 1, chao: 1 }), globo_estrelas: m('Globo celeste', 0, 1, 1, { festa: 1, luz: 1 }),
   // presentes das festas (1.22): não se compram nem se vendem
   cesta_pascoa: m('Cesta de Páscoa', 0, 1, 1, { festa: 1 }), fogueirinha: m('Fogueirinha', 0, 1, 1, { festa: 1, luz: 1 }), abobora: m('Abóbora', 0, 1, 1, { festa: 1, luz: 1 }),
 };

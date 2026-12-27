@@ -234,7 +234,7 @@ async function surgirLenda(m) {
   const P = posicoes(), a = A.ini; FX.escuroAlvo = 0.62; camera(0.2, P.ini.x, P.ini.y - 26); a.luz = 1; a.s = 1; a.dy = -46; tocar('rugido', { vol: 0.7, tom: 0.7 });
   let k = 0; await anima(1500, q => { a.dy = -46 * (1 - q) * (1 - q); a.alfa = Math.min(1, q * 2); if (q > k) { k += 0.06; const g = q * 14; estouro(P.ini.x + Math.cos(g) * 34, P.ini.y - 26 + Math.sin(g) * 16, m.shiny ? '#9fe8ff' : '#ffd24a', 2, 20); } });
   a.luz = 0; a.dy = 0; a.alfa = 1; A.clarao = FX.calmo ? 0.25 : 1; FX.escuroAlvo = 0; impacto(true, true); estrelas(P.ini.x, P.ini.y - 28); estouro(P.ini.x, P.ini.y - 24, '#ffffff', 26, 120); camera(0);
-  await faixaDoNome('Celestial', forma(m).nome, m, ELEMENTOS[elemento(m)].cor);
+  await faixaDoNome('Lendário', forma(m).nome, m, ELEMENTOS[elemento(m)].cor);
 }
 // a faixa com o nome de quem chegou (bosses e lendários)
 async function faixaDoNome(titulo, nome, m, cor) {
@@ -365,7 +365,7 @@ export async function iniciarBatalha(selv, aberta) {
   B.selv = selv; B.musica = B.lendario ? 'boss' : 'selvagem'; const m = ativo(B.s, 1);   // o lendário tem a música dos bosses
   if (B.lendario) await surgirLenda(m); else await surgir(false); grito(m.sp, m.est, B.lendario ? { tom: 0.8 } : undefined);
   if (m.shiny) { const P = posicoes(); estouro(P.ini.x, P.ini.y - 28, '#fff', 24, 90); tocar('conquista', { vol: 0.6 }); await dizer('Um brilho diferente... é prismático!', 900); }
-  await dizer(B.lendario ? `${nomeDe(m, 1)}, o celestial, olha para você!` : `${nomeDe(m, 1)} apareceu no seu caminho!`, B.lendario ? 900 : undefined);
+  await dizer(B.lendario ? `${nomeDe(m, 1)}, o lendário, olha para você!` : `${nomeDe(m, 1)} apareceu no seu caminho!`, B.lendario ? 900 : undefined);
   await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
   return new Promise(res => { B.res = res; pronto(); });
 }
@@ -377,8 +377,9 @@ export async function iniciarDesafio(metodo, args = [], quem = null) {
   if (r.b && r.b.s && r.b.s.tipo === 'selvagem') return iniciarBatalha(null, r);   // o tutorial da captura abre um selvagem
   tocar('encontro'); await abrirCena(r); B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
   if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500 / VEL); if (!B) return null; }
-  await dizer(B.chefeSelvagem ? `${B.nome} bloqueia o caminho!` : `${B.nome} quer batalhar!`, 800);
-  if (B.chefeSelvagem) { await surgir(true); await faixaDoNome('Chefe', B.nome, ativo(B.s, 1), '#e2553d'); if (!B) return null; grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
+  const astro = metodo === 'enfrentarCelestial';
+  await dizer(astro ? `${B.nome} abre os olhos.` : B.chefeSelvagem ? `${B.nome} bloqueia o caminho!` : `${B.nome} quer batalhar!`, 800);
+  if (B.chefeSelvagem) { await surgir(true); await faixaDoNome(astro ? 'Celestial' : 'Chefe', B.nome, ativo(B.s, 1), astro ? '#8a5cc0' : '#e2553d'); if (!B) return null; grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
   else { await soltar(1); grito(ativo(B.s, 1).sp, ativo(B.s, 1).est); await dizer(`${B.nome} chamou ${nomeDe(ativo(B.s, 1), 1)}!`, 700); }
   await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
   return new Promise(res => { B.res = res; pronto(); });
@@ -467,7 +468,7 @@ async function fim(f) {
   if (!B) return;
   if (quer === 'apelido') { const c = f.resumo.capturado, m = [...J.jogador.time, ...J.jogador.armazem].find(x => x.id === c.id); if (m) await pedirApelido(m, 'Apelido', 'Agora não'); if (!B) return; }   // 1.13: dar um nome a quem acabou de chegar
   if (tipo === 'vitoria' || tipo === 'captura') { const i = J.selvagens.indexOf(B.selv); if (i >= 0) J.selvagens.splice(i, 1); }
-  const res = B.res, casa = tipo === 'derrota' && !f.amistoso && !B.tutorial;
+  const res = B.res, casa = tipo === 'derrota' && !f.amistoso && !f.raid && !B.tutorial;
   await cortina(() => {
     if (casa) J.noFarol();   // acorda dentro do farol
     B = null; fecharTela(); J.carencia = 2.5; J.vivoJa = true; J.modo = 'mundo'; if (J.aoMudar) J.aoMudar();

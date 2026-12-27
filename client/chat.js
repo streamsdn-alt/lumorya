@@ -4,6 +4,8 @@ import { J, $ } from './jogo.js';
 import { O, pede, config } from './online.js';
 import { el, elIcone } from './ui.js';
 import { tocar } from './audio.js';
+import { filaDeGestos } from './vitrine.js';
+import { abrirMenu } from './menu.js';
 import { CHAT, limparFala } from '../content/chat.js';
 
 export const C = { falas: [], novas: 0, aberto: false, baloes: new Map() };   // baloes: conta → { texto, ate, no }
@@ -44,7 +46,7 @@ export function chegouFala(f, quieta = false) {
 export async function buscarFalas() { const r = await pede('chat.recentes'); if (r.ok) { for (const f of r.lista) chegouFala(f, true); if (C.aberto) desenharLista(); } }
 export function abrirChat() {
   if (!chatLigado() || J.modo !== 'mundo') return false;
-  C.aberto = true; C.novas = 0; $('#chat').hidden = false; $('#chAviso').hidden = true; desenharLista(); botao(); for (const a of document.querySelectorAll('#hAvisos .fala')) a.remove();   // com a lista aberta o aviso seria repetição
+  C.aberto = true; C.novas = 0; $('#chat').hidden = false; $('#chAviso').hidden = true; desenharLista(); botao(); filaDeGestos($('#chGestos'), fecharChat, () => abrirMenu('perf:loja')); for (const a of document.querySelectorAll('#hAvisos .fala')) a.remove();   // com a lista aberta o aviso seria repetição
   const i = $('#chTxt'); i.maxLength = CHAT.max; i.focus({ preventScroll: true }); return true;
 }
 export function fecharChat() { C.aberto = false; $('#chTxt').blur(); $('#chat').hidden = true; }

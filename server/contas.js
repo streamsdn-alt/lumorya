@@ -3,6 +3,8 @@ import { EMBLEMAS } from '../content/segredos.js';
 import { GORRO_DE_NATAL, limparAparencia } from '../content/aparencia.js';
 import { vestirCompradas } from '../content/roupas.js';
 import { scryptSync, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
+import { vestirDaLoja } from '../content/vitrine.js';
+import { criarDireitos } from './loja.js';
 import { novoJogador, normalizar } from '../engine/jogador.js';
 
 const DIA = 86400000, SESSAO_DIAS = 30, JANELA = 15 * 60000, MAX_TENTATIVAS = 5;
@@ -19,9 +21,12 @@ export function criarContas(db, agora = () => Date.now()) {
   const bloqueado = chave => db.um('SELECT COUNT(*) n FROM tentativas WHERE chave = ? AND quando > ?', chave, agora() - JANELA).n >= MAX_TENTATIVAS;
   const falhou = chave => { db.faz('INSERT INTO tentativas (chave, quando) VALUES (?, ?)', chave, agora()); db.faz('DELETE FROM tentativas WHERE quando < ?', agora() - JANELA * 4); };
   const novaSessao = conta => { const token = randomBytes(32).toString('base64url'); db.faz('INSERT INTO sessoes (token, conta, expira) VALUES (?, ?, ?)', sha(token), conta, agora() + SESSAO_DIAS * DIA); return token; };
-  const publico = c => ({ id: c.id, apelido: c.apelido, tag: c.tag, nome: `${c.apelido}#${c.tag}`, aparencia: JSON.parse(c.aparencia) });
+  const direitos = criarDireitos(db, agora);
+  // o que é da loja só aparece enquanto a conta tem o direito (a assinatura pode acabar)
+  const comDireito = (id, a) => { if (!a.manto && !a.tecido) return a; const { manto, tecido, ...resto } = a; return vestirDaLoja(resto, a, k => direitos.tem(id, k)); };
+  const publico = c => ({ id: c.id, apelido: c.apelido, tag: c.tag, nome: `${c.apelido}#${c.tag}`, aparencia: comDireito(c.id, JSON.parse(c.aparencia)) });
   return {
-    publico,
+    publico, direitos,
     criar({ login, senha, apelido, aparencia }) {
       login = String(login || '').trim().toLowerCase(); apelido = String(apelido || '').trim();
       if (!RE_LOGIN.test(login)) return nao('O ID de login precisa ter de 3 a 24 letras minúsculas, números, ponto ou sublinhado.');
@@ -74,6 +79,7 @@ export function criarContas(db, agora = () => Date.now()) {
       if (v && v.bone === 'emblemas' && Object.keys(EMBLEMAS).every(r => j.emblemas && j.emblemas[r])) o.bone = 'emblemas';   // boné exclusivo: só para quem juntou os sete emblemas
       if (v && v.chapeuTipo === GORRO_DE_NATAL && j.natal && j.natal.gorro) o.chapeuTipo = GORRO_DE_NATAL;   // 1.17: ganho na árvore de Natal
       vestirCompradas(o, v, id => !!(j.roupas && j.roupas[id]));   // 1.19: roupa do Ateliê, só para quem comprou
+      vestirDaLoja(o, v, k => direitos.tem(conta.id, k));
       db.faz('UPDATE contas SET aparencia = ? WHERE id = ?', JSON.stringify(o), conta.id); return { ok: true, aparencia: o };
     },
     jogador: conta => normalizar(JSON.parse(db.um('SELECT jogador FROM contas WHERE id = ?', conta.id).jogador)),

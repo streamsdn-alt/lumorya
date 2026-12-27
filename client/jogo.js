@@ -70,6 +70,7 @@ const J = {   // estado do jogo em andamento
   // progresso pessoal (no modo online, a cópia oficial fica no servidor)
   jogador: novoJogador(),
 };
+import { desenharGestos } from './vitrine.js';
 import { passoVivo, zerarVivo, barraVivo, climaAqui, sinalDaMissao } from './mundo/vivo.js';
 import { R as rastros, pisar, passoRastros, zerarRastros, vidaDoMundo, novoSeguidor, passoSeguidor, moitaEm, mediaDeQuadros, modoLeve } from './mundo/rastros.js';
 import { C as climaTela, passoClima, desenharClima, zerarClima } from './mundo/clima.js';
@@ -295,12 +296,12 @@ function desenhar(camFixa) {
   const ents = entidadesFixas(m, S, J.tempo, { semBarco: !!J.viagem, jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: (semTime || ferido) && !m.sala ? FAROL_DE[J.jogador.mapa] || 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
   const andantes = J.monta || J.viagem ? [] : [{ x: eu.x, y: eu.y, pinta: (c, x, y) => desenharPessoa(c, folha, x, y, viradoPara(eu), passo) }], lider = J.viagem ? null : liderAtual();   // quem deixa rastro e aparece refletido na água
   const alto = M => !M ? 33 : M.modo === 'voar' ? 62 : 40;   // onde ficam o nome e o balão de quem está montado
-  if (J.viagem) ents.push(...entidadeDoBarco(J.tempo)); else ents.push({ y: eu.y + (J.monta && J.monta.modo === 'voar' ? 600 : 0), desenha: (c, ox, oy) => { if (J.monta) desenharMontado(c, folhaMontada(visualTreinador(eu.visual)), eu.x + ox, eu.y + oy, viradoPara(eu), J.monta, J.tempo); else desenharPessoa(c, folha, eu.x + ox, eu.y + oy, viradoPara(eu), passo); eu.tela = { x: eu.x + ox, y: eu.y + oy - alto(J.monta), t: J.tempo }; } });   // tela: onde fica o balão do chat
+  if (J.viagem) ents.push(...entidadeDoBarco(J.tempo)); else ents.push({ y: eu.y + (J.monta && J.monta.modo === 'voar' ? 600 : 0), desenha: (c, ox, oy) => { if (J.monta) desenharMontado(c, folhaMontada(visualTreinador(eu.visual)), eu.x + ox, eu.y + oy, viradoPara(eu), J.monta, J.tempo, eu.visual.manto); else desenharPessoa(c, folha, eu.x + ox, eu.y + oy, viradoPara(eu), passo); eu.tela = { x: eu.x + ox, y: eu.y + oy - alto(J.monta), t: J.tempo }; } });   // tela: onde fica o balão do chat
   if (lider) seguidor(ents, andantes, lider, J.seg, eu);
   for (const o of O.outros.values()) if (J.tempo - o.visto < 12 && mesmoLugar(o)) ents.push({ y: o.y + (o.monta && o.monta.modo === 'voar' ? 600 : 0), desenha: (c, ox, oy) => {   // outros jogadores do mundo
     const d = Math.hypot(o.x - (o.px ?? o.x), o.y - (o.py ?? o.y)); o.dist = (o.dist || 0) + d; if (d > 0.02) { o.vira = direcaoDoPasso(o.x - (o.px ?? o.x), o.y - (o.py ?? o.y), o.dir); o.virou = o.dir; } o.px = o.x; o.py = o.y;   // também anda pelo que se deslocou
     o.quadro = d > 0.02 ? quadroAndando(o.dist) : quadroParado(J.tempo, o.x);
-    if (o.monta) desenharMontado(c, folhaMontada(visualTreinador(o.aparencia)), o.x + ox, o.y + oy, viradoPara(o), o.monta, J.tempo); else desenharPessoa(c, folhaPessoa(visualTreinador(o.aparencia)), o.x + ox, o.y + oy, viradoPara(o), o.quadro);
+    if (o.monta) desenharMontado(c, folhaMontada(visualTreinador(o.aparencia)), o.x + ox, o.y + oy, viradoPara(o), o.monta, J.tempo, o.aparencia && o.aparencia.manto); else desenharPessoa(c, folhaPessoa(visualTreinador(o.aparencia)), o.x + ox, o.y + oy, viradoPara(o), o.quadro);
     o.tela = { x: o.x + ox, y: o.y + oy - alto(o.monta), t: J.tempo };   // o nome vai numa etiqueta por cima do canvas (letra nítida em qualquer tela): ver etiquetas()
   } });
   for (const o of O.outros.values()) if (J.tempo - o.visto < 12 && mesmoLugar(o)) {
@@ -326,6 +327,7 @@ function desenhar(camFixa) {
   neveDeNatal(ctx, vw, VH, J.cam, J.tempo, m, J.regiao, J.leve);
   const esc = dentro(m) ? 0 : escuridao(J.hora ?? horaDoJogo()); J.escuro = esc; if (esc > 0) { ctx.fillStyle = `rgba(14,18,64,${(esc * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); luzes(ctx, m, S, J.cam, esc, J.tempo); luzesDeNatal(ctx, m, constr, J.cam, esc, J.tempo, vw, VH, J.leve, calmo()); luzesDaExploracao(ctx, m, J.cam, esc); luzesDeFesta(ctx, m, J.cam, esc); }   // noite: escurece a rua e acende janelas e lampiões (dentro de casa a luz fica acesa)
   if (J.modo === 'editar') pintarEditor(ctx);
+  desenharGestos(ctx);
   if (J.viagem) { const a = veuDaViagem(); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${Math.min(1, a).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
   if (tr) { const a = veu(tr); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${a.toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
 }
@@ -364,7 +366,7 @@ const SOM_DO_PEDIDO = { abrirBau: 'bau', curar: 'cura', comprarItem: 'compra', c
 J.pedir = async (metodo, args) => { const r = await J.ses.chamar(metodo, args); J.sincronizar(r); if (SOM_DO_PEDIDO[metodo]) tocar(r && r.ok ? SOM_DO_PEDIDO[metodo] : 'nao'); if (metodo === 'curar' && r && r.ok) depoisDaCura(); return r; };
 // tarefa do dia que acabou de terminar: o aviso espera a batalha sair da tela
 const avisarTarefas = l => { if (J.modo !== 'mundo' && J.modo !== 'conversa') return setTimeout(avisarTarefas, 700, l); for (const d of l) avisar(`${d.txt}: +${d.premio} de ouro`, 'certo', '#4cc356'); tocar('moeda'); J.vivoJa = true; };
-J.sincronizar = r => { J.jogador = J.ses.jogador; if (r && r.diarias && r.diarias[0] && r.diarias[0].premio) avisarTarefas(r.diarias); if (r && r.conquistas) tocar('conquista'); if (r && r.conquistas) faixa('Conquista: ' + CONQUISTAS[r.conquistas[0]].nome, r.conquistas.length > 1 ? `e mais ${r.conquistas.length - 1}` : CONQUISTAS[r.conquistas[0]].desc); };
+J.sincronizar = r => { J.jogador = J.ses.jogador; if (r && r.astrosForam) faixa(r.astrosForam.join(' e '), 'O mês acabou: voltou para o céu'); if (r && r.diarias && r.diarias[0] && r.diarias[0].premio) avisarTarefas(r.diarias); if (r && r.conquistas) tocar('conquista'); if (r && r.conquistas) faixa('Conquista: ' + CONQUISTAS[r.conquistas[0]].nome, r.conquistas.length > 1 ? `e mais ${r.conquistas.length - 1}` : CONQUISTAS[r.conquistas[0]].desc); };
 async function agir() {
   const p = J.perto; if (O.portao || J.modo !== 'mundo' || !p) return;
   J.rota = null;

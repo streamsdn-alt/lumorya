@@ -36,6 +36,7 @@ export function venderCriatura(jog, id) {
   const noTime = jog.time.findIndex(m => m.id === id), noArm = jog.armazem.findIndex(m => m.id === id);
   const m = noTime >= 0 ? jog.time[noTime] : jog.armazem[noArm]; if (!m) return { ok: false, motivo: 'Criatura não encontrada.' };
   const v = valorDeVenda(m);
+  if (m.astro) return { ok: false, motivo: 'Celestial não se vende: ele volta para o céu quando o mês acabar.' };
   if (m.fav) return { ok: false, motivo: 'Este é um favorito. Tire a estrela dele antes.' };
   if (noTime >= 0 && !jog.time.some(x => x !== m && x.hp > 0)) return { ok: false, motivo: 'Precisa sobrar no time pelo menos uma criatura acordada.' };
   if (noTime >= 0) jog.time.splice(noTime, 1); else jog.armazem.splice(noArm, 1);

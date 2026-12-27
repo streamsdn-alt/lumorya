@@ -35,6 +35,12 @@ export const GUIA = [
     'Do +11 em diante, falhar derruba um nível da Lumbra. O Selo de Proteção segura.',
     'Depois dos dois Guardiões, o Cristal deixa escolher a sua Afinidade: uma luz só, 3% mais forte.',
     'No Mercado, o Lázaro guarda as ofertas de quem está jogando. A taxa é de 5%.'] },
+  { id: 'altar', titulo: 'O Altar dos Celestiais', linhas: [
+    'Às 12h, 18h e 21h um celestial desce no Altar, no extremo oeste da Ilha do Vitral. Ele fica 25 minutos.',
+    'O caminho abre depois da Guardiã Selene. É luz para quem tem nível 55 de Lumeiro ou mais.',
+    'A vida dele é uma só para todos. Se o seu time cair, ele levanta ali mesmo e você volta em 20 segundos.',
+    'Quando ele se acalma, quem ajudou tem um minuto para apontar a Lumbra. Um de vocês é escolhido.',
+    'Existe só um de cada no mundo. Ele fica um mês com quem foi escolhido e volta para o céu.'] },
   { id: 'niveis', titulo: 'Níveis e Fagulhas', linhas: [
     'Você também tem nível, o de Lumeiro. Ele cresce em batalha e, mais ainda, em captura.',
     'O teto começa no nível 10. Cada mestre vencido dá uma Fagulha, que abre o próximo teto.',
