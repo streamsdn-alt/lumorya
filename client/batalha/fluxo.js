@@ -390,7 +390,7 @@ export async function iniciarDesafio(metodo, args = [], quem = null) {
   if (B) return null;
   const r = await pedir(metodo, args); if (!r.ok) { await painel('Agora não', [r.motivo]); return null; }
   if (r.b && r.b.s && r.b.s.tipo === 'selvagem') return iniciarBatalha(null, r);   // o tutorial da captura abre um selvagem
-  tocar('encontro'); await abrirCena(r); B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : metodo === 'enfrentarCelestial' ? 'lendario' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
+  tocar('encontro'); await abrirCena(r); B.fica = metodo === 'desafiarFarol'; B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : metodo === 'enfrentarCelestial' ? 'lendario' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
   if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500 / VEL); if (!B) return null; }
   const astro = metodo === 'enfrentarCelestial';
   await dizer(astro ? `${B.nome} abre os olhos.` : B.chefeSelvagem ? `${B.nome} bloqueia o caminho!` : `${B.nome} quer batalhar!`, 800);
@@ -484,7 +484,7 @@ async function fim(f) {
   if (!B) return;
   if (quer === 'apelido') { const c = f.resumo.capturado, m = [...J.jogador.time, ...J.jogador.armazem].find(x => x.id === c.id); if (m) await pedirApelido(m, 'Apelido', 'Agora não'); if (!B) return; }   // 1.13: dar um nome a quem acabou de chegar
   if (tipo === 'vitoria' || tipo === 'captura') { const i = J.selvagens.indexOf(B.selv); if (i >= 0) J.selvagens.splice(i, 1); }
-  const res = B.res, torre = J.jogador.sala === 'torre', casa = tipo === 'derrota' && !f.amistoso && !f.raid && !B.tutorial && !torre, caca = tipo === 'vitoria' && B.chefeSelvagem && (J.jogador.cacas || []).find(q => q.n > 0 && q.regiao === B.regiao && q.sp === B.s.lados[1].time[0].sp && q.lv === B.s.lados[1].time[0].lv);
+  const res = B.res, torre = J.jogador.sala === 'torre' || J.jogador.sala === 'vigilia' || B.fica, casa = tipo === 'derrota' && !f.amistoso && !f.raid && !B.tutorial && !torre, caca = tipo === 'vitoria' && B.chefeSelvagem && (J.jogador.cacas || []).find(q => q.n > 0 && q.regiao === B.regiao && q.sp === B.s.lados[1].time[0].sp && q.lv === B.s.lados[1].time[0].lv);
   const avisos = () => { for (const q of f.missoes || []) if (MISSAO[q.id]) avisar(q.n >= q.total ? `Missão pronta: ${MISSAO[q.id].titulo}` : `${MISSAO[q.id].titulo}: ${q.n} de ${q.total}`, q.n >= q.total ? 'exclama' : 'diario'); };   // o progresso das missões aparece como aviso no mapa
   if (caca) { await cenaDaCaca(caca, true); avisos(); if (res) res(f); return; }   // 0.10.0: da vitória direto para a captura, sem voltar ao mapa
   await cortina(() => {

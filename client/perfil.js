@@ -5,6 +5,7 @@ import { O, pede } from './online.js';
 import { el, botao, retrato, elIcone } from './ui.js';
 import { avisar } from './hud.js';
 import { janela } from './lojas.js';
+import { doGrupo, convidar } from './grupo.js';
 import { folhaPessoa, visualTreinador, quadroParado, PW, PH, Q } from './sprites/pessoas.js';
 import { spriteDe } from './sprites/criaturas.js';
 import { FAGULHAS } from '../content/desafios.js';
@@ -50,6 +51,7 @@ export async function abrirPerfil(id, modo = 'conversa') {
     if (r.fechado) { const t = el('div', 'pfTopo'), d = el('div'); d.append(el('b', '', p.nome.split('#')[0]), el('span', '', 'Só os amigos veem o perfil.')); t.append(boneco(p.aparencia), d); c.append(t); }
     else cartao(c, { nome: p.nome, visual: p.aparencia, p: r.perfil, tempo: r.tempo });
     const o = el('div', 'ops'); if (!r.eu && on) o.append(botao('Duelar', () => faz(fecha, 'pvp.convidar', 'Desafio enviado', 'espada'), 'pri'), botao('Trocar', () => faz(fecha, 'troca.convidar', 'Convite de troca enviado', 'troca')));
+    if (!r.eu && on && !doGrupo(p.id)) o.append(botao('+ Grupo', () => { fecha(); convidar(p.id, p.nome); }));
     if (!r.eu && !r.amigo && !r.pedido) o.append(botao('+ Amigo', () => faz(fecha, 'amigo.pedir', 'Pedido de amizade enviado', 'pessoas'))); if (r.amigo && on && J.jogador.sala === 'casa') o.append(botao('Convidar', () => faz(fecha, 'visita.convidar', 'Convite enviado', 'casa')));
     if (o.children.length) b.append(o); b.append(botao('Fechar', () => fecha()));
   });

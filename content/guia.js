@@ -1,4 +1,5 @@
 // Guia do lumeiro: as mesmas instruções do tutorial, para consultar depois em Menu > Diário > Guia.
+import { CACADA, VIGILIA, DISPUTA, horasDe } from './grupo.js';
 import { ELEMENTOS, EVOLUCAO, INICIANTE } from './regras.js';
 const roda = Object.values(ELEMENTOS);
 export const GUIA = [
@@ -47,6 +48,11 @@ export const GUIA = [
     'São vinte andares, do nível 30 ao 60. Cada um tem uma regra que muda a luta.',
     'Os rivais de cada andar são sempre os mesmos: monte o time para eles.',
     'Cada andar paga Fragmentos de Luz uma vez. Se o time cair, a água devolve você à sala, com todos recuperados.'] },
+  { id: 'grupo', titulo: 'Jogar em grupo', linhas: [
+    'Toque em Grupo, embaixo do minimapa, e convide até três pessoas. Elas aparecem em dourado no mapa.',
+    `Caçada: quem lidera escolhe a região. Vençam ou capturem ${CACADA.porPessoa} criaturas por pessoa em ${CACADA.dura} minutos. Quem ajudar com ${CACADA.minhas} ganha ${CACADA.premio.fragmento} Fragmentos, uma vez por dia.`,
+    `Vigília: às ${horasDe(VIGILIA)}, a sala da chama abre por ${VIGILIA.dura} minutos para todos. São ${VIGILIA.ondas} ondas, e quem vencer ${VIGILIA.minhas} lutas ganha ${VIGILIA.premio.fragmento} Fragmentos, uma vez por dia.`,
+    `Disputa do Farol: às ${horasDe(DISPUTA)}, vence o grupo que segurar o Farol por mais tempo. O prêmio é o título Dono do Farol.`] },
   { id: 'altar', titulo: 'O Altar dos Celestiais', linhas: [
     'Às 12h, 18h e 21h um celestial desce no Altar, no extremo oeste da Ilha do Vitral. Ele fica 25 minutos.',
     'O caminho abre depois da Guardiã Selene. É luz para quem tem nível 55 de Lumeiro ou mais.',

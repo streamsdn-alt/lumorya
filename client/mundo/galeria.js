@@ -40,7 +40,7 @@ function receber(r) {
 }
 const pedir = async (m, a = []) => { const r = await J.pedir(m, a); receber(r); return r; };
 export function passoGaleria() {
-  const m = J.mundo, dentro = !!(m && m.galeria); if (dentro || (m && m.sala === 'laboratorio')) abrirPecas(); const b = $('#galGrupo'); if (!dentro) { E.r = null; E.sala = null; if (b) b.hidden = true; return; }
+  const m = J.mundo, dentro = !!(m && m.galeria); if (dentro || (m && (m.sala === 'laboratorio' || m.sala === 'vigilia'))) abrirPecas(); const b = $('#galGrupo'); if (!dentro) { E.r = null; E.sala = null; if (b) b.hidden = true; return; }
   if (b) b.hidden = J.modo === 'batalha' || !E.r; if (J.modo === 'troca' || m.sala !== J.jogador.sala) return; const agora = performance.now(), luta = J.modo === 'batalha'; if (E.esperando || agora < E.pede && (E.sala === m.galeria || agora < E.nova)) return;   // a tela pode demorar a trocar de sala (fim de luta): aí não se pergunta nada; e nunca mais de uma vez por segundo
   E.esperando = true; E.nova = agora + 1000; E.pede = agora + (!luta && E.r && (E.r.aberto || E.r.gente.length > 1) ? 1500 : 8000); J.ses.chamar('galeria', []).then(r => { E.esperando = false; J.sincronizar(r); receber(r); }, () => { E.esperando = false; });
 }

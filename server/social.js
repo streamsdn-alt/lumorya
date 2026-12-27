@@ -19,9 +19,11 @@ import { criarLoja } from './loja.js';
 import { premiarRaid } from '../engine/sessao.js';
 import { receberAstro, nomeDoAstro } from '../engine/raid.js';
 import { ehGaleria } from '../content/galeria.js';
+import { MUNDO } from '../content/grupo.js';
+import { criarGrupos } from './grupo.js';
 
 const nao = motivo => ({ ok: false, motivo });
-const MAX_MUNDO = 12, MAX_AMIGOS = 100, TURNO_MS = 60000;   // MAX_MUNDO: quantos podem estar online ao mesmo tempo no mundo único
+const MAX_AMIGOS = 100, TURNO_MS = 60000;
 export const MUNDO_UNICO = 'LUMORYA', SO_UM = 'Lumorya agora é um mundo só: todo mundo joga junto.';
 const copia = o => JSON.parse(JSON.stringify(o));
 
@@ -71,15 +73,17 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
   const lerMundo = id => { const m = db.um('SELECT * FROM mundos WHERE id = ?', id); return m && { ...m, estado: JSON.parse(m.estado) }; };
   const gravarEstado = (id, e) => db.faz('UPDATE mundos SET estado = ? WHERE id = ?', JSON.stringify(e), id);
   const membros = id => db.todos('SELECT conta FROM membros WHERE mundo = ?', id).map(l => l.conta);
-  const vista = (m, eu) => ({ id: m.id, nome: m.nome, codigo: m.codigo, dono: m.dono, membros: membros(m.id).map(pub), presentes: hub.noMundo(m.id) });
-  const avisarMundo = id => { const m = lerMundo(id); if (m) for (const c of hub.noMundo(id)) hub.avisar(c, { t: 'mundo', mundo: vista(m, c) }); };
+  // 0.11.0: só quem está jogando (a lista de todas as contas crescia para sempre). Com muita gente chegando junta, um aviso só para todas
+  const vista = m => { const l = hub.noMundo(m.id); return { id: m.id, nome: m.nome, codigo: m.codigo, dono: m.dono, membros: l.map(pub), presentes: l }; };
+  let espera = null; const contarMundo = id => { espera = null; const m = lerMundo(id); if (m) hub.avisarTodos(hub.noMundo(id), { t: 'mundo', mundo: vista(m) }); };
+  const avisarMundo = id => { if (hub.noMundo(id).length < MUNDO.cheio) return contarMundo(id); if (!espera) { espera = setTimeout(() => { try { contarMundo(id); } catch (e) { /* o servidor fechou nesse meio tempo */ } }, 1000); espera.unref(); } };
   const M = {
     // 1.14: o Lumorya é um mundo só. Toda conta entra nele sozinha ao conectar; não há mais mundo privado, código de convite nem "sair do mundo".
     // Os pedidos antigos (criar, entrar com código) continuam respondendo, para a página da 1.13 que estiver aberta na hora da troca: caem todos no mundo único.
     unico() { const l = db.um('SELECT id FROM mundos WHERE codigo = ?', MUNDO_UNICO); if (l) return l.id; return Number(db.faz('INSERT INTO mundos (codigo, nome, dono, criado) VALUES (?, ?, 0, ?)', MUNDO_UNICO, 'Lumorya', agora()).lastInsertRowid); },
     chegar(eu) {
       const id = M.unico(); if (hub.mundoDe(eu) === id) return vista(lerMundo(id), eu);
-      if (hub.noMundo(id).length >= MAX_MUNDO) return null;   // teto de segurança: quem não couber joga sem ver os outros
+      if (hub.noMundo(id).length >= MUNDO.max) return null;   // teto de segurança: quem não couber joga sem ver os outros
       if (!membros(id).includes(eu)) db.faz('INSERT INTO membros (mundo, conta) VALUES (?, ?)', id, eu);
       hub.porNoMundo(eu, id); avisarMundo(id); return vista(lerMundo(id), eu);
     },
@@ -92,6 +96,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
       const meu = () => { const mid = hub.mundoDe(eu); return mid ? lerMundo(mid) : null; };
       return {
         quem: eu,
+        coletivo: G.ganchos(eu),
         nome: () => pub(eu).apelido,
         // a raid do Altar: a vida é uma só; quem está nela vê cada golpe dos outros
         aoRaid(r, todos) { for (const c of todos ? hub.noMundo(hub.mundoDe(eu)) : Object.keys(r.nomes).map(Number)) if (c !== eu) hub.avisar(c, { t: 'raid', id: r.id, vida: r.vida, cheia: r.cheia, fase: r.fase }); },
@@ -120,6 +125,8 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
       };
     },
   };
+
+  const G = criarGrupos({ db, hub, agora, rng, pub, bloqueio, todos: () => hub.noMundo(M.unico()) });   // 0.11.0
 
   // ---------- duelo amistoso ----------
   const duelos = new Map();   // conta → duelo
@@ -317,18 +324,19 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
   // (nada vai para o banco: reiniciar o servidor apaga a conversa). Quem bloqueou alguém não recebe as falas dessa pessoa, nem ela as suas.
   const falas = new Map(), ritmo = new Map(); let nFala = 0;
   const C = {
-    dizer(eu, texto) {
+    dizer(eu, texto, canal) {
       const mid = hub.mundoDe(eu); if (!mid) return nao('Você não está com os outros jogadores agora.');
       const t = limparFala(texto); if (!t) return nao('Escreva alguma coisa.');
       const h = agora(), r = (ritmo.get(eu) || []).filter(q => h - q < CHAT.janela);
       if (r.length && h - r[r.length - 1] < CHAT.intervalo || r.length >= CHAT.porJanela) { ritmo.set(eu, r); return nao('Devagar: espere um instante.'); }
       r.push(h); ritmo.set(eu, r);
-      const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: t, quando: h }, l = falas.get(mid) || []; l.push(f); if (l.length > CHAT.guarda) l.splice(0, l.length - CHAT.guarda); falas.set(mid, l);
+      const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: t, quando: h }; if (canal === 'grupo') { f.grupo = true; return G.papo(eu, f) ? { ok: true, fala: f } : nao('Você não está em um grupo.'); }
+      const l = falas.get(mid) || []; l.push(f); if (l.length > CHAT.guarda) l.splice(0, l.length - CHAT.guarda); falas.set(mid, l);
       for (const c of hub.noMundo(mid)) if (c !== eu && !bloqueio(eu, c)) hub.avisar(c, { t: 'chat', fala: f });
       return { ok: true, fala: f };
     },
     recentes(eu) { const mid = hub.mundoDe(eu); return { ok: true, lista: mid ? (falas.get(mid) || []).filter(f => f.de === eu || !bloqueio(eu, f.de)) : [] }; },
   };
   const L = criarLoja({ db, hub, agora, direitos, bloqueio });
-  return { A, M, P, T, B, C, V, L, Rua, perfil, ocupado: id => duelos.has(id) || trocas.has(id) };
+  return { A, M, G, P, T, B, C, V, L, Rua, perfil, ocupado: id => duelos.has(id) || trocas.has(id) };
 }

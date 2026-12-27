@@ -6,7 +6,7 @@ export const SALA = { w: 11, h: 15, porta: [5, 14], entrada: [5.5, 13.4] };
 
 // Mobília: [largura, altura] da base em tiles. `parede`: fica na parede do fundo (não ocupa piso). `chao`: enfeite de piso, dá para pisar.
 export const MOVEIS = {
-  porta_galerias: { w: 3, h: 1, parede: true }, bacia_torre: { w: 3, h: 2 }, vigia_pedra: { w: 1, h: 1 }, parede_torre: { w: 9, h: 1, parede: true }, chao_torre: { w: 11, h: 15, chao: true },
+  porta_galerias: { w: 3, h: 1, parede: true }, bacia_torre: { w: 3, h: 2 }, chao_vigilia: { w: 11, h: 15, chao: true }, coluna_v: { w: 1, h: 1 }, braseiro_v: { w: 1, h: 1 }, chama_vigilia: { w: 3, h: 2 }, vigia_pedra: { w: 1, h: 1 }, parede_torre: { w: 9, h: 1, parede: true }, chao_torre: { w: 11, h: 15, chao: true },
   balcao: { h: 1 }, prateleira: { w: 3, h: 1, parede: true }, vitrine: { w: 2, h: 1 }, caixas: { w: 1, h: 1 }, barril: { w: 1, h: 1 }, planta: { w: 1, h: 1 },
   cercado: { w: 3, h: 2 }, feno: { w: 1, h: 1 }, saco: { w: 1, h: 1 }, quadro_patas: { w: 3, h: 1, parede: true },
   bancada: { w: 3, h: 1, parede: true }, estante: { w: 2, h: 1, parede: true }, mesa_iniciais: { w: 3, h: 1 }, telescopio: { w: 1, h: 1 }, atril: { w: 1, h: 1 }, lousa: { w: 3, h: 1, parede: true },
@@ -90,6 +90,12 @@ export const SALAS = {
     nome: 'Torre Afundada', mapa: 'ilha2', fora: true, regiao: 'cais', piso: 'laje', parede: 'parede_azul',
     moveis: [['chao_torre', 0, 14], ['parede_torre', 1, 1], ['bacia_torre', 4, 7], ['vigia_pedra', 2, 4], ['vigia_pedra', 8, 4], ['vigia_pedra', 2, 10], ['vigia_pedra', 8, 10]],
     npcs: [], usos: [4, 5, 6].map(x => ({ id: 'bacia' + x, rotulo: 'Tocar a água', x, y: 8, alvo: [4, 6, 3, 2], acao: 'torre' })),
+  },
+  // 0.11.0: a sala com hora marcada. Entra-se pelo botão Grupo, na Cidade; quem abre e fecha é o servidor
+  vigilia: {
+    nome: 'Sala da Vigília', mapa: 'ilha1', todas: true, vigilia: true, piso: 'laje', parede: 'parede_azul',
+    moveis: [['chao_vigilia', 0, 14], ['coluna_v', 1, 4], ['coluna_v', 9, 4], ['coluna_v', 1, 11], ['coluna_v', 9, 11], ['braseiro_v', 3, 3], ['braseiro_v', 7, 3], ['chama_vigilia', 4, 8]],
+    npcs: [], usos: [4, 5, 6].map(x => ({ id: 'chama' + x, rotulo: 'Defender', x, y: 9, alvo: [4, 7, 3, 2], acao: 'vigilia' })),
   },
   rua: { nome: 'Rua das Casas', mapa: 'ilha1', todas: true, aberta: true, piso: 'assoalho', parede: 'parede', moveis: [], npcs: [], usos: [] },   // 1.22: a céu aberto; quem monta é engine/rua.js
   casa: {

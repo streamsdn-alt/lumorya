@@ -1,6 +1,7 @@
 // Modo online: conta, conexão com o servidor, amigos, mundo cooperativo, duelo, troca e atualizações.
 // Pelo endereço do servidor a conta é obrigatória: o jogo só abre depois de entrar (o "portão"), e o progresso, os amigos e os convites são da conta.
 // Fora do servidor (o arquivo aberto direto, ou uma cópia da página em outro lugar) não há como ter conta e o jogo segue no modo solo.
+import { chegouJunto, conviteDeGrupo, doGrupo } from './grupo.js';
 import { J, rng, $, faixa } from './jogo.js';
 import { PortaLocal, PortaRemota } from './porta.js';
 import { painel, escolher, iniciarPvp, abortarBatalha } from './batalha/fluxo.js';
@@ -81,7 +82,7 @@ function desligar() {
 }
 export function conectar(token) {
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); O.ws = ws; O.token = token;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'entrar', token, protocolo: PROTOCOLO }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'entrar', token, protocolo: PROTOCOLO, curto: true }));
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.n && O.espera.has(m.n)) { const f = O.espera.get(m.n); O.espera.delete(m.n); f(m); } else aviso(m); };
   ws.onclose = e => {
     if (O.ws !== ws) return; O.ws = null; for (const f of O.espera.values()) f({ r: { ok: false, motivo: 'Conexão perdida.' } }); O.espera.clear();
@@ -110,12 +111,14 @@ function aviso(m) {
   else if (m.t === 'manutencao') avisarManutencao(m.seg);
   else if (m.t === 'amigo.entrou') { if (O.jogando && J.modo !== 'batalha') { avisar(`${m.nome.split('#')[0]} entrou no jogo`, 'pessoas', '#22b8a6'); tocar('aviso', { vol: 0.6 }); } }
   else if (m.t === 'estado') { J.ses.jogador = m.estado.jogador; J.sincronizar(); if (J.aoMudar) J.aoMudar(); }
-  else if (m.t === 'pos') { const rua = m.sala === 'rua', px = rua ? daOutraRua(m.lote, m.x) : m.x, x = px ?? m.x, o = O.outros.get(m.id) || { x, y: m.y }; if (rua && o.lote !== m.lote) { o.x = o.px = x; o.y = o.py = m.y; } O.outros.set(m.id, { ...o, lote: rua ? m.lote : null, longe: px == null, id: m.id, tx: x, ty: m.y, dir: m.dir, and: m.and, nome: m.nome, aparencia: m.aparencia, lider: m.lider || null, monta: m.monta || null, reg: m.reg, sala: m.sala || null, mapa: m.mapa || 'ilha1', visto: J.tempo }); }
+  else if (m.t === 'pos') { const rua = m.sala === 'rua', px = rua ? daOutraRua(m.lote, m.x) : m.x, x = px ?? m.x, o = O.outros.get(m.id) || { x, y: m.y }; if (rua && o.lote !== m.lote) { o.x = o.px = x; o.y = o.py = m.y; } O.outros.set(m.id, { ...o, lote: rua ? m.lote : null, longe: px == null, id: m.id, tx: x, ty: m.y, dir: m.dir, and: m.and, nome: m.nome || o.nome || '', aparencia: m.aparencia || o.aparencia, lider: m.lider !== undefined ? m.lider : o.lider || null, monta: m.monta !== undefined ? m.monta : o.monta || null, reg: m.reg, sala: m.sala !== undefined ? m.sala : o.sala || null, mapa: m.mapa || o.mapa || 'ilha1', visto: J.tempo }); }
   else if (m.t === 'saiu') { O.outros.delete(m.id); if (O.mundo) O.mundo.presentes = O.mundo.presentes.filter(id => id !== m.id); redesenhar(); }
   else if (m.t === 'vivo') J.vivoJa = true;   // algo mudou no mundo (um boss caiu): pergunta de novo
   else if (m.t === 'mundo') { if (!O.mundo || O.mundo.id !== (m.mundo && m.mundo.id)) J.vivoJa = true; O.mundo = m.mundo; for (const id of [...O.outros.keys()]) if (!m.mundo.presentes.includes(id)) O.outros.delete(id); redesenhar(); }
   else if (m.t === 'amigos') atualizarListas();
   else if (m.t === 'chat') chegouFala(m.fala);
+  else if (m.t === 'junto') chegouJunto(m);
+  else if (m.t === 'grupo.convite') conviteDeGrupo(m);
   else if (m.t === 'gesto') chegouGesto(m.de, m.g);
   else if (m.t === 'raid') { J.vivoJa = true; }
   else if (m.t === 'raid.fim') { J.vivoJa = true; const diz = () => { if (J.modo === 'batalha') return setTimeout(diz, 900); tocar('conquista', { fixo: true }); faixa(m.eu ? `${m.criatura} escolheu você` : `${m.criatura} foi com ${m.nome}`, 'Por um mês. Depois, volta para o céu.'); J.faixaT = 5; }; diz(); }
@@ -128,7 +131,7 @@ function aviso(m) {
   else if (m.t === 'correio') chegouCorreio();
   else if (m.t === 'visita.casa') casaMudou(m.visita);
   else if (m.t === 'visita.fim') { const acaba = () => { if (!O.visita) return; if (J.modo === 'batalha') return setTimeout(acaba, 500); fimDaVisita(m.motivo); }; acaba(); }
-  else if (m.t === 'pvp.recusado' || m.t === 'troca.recusado' || m.t === 'visita.recusado') faixa(m.de.nome, 'Recusou o convite');
+  else if (m.t === 'pvp.recusado' || m.t === 'troca.recusado' || m.t === 'grupo.recusado' || m.t === 'visita.recusado') faixa(m.de.nome, 'Recusou o convite');
   else if (m.t === 'pvp.inicio') duelo(m);
   else if (m.t === 'pvp.turno') { if (O.pvp) O.pvp.chegou(m); }
   else if (m.t === 'troca.convite') pergunta(`${m.de.nome} quer trocar uma criatura com você.`, 'Aceitar', async () => { const r = await pede('troca.responder', { de: m.de.id, aceitar: true }); if (r.ok) { O.troca = r.troca; telaTroca(); } else faixa('Troca', r.motivo); }, () => pede('troca.responder', { de: m.de.id, aceitar: false }));
@@ -139,6 +142,7 @@ function aviso(m) {
 // convites chegam a qualquer hora: esperam o jogador voltar ao mapa e viram um painel de sim ou não
 const fila = [];
 function pergunta(txt, sim, aoSim, aoNao, dura = 55000, titulo = 'Convite') { fila.push({ titulo, txt, sim, aoSim, aoNao, ate: Date.now() + dura }); }
+export const chamarPergunta = pergunta;
 export async function atenderFila() {
   if (!fila.length || O.portao || J.modo !== 'mundo' || !$('#painel').hidden) return; const p = fila.shift(); if (p.ate < Date.now()) return;
   J.modo = 'conversa'; const i = await painel(p.titulo, [p.txt], [p.sim, 'Recusar']); if (J.modo === 'conversa') J.modo = 'mundo';
@@ -246,7 +250,7 @@ function telaAmigos(L, D) {
   // 1.14: um mundo só. Aqui aparece quem está jogando agora; dá para duelar, trocar e pedir amizade sem código nem convite.
   const aqui = M ? M.membros.filter(p => p.id !== eu.id && M.presentes.includes(p.id)) : [], amigo = id => A.amigos.some(p => p.id === id) || A.enviados.some(p => p.id === id);
   L.append(el('h4', '', aqui.length ? `Jogando agora · ${aqui.length}` : 'Jogando agora'));
-  for (const p of aqui) L.append(pessoa({ ...p, online: true }, [['Duelar', () => pede('pvp.convidar', { id: p.id })], ['Trocar', () => pede('troca.convidar', { id: p.id })], ...(amigo(p.id) ? [] : [['+ Amigo', () => pede('amigo.pedir', { id: p.id })]])]));
+  for (const p of aqui) L.append(pessoa({ ...p, online: true }, [['Duelar', () => pede('pvp.convidar', { id: p.id })], ['Trocar', () => pede('troca.convidar', { id: p.id })], ...(doGrupo(p.id) ? [] : [['+ Grupo', () => pede('grupo.convidar', { id: p.id })]]), ...(amigo(p.id) ? [] : [['+ Amigo', () => pede('amigo.pedir', { id: p.id })]])]));
   if (!aqui.length) L.append(el('p', 'nota', M ? 'Só você por aqui agora.' : 'O mundo está cheio agora: você joga normalmente, só não vê os outros.'));
   L.append(el('h4', '', 'Adicionar amigo'));
   const busca = campo('Apelido completo (Nome#0000)'); L.append(busca, botao('Pedir amizade', async () => { const r = await pede('amigo.buscar', { nome: busca.valor() }); if (!r.ok) O.aviso = r.motivo; else { const p = await pede('amigo.pedir', { id: r.achado.id }); O.aviso = p.ok ? `Pedido enviado para ${r.achado.nome}.` : p.motivo; } atualizarListas(); }, 'pri'));

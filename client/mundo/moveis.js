@@ -45,6 +45,7 @@ function comFogo(nome, x, y, w, h, tira) {   // o desenho sem a labareda pintada
 const semLabareda = (ate, base) => c => { const im = c.getImageData(0, 0, c.canvas.width, ate), d = im.data, W = im.width; for (let i = 0; i < d.length; i += 4) { const y = Math.floor(i / 4 / W); if (y < base || (d[i] > 190 && d[i + 2] < 150)) d[i + 3] = 0; } c.putImageData(im, 0, 0); };
 export const fogueira = () => comFogo('fogueira', 14, 0, 16, 20, semLabareda(18, 9));
 
+const pecaV = n => { const s = pecaDaGaleria(n); return { chave: s ? 1 : 'x', q: [quadro(s ? s.width : 2, s ? s.height : 2, c => { if (s) c.drawImage(s, 0, 0); })] }; };
 const DES = {
   // 0.9.0: a porta das Galerias, no Farol: fechada até a Fagulha do Heitor
   // 0.10.0: a sala da Torre Afundada. O chão e a parede são texturas pintadas, repetidas; a água da bacia pulsa
@@ -53,6 +54,12 @@ const DES = {
     c.save(); c.beginPath(); c.rect(32, 32, 288, 416); c.rect(160, 448, 32, 32); c.clip(); for (let y = 32; y < 480; y += s.height) for (let x = 32; x < 320; x += s.width) c.drawImage(s, x, y); const g = c.createRadialGradient(176, 272, 20, 176, 272, 230); g.addColorStop(0, 'rgba(120,250,255,.30)'); g.addColorStop(1, 'rgba(8,20,48,.40)'); c.fillStyle = g; c.fillRect(32, 32, 288, 448); c.restore();
     for (const [x, y, w, h] of [[30, 96, 3, 354], [319, 96, 3, 354], [30, 447, 131, 3], [191, 447, 131, 3]]) ret(c, '#0a1a34', x, y, w, h); ret(c, 'rgba(190,250,255,.35)', 162, 470, 28, 2);
   })] }),
+  // 0.11.0: a Sala da Vigília, com as peças pintadas das Galerias. chave: só guarda o desenho depois que elas abriram
+  chao_vigilia: () => { const s = pecaDaGaleria('piso'), P = pecaDaGaleria('parede'); return { chave: s ? 1 : 'x', chao: true, q: [quadro(352, 480, c => { if (!s || !P) return ret(c, '#1a1430', 0, 0, 352, 480);
+    for (let y = 0; y < 480; y += 96) for (let x = 0; x < 352; x += 96) c.drawImage(s, x, y); ret(c, 'rgba(12,8,30,.78)', 0, 0, 32, 480); ret(c, 'rgba(12,8,30,.78)', 320, 0, 32, 480); ret(c, 'rgba(12,8,30,.78)', 32, 448, 128, 32); ret(c, 'rgba(12,8,30,.78)', 192, 448, 128, 32);
+    for (let x = 0; x < 352; x += 96) c.drawImage(P, x, -32); ret(c, 'rgba(8,4,20,.45)', 32, 64, 288, 8); const g = c.createRadialGradient(176, 270, 10, 176, 270, 230); g.addColorStop(0, 'rgba(255,196,96,.34)'); g.addColorStop(1, 'rgba(16,8,40,.42)'); c.fillStyle = g; c.fillRect(32, 64, 288, 416); })] }; },
+  coluna_v: () => pecaV('coluna'), braseiro_v: () => { const s = pecaDaGaleria('braseiro'), f = pecaDaGaleria('chama'); return { chave: s && f ? 1 : 'x', q: quadros(6, s ? s.width : 2, (s ? s.height : 2) + 16, (c, k) => { if (!s || !f) return; c.imageSmoothingEnabled = false; c.drawImage(s, 0, 16); const h = 28 + (k % 3 === 1 ? 2 : 0), w = h * f.width / f.height; c.save(); c.translate(s.width / 2, 34); if (k & 1) c.scale(-1, 1); c.drawImage(f, -w / 2, -h, w, h); c.restore(); }), luz: [9, 6, 34] }; },
+  chama_vigilia: () => { const s = pecaDaGaleria('fogueira'); return { chave: s ? 1 : 'x', q: quadros(6, 96, 96, (c, k) => { if (!s) return; const f = 1.55 + 0.05 * Math.sin(k / 6 * Math.PI * 2), w = s.width * f, h = s.height * f; c.imageSmoothingEnabled = false; c.drawImage(s, 48 - w / 2, 94 - h, w, h); }), luz: [24, 24, 80] }; },
   parede_torre: () => ({ q: [quadro(288, 64, c => { const s = A('parede_torre'); for (let x = 0; x < 288; x += s.width) c.drawImage(s, x, 0); ret(c, 'rgba(8,20,48,.35)', 0, 58, 288, 6); })] }),
   bacia_torre: () => ({ q: quadros(6, A('bacia_torre').width, A('bacia_torre').height, (c, k) => { c.drawImage(A('bacia_torre'), 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(210,255,255,${(0.06 + 0.06 * Math.sin(k / 6 * Math.PI * 2)).toFixed(3)})`; c.fillRect(6, 6, A('bacia_torre').width - 12, 26); }), luz: [18, 8, 46] }), vigia_pedra: so('vigia_pedra'),
   porta_galerias: (e, sala, jog) => { const aberta = !!(jog && jog.fagulhas && jog.fagulhas.farol), s = pecaDaGaleria(aberta ? 'porta_aberta' : 'porta'); return { chave: s ? +aberta : 'x', q: [quadro(90, 92, c => { if (s) c.drawImage(s, Math.round(45 - s.width / 2), 0); })] }; },
@@ -131,7 +138,7 @@ export function criarMoveis() {
   // e: estrutura da sala · sala: id da sala · jog: progresso (a estante de troféus e o quadro de emblemas mudam com ele)
   return (e, sala, jog) => {
     const fn = DES[e.tipo]; if (!fn) return null;
-    if (e.tipo === 'trofeus' || e.tipo === 'emblemas' || e.tipo === 'porta_galerias') { const d = fn(e, sala, jog), k = e.tipo + d.chave; if (!cache.has(k)) cache.set(k, d); return cache.get(k); }
+    if (e.tipo === 'trofeus' || e.tipo === 'emblemas' || e.tipo === 'porta_galerias' || sala === 'vigilia') { const d = fn(e, sala, jog), k = e.tipo + d.chave; if (!cache.has(k)) cache.set(k, d); return cache.get(k); }
     const par = e.tipo === 'prateleira' || e.tipo === 'caixas' ? e.x % 2 : '', k = `${e.tipo}:${e.w}:${e.h}:${e.tipo === 'balcao' ? sala : par + (e.tipo === 'prateleira' ? sala : '')}:${e.g || 0}:${e.cor || 0}`; if (!cache.has(k)) cache.set(k, pronto(e, fn(e, sala, jog))); return cache.get(k);
   };
 }

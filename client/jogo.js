@@ -50,6 +50,7 @@ import { graduar } from './mundo/cor.js';
 import { pontosDeExploracao } from '../engine/exploracao.js';
 import { PortaLocal } from './porta.js';
 import { O, detectar, passoOnline } from './online.js';
+import { doGrupo } from './grupo.js';
 import { CONQUISTAS } from '../engine/conquistas.js';
 import { HABILIDADES } from '../content/habilidades.js';
 import { ELEMENTOS, INICIAIS, tetoDe } from '../content/regras.js';
@@ -434,7 +435,7 @@ function etiquetas() {
   for (const [id, o] of O.outros) {
     let s = rotulos.get(id); const ver = mapa && o.tela && o.tela.t === J.tempo && o.tela.x > -20 && o.tela.x < J.vw + 20 && o.tela.y > 0 && o.tela.y < J.vh + 10;
     if (!s) { if (!ver) continue; s = document.createElement('span'); cx.append(s); rotulos.set(id, s); }
-    const nome = o.nome.split('#')[0]; if (s.textContent !== nome) s.textContent = nome;
+    const nome = o.nome.split('#')[0]; if (s.textContent !== nome) s.textContent = nome; s.classList.toggle('meu', doGrupo(id));
     s.hidden = !ver; if (ver) s.style.transform = `translate(${Math.round(o.tela.x * sx)}px,${Math.round(o.tela.y * sy)}px) translate(-50%,-100%)`;
   }
 }

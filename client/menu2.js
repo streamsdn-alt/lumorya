@@ -1,4 +1,5 @@
 // Aba Mapa (regiões, prismas e o que acontece hoje) e a chave Conquistas do Diário.
+import { colegasNoMapa } from './hud.js';
 import { J, faixa } from './jogo.js';
 import { ilhaRevelada, marcas, forma, MARCAS } from './mapa.js';
 import { REGIOES } from '../content/regioes.js';
@@ -21,7 +22,7 @@ function mapa(L, D, fechar) {
   c.imageSmoothingEnabled = false; c.drawImage(ilhaRevelada(m, jog), 0, 0, cv.width, cv.height);
   const porta = sala => m.portas.find(p => p.sala === sala || (p.sala === 'rua' && String(sala).startsWith('casa'))) || { x: m.inicio.x, y: m.inicio.y };   // quem está dentro de uma casa aparece na porta dela
   const V = J.vivo, agora = V ? V.agora + (J.tempo - V.em) * 1000 : 0, bosses = V ? V.bosses.filter(b => !b.venci && b.ate > agora) : [], falta = t => { const n = Math.max(1, Math.ceil((t - agora) / 60000)); return n + ' min'; };
-  marcas(c, m, jog.sala ? porta(jog.sala) : { x: J.eu.x / 16, y: J.eu.y / 16 }, [], prismasNoMapa(m), (x, y) => [x * E, y * E], 9);
+  marcas(c, m, jog.sala ? porta(jog.sala) : { x: J.eu.x / 16, y: J.eu.y / 16 }, [], prismasNoMapa(m), (x, y) => [x * E, y * E], 9, colegasNoMapa());
   const leg = el('div', 'mleg'); for (const [qual, nome] of [['voce', 'Você'], ['portal', 'Prisma de energia']]) { const s = el('span'), q = Object.assign(document.createElement('canvas'), { width: 26, height: 26 }); forma(q.getContext('2d'), qual, 13, 13, 8, MARCAS[qual]); s.append(q, document.createTextNode(nome)); leg.append(s); }
   L.append(cv, leg);
   if (V) {

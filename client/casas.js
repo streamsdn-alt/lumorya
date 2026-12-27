@@ -2,6 +2,7 @@
 // Quem muda o progresso continua sendo a Sessao (J.pedir); aqui é só conversa e tela.
 import { avisoDaMare } from './mundo/lugares.js';
 import { abrirTorre } from './torre.js';
+import { defenderChama } from './grupo.js';
 import { portaDasGalerias, usarGaleria } from './mundo/galeria.js';
 import { J, $, faixa } from './jogo.js';
 import { escolher, painel } from './batalha/fluxo.js';
@@ -94,6 +95,7 @@ function emblemas() {
 // móveis que fazem algo (os `usos` de content/interiores.js)
 export async function usarMovel(u) {
   if (u.acao === 'torre') return abrirTorre();
+  if (u.acao === 'vigilia') return defenderChama();
   if (u.acao === 'galerias') return portaDasGalerias();
   if (u.acao === 'galeria') return usarGaleria(u);
   if (u.acao === 'bestiario') return menu('best');

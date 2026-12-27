@@ -11,6 +11,7 @@ import { Sessao, mundoPadrao } from '../engine/sessao.js';
 import { Aparicoes } from '../engine/aparicoes.js';
 import { regiaoAberta } from '../content/desafios.js';
 import { mapaDaRegiao, cidadeDe } from '../content/regioes.js';
+import { MUNDO } from '../content/grupo.js';
 import { VERSAO_JOGO, PROTOCOLO, NOVIDADES } from '../content/versao.js';
 
 const CABECALHOS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'SAMEORIGIN', 'Cross-Origin-Opener-Policy': 'same-origin' };
@@ -24,8 +25,10 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
   const contas = criarContas(db, agora), conexoes = new Map();   // conta → { ws, conta, ses, mundo, pos }
   const hub = {
     online: id => conexoes.has(id),
+    curto(id) { const c = conexoes.get(id); if (c) c.curto = true; },   // esta página guarda nome e roupa de quem já viu
     sessao: id => conexoes.get(id)?.ses || null,
     avisar(id, msg) { const c = conexoes.get(id); if (c && c.ws.readyState === 1) c.ws.send(JSON.stringify(msg)); },
+    avisarTodos(ids, msg) { const s = JSON.stringify(msg); for (const id of ids) { const c = conexoes.get(id); if (c && c.ws.readyState === 1) c.ws.send(s); } },   // o texto é montado uma vez só
     mundoDe: id => conexoes.get(id)?.mundo ?? null,
     ligadoHa: id => { const c = conexoes.get(id); return c && c.desde ? Math.max(0, Math.round((agora() - c.desde) / 1000)) : 0; },
     noMundo: mid => [...conexoes.values()].filter(c => c.mundo === mid).map(c => c.conta.id),
@@ -72,9 +75,19 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
   });
 
   // ---------- WebSocket ----------
-  const wss = new WebSocketServer({ server: srv, path: '/ws', maxPayload: 16384 });
+  const wss = new WebSocketServer({ server: srv, path: '/ws', maxPayload: 16384, perMessageDeflate: { threshold: 2048, serverNoContextTakeover: true, clientNoContextTakeover: true, concurrencyLimit: 4, zlibDeflateOptions: { level: 3 } } });
   const lider = m => m && m.hp > 0 ? { sp: m.sp, est: m.est, shiny: !!m.shiny } : null;   // fase 8: o líder de cada um aparece andando atrás dele
   const presenca = c => ({ id: c.conta.id, nome: c.conta.nome, aparencia: c.conta.aparencia, lider: lider(c.ses.j.time[0]), monta: c.ses.montado(), ...c.pos, sala: social.V.sala(c.conta.id), mapa: c.ses.j.mapa });   // a sala é a da gravação (a casa de cada um é uma sala só dela): só aparece quem está na mesma
+  // 0.11.0: cada passo vai na hora para quem está perto; quem está longe recebe de tempos em tempos (o mapa e a lista precisam). Assim cabe muita gente.
+  const lugarDe = c => social.V.sala(c.conta.id) + '|' + c.ses.j.mapa;
+  function espalhar(c) {
+    const p = presenca(c), { nome, aparencia, lider: l, monta, sala, mapa, ...leve } = p, quem = JSON.stringify([nome, aparencia, l, monta, sala, mapa]), msg = JSON.stringify({ t: 'pos', ...p }), curta = JSON.stringify({ t: 'pos', ...leve }), h = Date.now(), rec = c.enviado ||= new Map(), lugar = lugarDe(c), mudou = c.lugar !== lugar; c.lugar = lugar; let juntos = 0;   // mudou: entrou ou saiu de uma sala, todos ficam sabendo na hora
+    for (const o of conexoes.values()) {
+      if (o === c || o.mundo !== c.mundo || o.ws.readyState !== 1) continue; const r = rec.get(o.conta.id) || { t: 0, perto: false }, perto = lugarDe(o) === lugar && (!!p.sala || Math.abs(o.pos.x - p.x) + Math.abs(o.pos.y - p.y) < MUNDO.perto * 2); if (perto) juntos++;
+      if (!mudou && perto === r.perto && h - r.t < (perto ? (c.juntos > MUNDO.cheio ? c.juntos * MUNDO.folgaMs : 0) : MUNDO.longeMs)) continue; const sabe = o.curto && r.ws === o.ws && r.quem === quem; rec.set(o.conta.id, { t: h, perto, quem, ws: o.ws }); o.ws.send(sabe ? curta : msg);   // nome, roupa, companheiro e sala só vão de novo quando mudam (ou para página antiga, que não os guarda)
+    }
+    c.juntos = juntos;
+  }
   const saiuEm = new Map();   // conta → quando saiu
   wss.on('connection', (ws, req) => {
     const origem = req.headers.origin; if (origem) { try { if (new URL(origem).host !== req.headers.host) return ws.close(4003, 'origem'); } catch (e) { return ws.close(4003, 'origem'); } }
@@ -92,12 +105,12 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         const linha = contas.porToken(m.token); if (!linha) { manda({ t: 'recusado', motivo: 'Sessão expirada. Entre de novo.' }); return ws.close(4001, 'token'); }
         const velha = conexoes.get(linha.id); if (velha) { velha.substituida = true; contas.gravar(linha.id, velha.ses.j); velha.ses.largar(); velha.ws.close(4004, 'entrou em outro lugar'); social.P.saiu(linha.id); }
         const ses = new Sessao(contas.jogador(linha), rng, { agora, aparicoes, ...social.M.ganchos(linha.id) });
-        c = { ws, conta: contas.publico(linha), ses, mundo: null, pos: { x: 0, y: 0, dir: 0, and: false, reg: ses.regiao } }; conexoes.set(linha.id, c);
+        c = { ws, conta: contas.publico(linha), ses, curto: m.curto === true, mundo: null, pos: { x: 0, y: 0, dir: 0, and: false, reg: ses.regiao } }; conexoes.set(linha.id, c);
         c.desde = agora();   // 1.14: o tempo de jogo da conta é o tempo ligado ao servidor (somado quando a ligação fecha)
         manda({ t: 'bemvindo', conta: c.conta, estado: ses.estado(), versao: VERSAO_JOGO, tempoJogo: linha.tempo_jogo || 0 });
         if (!velha && agora() - (saiuEm.get(linha.id) || 0) > 120000) for (const p of social.A.lista(linha.id).amigos) if (p.online) hub.avisar(p.id, { t: 'amigo.entrou', id: linha.id, nome: c.conta.nome });   // 1.18: os amigos ficam sabendo (uma queda rápida de conexão não conta)
         social.L.entregar(linha.id); social.B.recados(linha.id);
-        return void social.M.chegar(linha.id);   // 1.14: todo mundo entra no mundo único ao conectar (quem já está lá recebe o aviso; quem chegou recebe a lista)
+        social.M.chegar(linha.id); return void social.G.entrou(linha.id);   // 1.14: todo mundo entra no mundo único ao conectar (quem já está lá recebe o aviso; quem chegou recebe a lista)
       }
       const eu = c.conta.id;
       if (m.t === 'pos') {   // presença no mundo: só repassa para quem está no mesmo mundo; a posição não vale para regras
@@ -105,7 +118,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         c.pos = { x: Math.max(0, Math.min(LIMITE, Number(m.x) || 0)), y: Math.max(0, Math.min(LIMITE, Number(m.y) || 0)), dir: [0, 1, 2, 3].includes(m.dir) ? m.dir : 0, and: !!m.and, reg, ...(c.ses.j.sala === 'rua' && Number.isInteger(m.lote) ? { lote: m.lote } : {}) };   // lote (1.22): o terreno da rua em que a pessoa está
         c.ses.andar(c.pos.x, c.pos.y);
         if ((m.sala || null) === social.V.sala(eu) && !String(m.sala || '').startsWith('casa:') || m.sala === 'casa:' + eu && c.ses.j.sala === 'casa') if (mapaDaRegiao(m.reg) === c.ses.j.mapa) c.ses.guardarLugar(c.pos.x, c.pos.y, c.pos.dir, c.pos.lote);   // 0.8.4: quem sai volta aqui. Na casa dos outros não guarda: volta para onde estava antes da visita
-        if (c.mundo) for (const o of hub.noMundo(c.mundo)) if (o !== eu) hub.avisar(o, { t: 'pos', ...presenca(c) });
+        if (c.mundo) espalhar(c);
         return;
       }
       let r;
@@ -142,6 +155,14 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         else if (m.t === 'banca.comprar') r = S.B.comprar(eu, m.id);
         else if (m.t === 'loja.ver') r = S.L.ver(eu);
         else if (m.t === 'loja.comprar') r = S.L.comprar(eu, m.id);
+        else if (m.t === 'grupo.ver') r = S.G.ver(eu);
+        else if (m.t === 'grupo.convidar') r = S.G.convidar(eu, m.id);
+        else if (m.t === 'grupo.responder') r = S.G.responder(eu, m.de, !!m.aceitar);
+        else if (m.t === 'grupo.sair') r = S.G.sair(eu);
+        else if (m.t === 'grupo.tirar') r = S.G.tirar(eu, m.id);
+        else if (m.t === 'grupo.opcoes') r = S.G.opcoes(eu);
+        else if (m.t === 'grupo.cacar') r = S.G.cacar(eu, String(m.regiao));
+        else if (m.t === 'grupo.pararCacada') r = S.G.pararCacada(eu);
         else if (m.t === 'gesto') r = S.L.gesto(eu, m.g);
         else if (m.t === 'visita.convidar') r = S.P.convidar(eu, m.id, 'visita');
         else if (m.t === 'visita.responder') r = S.P.aceitar(eu, m.de, 'visita', !!m.aceitar);
@@ -159,7 +180,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         else if (m.t === 'ranking') r = S.Rua.ranking(eu);
         else if (m.t === 'perfil') r = S.perfil(eu, m.id);
         else if (m.t === 'historico') r = S.P.historico(eu);
-        else if (m.t === 'chat.dizer') r = S.C.dizer(eu, m.texto);
+        else if (m.t === 'chat.dizer') r = S.C.dizer(eu, m.texto, m.canal);
         else if (m.t === 'chat.recentes') r = S.C.recentes(eu);
         else r = { ok: false, motivo: 'Pedido desconhecido.' };
       } catch (e) { r = { ok: false, motivo: 'Pedido inválido.' }; }
@@ -169,11 +190,13 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
       clearTimeout(prazo); if (!c) return; const eu = c.conta.id; if (!c.substituida) contas.gravar(eu, c.ses.j);   // quem foi substituído já foi gravado na hora da troca de aparelho
       if (c.desde) db.faz('UPDATE contas SET tempo_jogo = tempo_jogo + ? WHERE id = ?', Math.max(0, Math.round((agora() - c.desde) / 1000)), eu);
       if (c.substituida) return; c.ses.largar();
-      social.P.saiu(eu); saiuEm.set(eu, agora()); const mid = c.mundo; conexoes.delete(eu); if (mid) for (const o of hub.noMundo(mid)) hub.avisar(o, { t: 'saiu', id: eu });
+      social.P.saiu(eu); saiuEm.set(eu, agora()); const mid = c.mundo; conexoes.delete(eu); if (mid) hub.avisarTodos(hub.noMundo(mid), { t: 'saiu', id: eu }); social.G.saiu(eu);
     });
     ws.on('error', () => {});
   });
   const faxina = setInterval(() => { try { contas.limparSessoes(); } catch (e) { console.error('faxina:', e.message); } }, 3600000); faxina.unref();
+  const relogio = setInterval(() => { try { social.G.passo(); } catch (e) { console.error('relógio do grupo:', e.message); } }, 5000); relogio.unref();   // 0.11.0: abre e fecha a Vigília e a Disputa
   const manutencao = seg => { for (const c of conexoes.values()) hub.avisar(c.conta.id, { t: 'manutencao', seg }); return conexoes.size; };   // 1.18: a instalação avisa quem está jogando antes de reiniciar
-  return { http: srv, aparicoes, contas, social, hub, manutencao, fechar: () => new Promise(ok => { clearInterval(faxina); for (const w of wss.clients) w.terminate(); wss.close(() => srv.close(() => ok())); }) };
+  let rede0 = 0; const rede = zera => { let t = 0; for (const w of wss.clients) t += w._socket ? w._socket.bytesWritten : 0; if (zera) rede0 = t; return t - rede0; };   // o que saiu de verdade pela rede (tools/carga.mjs)
+  return { rede, http: srv, aparicoes, contas, social, hub, manutencao, fechar: () => new Promise(ok => { clearInterval(faxina); clearInterval(relogio); for (const w of wss.clients) w.terminate(); wss.close(() => srv.close(() => ok())); }) };
 }

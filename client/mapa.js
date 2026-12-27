@@ -33,15 +33,16 @@ export function ilhaRevelada(m, jog) {
 export const regiaoDoTile = (m, x, y) => REGIOES[m.reg[Math.floor(y) * m.w + Math.floor(x)]] || null;
 
 // O que aparece no mapa (2.0): você e os prismas de energia já vistos (losangos); no minimapa, também as pessoas (círculos verdes). Nada de outros jogadores, mestres ou bosses.
-export const MARCAS = { voce: '#ff4a4a', cidade: '#3fd45a', portal: '#7fe3ff', apagado: '#8d87a0' };
+export const MARCAS = { voce: '#ff4a4a', cidade: '#3fd45a', grupo: '#ffc93c', portal: '#7fe3ff', apagado: '#8d87a0' };
 export function forma(c, qual, x, y, t, cor) {
   const faz = (r, k) => { c.fillStyle = k; c.beginPath(); if (qual === 'portal') { c.moveTo(x, y - r * 1.35); c.lineTo(x + r * 0.95, y); c.lineTo(x, y + r * 1.35); c.lineTo(x - r * 0.95, y); c.closePath(); } else c.arc(x, y, r, 0, 7); c.fill(); };
   faz(t + (qual === 'portal' ? 2 : 1.2), '#1a1024'); if (qual === 'voce') { faz(t, '#fff'); faz(t * 0.62, cor); } else faz(t, cor);
 }
 // px(x, y): de tiles para pontos da tela, ou null se ficou de fora · t: o tamanho das marcas · gente: quem mora na ilha (só o minimapa mostra)
-export function marcas(c, m, eu, gente, portais, px, t) {
+export function marcas(c, m, eu, gente, portais, px, t, grupo = []) {
   const por = (qual, x, y, k, cor) => { const p = px(x, y); if (p) forma(c, qual, ...p, k, cor); };
   for (const n of gente) if (n.papel !== 'desafio') por('cidade', n.x, n.y, t * 0.62, MARCAS.cidade);
   for (const p of portais) por('portal', p.x, p.y, t, p.aceso ? MARCAS.portal : MARCAS.apagado);
+  for (const p of grupo) por('voce', p.x, p.y, t, MARCAS.grupo);
   por('voce', eu.x, eu.y, t * 1.15, MARCAS.voce);
 }

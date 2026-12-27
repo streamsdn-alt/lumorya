@@ -22,6 +22,7 @@ import { CICLO } from '../content/segredos.js';
 import { tocar } from './audio.js';
 import { iniciarChat, passoChat, abrirChat } from './chat.js';
 import { passoCasa } from './casa.js';
+import { passoGrupo, abrirGrupo, colegas } from './grupo.js';
 
 export const ZOOMS = [0.75, 1, 1.25, 1.5];
 // preferências deste aparelho (com os padrões): tudo começa ligado, inclusive o minimapa no celular (na 1.12 ele nascia desligado em tela pequena e ninguém o achava)
@@ -71,7 +72,7 @@ export function atualizarHud() {
   const tut = objetivoDoTutorial(), o = tut ? { titulo: 'Visita guiada', txt: tut } : null, cx = $('#hObj'), k2 = o ? o.txt : '';
   cx.hidden = !o; equipe(j, !o && P.lider); relogioEMissoes(j);
   if (k2 !== chaveObj) { chaveObj = k2; cx.textContent = ''; if (o) { const l = el('span', 'o'); l.append(elIcone('bandeira', '#e23d2f'), el('b', '', o.titulo), el('i', '', o.txt)); cx.append(l); } }
-  lumeiroNoHud(j); minimapa(); passoChat(); passoCasa(); passoRua();
+  lumeiroNoHud(j); minimapa(); passoChat(); passoCasa(); passoRua(); passoGrupo();
 }
 // o nível de Lumeiro, com a barra até o próximo; no teto, um cadeado lembra que falta uma Fagulha
 let chaveLum = '';
@@ -133,11 +134,13 @@ export function avisarManutencao(seg) {   // o servidor vai reiniciar: conta reg
   const m = $('#manut'), fim = Date.now() + seg * 1000; clearInterval(relManut); const passo = () => { const s = Math.ceil((fim - Date.now()) / 1000); m.hidden = s < -20; m.textContent = s > 0 ? `O jogo vai atualizar em ${s} s. Termine o que está fazendo.` : 'Atualizando... já volta.'; if (m.hidden) clearInterval(relManut); }; passo(); relManut = setInterval(passo, 1000);
 }
 export const fimDaManutencao = () => { clearInterval(relManut); $('#manut').hidden = true; };
+// 0.11.0: quem está no grupo aparece no mapa, em dourado; fora de vista, na beira do minimapa
+export const colegasNoMapa = () => colegas().map(p => O.outros.get(p.id)).filter(o => o && !o.sala && o.mapa === J.jogador.mapa).map(o => ({ x: o.x / 16, y: o.y / 16 }));
 function minimapa() {
   const cv = $('#hMini'), m = J.ilha, fora = !P.mini || !m || !J.mundo || !!J.mundo.sala; cv.hidden = fora; if (fora) return;
   const c = cv.getContext('2d'), N = cv.width, R = N / 8, ex = J.eu.x / 16, ey = J.eu.y / 16, x0 = Math.max(0, Math.min(m.w - R * 2, ex - R)), y0 = Math.max(0, Math.min(m.h - R * 2, ey - R));
   c.imageSmoothingEnabled = false; c.fillStyle = '#285aa0'; c.fillRect(0, 0, N, N); c.drawImage(imagemDaIlha(m), x0, y0, R * 2, R * 2, 0, 0, N, N);
-  marcas(c, m, { x: ex, y: ey }, [...m.npcs, ...(J.moradores || [])], prismasNoMapa(m), (x, y) => { const px = (x - x0) * 4, py = (y - y0) * 4; return px < 0 || py < 0 || px >= N || py >= N ? null : [px, py]; }, 15);
+  marcas(c, m, { x: ex, y: ey }, [...m.npcs, ...(J.moradores || [])], prismasNoMapa(m), (x, y) => { const px = (x - x0) * 4, py = (y - y0) * 4; return px < 0 || py < 0 || px >= N || py >= N ? null : [px, py]; }, 15, colegasNoMapa());
 }
 // 2.0: o nome da região, pequeno e no alto, só ao passar de uma para outra. Quem fica indo e voltando na divisa não vê de novo.
 let ultimaRegiao = null, dita = {}, someEm = 0;
@@ -159,6 +162,7 @@ export function teclaMundo(e) {
   if (J.modo !== 'mundo') return false;
   if (k === 'Escape' || k === 'm') { abrirMenu(); return true; }
   if (k === 'n' || k === 'v') { J.montar(k === 'n' ? 'nadar' : 'voar'); return true; }   // 1.20
+  if (k === 'g' && !$('#hGrupo').hidden) { abrirGrupo(); return true; }   // 0.11.0
   if (k === 't') return abrirChat();   // T de "falar": abre o chat com os Campos pronto para escrever
   if (k === '+' || k === '=') { mudarZoom(1); return true; }
   if (k === '-' || k === '_') { mudarZoom(-1); return true; }
@@ -166,7 +170,7 @@ export function teclaMundo(e) {
 }
 export function iniciarHud() {
   $('#hLider').onclick = () => abrirCompanheiro(id => abrirMenu('time', id)); $('#hTime').onclick = () => abrirMenu('time'); $('#hItens').onclick = () => abrirMenu('inv');   // 1.13: o cartão do líder abre o painel do companheiro (a ficha fica a um toque)
-  $('#hLum').onclick = () => abrirMenu('perf:perfil'); $('#hRelogio').onclick = verRelogio; $('#hMissoes').onclick = verMissoes;
+  $('#hLum').onclick = () => abrirMenu('perf:perfil'); $('#hRelogio').onclick = verRelogio; $('#hMissoes').onclick = verMissoes; $('#hGrupo').onclick = abrirGrupo;
   $('#hObj').onclick = () => abrirMenu('diario:missoes'); $('#hMini').onclick = () => abrirMenu('mapa');
   $('#hTime').append(elIcone('pata', '#22b8a6')); $('#hItens').append(elIcone('mochila', '#d9a05a'));
   let ultima = 0; addEventListener('wheel', e => { if (J.modo !== 'mundo' || O.portao || performance.now() - ultima < 220 || !e.deltaY) return; ultima = performance.now(); mudarZoom(e.deltaY < 0 ? 1 : -1); }, { passive: true });

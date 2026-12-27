@@ -4,6 +4,7 @@ import { J, $ } from './jogo.js';
 import { O, pede, config } from './online.js';
 import { el, elIcone } from './ui.js';
 import { tocar } from './audio.js';
+import { meuGrupo } from './grupo.js';
 import { filaDeGestos } from './vitrine.js';
 import { abrirMenu } from './menu.js';
 import { CHAT, limparFala } from '../content/chat.js';
@@ -14,7 +15,7 @@ const GUARDA = 60, curto = nome => String(nome || '').split('#')[0];
 export const chatLigado = () => !!(O.conta && O.jogando && !O.portao && O.mundo && J.ses && J.ses.online) && (config().hud || {}).chat !== false;
 
 function linha(f) {
-  const p = el('p', f.de === (O.conta && O.conta.id) ? 'eu' : ''); p.append(el('b', '', curto(f.nome)), ' ', f.texto); return p;
+  const p = el('p', (f.de === (O.conta && O.conta.id) ? 'eu' : '') + (f.grupo ? ' gr' : '')); p.append(el('b', '', curto(f.nome)), ' ', f.texto); return p;
 }
 function desenharLista() {
   const L = $('#chLista'); L.textContent = '';
@@ -24,7 +25,7 @@ function desenharLista() {
 function botao() {
   const b = $('#hChat'), n = $('#hChatN'), liga = chatLigado(); b.hidden = !liga;
   n.hidden = !C.novas; n.textContent = C.novas > 9 ? '9+' : String(C.novas);
-  if (!liga && C.aberto) fecharChat();
+  if (!liga && C.aberto) fecharChat(); const q = $('#chCanal'), G = !!meuGrupo(); q.hidden = !G; if (!G) C.grupo = false; q.textContent = C.grupo ? 'Grupo' : 'Todos'; q.classList.toggle('on', !!C.grupo);
 }
 // uma fala chegou (do servidor, ou a minha, na resposta do pedido)
 export function chegouFala(f, quieta = false) {
@@ -53,7 +54,7 @@ export function fecharChat() { C.aberto = false; $('#chTxt').blur(); $('#chat').
 let avisoT = 0;
 async function enviar() {
   const i = $('#chTxt'), t = limparFala(i.value); if (!t) return; i.value = '';
-  const r = await pede('chat.dizer', { texto: t });
+  const r = await pede('chat.dizer', { texto: t, canal: C.grupo && meuGrupo() ? 'grupo' : undefined });
   if (r.ok) chegouFala(r.fala);
   else { if (!i.value) i.value = t; const a = $('#chAviso'); a.textContent = r.motivo || 'Não foi possível enviar.'; a.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 2600); }
 }
@@ -73,7 +74,8 @@ export function baloes(cx, mapa, sx, sy) {
 }
 export function iniciarChat() {
   $('#hChat').prepend(elIcone('balao', '#22b8a6')); $('#hChat').onclick = () => { if (C.aberto) fecharChat(); else abrirChat(); };
-  $('#chEnviar').append(elIcone('sobe', '#fff')); $('#chFechar').append(elIcone('fechar', '#1b1430')); $('#chFechar').onclick = fecharChat;
+  $('#chEnviar').append(elIcone('sobe', '#fff')); $('#chFechar').append(elIcone('fechar', '#f5d680')); $('#chFechar').onclick = fecharChat;
+  $('#chCanal').onclick = () => { C.grupo = !C.grupo; botao(); $('#chTxt').focus({ preventScroll: true }); };   // 0.11.0: falar com todos ou só com o grupo
   $('#chForm').onsubmit = e => { e.preventDefault(); enviar(); };
   $('#chTxt').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); fecharChat(); } };
 }

@@ -1,30 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { subir, armar, SENHA } from './_servidor.js';
 import { abrirBanco } from '../server/db.js';
 import { criarServidor } from '../server/servidor.js';
 import { criarRng } from '../engine/rng.js';
+import { MUNDO } from '../content/grupo.js';
 import { PROTOCOLO } from '../content/versao.js';
 import { criar } from '../engine/criatura.js';
-
-const SENHA = 'senha-de-teste-123';   // só para estes testes, contra um servidor local em memória
-async function subir(o = {}) {
-  let t = 1.8e12; const db = abrirBanco(), s = criarServidor({ db, rng: criarRng(42), agora: () => t, html: () => '<!DOCTYPE html><title>Lumorya</title>', ...o });
-  await new Promise(ok => s.http.listen(0, '127.0.0.1', ok)); const base = 'http://127.0.0.1:' + s.http.address().port;
-  const api = async (rota, corpo, token) => { const r = await fetch(base + rota, { method: corpo ? 'POST' : 'GET', headers: { ...(corpo ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: corpo && JSON.stringify(corpo) }); return { status: r.status, cab: r.headers, ...(await r.json().catch(() => ({}))) }; };
-  // cliente de teste: pedidos numerados e fila de avisos
-  const ligar = async token => {
-    const ws = new WebSocket(base.replace('http', 'ws') + '/ws'), espera = new Map(), avisos = [], ouvintes = []; let n = 0;
-    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.n && espera.has(m.n)) { espera.get(m.n)(m); espera.delete(m.n); } else { avisos.push(m); for (const o of ouvintes.splice(0)) o(); } };
-    await new Promise((ok, erro) => { ws.onopen = ok; ws.onerror = erro; });
-    const aviso = async (tipo, ms = 2000) => { const fim = Date.now() + ms; for (;;) { const i = avisos.findIndex(a => a.t === tipo); if (i >= 0) return avisos.splice(i, 1)[0]; if (Date.now() > fim) throw new Error('aviso ' + tipo + ' não chegou; fila: ' + avisos.map(a => a.t)); await new Promise(ok => { ouvintes.push(ok); setTimeout(ok, 50); }); } };
-    ws.send(JSON.stringify({ t: 'entrar', token, protocolo: PROTOCOLO })); const bv = await aviso('bemvindo');
-    const pede = (tipo, o = {}) => new Promise(ok => { const k = ++n; espera.set(k, m => ok(m.r ? { ...m.r, estado: m.estado } : m)); ws.send(JSON.stringify({ n: k, t: tipo, ...o })); });
-    return { ws, bv, pede, aviso, avisos, jogo: (metodo, ...args) => pede('jogo', { metodo, args }), fecha: async () => { await new Promise(ok => { ws.onclose = ok; ws.close(); }); await new Promise(ok => setTimeout(ok, 60)); } };
-  };
-  const conta = async nome => { const r = await api('/api/conta', { login: nome, senha: SENHA, apelido: nome[0].toUpperCase() + nome.slice(1) }); return { ...r, c: await ligar(r.token) }; };
-  return { s, db, base, api, ligar, conta, avanca: ms => { t += ms; }, fim: async () => { await s.fechar(); db.fechar(); } };
-}
-const armar = (S, id, ...sps) => { const j = S.s.hub.sessao(id).j; for (const sp of sps) { const m = criar(sp, 30, { est: 2 }); j.time.push(m); } };
 
 test('servidor: entrega o jogo com cabeçalhos de segurança e informa a versão', async () => {
   const S = await subir(); try {
@@ -120,10 +102,10 @@ test('chat: ritmo (uma por segundo, seis a cada 15 s), bloqueio e quem está for
     assert.equal((await c.c.aviso('chat')).fala.texto, 'da ana'); assert.equal((await c.c.aviso('chat')).fala.texto, 'do beto');
     await new Promise(ok => setTimeout(ok, 80)); assert.ok(!a.c.avisos.some(m => m.t === 'chat') && !b.c.avisos.some(m => m.t === 'chat'));
     assert.ok(!(await b.c.pede('chat.recentes')).lista.some(f => f.de === a.conta.id)); assert.ok(!(await a.c.pede('chat.recentes')).lista.some(f => f.de === b.conta.id)); assert.ok((await a.c.pede('chat.recentes')).lista.some(f => f.id === fa.fala.id));
-    // quem não coube no mundo (13º online) não fala nem ouve
-    const cheios = []; for (let i = 0; i < 9; i++) cheios.push(await S.conta('extra' + i)); const fora = await S.conta('fora');
-    assert.equal((await fora.c.pede('chat.dizer', { texto: 'alguém?' })).ok, false); assert.deepEqual((await fora.c.pede('chat.recentes')).lista, []);
-  } finally { await S.fim(); }
+    // quem não coube no mundo não fala nem ouve
+    MUNDO.max = 3; const fora = await S.conta('fora');
+    assert.equal((await fora.c.pede('chat.dizer', { texto: 'alguém?' })).ok, false); assert.deepEqual((await fora.c.pede('chat.recentes')).lista, []); assert.equal((await fora.c.pede('mundo.quem')).lista.length, 0); assert.ok((await fora.c.jogo('receberLuz')).ok, 'mas joga a sua aventura');
+  } finally { MUNDO.max = 100; await S.fim(); }
 });
 test('tempo de jogo: o servidor soma o tempo ligado na conta e devolve o total na entrada seguinte', async () => {
   const S = await subir(); try {
@@ -132,12 +114,10 @@ test('tempo de jogo: o servidor soma o tempo ligado na conta e devolve o total n
     assert.equal(S.db.um('SELECT tempo_jogo t FROM contas WHERE id = ?', a.conta.id).t, 95 * 60 + 30);
   } finally { await S.fim(); }
 });
-test('mundo único: teto de 12 online; o décimo terceiro joga normalmente, só não vê nem é visto', async () => {
+test('mundo único: cabem cem; o décimo terceiro entra, vê e é visto', async () => {
   const S = await subir(); try {
-    const j = []; for (let k = 0; k < 13; k++) j.push(await S.conta('jog' + String.fromCharCode(97 + k)));
-    assert.equal((await j[11].c.pede('mundo.quem')).lista.length, 11); assert.equal((await j[12].c.pede('mundo.quem')).lista.length, 0);
-    const r = await j[12].c.jogo('receberLuz'); assert.ok(r.ok, 'quem ficou de fora joga a sua aventura');
-    await j[0].c.fecha(); const cabe = await j[12].c.pede('mundo.entrar', {}); assert.ok(cabe.ok); assert.equal((await j[12].c.pede('mundo.quem')).lista.length, 11);
+    const j = []; for (let k = 0; k < 14; k++) j.push(await S.conta('jog' + String.fromCharCode(97 + k)));
+    assert.equal((await j[12].c.pede('mundo.quem')).lista.length, 13); assert.equal((await j[0].c.pede('mundo.quem')).lista.length, 13); assert.equal(MUNDO.max, 100);
   } finally { await S.fim(); }
 });
 test('boss cooperativo: amigos veem a mesma aparição, a vida é uma só e os dois que ajudaram ganham a conquista de equipe', async () => {
