@@ -8,7 +8,7 @@ São 18 músicas, todas instrumentais e em loop. Gere no seu PC e me mande os ar
 2. Copie a **Caption** e as **Lyrics** de cada música. BPM, tom, compasso e duração vão nos campos próprios, não no texto.
    Se preferir, a pasta `musicas-ace-step` tem um arquivo `.json` por música, no formato dos exemplos do ACE-Step.
 3. Gere 4 versões de cada uma (Batch Size 4) e escolha a melhor. Anote a seed.
-4. Salve em **wav** ou **flac**, com o nome indicado.
+4. Salve em **wav** ou **flac**, com o nome indicado antes do ponto (por exemplo, `abertura.wav`). A conversão para mp3 fica comigo.
 
 ## Sobre o loop
 
