@@ -2,8 +2,8 @@
 import { el } from './ui.js';
 const lembra = new Map();
 const some = (x, v) => { if (v) x.dataset.fora = '1'; else delete x.dataset.fora; };
-// onde dividir: se um filho sozinho ocupa quase tudo (uma grade, uma lista), a divisão é dentro dele
-function alvoDe(cx, alto) { for (;;) { const f = [...cx.children].filter(x => !x.classList.contains('pgn')), g = f.find(x => x.offsetHeight > alto * 0.6 && x.children.length > 1 && !x.matches('.linha,.ficha,button,p,details,label')); if (!g) return cx; cx = g; } }
+// onde dividir: se um filho sozinho ocupa quase tudo (uma grade, uma lista), a divisão é dentro dele (só quando os irmãos deixam lugar para isso)
+function alvoDe(cx, alto) { for (;;) { const f = [...cx.children].filter(x => !x.classList.contains('pgn')), g = f.find(x => x.offsetHeight > alto * 0.6 && cx.scrollHeight - x.offsetHeight < alto - 106 && x.children.length > 1 && !x.matches('.linha,.ficha,.palco,button,p,details,label')); if (!g) return cx; cx = g; } }
 export function paginar(cx, chave) {
   if (!cx || cx.dataset.rola != null) return; cx.querySelectorAll('.pgn').forEach(x => x.remove()); cx.querySelectorAll('[data-fora]').forEach(x => some(x, false)); cx.scrollTop = 0;
   if (!cx.clientHeight || cx.scrollHeight <= cx.clientHeight + 2) return;

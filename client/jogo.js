@@ -103,7 +103,7 @@ function ajustarTela() {
   for (const a of ['pe', 'deitado', 'pc']) bat.classList.toggle(a, a === arranjo); bat.classList.toggle('baixa', J.vertical && h < 620); J.arranjo = arranjo;
   // f: o tamanho das letras e dos botões, conforme a tela (no computador cresce com a altura da janela)
   const f = arranjo === 'pc' ? Math.max(1.25, Math.min(1.9, h / 600)) : arranjo === 'pe' ? Math.max(1, Math.min(1.5, w / 430)) : Math.max(0.94, Math.min(1.3, h / 400)); app.style.setProperty('--f', f.toFixed(3));
-  app.style.setProperty('--h', (arranjo === 'pc' ? Math.max(1, Math.min(1.8, h / 560)) : 1).toFixed(3)); app.classList.toggle('pc', arranjo === 'pc');   // --h: o tamanho do HUD e dos menus no computador
+  app.style.setProperty('--h', (arranjo === 'pc' ? Math.max(1, Math.min(1.8, h / 560)) : 1).toFixed(3)); app.classList.toggle('pc', arranjo === 'pc'); J.altMenu = Math.round(h / (arranjo === 'pc' ? Math.max(1, Math.min(1.8, h / 560)) : 1)); app.style.setProperty('--alt', J.altMenu + 'px'); app.classList.toggle('curto', J.vertical ? h < 800 : arranjo === 'deitado' && h < 500);   // 0.8.8: a altura que os menus têm (o navegador do celular come um pedaço da tela) · --h: o tamanho do HUD e dos menus no computador
   const cena = arranjo === 'pe' ? Math.max(128, Math.min(Math.round(J.vh * 0.78), J.vh - Math.ceil(((h < 620 ? 232 : 262) - (J.umaFila ? 64 : 0)) * f * J.vw / w))) : arranjo === 'pc' ? J.vh - Math.ceil((62 + 130 * f) * J.vh / h) : J.vh;
   if (arranjo === 'pc') { const palco = Math.min(J.vw, 330); ajustarCena(palco, cena, Math.round((J.vw - palco) / 2)); } else ajustarCena(arranjo === 'pe' ? J.vw : J.vw * 0.56, cena);
   app.style.setProperty('--cena', (cena / J.vh * 100).toFixed(2) + '%');   // onde a cena termina e o painel começa

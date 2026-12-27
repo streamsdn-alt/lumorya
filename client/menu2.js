@@ -37,14 +37,14 @@ function mapa(L, D, fechar) {
     if (V.lendario) lin('estrela', '#ffb52e', `${sp(V.lendario.sp)} está sobre ${nomeR(V.lendario.regiao)}${V.lendario.forte ? ': forte demais para você, por enquanto' : ''} · ${falta(V.lendario.ate)}`, 'boss');
     for (const e of V.eventos) if (e.tipo === 'mercador') lin('mochila', '#d9a05a', `Mercador viajante: ${nomeR(e.regiao)} · ${falta(e.ate)}`);
     const ceu = REGIOES.filter(r => r.mapa === m.id && V.clima && V.clima[r.id] && V.clima[r.id] !== 'limpo' && jog.descobertas[r.id]).map(r => `${CLIMA.nome[V.clima[r.id]]} (${r.nome})`); lin('nuvem', '#5db4ff', ceu.length ? ceu.join(' · ') : 'Céu limpo na ilha');
-    lin('trofeu', '#c4810a', `Chefes vencidos hoje: ${V.hoje.bosses}`);
+    lin('trofeu', '#c4810a', `Chefes hoje: ${V.hoje.bosses}`);
     L.append(hoje);
   }
   
   for (const r of REGIOES.filter(q => q.mapa === m.id)) {
     const visto = !!jog.descobertas[r.id], breve = EM_BREVE.includes(r.id), aberta = !breve && regiaoAberta(jog, r.id), aqui = J.regiao === r && !jog.sala, dono = TRANCAS[r.id] && DESAFIADORES.find(d => d.id === TRANCAS[r.id]).nome, aceso = !!(jog.portais || {})[r.id];
     const b = el('div', 'linha lc vr' + (aqui ? ' aqui' : '')), t = el('span', 't');
-    t.append(el('b', '', visto || breve ? r.nome : '???'), el('span', '', breve ? 'Abre na próxima etapa' : !aberta ? `Trancada: vença ${dono}` : !visto ? 'Ainda não visitada' : (r.niveis ? `Níveis ${r.niveis[0]} a ${r.niveis[1]}` : r.id === 'altar' ? 'Raid: 12h, 18h e 21h' : 'Cidade') + (aceso ? '' : ' · portal apagado')));
+    t.append(el('b', '', visto || breve ? r.nome : '???'), el('span', '', breve ? 'Abre na próxima etapa' : !aberta ? `Trancada: vença ${dono}` : !visto ? 'Ainda não visitada' : (r.niveis ? `Níveis ${r.niveis[0]} a ${r.niveis[1]}` : r.id === 'altar' ? 'Raid: 12h, 18h e 21h' : 'Cidade')));
     b.append(elIcone(!aberta ? 'cadeado' : !visto ? 'lupa' : 'portal', aberta && visto && aceso ? '#7fe3ff' : '#a79fb3'), t); if (aqui) b.append(el('em', 'ir', 'Aqui')); D.append(b);
   }
 }

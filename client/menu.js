@@ -16,8 +16,9 @@ import { desenharDiario } from './diario.js';
 import { desenharPerfil } from './perfil.js';
 import { desenharLoja } from './vitrine.js';
 import { vigiar } from './paginas.js';
+import { palco } from './palco.js';
 import { janela } from './lojas.js';
-import { el, botao, barra, corDaVida, retrato, chipsDeTipos, elIcone, chaves, RARO, COR_RARO, quadroDoItem } from './ui.js';
+import { el, botao, barra, corDaVida, retrato, chipsDeTipos, iconeDoElemento, elIcone, chaves, RARO, COR_RARO, quadroDoItem } from './ui.js';
 import { iconeDoGolpe, ICONE_DA_CATEGORIA } from './icones.js';
 import { blocoIdentidade, nomeCompleto, nomeProprio, abrirCompanheiro, pedirApelido } from './companheiro.js';
 import { cenaDeEvolucao } from './cinema.js';
@@ -60,7 +61,7 @@ function familia(m) {
   return f;
 }
 function golpe(h, fn, cls = '') {
-  const H = HABILIDADES[h], ic = iconeDoGolpe(h), b = botao('', fn, 'golpe mg ' + cls), q = el('span', 'gi'), t = el('span', 'gtx'); q.style.background = H.el ? ELEMENTOS[H.el].escura : '#5d4c58'; q.append(elIcone(ic.nome, ic.cor, '', ic.marca));
+  const H = HABILIDADES[h], ic = iconeDoGolpe(h), b = botao('', fn, 'golpe mg ' + cls); if (H.el) { b.style.setProperty('--luz', ELEMENTOS[H.el].cor); b.style.setProperty('--luzE', ELEMENTOS[H.el].escura); } const q = el('span', 'gi'), t = el('span', 'gtx'); q.style.background = H.el ? ELEMENTOS[H.el].escura : '#5d4c58'; q.append(elIcone(ic.nome, ic.cor, '', ic.marca));
   const l2 = el('span', 'gl'); l2.append(document.createTextNode(H.poder ? `Força ${H.poder}` : 'Apoio'), elIcone('energia', '#3f9cf0'), document.createTextNode(String(H.custo)));
   t.append(el('b', '', H.nome), l2, el('span', 'gd', H.desc)); b.append(q, t); b.title = cls === 'eq' ? 'Equipado: toque para tirar' : 'Toque para equipar'; if (cls === 'eq') b.append(elIcone('certo', '#4cc356', 'gok')); return b;
 }
@@ -68,28 +69,31 @@ function golpe(h, fn, cls = '') {
 // 1.18: em que este é melhor (▲) ou pior (▼) que a média da espécie. Não existe nota geral: cada um tem os seus pontos.
 function comSeta(s, m, i) { const v = (m.uni || [])[i] || 0; if (Math.abs(v) < 3) return s; const x = el('i', 'seta ' + (v > 0 ? 'mais' : 'menos'), v > 0 ? '▲' : '▼'); x.title = `${v > 0 ? '+' : '−'}${Math.abs(v)}% em relação à média da espécie`; s.append(x); return s; }
 // o texto longo: golpes explicados, vínculo e história da criatura
-const fichaCompleta = m => janela(nomeProprio(m), 'fichaToda', (c, b, fecha) => { c.append(familia(m)); for (const h of m.hab) c.append(golpe(h, () => {}, 'lido')); blocoIdentidade(c, m); c.querySelectorAll('details').forEach(x => { x.open = true; }); b.append(botao('Fechar', () => fecha(), 'pri')); });
+const fichaCompleta = m => janela(nomeProprio(m), 'fichaToda', (c, b, fecha) => { c.append(familia(m)); if (m.lv < NIVEL_MAX) c.append(el('p', 'nota', `Experiência: ${m.xp} de ${XP.paraSubir(m.lv)}`)); for (const h of m.hab) c.append(golpe(h, () => {}, 'lido')); blocoIdentidade(c, m); c.querySelectorAll('details').forEach(x => { x.open = true; }); b.append(botao('Fechar', () => fecha(), 'pri')); });
+// 0.8.8: o alto da tela é o palco: a criatura grande no cenário da luz dela, com nome, nível, vida e experiência por cima
+function palcoDa(m, guardado) {
+  const a = atributos(m), E = ESPECIES[m.sp], jog = J.jogador, P = palco(m, { guardado }), quem = el('div', 'quem'), n = el('h3', '', nomeProprio(m)); if (m.shiny) n.append(el('i', 'pris', '✦'));
+  const l = el('p', 'chips'), rar = el('i', 'el', RARO[E.raridade]); rar.style.background = COR_RARO[E.raridade]; l.append(chipsDeTipos(E), rar); if (marcaDe(m)) l.append(el('i', 'el marca', NOME_DA_MARCA[marcaDe(m)])); quem.append(n, l);
+  const fav = botao('', async () => { const r = await J.pedir('favoritar', [m.id]); if (r.ok) M.aviso = r.fav ? 'Favorito: não pode ser vendido nem trocado.' : ''; mudou(); desenhar(); }, 'fav' + (m.fav ? ' on' : '')); fav.append(elIcone('estrela', m.fav ? '#ffc93c' : '#8f9bc4')); fav.title = m.fav ? 'Tirar dos favoritos' : 'Favorito (protege de venda e troca)'; fav.setAttribute('aria-pressed', m.fav ? 'true' : 'false');
+  const nv = el('div', 'nv'); nv.append(el('span', '', 'Nível'), el('b', '', String(m.lv)));
+  const p = m.hp / a.hp, bv = barra(p), bx = barra(m.lv < NIVEL_MAX ? m.xp / XP.paraSubir(m.lv) : 1, 'xp fina'), pe = el('div', 'pe'), v = el('div', 'vd'); bv.firstChild.className = corDaVida(p); v.append(elIcone('coracao', '#ff6b7a'), bv, el('b', '', `${m.hp}/${a.hp}`)); bx.title = m.lv >= tetoDe(jog) ? 'Experiência: no teto por enquanto' : `Experiência: ${m.xp} de ${XP.paraSubir(m.lv)}`; pe.append(v, bx);
+  if (m.hp <= 0) P.classList.add('fora'); P.append(quem, fav, nv, pe); return P;
+}
+const acao = (ic, cor, txt, fn, cls = '', off) => { const b = botao('', fn, 'aca ' + cls, off); b.append(elIcone(ic, cor), el('span', '', txt)); return b; };
 function detalheCriatura(d, m, noTime) {
-  const a = atributos(m), E = ESPECIES[m.sp], jog = J.jogador, noFarol = naLuz(jog.sala);
-  const topo = el('div', 'mtopo'), qd = el('div', 'quadro'); qd.style.background = `linear-gradient(${ELEMENTOS[E.el].cor}66, #1e305a 75%)`; qd.append(retrato(m, 76, { anima: true }));
-  const info = el('div', 'minfo'); info.append(el('h3', '', nomeProprio(m)), el('p', '', `${m.apelido ? forma(m).nome + ' · ' : ''}Nível ${m.lv} · ${E.esp}`));
-  const chips = el('p', 'chips'), rar = el('i', 'el', RARO[E.raridade]); rar.style.background = COR_RARO[E.raridade]; chips.append(chipsDeTipos(E), rar); if (m.shiny) chips.append(el('i', 'el sh', 'Prismático ✦')); if (marcaDe(m)) chips.append(el('i', 'el marca', NOME_DA_MARCA[marcaDe(m)])); if (noTime && jog.time[0] === m) chips.append(el('i', 'el lid', 'Líder')); info.append(chips);
-  const fav = botao('', async () => { const r = await J.pedir('favoritar', [m.id]); if (r.ok) M.aviso = r.fav ? 'Favorito: não pode ser vendido nem trocado.' : ''; mudou(); desenhar(); }, 'fav' + (m.fav ? ' on' : '')); fav.append(elIcone('estrela', m.fav ? '#ffc93c' : '#b9ab92')); fav.title = m.fav ? 'Tirar dos favoritos' : 'Favorito (protege de venda e troca)'; fav.setAttribute('aria-pressed', m.fav ? 'true' : 'false');
-  topo.append(qd, info, fav); d.append(topo);
-  const p = m.hp / a.hp, bv = barra(p), bx = barra(m.lv < NIVEL_MAX ? m.xp / XP.paraSubir(m.lv) : 1, 'xp'); bv.firstChild.className = corDaVida(p);
-  const bs = el('div', 'mbarras'); bs.append(comSeta(el('span', '', 'Vida'), m, 0), bv, el('b', '', `${m.hp}/${a.hp}`), el('span', '', 'XP'), bx, el('b', '', m.lv >= tetoDe(jog) ? 'no teto' : `${m.xp}/${XP.paraSubir(m.lv)}`)); d.append(bs);
-  const ops = el('div', 'ops'), apelido = botao('Apelido', async () => { await pedirApelido(m); desenhar(); });
-  if (noTime) {
-    ops.append(botao('Mais', () => fichaCompleta(m))); ops.prepend(botao('Interagir', () => { fecharMenu(); abrirCompanheiro(id => abrirMenu('time', id), m.id); }, 'pri', m.hp <= 0));   // 1.13: o painel do companheiro também abre pela ficha (para quem escondeu o cartão do líder)
-    if (jog.time[0] !== m) ops.append(botao('Virar líder', () => pedir('lider', [m.id])));
-    ops.append(apelido); if (noFarol) ops.append(botao('Guardar', () => pedir('guardar', [m.id]), '', jog.time.length < 2));
-  } else { if (noFarol) ops.append(botao('Levar no time', () => pedir('levar', [m.id]), 'pri', jog.time.length >= 6)); ops.append(apelido); }
-  d.append(ops);
+  const a = atributos(m), jog = J.jogador, noFarol = naLuz(jog.sala);
   if (!obedece(jog, m)) d.append(el('p', 'aviso', `Veio de troca e só obedece até o nível ${jog.lumeiro.lv + TROCA.folga}. Suba o seu nível de Lumeiro.`));
-  const at = el('div', 'attrs a3'); for (const [n, v, ic, cor, i] of [['Ataque', Math.round(a.atk), 'espada', '#e23d2f', 1], ['Defesa', Math.round(a.def), 'escudo', '#3f9cf0', 2], ['Velocidade', Math.round(a.spd), 'velocidade', '#22b8a6', 3]]) { const s = el('span'); s.append(elIcone(ic, cor), document.createTextNode(n)); at.append(comSeta(s, m, i), el('b', '', v)); } d.append(at);
-  const fora = m.aprendidas.filter(h => !m.hab.includes(h)), hg = el('h4', 'hd'); hg.append(document.createTextNode(`Golpes ${m.hab.length}/${Math.max(m.est + 2, m.hab.length)}`), el('em', '', treino(m))); d.append(hg);
+  const at = el('div', 'forcas'); for (const [n, v, ic, cor, i] of [['Ataque', Math.round(a.atk), 'espada', '#e23d2f', 1], ['Defesa', Math.round(a.def), 'escudo', '#3f9cf0', 2], ['Rapidez', Math.round(a.spd), 'velocidade', '#22b8a6', 3]]) { const s = el('div'), t = el('span', '', n); s.append(elIcone(ic, cor), t, comSeta(el('b', '', v), m, i)); at.append(s); } d.append(at);
+  if (noTime) {   // no armazém o espaço é da lista; os golpes de quem está guardado ficam na Ficha
+  const fora = m.aprendidas.filter(h => !m.hab.includes(h)), hg = el('h4', 'hd'); hg.append(document.createTextNode('Golpes'), el('em', '', treino(m))); d.append(hg);
   const eq = el('div', 'mgolpes'); for (const h of m.hab) eq.append(golpe(h, () => pedir('equipar', [m.id, m.hab.filter(x => x !== h)]), 'eq'));
   for (const h of fora) eq.append(golpe(h, async () => { const cheio = m.hab.length >= 4, r = await pedir('equipar', [m.id, [...m.hab, h]]); if (!r.ok && cheio) { M.aviso = 'Já há 4 golpes equipados: tire um antes.'; desenhar(); } }, 'fora')); d.append(eq);
+  }
+  const ops = el('div', 'atos'), apelido = acao('balao', '#f0e6cf', 'Apelido', async () => { await pedirApelido(m); desenhar(); }), ficha = acao('livro', '#3f9cf0', 'Ficha', () => fichaCompleta(m));
+  if (noTime) {   // 1.13: o painel do companheiro também abre pela ficha (para quem escondeu o cartão do líder)
+    ops.append(acao('coracao', '#ff6b7a', 'Interagir', () => { fecharMenu(); abrirCompanheiro(id => abrirMenu('time', id), m.id); }, 'pri', m.hp <= 0)); if (jog.time[0] !== m) ops.append(acao('bandeira', '#ffc93c', 'Virar líder', () => pedir('lider', [m.id]))); ops.append(ficha, apelido); if (noFarol) ops.append(acao('casa', '#d9a05a', 'Guardar', () => pedir('guardar', [m.id]), '', jog.time.length < 2));
+  } else { if (noFarol) ops.append(acao('pata', '#22b8a6', 'Levar', () => pedir('levar', [m.id]), 'pri', jog.time.length >= 6)); ops.append(ficha, apelido); }
+  d.append(ops);
 }
 
 async function usar(id) {
@@ -102,28 +106,25 @@ async function usar(id) {
   M.aviso = !r.ok ? r.motivo : ev.t === 'evoluiu' ? `${ev.de} virou ${ev.para}!` : ev.t === 'aprendeu' ? `${r.nome} aprendeu ${HABILIDADES[ev.hab].nome}!` : ev.t === 'mimo' ? `${r.frase}${r.pontos ? ` Vínculo +${r.pontos}.` : ''}` : `${r.nome} está melhor.`;
   if (!J.jogador.itens[id]) M.item = null; mudou();
 }
-// um dos seis espaços do time
-function espaco(m, i, sel) {
-  if (!m) { const v = el('div', 'slot vago'); v.append(el('span', '', 'Vago')); return v; }
-  const a = atributos(m), p = m.hp / a.hp, b = botao('', () => { M.sel = m.id; M.aviso = ''; desenhar(); }, 'slot linha' + (m === sel ? ' on' : '') + (m.hp <= 0 ? ' fora' : ''));
-  const t = el('span', 't'), l1 = el('span', 'l1'), bv = barra(p), bx = barra(m.lv < NIVEL_MAX ? m.xp / XP.paraSubir(m.lv) : 1, 'xp fina'); bv.firstChild.className = corDaVida(p);
-  l1.append(el('b', '', (m.fav ? '★ ' : '') + nomeProprio(m) + (m.shiny ? ' ✦' : ''))); t.append(l1, bv, bx);
-  const l3 = el('span', 'l3'); l3.append(chipsDeTipos(ESPECIES[m.sp], true), el('span', '', `${m.hp}/${a.hp}`)); if (podeEvoluir(m)) l3.append(elIcone('sobe', '#4cc356')); t.append(l3);
-  b.append(retrato(m, 40), t, el('i', 'nvl', 'Nv ' + m.lv)); if (!i) b.append(el('i', 'lid', 'Líder')); return b;
+// a ficha pequena de cada criatura (0.8.8): o rosto na cor da luz dela, a vida embaixo e o nível. Serve para o time e para o armazém
+function rosto(m, sel, lider) {
+  const a = atributos(m), p = m.hp / a.hp, E = ELEMENTOS[ESPECIES[m.sp].el], b = botao('', () => { M.sel = m.id; M.aviso = ''; desenhar(); }, 'rosto' + (m === sel ? ' on' : '') + (m.hp <= 0 ? ' fora' : '')), bv = barra(p, 'fina'); b.style.setProperty('--luz', E.cor); b.style.setProperty('--luzE', E.escura); bv.firstChild.className = corDaVida(p);
+  b.append(retrato(m, 44), bv, el('i', 'n', String(m.lv))); if (lider) b.append(elIcone('i_coroa', '#ffc93c', 'cr')); if (podeEvoluir(m)) b.append(elIcone('sobe', '#4cc356', 'ev')); if (m.shiny) b.append(el('i', 'pris', '✦')); b.title = nomeCompleto(m); b.setAttribute('aria-label', `${nomeCompleto(m)}, nível ${m.lv}, vida ${m.hp} de ${a.hp}${lider ? ', líder' : ''}`); b.setAttribute('aria-pressed', m === sel ? 'true' : 'false'); return b;
 }
-// Time: os seis espaços. Armazém (a outra chave): a lista de quem está guardado; guardar e levar continuam só no farol.
+// Time: o palco e a fileira dos seis. Armazém (a outra chave): quem está guardado; guardar e levar continuam só no farol.
 function tabTime(L, D, arm) {
   const jog = J.jogador, grupo = arm ? jog.armazem : jog.time; if (!grupo.includes(selecionada())) M.sel = grupo[0] ? grupo[0].id : null; const sel = selecionada();
+  if (sel) (arm && !J.vertical ? D : L).append(palcoDa(sel, arm));   // deitado, o palco de quem está guardado fica ao lado da lista
   if (!arm) {
-    const g = el('div', 'slots'); for (let i = 0; i < 6; i++) g.append(espaco(jog.time[i], i, sel)); L.append(g);
+    const g = el('div', 'fileira'); for (let i = 0; i < 6; i++) g.append(jog.time[i] ? rosto(jog.time[i], sel, !i) : el('span', 'rosto vago')); L.append(g);
     if (!jog.time.length) L.append(el('p', 'nota', 'Você ainda não tem criatura. Fale com a Anselma, no farol.'));
   } else {
-    // o filtro só oferece o que existe no armazém (um botão por elemento presente), e só aparece quando há o que filtrar
+    // o filtro só oferece o que existe no armazém (uma luz por botão), e só aparece quando há o que filtrar
     const tipos = [...new Set(jog.armazem.map(elemento))], ops = [['', 'Todos'], ...Object.keys(ELEMENTOS).filter(k => tipos.includes(k)).map(k => [k, ELEMENTOS[k].nome]), ...(jog.armazem.some(m => m.shiny) ? [['shiny', 'Prismático ✦']] : [])];
     if (!ops.some(o => o[0] === M.filtro)) M.filtro = '';
-    if (jog.armazem.length > 3 && ops.length > 2) L.append(chaves(ops, M.filtro, k => { M.filtro = k; desenhar(); }, 'filtro'));
+    if (jog.armazem.length > 6 && ops.length > 2) { const f = el('div', 'luzes'); for (const [k, n] of ops) { const b = botao(k && k !== 'shiny' ? '' : k ? '✦' : 'Todos', () => { M.filtro = k; desenhar(); }, k === M.filtro ? 'on' : ''); if (ELEMENTOS[k]) b.append(iconeDoElemento(k)); b.title = n; b.setAttribute('aria-label', n); f.append(b); } L.append(f); }
     const lista = jog.armazem.filter(m => !M.filtro || (M.filtro === 'shiny' ? m.shiny : elemento(m) === M.filtro)).sort((a, b) => b.lv - a.lv || forma(a).nome.localeCompare(forma(b).nome));
-    for (const m of lista) { const b = botao('', () => { M.sel = m.id; M.aviso = ''; desenhar(); }, 'linha lc' + (m === sel ? ' on' : '')), t = el('span', 't'), c = el('span', 'chips'); t.append(el('b', '', nomeCompleto(m) + (m.shiny ? ' ✦' : '')), el('span', '', `Nv ${m.lv} · ${m.hp}/${atributos(m).hp}`)); c.append(chipsDeTipos(ESPECIES[m.sp], true)); if (podeEvoluir(m)) c.append(elIcone('sobe', '#4cc356')); b.append(retrato(m, 36), t, c); L.append(b); }
+    const g = el('div', 'fileira muitos'); for (const m of lista) g.append(rosto(m, sel)); L.append(g);
     if (!jog.armazem.length) L.append(el('p', 'nota', 'Armazém vazio. Quando o time estiver cheio, as capturas vêm para cá.'));
   }
   if (sel) detalheCriatura(D, sel, !arm);
@@ -131,11 +132,11 @@ function tabTime(L, D, arm) {
 function tabItens(L, D) {
   const jog = J.jogador, ids = Object.keys(jog.itens).filter(k => ITENS[k] && jog.itens[k] > 0), cats = Object.keys(CAT).filter(c => ids.some(k => ITENS[k].cat === c)); if (!cats.includes(M.cat)) M.cat = '';
   const visiveis = ids.filter(k => !M.cat || ITENS[k].cat === M.cat); if (!visiveis.includes(M.item)) M.item = visiveis[0] || null;
-  L.append(el('p', 'nota esp', `${usados(jog.itens)} de ${espacos(jog)} espaços`));
+  L.append(el('p', 'nota esp', `${usados(jog.itens)}/${espacos(jog)}`));
   if (cats.length > 1) L.append(chaves([['', 'Tudo'], ...cats.map(c => [c, CAT[c]])], M.cat, k => { M.cat = k; desenhar(); }, 'filtro cats'));
   const total = espacos(jog), g = el('div', 'mgrade'), ordem = Object.keys(CAT); g.style.setProperty('--n', total > 40 ? 8 : total > 30 ? 7 : 6);
   for (const k of [...visiveis].sort((a, b) => ordem.indexOf(ITENS[a].cat) - ordem.indexOf(ITENS[b].cat))) { const b = botao('', () => { M.item = k; M.aviso = ''; desenhar(); }, 'casaItem' + (k === M.item ? ' on' : '')); b.append(quadroDoItem(k), el('em', 'qt', String(jog.itens[k]))); b.title = ITENS[k].nome; b.setAttribute('aria-label', `${ITENS[k].nome}, ${jog.itens[k]}`); g.append(b); }
-  if (!M.cat) for (let i = usados(jog.itens); i < total; i++) g.append(el('span', 'casaItem vazia')); L.append(g);
+  if (!M.cat) for (let i = usados(jog.itens); i < (J.altMenu < 800 ? Math.max(12, Math.ceil(usados(jog.itens) / 6) * 6) : total); i++) g.append(el('span', 'casaItem vazia')); L.append(g);
   if (!ids.length) L.append(el('p', 'nota', 'A mochila está vazia.'));
   // 0.8.7: o cantinho de quem foi socorrido. Lugares fixos: dá para ver que ainda cabe mais alguém
   const cama = el('div', 'socorro'), ov = jog.ovos || []; cama.append(el('h4', '', 'Descansando com você'));

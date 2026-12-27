@@ -100,3 +100,90 @@ input,select,textarea{color:var(--tinta)}
 #painel input.preco{width:100%;box-sizing:border-box;min-height:52px;font-size:26px;font-weight:900;text-align:center;border-radius:12px;border:3px solid var(--borda);background:var(--fundo2);color:#fff}
 .roda7{position:relative;width:min(100%,300px);aspect-ratio:1;margin:0 auto;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),rgba(190,150,255,.14) 34%,transparent 62%)}
 #painel .roda7 button{position:absolute;transform:translate(-50%,-50%);width:78px;min-height:64px;padding:4px 2px;display:grid;justify-items:center;align-content:center;gap:2px;border-radius:14px;border:3px solid var(--luz);font-size:12px}#painel .roda7 button b{font-size:12px}#app #painel .roda7 button.on{outline:4px solid var(--luz);outline-offset:-2px;color:#fff!important;box-shadow:0 0 22px 4px var(--luz)}#app #painel .roda7 button.on b{color:#fff!important}
+/* ================= 0.8.8: menus novos. Uma moldura só por bloco; por dentro, placas lisas. O ouro fica para o que está escolhido. ================= */
+#menu{--placa:linear-gradient(#24407c,#1c3163);--fio:rgba(140,172,240,.26)}
+/* barra de baixo: uma peça só, com o ícone escolhido saltando dela */
+#app.vertical #menu .mbar{gap:0;padding:0 4px;height:62px;border:9px solid transparent;border-image:var(--m-painel) 15 fill/9px stretch;margin:4px -4px 0;overflow:visible;align-items:center}
+#app #menu .mbar button[data-aba]:not(#mConf){border:0!important;border-image:none!important;background:none!important;color:#a9b8de;overflow:visible}
+#app.vertical #menu .mbar button[data-aba]:not(#mConf){min-height:50px;height:50px;padding:0;gap:1px;justify-content:center;font-size:10.5px}
+#app.vertical #menu .mbar button[data-aba]:not(#mConf) .ico{width:26px;height:26px;opacity:.82;transition:transform .16s ease-out}
+#app #menu .mbar button.on[data-aba]:not(#mConf){color:var(--titulo);background:radial-gradient(ellipse 60% 70% at 50% 40%,rgba(255,201,60,.34),transparent 72%)!important}
+#app.vertical #menu .mbar button.on[data-aba]:not(#mConf) .ico{width:34px;height:34px;opacity:1;transform:translateY(-5px);margin-bottom:-6px;filter:drop-shadow(0 3px 0 rgba(4,8,22,.6))}
+/* título e chaves de dentro */
+#app #menu .mcab h2{font-size:25px;letter-spacing:.05em}#app #menu .mcab h2 .ico{width:32px;height:32px}
+#app #menu #mSub .chaves{gap:2px;padding:3px;border-radius:12px;background:rgba(7,13,32,.72);box-shadow:inset 0 0 0 1px var(--fio)}
+#app #menu #mSub button:not(.on){border-color:transparent!important;border-image:none!important;color:#b9c6e8}
+#app.vertical #menu #mSub button{min-height:36px}
+/* placas */
+#app #menu :is(.linha,.tiles div,.fm,.bf,.pfNum>span,.pfLum,.marco:not(.pode),.bsel,.bbusca,.bc,.vaga,details.mais>summary),#app #menu .mais{border:1px solid var(--fio)!important;border-radius:9px;background:var(--placa);box-shadow:none}
+#app #menu :is(.linha,.bc,.fm,.bf).on{background:linear-gradient(#5b4a1f,#3a3324)!important;color:var(--tinta);border-color:var(--titulo)!important;box-shadow:0 0 0 1px var(--titulo),0 0 14px rgba(255,201,60,.22)}
+#app #menu .linha.on b{color:var(--titulo)}
+#app #menu :is(.bc.nao,.bc.visto,.fm.nao,.bf.nao,.vaga.livre){background:rgba(8,15,38,.55)!important;border:1px dashed rgba(140,172,240,.22)!important}
+#app #menu h4{display:flex;align-items:center;gap:8px;font-size:12px}#app #menu h4::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(214,170,84,.6),transparent)}
+#app #menu h4 em{order:2;font-style:normal;font-weight:700;letter-spacing:0;text-transform:none;color:#b9c6e8}
+#app #menu .barra{border:1px solid rgba(4,8,22,.9);border-radius:5px;box-shadow:0 0 0 1px rgba(140,172,240,.16)}
+#app.vertical #menu #mLista,#app.vertical #menu #mDet{padding:6px;gap:8px}
+/* palco */
+.palco{position:relative;flex:none;overflow:hidden;border-radius:6px;background:var(--luzE);isolation:isolate}
+.palco .fundo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.palco::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(rgba(8,14,34,.78),rgba(8,14,34,.1) 36%,transparent 56%,rgba(8,14,34,.86) 92%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.palco .sombra{position:absolute;left:50%;top:78%;width:92px;height:18px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(14,8,34,.4)}
+#app .palco .bicho{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);background:none;border:0;border-radius:0;image-rendering:pixelated}
+.palco.fora .bicho{filter:grayscale(1) brightness(.7)}
+.palco>:is(.quem,.nv,.pe,.fav){position:absolute;z-index:2}
+.palco .quem{left:10px;top:8px;right:112px;display:grid;gap:5px}#app .palco h3{font-size:23px;line-height:1.05;color:#fff;text-shadow:0 2px 0 rgba(6,10,26,.8);overflow-wrap:anywhere}.palco .quem p{margin:0}
+.pris{font-style:normal;color:#bff0ff;margin-left:6px;text-shadow:0 0 8px #7fe3ff}
+.palco .nv{right:58px;top:7px;display:grid;justify-items:center;line-height:1;color:#fff;text-shadow:0 2px 0 rgba(6,10,26,.8)}.palco .nv span{font-size:10.5px;color:#cfdcff}.palco .nv b{font-size:28px;color:var(--titulo);font-variant-numeric:tabular-nums}
+#app #menu .palco .fav{right:7px;top:7px;width:42px;height:42px;min-height:42px;padding:0;margin:0;display:grid;place-items:center;border:1px solid var(--fio)!important;border-radius:50%;background:rgba(8,14,34,.62)!important;box-shadow:none}#app .palco .fav .ico{width:24px;height:24px}
+.palco .pe{left:10px;right:10px;bottom:9px;display:grid;gap:5px}.palco .vd{display:flex;align-items:center;gap:7px}.palco .vd .ico{width:18px;height:18px}.palco .vd .barra{flex:1;height:13px}.palco .vd b{font-size:14px;color:#fff;font-variant-numeric:tabular-nums}.palco .barra.fina{height:5px;margin-left:25px}
+/* fileira do time */
+.fileira{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:7px 1px 1px}
+#app #menu .rosto{position:relative;display:grid;justify-items:center;align-content:end;gap:4px;height:68px;min-width:0;min-height:0;padding:3px 4px 5px;overflow:visible;border:1px solid var(--fio)!important;border-radius:10px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--luz) 46%,transparent),transparent 70%),linear-gradient(var(--luzE),#131f45);box-shadow:none}
+#app .rosto .bicho{width:44px!important;height:44px!important;border:0;background:none}.rosto .barra{width:100%;height:6px!important}
+.rosto .n{position:absolute;left:4px;top:3px;font-style:normal;font-size:11px;font-weight:900;color:#fff;text-shadow:0 0 2px #0b1226,1px 1px 0 #0b1226,-1px 1px 0 #0b1226}
+#app .rosto .cr{position:absolute;right:-3px;top:-9px;width:22px;height:22px;filter:drop-shadow(0 1px 0 #0b1226)}#app .rosto .ev{position:absolute;right:2px;bottom:12px;width:15px;height:15px}.rosto .pris{position:absolute;right:4px;top:2px;margin:0;font-size:12px}
+#app #menu .rosto.on{border-color:var(--titulo)!important;box-shadow:0 0 0 2px var(--titulo),0 4px 12px rgba(255,201,60,.3);transform:translateY(-3px)}
+#app .rosto.fora .bicho{filter:grayscale(1) brightness(.75)}#app #menu .rosto.vago{border:1px dashed rgba(140,172,240,.3)!important;background:rgba(8,15,38,.5)}
+.fileira.muitos{padding-top:2px}
+.luzes{display:flex;gap:5px}#app #menu .luzes button{flex:1;display:grid;place-items:center;min-width:0;min-height:34px;padding:0;font-size:12px;border:1px solid var(--fio)!important;border-radius:9px;background:rgba(8,15,38,.55);box-shadow:none}#app .luzes .ico{width:22px;height:22px}#app #menu .luzes button.on{border-color:var(--titulo)!important;background:linear-gradient(#5b4a1f,#3a3324)}
+/* forças, golpes e ações */
+.forcas{display:grid;grid-template-columns:repeat(3,1fr);border-radius:9px;background:rgba(8,15,38,.5);box-shadow:inset 0 0 0 1px var(--fio)}
+.forcas div{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:7px;align-items:center;padding:5px 8px}.forcas div+div{box-shadow:-1px 0 0 var(--fio)}.forcas .ico{grid-row:1/3;width:26px;height:26px}.forcas span{font-size:11px;color:#b9c6e8;line-height:1.1}.forcas b{font-size:18px;line-height:1.05;font-variant-numeric:tabular-nums}.forcas .seta{font-size:10px;vertical-align:2px}
+#app #menu .golpe.mg{position:relative;min-height:54px;border:1px solid color-mix(in srgb,var(--luz,#8a7f99) 60%,transparent)!important;border-radius:10px;background:linear-gradient(100deg,color-mix(in srgb,var(--luz,#8a7f99) 34%,#14224a),#17274f 78%);box-shadow:none}
+#app #menu .golpe.mg.fora{background:rgba(8,15,38,.5);border-style:dashed!important;opacity:.78}
+#app #menu .golpe .gi{width:36px;height:36px;border:0;border-radius:9px;background:rgba(6,10,28,.5)!important}#app #menu .golpe .gi .ico{width:28px;height:28px}#app #menu .golpe b{font-size:14px;line-height:1.1}#menu .golpe .gl{font-size:12px}#app #mDet .golpe .gd{display:none}#app #menu .golpe .gok{position:absolute;right:5px;top:5px;width:14px;height:14px}
+.atos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:auto}
+#app #menu .aca{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;min-height:54px;padding:0!important;font-size:12px;border:6px solid transparent!important;border-image:var(--m-noite) 9 fill/6px stretch!important;background:none;box-shadow:none}#app #menu .aca.pri{border-image-source:var(--m-azul)!important;color:#fff}#app .aca .ico{width:24px;height:24px}#app #menu .aca:disabled{opacity:.45}#app #menu .aca:active{transform:translateY(2px);filter:brightness(.88)}
+#app.vertical #menu[data-aba=time][data-sub=arm] .mcorpo{grid-template-rows:minmax(0,1fr) auto}#app.vertical #menu[data-aba=time][data-sub=arm] #mLista{display:flex;flex-direction:column;max-height:none}
+#app .palco .fav:not(.on) .ico{filter:grayscale(1);opacity:.6}
+#app #menu .chips .el:not([style]){background:#cfd8ee;color:var(--noite)}
+/* o painel acompanha o conteúdo: nada de caixa vazia embaixo, a pintura aparece */
+#app.vertical #menu:is([data-aba=diario][data-sub=missoes],[data-aba=diario][data-sub=guia],[data-aba=conf]) .mcorpo>div{align-self:start;max-height:100%}
+#app.vertical #menu[data-aba=perf][data-sub=amigos] .mcorpo,#app.vertical #menu[data-aba=conf][data-sub=conta] .mcorpo{grid-template-rows:fit-content(50%) fit-content(50%);align-content:start}
+#app.vertical #menu[data-aba=perf][data-sub=perfil] .mcorpo{grid-template-rows:auto fit-content(100%);align-content:start}
+#app.vertical #menu[data-aba=diario][data-sub=conq] .mcorpo{grid-template-rows:auto minmax(0,1fr)}
+/* perfil: a pintura da entrada atrás do personagem */
+#app .pfTopo{border:1px solid var(--fio)!important;background:linear-gradient(90deg,rgba(8,14,34,.05),rgba(8,14,34,.62) 45%),var(--w-entrada) 50% 74%/cover no-repeat!important}
+#app .pfTopo b{text-shadow:0 2px 0 rgba(6,10,26,.8)}
+/* mapa */
+#app #menu canvas.mapa{border:1px solid var(--fio);border-radius:8px;box-shadow:0 0 0 3px rgba(7,13,32,.6)}
+#app #menu .vr.aqui{border-color:#3fc0a8!important;box-shadow:0 0 0 1px #3fc0a8}
+#app.vertical #menu[data-aba=mapa] .hoje .hl{white-space:nowrap;min-width:0}#app.vertical #menu[data-aba=mapa] .hoje .hl span{overflow:hidden;text-overflow:ellipsis}#app.vertical #menu[data-aba=mapa] .hoje .boss span{white-space:normal}
+/* mochila */
+#app #menu .cats button:not(.on){border-color:transparent!important;border-image:none!important;border-radius:9px;background:rgba(8,15,38,.5)!important;color:#b9c6e8}
+#app .casaItem.vazia{opacity:.4}
+/* tela curta (o navegador do celular aberto): tudo continua em uma tela */
+#app.curto #menu .golpe.mg{min-height:44px;height:44px;padding:2px 6px}#app.curto #menu .golpe .gi{width:32px;height:32px}#app.curto #menu .golpe b{font-size:12.5px;line-height:1.02}#app.curto #menu .golpe .gl{font-size:11px}
+#app.curto #menu .aca{display:flex;align-items:center;justify-content:center;gap:4px;min-height:42px;height:42px;font-size:11.5px}#app.curto #menu .aca .ico{width:18px;height:18px}#app.curto #menu .atos:has(>:nth-child(5)) .aca .ico{display:none}
+#app.curto #menu .forcas div{padding:3px 8px}#app.curto #menu :is(#mLista,#mDet){gap:6px}#app.curto #menu #mDet h4{margin:0}
+#app.curto #menu .rosto{height:60px}#app.curto #menu .rosto .bicho{width:38px!important;height:38px!important}
+#app.curto #menu .palco h3{font-size:20px}
+#app.vertical.curto #menu[data-aba=inv] .mcorpo{grid-template-rows:minmax(0,1fr) auto}#app.curto #menu .vaga{min-height:88px}
+#app.vertical #menu[data-aba=mapa] canvas.mapa{max-height:min(43vh,calc(var(--alt,844px) - 440px))}
+/* a ficha completa usa as mesmas placas */
+#app #painel .fichaToda :is(.fm,details.mais){border:1px solid rgba(140,172,240,.26)!important;border-radius:9px;background:linear-gradient(#24407c,#1c3163);box-shadow:none}#app #painel .fichaToda .fm.on{border-color:var(--titulo)!important;background:linear-gradient(#5b4a1f,#3a3324)}#app #painel .fichaToda .fm.nao{background:rgba(8,15,38,.55)}
+#app #painel .fichaToda .golpe.mg{border:1px solid color-mix(in srgb,var(--luz,#8a7f99) 60%,transparent)!important;border-image:none!important;border-radius:10px!important;background:linear-gradient(100deg,color-mix(in srgb,var(--luz,#8a7f99) 34%,#14224a),#17274f 78%)!important}#app #painel .fichaToda .golpe .gi{border:0;background:rgba(6,10,28,.5)!important}
+#app.vertical.curto #menu .mcab:not(.sem){display:block;margin-right:104px;height:42px}#app.vertical.curto #menu .mcab:not(.sem) h2{display:none}#app.vertical.curto #menu #mSub button{padding:0 2px!important;font-size:12px}#app.vertical.curto #menu[data-aba=diario] #mSub button{font-size:10.5px;letter-spacing:-.01em}
+#app.vertical.curto #menu[data-aba=best] .mcorpo{grid-template-rows:minmax(0,1fr) 262px}
+#app.vertical.curto #menu .chaves.sub{grid-auto-columns:auto}#app.vertical.curto #menu[data-aba=diario] #mSub button{font-size:11px}
+#app.curto #menu .vaga{min-height:74px;padding:3px}#app.curto #menu .socorro h4{margin:0 0 4px}#app.curto #menu .vaga .bicho{width:36px!important;height:36px!important}#app.curto #menu .socorro .vagas{gap:6px}#app.vertical.curto #menu[data-aba=inv] .nota.esp{position:absolute;top:18px;right:122px;font-size:12px;z-index:1}
