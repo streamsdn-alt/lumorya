@@ -3,6 +3,7 @@
 RPG 2D em pixel art, no navegador, com conta própria. Projeto separado do Box World: pasta, repositório, banco, porta, endereço e serviço próprios.
 A base de código veio do Box World 2.0.0; o documento do jogo está em `docs/origem/`.
 
+- O que é o jogo e o que tem nele: `RESUMO.md` (atualizar a cada versão)
 - Montar: `npm ci` e `node tools/build.mjs` (sai em `dist/Lumorya.html`)
 - Testar: `node --test tests/*.test.js`
 - Rodar aqui: `LY_BANCO=./dados/teste.db node server/iniciar.js` e abrir `http://localhost:8797`

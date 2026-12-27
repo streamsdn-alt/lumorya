@@ -1,0 +1,63 @@
+# Lumorya: resumo do jogo
+
+Versão 0.11.0, de 27/12/2026. Atualizar a cada versão nova.
+Endereço: https://lumorya.62-238-100-134.sslip.io
+
+RPG 2D em pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
+
+## Mundo
+
+| Ilha do Farol | Níveis | Ilha do Vitral | Níveis |
+|---|---|---|---|
+| Cidade do Farol | cidade | Vitral | cidade |
+| Campos Dourados | 1 a 8 | Cânion Âmbar | 30 a 38 |
+| Floresta Verdante | 8 a 14 | Pico Boreal | 38 a 46 |
+| Lago Anil | 14 a 20 | Ruínas Altas | 46 a 53 |
+| Vulcão Rubro | 20 a 30 | Ruínas Fundas | 53 a 60 |
+| | | Fenda Sombria | 55 a 60 |
+| | | Enseada do Cais e Altar dos Celestiais | sem nível |
+
+## Criaturas
+
+- 77 criaturas, mais 3 celestiais, únicos no servidor. Cada celestial fica 30 dias com quem o capturou.
+- Sete luzes, cada uma forte contra a próxima: Rubra, Âmbar, Dourada, Verdante, Boreal, Anil e Violeta.
+- Cinco raridades: Centelha, Lampejo, Brilho, Fulgor e Esplendor.
+- As que evoluem mudam nos níveis 12 e 26. Golpes por forma: 2, 3 e 4.
+
+## Batalha e captura
+
+- Por turnos, com energia e 21 misturas de luz. Os mestres avisam a grande jogada um turno antes.
+- Conter: golpe que nunca derruba a criatura solta.
+- Captura mais fácil com pouca vida: com 5% ou menos, chance 25% maior; com 1% ou menos, 50% maior.
+- Pilhas de Cobre, Prata e Ouro alimentam a Lumbra.
+
+## Progresso
+
+- 21 missões principais, 15 de moradores e 3 tarefas por dia.
+- As Fagulhas dos mestres aumentam o nível máximo, de 10 até 60.
+- A Lumbra melhora até +20, com ouro e Fragmentos de Luz.
+
+## Desafios
+
+- Galerias do Farol: cinco salas e um Guardião em três partes.
+- Torre Afundada: 20 andares, do nível 30 ao 60, cada um com uma regra.
+- Celestiais no Altar: 12h, 18h e 21h.
+
+## Com outras pessoas
+
+- Até 100 pessoas ao mesmo tempo e grupos de até quatro.
+- Caçada em grupo, Vigília (13h, 16h e 20h) e Disputa do Farol (19h e 22h).
+- Chat, amigos, trocas, mercado entre jogadores e casa própria. Visita só se o dono abrir.
+
+## Por dentro
+
+- Motor próprio em JavaScript puro, com Canvas 2D. Servidor em Node.js, com SQLite e WebSocket.
+- O servidor decide captura, batalha, ouro e prêmios. O navegador só mostra.
+- Projeto separado do Box World.
+
+## Ainda falta
+
+- Músicas novas.
+- Abrir a venda da loja (só aparência; a vitrine existe, mas está fechada).
+- Endereço .com.br.
+- Teste com várias pessoas em celulares de verdade.
