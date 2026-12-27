@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.8.5';
+export const VERSAO_JOGO = '0.8.6';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.8.6', data: '2026-12-27', itens: ['Dois bônus novos na captura: com 5% de vida, chance 25% maior; com 1%, ou só 1 ponto de vida, 50% maior', 'Os golpes de raio agora caem do céu'] },
   { versao: '0.8.5', data: '2026-12-27', itens: ['Falsas passagens fechadas nas duas ilhas: onde não dá para passar, agora dá para ver', 'Dois portões de atalho na Ilha do Farol, que abrem pelo outro lado'] },
   { versao: '0.8.4', data: '2026-12-27', itens: ['Quem sai e volta aparece no mesmo lugar em que estava'] },
   { versao: '0.8.3', data: '2026-12-27', itens: ['Corrigido: o jogo travava perto de broto, tocha, rocha, fogueira e baú do mapa'] },

@@ -21,6 +21,7 @@ export const GUIA = [
   { id: 'captura', titulo: 'Captura', linhas: [
     'Toque em Lumbra, escolha a pilha e aponte. A chance aparece antes de você gastar.',
     'Com 20% de vida ou menos a chance é a maior. Com a vida cheia, é um quarto disso.',
+    'Com 5% de vida ou menos, a chance ganha mais 25%. Com 1%, ou só 1 ponto de vida, ganha mais 50%.',
     'Criatura queimando, lenta, cega, travada ou confusa: chance 20% maior.',
     'Prata é melhor que Cobre, e Ouro é melhor que Prata. Melhorar a Lumbra ajuda com qualquer pilha.',
     'A Lumbra só segura criatura até 5 níveis acima do seu nível de Lumeiro.'] },

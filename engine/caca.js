@@ -3,13 +3,13 @@
 // j.cacas = [{ id da aparição, sp, est, lv, shiny, regiao, nome, ate (ms), n (tentativas que restam) }]
 import { ESPECIES } from '../content/especies.js';
 import { CACA, BOSS } from '../content/segredos.js';
-import { CAIXOTAS_POR_VITORIA } from '../content/regras.js';
+import { CAIXOTAS_POR_VITORIA, CAPTURA } from '../content/regras.js';
 import { pagar } from './recompensas.js';
 import { chanceCaptura } from './captura.js';
-import { criar } from './criatura.js';
+import { criar, atributos } from './criatura.js';
 
 export const podeCacar = sp => !!ESPECIES[sp] && !['lendario', 'celestial'].includes(ESPECIES[sp].raridade);
-export const chanceDaCaca = (c, pilha, lumbra) => { const m = criar(c.sp, c.lv, { est: c.est, id: 'x' }); m.hp = 1; return chanceCaptura(m, pilha, lumbra); };
+export const chanceDaCaca = (c, pilha, lumbra) => { const m = criar(c.sp, c.lv, { est: c.est, id: 'x' }); m.hp = Math.floor(atributos(m).hp * CAPTURA.vidaBoa); return chanceCaptura(m, pilha, lumbra); };
 export const cacasVivas = (j, agora) => (Array.isArray(j.cacas) ? j.cacas : []).filter(c => c.n > 0 && c.ate > agora);
 export function abrirCaca(j, b, agora) {
   j.cacas = cacasVivas(j, agora).filter(c => c.id !== b.id); if (!podeCacar(b.sp)) return false;

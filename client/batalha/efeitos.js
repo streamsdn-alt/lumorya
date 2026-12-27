@@ -1,7 +1,7 @@
 // Efeitos visuais da batalha: um por tipo (1.16: os dez — labareda, onda, folhas, pedras, gelo, raio, vento, sombra, metal e luta),
 // o impacto do acerto (a cena congela, a câmera treme, o alvo pisca em branco), o sinal que cada condição deixa na criatura
 // e o que acontece em volta da pilha na captura. Aqui só se desenha: quem acertou, quanto tirou e se capturou é a Sessao que diz.
-import { temGolpes, desenharGolpe } from './pintura.js';
+import { temGolpes, desenharGolpe, temImpacto, duracaoDoImpacto, desenharImpacto } from './pintura.js';
 export const VISUAIS = ['labareda', 'onda', 'folhas', 'pedras', 'gelo', 'raio', 'vento', 'sombra', 'metal', 'luta'];
 // FX: o que está na tela agora. pare = segundos de cena congelada · tremor/forca = câmera · escuro = quanto a tela escurece (0 a 1)
 // marcas (1.14): desenhos curtos que não são partículas — a preparação do golpe, o anel do impacto, o corte, a nuvem e o que fica no alvo depois
@@ -212,6 +212,7 @@ const marca = (tipo, x, y, dur, cores, o) => { if (FX.marcas.length < MAX_MARCAS
 // 2.0: o acerto pintado do elemento: abre depressa, segura um instante e se desfaz em pedaços
 const TROCADOS = new Set(['garras', 'lamina', 'pancada', 'estrela', 'corte', 'explosao']);   // o que a pintura substitui
 const MARCAS = {
+  impacto(c, m, k) { desenharImpacto(c, m.elem, k, m.x, m.y); },
   golpe(c, m, k) {
     if (!temGolpes()) return; const T = 1.35 + m.g * 0.34, y = m.y - (m.elem === 'onda' || m.elem === 'vento' ? 4 : 0);
     if (k < 0.55) { const q = k / 0.55, s = q < 0.35 ? 0.5 + q / 0.35 * 0.62 : 1.12 - (q - 0.35) * 0.18; desenharGolpe(c, m.elem, 2, m.x, y, T * s); }
@@ -325,6 +326,7 @@ export function sinalDeCura(x, y) { marca('mais', x, y, 0.7, ['#eaffc2', '#3aa84
 export function sinalDeEscudo(x, y) { marca('anel', x, y, 0.4, ['#e2fffa', '#22b8a6'], { r0: 30, r1: 17 }); marca('anel', x, y, 0.55, ['#e2fffa', '#22b8a6'], { r0: 40, r1: 19 }); }
 function aoAcertar(e) {
   const cores = CORES[e.tipo], { x, y } = e.para, g = e.grau, dir = Math.sign(e.para.x - e.de.x) || 1, s = SINAL[e.tipo];
+  if (temImpacto(e.tipo) && !FX.calmo) marca('impacto', x, y + 22, duracaoDoImpacto(e.tipo), cores, { elem: e.tipo });   // 0.8.6: o raio cai do céu até os pés do alvo, com o acerto pintado por cima
   marca('golpe', x, y, 0.46 + g * 0.08, cores, { elem: e.tipo, g });
   marca('estrela', x, y, 0.16 + g * 0.03, cores, { tam: (e.fisico ? 6 : 9) + g * 3 }); marca('anel', x, y, 0.3, cores, { r0: 4, r1: (e.fisico ? 20 : 28) + g * 5 });
   if (s) marca(s[0], x, y, s[1], cores, { dir }); else if (e.fisico) marca('corte', x, y, 0.2, cores, { dir });

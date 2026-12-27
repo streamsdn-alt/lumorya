@@ -1,6 +1,7 @@
 // Cenários pintados da batalha (2.0): um por região, com os dois tablados já na pintura. Aqui a pintura é aberta, encaixada na cena (qualquer tamanho de tela)
 // e tingida pela hora do jogo: manhã clara, tarde dourada e noite azul, com o que é aceso (lava, cristais, janelas) continuando aceso.
 import { BATALHAS, GOLPES } from '../pinturas-dados.js';
+import { IMPACTOS } from './impactos-dados.js';
 import { luzDaHora } from './camadas.js';
 
 // onde os pés ficam em cada pintura (0 a 1): [rival x, y, meu x, y]
@@ -15,6 +16,7 @@ export async function abrirPintura(id) {
   if (typeof Image === 'undefined') return; id = qual(id);
   if (!abertas.has(id)) { if (abertas.size > 2) abertas.delete(abertas.keys().next().value); abertas.set(id, null); const im = await abre(BATALHAS[id]); if (im) abertas.set(id, im); else abertas.delete(id); }   // guarda só as três últimas: celular simples tem pouca memória
   if (!golpesTela) golpesTela = await abre(GOLPES);
+  for (const t of Object.keys(IMPACTOS)) if (!impactos[t]) impactos[t] = await abre(IMPACTOS[t].img);
 }
 export const temPintura = id => !!abertas.get(qual(id));
 
@@ -58,10 +60,15 @@ export function desenharPintura(c, id, Q, vw, VH, hora, pan = 0) {
 }
 
 // ---------- os golpes pintados: disparo (quadros 0 e 1) e acerto (2 e 3) de cada elemento ----------
-let golpesTela = null;
+let golpesTela = null; const impactos = {};
 const ELEM = ['labareda', 'onda', 'folhas', 'pedras', 'gelo', 'raio', 'vento', 'sombra', 'metal', 'luta'];
 export const temGolpes = () => !!golpesTela;
 export function desenharGolpe(c, elem, quadro, x, y, esc = 1, rot = 0, vira = false) {
   c.save(); c.translate(x, y); if (rot) c.rotate(rot); if (vira) c.scale(1, -1); const w = 44 * esc, h = 35 * esc;
   c.drawImage(golpesTela, quadro * 88, ELEM.indexOf(elem) * 70, 88, 70, -w / 2, -h / 2, w, h); c.restore();
+}
+// 0.8.6: o impacto em quadros (uma pequena história: clarão, queda do raio, faíscas no chão). k = 0 a 1; um ponto da arte = um ponto da cena
+export const temImpacto = elem => !!impactos[elem], duracaoDoImpacto = elem => IMPACTOS[elem].ms / 1000;
+export function desenharImpacto(c, elem, k, x, y) {
+  const d = IMPACTOS[elem], q = Math.min(d.n - 1, Math.floor(k * d.n)); c.drawImage(impactos[elem], q * d.w, 0, d.w, d.h, Math.round(x) - d.ax, Math.round(y) - d.ay, d.w, d.h);
 }

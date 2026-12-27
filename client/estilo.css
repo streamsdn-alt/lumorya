@@ -846,6 +846,7 @@ p.pers{margin:0;font-size:13px;line-height:1.35}
 .lumbraG>i{position:absolute;left:78%;top:50%;width:60%;height:130%;transform:translateY(-50%);background:linear-gradient(90deg,color-mix(in srgb,var(--luz) 85%,#fff),transparent);clip-path:polygon(0 42%,100% 0,100% 100%,0 58%);animation:luzVai 1.8s ease-in-out infinite alternate}
 @keyframes luzVai{from{opacity:.55}to{opacity:.95}}
 .lumbraG>b,.ofPalco>b{position:absolute;left:10px;top:6px;color:#fff4dc;font-size:17px;z-index:2}
+.pilhas .bonusVida{margin:10px 0 0;text-align:center;font-weight:700;color:#9be88a}
 .pilhas .opc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#painel .pilhas .opc button,.pilhas .opc button{display:grid;justify-items:center;gap:2px;padding:7px 4px;text-align:center}
 .pilhas .opc button:disabled{opacity:.4}.pilhas .opc button.on{outline:4px solid var(--luz);outline-offset:-1px;background:color-mix(in srgb,var(--luz) 30%,var(--carta))}.pilhas .opc b{font-size:19px}.pilhas .opc i{font-style:normal;font-size:12px}
 .acao canvas.lumb{width:27px!important;height:21px!important;object-fit:contain;image-rendering:pixelated;flex:none}.acao.cx{gap:3px;padding-left:3px;padding-right:3px}.acao.cx .tx{min-width:0}

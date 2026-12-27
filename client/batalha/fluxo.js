@@ -7,7 +7,7 @@ import { atributos, forma, elemento, tipos } from '../../engine/criatura.js';
 import { abrirPintura } from './pintura.js';
 import { novaLuz, apontar, puxao, voltou, soltouSe, guardar, lenteDe, telaDaLumbra, COR_DA_PILHA } from './captura.js';
 import { visualTreinador } from '../sprites/pessoas.js';
-import { chanceCaptura, seguraNivel } from '../../engine/captura.js';
+import { chanceCaptura, seguraNivel, bonusDaVida } from '../../engine/captura.js';
 import { HABILIDADES } from '../../content/habilidades.js';
 import { ELEMENTOS, STATUS, COMBATE, CAIXAS, XP } from '../../content/regras.js';
 import { somDoGolpe } from '../../content/sons.js';
@@ -120,7 +120,7 @@ function escolherPilha(alvo) {
       const s = telaDaLumbra(J.jogador.lumbra, sel, 4), cv = Object.assign(el('canvas'), { width: s.width, height: s.height }); cv.getContext('2d').drawImage(s, 0, 0); vitrine.textContent = ''; vitrine.style.setProperty('--luz', COR_DA_PILHA[sel][1]); vitrine.append(cv, el('i')); if (J.jogador.lumbra) vitrine.append(el('b', '', '+' + J.jogador.lumbra));
       lista.textContent = ''; for (const t of PILHAS) { const n = it['caixa_' + t] || 0, x = el('button', t === sel ? 'on' : ''); x.type = 'button'; x.disabled = !n; x.dataset.pilha = t; x.style.setProperty('--luz', COR_DA_PILHA[t][1]); x.append(quadroDoItem('caixa_' + t), el('b', '', chancePct(alvo, t)), el('i', '', `${CAIXAS[t].nome.replace('Pilha de ', '')} ×${n}`)); x.onclick = () => { sel = t; porPilha(t); tocar('lanterna_carga'); pinta(); }; lista.append(x); }
     };
-    pinta(); c.append(vitrine, lista); const vai = el('button', 'pri', 'Apontar'), v = el('button', 'volta', 'Voltar'); vai.type = v.type = 'button'; vai.onclick = () => { porPilha(sel); fim(sel); }; v.onclick = () => fim(null); b.append(vai, v); $('#painel').hidden = false;
+    pinta(); c.append(vitrine, lista); const bonus = !(J.ses.b && J.ses.b.certa) && bonusDaVida(alvo); if (bonus) c.append(el('p', 'bonusVida', `${bonus.nome}: chance +${Math.round((bonus.vezes - 1) * 100)}%`)); const vai = el('button', 'pri', 'Apontar'), v = el('button', 'volta', 'Voltar'); vai.type = v.type = 'button'; vai.onclick = () => { porPilha(sel); fim(sel); }; v.onclick = () => fim(null); b.append(vai, v); $('#painel').hidden = false;
   });
 }
 

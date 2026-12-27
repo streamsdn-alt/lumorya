@@ -61,7 +61,7 @@ function pintarArena(c, m, ox, oy, vw, vh) {
 // abre a pintura antes de alguém chegar perto
 export function abrirArena(m) {
   let p = PINTURA[m.id];
-  if (!p) { p = PINTURA[m.id] = { cv: null }; const im = new Image(); im.onload = () => { const cv = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = cv.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'destination-in'; const b = 26, W = im.width;
+  if (!p) { p = PINTURA[m.id] = { cv: null }; if (!ARENAS[m.id]) return p; const im = new Image(); im.onload = () => { const cv = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = cv.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'destination-in'; const b = 26, W = im.width;
     for (const [x0, y0, x1, y1] of [[0, 0, W, 0], [0, 0, 0, W]]) { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(b / W, '#000'); q.addColorStop(1 - b / W, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, W); } p.cv = cv; }; im.src = 'data:image/webp;base64,' + ARENAS[m.id]; }
   return p;
 }

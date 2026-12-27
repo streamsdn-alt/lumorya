@@ -1,6 +1,6 @@
 // Números centrais do Lumorya. Mudar o jogo começa por aqui. São valores de teste (docs/origem/lumorya-documento-final.md).
 import { LUZES, TABELA_XP, TABELA_LUMBRA } from './dados.js';
-export const VERSAO = '0.8.5';
+export const VERSAO = '0.8.6';
 export const NIVEL_MAX = 60;
 // Tetos de nível, para o Lumeiro e para as criaturas dele: cada Fagulha libera o próximo.
 export const TETOS = [10, 16, 22, 28, 30, 40, 48, 56, 60];
@@ -75,6 +75,7 @@ export const CAIXAS = {
 export const CAPTURA = {
   base: { comum: [25, 30, 35], incomum: [10, 15, 20], raro: [4, 7, 10], epico: [2, 3.5, 5], lendario: [0.5, 1, 1.5] },
   porLumbra: { comum: 0.25, incomum: 0.25, raro: 0.15, epico: 0.075, lendario: 0.025 },   // pontos por nível da Lumbra
+  vidaBaixa: [{ ate: 0.01, vezes: 1.5, nome: 'Por um fio' }, { ate: 0.05, vezes: 1.25, nome: 'Quase sem vida' }],   // 0.8.6: dois bônus com a vida no fim (o menor primeiro; não somam). 1 ponto de vida sempre vale o primeiro da lista
   vidaBoa: 0.2, cheia: 0.25, condicao: 1.2, acimaDoLumeiro: 5,
 };
 // A oficina da Iolanda e a refinaria da Zoraide. Até o +10, falhar só gasta o material; daí em diante a Lumbra também desce um nível, a não ser que se use um Selo de Proteção.
