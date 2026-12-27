@@ -64,4 +64,4 @@ export const periodoDe = h => Math.floor((((h - PERIODOS.inicio) % 1 + 1) % 1) *
 export const periodoDoJogo = (agora = Date.now()) => periodoDe(horaDoJogo(agora));
 export const ehNoite = h => h >= CICLO.noite[0] || h < CICLO.noite[1];
 // 0 = dia claro, 1 = noite fechada, com transição suave no entardecer e no amanhecer
-export function escuridao(h) { const d = Math.min(Math.abs(h - 0), Math.abs(h - 1)); return Math.max(0, Math.min(1, (0.32 - d) / 0.1)); }
+export function escuridao(h) { const d = Math.abs(((h - 2 / 24 + 0.5) % 1 + 1) % 1 - 0.5); return Math.max(0, Math.min(1, (0.19 - d) / 0.048)); }   // 0.13.0: a noite da tela é a do relógio (22h às 6h, o meio dela às 2h); as luzes acendem perto das 22h

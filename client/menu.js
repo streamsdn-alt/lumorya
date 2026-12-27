@@ -30,7 +30,7 @@ import { BOSS } from '../content/segredos.js';
 const naLuz = sala => (SALAS[sala] || {}).servico === 'enfermaria';   // o farol ou o Cristal: onde fica o armazém
 const M = { aba: 'time', sub: { time: 'time', diario: 'missoes', conf: 'jogo', perf: 'perfil' }, sel: null, item: null, aviso: '', filtro: '', cat: '' };
 const CAT = { consumivel: 'Consumíveis', mimo: 'Mimos', caixa: 'Pilhas', prisma: 'Prismas', material: 'Materiais' };
-export const ABAS = [['time', 'Time', 'pata', '#22b8a6'], ['inv', 'Mochila', 'mochila', '#d9a05a'], ['mapa', 'Mapa', 'mapa', '#7fc46a'], ['diario', 'Diário', 'diario', '#e23d2f'], ['best', 'Coleção', 'livro', '#3f9cf0'], ['perf', 'Perfil', 'i_perfil', '#22b8a6'], ['conf', 'Opções', 'engrenagem', '#8a7f99']];
+export const ABAS = [['time', 'Time', 'time', '#22b8a6'], ['inv', 'Mochila', 'mochila', '#d9a05a'], ['mapa', 'Mapa', 'mapa', '#7fc46a'], ['diario', 'Diário', 'diario', '#e23d2f'], ['best', 'Coleção', 'livro', '#3f9cf0'], ['perf', 'Perfil', 'i_perfil', '#22b8a6'], ['conf', 'Opções', 'engrenagem', '#8a7f99']];
 // os nomes das abas de antes da 1.16 continuam levando ao lugar certo (o mural das conquistas, os convites, quem chama abrirMenu('on'))
 const ANTIGA = { conq: ['diario', 'conq'], on: ['perf', 'amigos'] };
 // as chaves de dentro de cada aba: [valor, texto]. Sem chaves, a aba é uma tela só.
@@ -92,7 +92,7 @@ function detalheCriatura(d, m, noTime) {
   const ops = el('div', 'atos'), apelido = acao('balao', '#f0e6cf', 'Apelido', async () => { await pedirApelido(m); desenhar(); }), ficha = acao('livro', '#3f9cf0', 'Ficha', () => fichaCompleta(m));
   if (noTime) {   // 1.13: o painel do companheiro também abre pela ficha (para quem escondeu o cartão do líder)
     ops.append(acao('coracao', '#ff6b7a', 'Interagir', () => { fecharMenu(); abrirCompanheiro(id => abrirMenu('time', id), m.id); }, 'pri', m.hp <= 0)); if (jog.time[0] !== m) ops.append(acao('bandeira', '#ffc93c', 'Virar líder', () => pedir('lider', [m.id]))); ops.append(ficha, apelido); if (noFarol) ops.append(acao('casa', '#d9a05a', 'Guardar', () => pedir('guardar', [m.id]), '', jog.time.length < 2));
-  } else { if (noFarol) ops.append(acao('pata', '#22b8a6', 'Levar', () => pedir('levar', [m.id]), 'pri', jog.time.length >= 6)); ops.append(ficha, apelido); }
+  } else { if (noFarol) ops.append(acao('time', '#22b8a6', 'Levar', () => pedir('levar', [m.id]), 'pri', jog.time.length >= 6)); ops.append(ficha, apelido); }
   d.append(ops);
 }
 

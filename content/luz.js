@@ -20,16 +20,16 @@ export const LUZ_VIVA = { pontos: 0.95, queda: 0.74, cheia: 0.93 };
 // Cada linha: [vezes, mais]. A cena é multiplicada por `vezes` (1 = não muda) e depois soma `mais` (0 a 255): um puxa as sombras, o outro as luzes.
 // Horas de 0 a 1 (0 = meia-noite, 0,5 = meio-dia). Entre duas linhas a cor passa aos poucos. A noite só escurece até onde ainda dá para jogar bem.
 export const COR_DA_HORA = [
-  [0.00, [0.47, 0.51, 0.70], [6, 8, 30]],
-  [0.21, [0.50, 0.53, 0.72], [7, 8, 28]],
-  [0.27, [0.80, 0.70, 0.78], [22, 8, 14]],    // primeira luz, rosada
-  [0.33, [1.00, 0.90, 0.76], [16, 9, 0]],     // manhã dourada
+  [0.00, [0.69, 0.77, 0.94], [6, 8, 24]],     // 0.13.0: noite clara, um luar azulado perto de 18% mais escuro que o dia
+  [0.225, [0.69, 0.77, 0.94], [6, 8, 24]],
+  [0.275, [0.96, 0.89, 0.92], [14, 6, 8]],    // primeira luz, rosada
+  [0.33, [1.00, 0.93, 0.82], [12, 7, 0]],     // manhã dourada
   [0.42, [1, 1, 0.98], [0, 0, 0]],
-  [0.60, [1, 1, 0.98], [0, 0, 0]],
-  [0.68, [1.00, 0.86, 0.68], [18, 8, 0]],     // fim de tarde
-  [0.74, [0.86, 0.72, 0.74], [16, 6, 14]],    // sol se pondo
-  [0.80, [0.56, 0.55, 0.74], [9, 8, 28]],
-  [1.00, [0.47, 0.51, 0.70], [6, 8, 30]],
+  [0.74, [1, 1, 0.98], [0, 0, 0]],
+  [0.82, [1.00, 0.89, 0.74], [16, 7, 0]],     // fim de tarde
+  [0.88, [0.97, 0.84, 0.84], [14, 6, 10]],    // sol se pondo, sem escurecer
+  [0.94, [0.69, 0.77, 0.94], [6, 8, 24]],
+  [1.00, [0.69, 0.77, 0.94], [6, 8, 24]],
 ];
 export const COR_DA_REGIAO = {
   vila: [[1, 0.985, 0.95], [4, 2, 0]], campo: [[1, 0.97, 0.86], [8, 5, 0]], bosque: [[0.88, 1, 0.9], [0, 6, 4]], lago: [[0.9, 0.98, 1], [0, 5, 12]], vulcao: [[1, 0.87, 0.83], [14, 3, 0]],

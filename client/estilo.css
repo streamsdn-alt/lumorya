@@ -2,6 +2,10 @@
    com a tela em pé o jogo.js põe a classe .vertical no #app e valem também as regras do fim deste arquivo. */
 :root{--tinta:#f6ead0;--claro:#fdf6e3;--apoio:#c8bfa4;--noite:#14213d;--borda:#a8843c;--sombra:#080f21;--escuro:#0b1430;--painel:#15223f;--carta:#1e305a;--fundo2:#101b36;--titulo:#f4c95d;
   --ouro:#ffc94a;--carimbo:#1f7f97;--fita:#2fa28c;color-scheme:dark}
+/* 0.13.0: de noite (22h às 6h no relógio do jogo) os menus ficam roxos com borda prateada; a troca é aos poucos. A classe vem de client/hud.js */
+@property --borda{syntax:'<color>';inherits:true;initial-value:#a8843c}@property --sombra{syntax:'<color>';inherits:true;initial-value:#080f21}@property --escuro{syntax:'<color>';inherits:true;initial-value:#0b1430}@property --painel{syntax:'<color>';inherits:true;initial-value:#15223f}@property --carta{syntax:'<color>';inherits:true;initial-value:#1e305a}@property --fundo2{syntax:'<color>';inherits:true;initial-value:#101b36}@property --titulo{syntax:'<color>';inherits:true;initial-value:#f4c95d}@property --ouro{syntax:'<color>';inherits:true;initial-value:#ffc94a}
+:root{transition:--borda 4s steps(16),--sombra 4s steps(16),--escuro 4s steps(16),--painel 4s steps(16),--carta 4s steps(16),--fundo2 4s steps(16),--titulo 4s steps(16),--ouro 4s steps(16)}
+:root.noite{--borda:#93a5ea;--painel:#2a2558;--carta:#352f70;--fundo2:#211c49;--escuro:#171238;--sombra:#120d30;--titulo:#cfd8ff;--ouro:#c9d4ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--escuro);color:var(--tinta);font:800 14px/1.3 ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 [hidden]{display:none!important}

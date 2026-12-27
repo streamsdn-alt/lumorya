@@ -98,7 +98,8 @@ const DESENHO_DO_PERIODO = [['i_sol', '#ffb52e'], ['i_poente', '#ff9d3c'], ['i_l
 let chaveRel = '', chaveMis = '';
 const agoraNoJogo = () => { const h = J.hora ?? horaDoJogo(), p = periodoDe(h), noPeriodo = (((h - PERIODOS.inicio) % 1 + 1) % 1) * 3 % 1; return { h, p, k: noPeriodo, faltam: Math.max(1, Math.ceil((1 - noPeriodo) * CICLO.minutosPorDia / 3)) }; };
 function relogioEMissoes(j) {
-  const R = $('#hRelogio'), Q = $('#hMissoes'); R.hidden = !P.relogio;
+  const R = $('#hRelogio'), Q = $('#hMissoes'), raiz = document.documentElement.classList, deNoite = agoraNoJogo().p === 2; R.hidden = !P.relogio;
+  if (raiz.contains('noite') !== deNoite) raiz.toggle('noite', deNoite);   // 0.13.0: a cor dos menus acompanha o relógio
   if (P.relogio) {
     const a = agoraNoJogo(), hora = Math.floor(a.h * 24) + 'h', k = a.p + hora;
     if (k !== chaveRel) { chaveRel = k; R.dataset.p = a.p; R.textContent = ''; const v = el('span', 'barra'); v.append(el('i')); R.append(elIcone(...DESENHO_DO_PERIODO[a.p]), el('b', '', hora), v); R.setAttribute('aria-label', `${PERIODOS.nomes[a.p]}, ${hora}. Ver quem vive aqui`); }
@@ -172,7 +173,7 @@ export function iniciarHud() {
   $('#hLider').onclick = () => abrirCompanheiro(id => abrirMenu('time', id)); $('#hTime').onclick = () => abrirMenu('time'); $('#hItens').onclick = () => abrirMenu('inv');   // 1.13: o cartão do líder abre o painel do companheiro (a ficha fica a um toque)
   $('#hLum').onclick = () => abrirMenu('perf:perfil'); $('#hRelogio').onclick = verRelogio; $('#hMissoes').onclick = verMissoes; $('#hGrupo').onclick = abrirGrupo;
   $('#hObj').onclick = () => abrirMenu('diario:missoes'); $('#hMini').onclick = () => abrirMenu('mapa');
-  $('#hTime').append(elIcone('pata', '#22b8a6')); $('#hItens').append(elIcone('mochila', '#d9a05a'));
+  $('#hTime').append(elIcone('time', '#22b8a6')); $('#hItens').append(elIcone('mochila', '#d9a05a'));
   let ultima = 0; addEventListener('wheel', e => { if (J.modo !== 'mundo' || O.portao || performance.now() - ultima < 220 || !e.deltaY) return; ultima = performance.now(); mudarZoom(e.deltaY < 0 ? 1 : -1); }, { passive: true });
   iniciarChat(); aplicarPrefs();
 }

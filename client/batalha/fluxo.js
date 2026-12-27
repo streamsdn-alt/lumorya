@@ -176,7 +176,7 @@ function menu(ligado) {
   const pilha = pilhaEscolhida(), segura = seguraNivel(alvo, J.jogador.lumeiro.lv), lb = acao('cx', 'caixa', '#d9a05a', 'Lumbra', !sel ? '' : !segura ? 'nível alto' : pilha ? chancePct(alvo, pilha) : 'sem pilha', 'C', () => turno({ t: 'caixa' }), !sel || !n || !segura);
   lb.querySelector('canvas').replaceWith(icoLumbra(pilha || 'comum', pilha ? 4 : 0));
   acao('', 'pocao', '#e2553d', 'Item', '', 'I', () => turno({ t: 'item' }), !!B.pvp || !Object.keys(it).some(k => ITENS[k] && ITENS[k].cat === 'consumivel' && it[k] > 0));
-  acao('', 'pata', '#22b8a6', 'Trocar', '', 'T', () => turno({ t: 'trocar' }), !B.s.lados[0].time.some(m => m.hp > 0 && m !== eu));
+  acao('', 'time', '#22b8a6', 'Trocar', '', 'T', () => turno({ t: 'trocar' }), !B.s.lados[0].time.some(m => m.hp > 0 && m !== eu));
   if (sel && !B.lendario) { const b = acao('cont' + (B.contida ? ' on' : ''), 'i_mao', '#ffd98a', 'Conter', '', 'G', () => { B.contida = !B.contida; tocar(B.contida ? 'protege' : 'clique'); menu(true); $('#bLog').textContent = pergunta(); }); b.title = 'Com a força contida, o golpe bate menos e nunca derruba a criatura'; b.setAttribute('aria-pressed', !!B.contida); }   // 0.10.0
   ga.dataset.n = sel && !B.lendario ? 5 : 4;
   acao('', sel ? 'vento' : 'bandeira', '#8a7fd6', sel ? 'Fugir' : 'Desistir', '', 'F', () => turno({ t: sel ? 'fugir' : 'desistir' }));

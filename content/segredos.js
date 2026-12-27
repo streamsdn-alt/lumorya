@@ -68,7 +68,7 @@ export const VIVO = {
   eventos: { janelaMin: 120, chance: 0.75,
     mercador: { dura: 20, ofertas: 3, precos: { elixir: 90, reanimador: 48, pocao_grande: 28, caixa_arcana: 26, caixa_soberana: 105 } } },
 };
-// Dia e noite: um dia de jogo dura 24 minutos reais. É só visual.
-export const CICLO = { minutosPorDia: 24, noite: [0.75, 0.25] };
+// Dia e noite: um dia de jogo dura 18 minutos reais (6 por período). É só visual.
+export const CICLO = { minutosPorDia: 18, noite: [22 / 24, 0.25] };
 // O que o gerador do mundo esconde em cada mapa (engine/mundo.js)
 export const SEGREDOS = { ilha2: { baus: BAUS2, chefes: CHEFES, passagem: null, descansos: DESCANSOS2, cavaleiro: [] }, ilha1: { baus: BAUS, chefes: CHEFES, passagem: null, descansos: DESCANSOS, cavaleiro: [] } };

@@ -9,9 +9,9 @@ const SEMPRE = new Set(['vulcao', 'ruinas', 'arena', 'arena2']);
 // a luz de uma hora (0 a 1): noite de 0 a 1 e dourado (amanhecer e fim de tarde) de 0 a 1, em degraus de um quarto para o fundo não ser refeito a cada quadro
 export function luzDaHora(id, h) {
   if (h == null || SEMPRE.has(id)) return { noite: 0, ouro: 0 };
-  const q = v => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4, noite = q(escuridao(h)), perto = c => 1 - Math.abs(h - c) / 0.09; return { noite, ouro: noite >= 1 ? 0 : q(Math.max(perto(0.68), perto(0.3) * 0.7)) };
+  const q = v => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4, noite = q(escuridao(h)), perto = c => 1 - Math.abs(h - c) / 0.09; return { noite, ouro: noite >= 1 ? 0 : q(Math.max(perto(0.83), perto(0.3) * 0.7)) };
 }
-export const ceuDaHora = (f, L) => [mistura(mistura(f[0], '#ff9478', L.ouro * 0.62), '#121640', L.noite * 0.78), mistura(mistura(f[1], '#ffcf80', L.ouro * 0.9), '#3c3f80', L.noite * 0.68)];
+export const ceuDaHora = (f, L) => [mistura(mistura(f[0], '#ff9478', L.ouro * 0.62), '#2c3a86', L.noite * 0.62), mistura(mistura(f[1], '#ffcf80', L.ouro * 0.9), '#6f7cc4', L.noite * 0.58)];
 
 const VERDE = { campo: 'capim', vila: 'capim', turbinas: 'capim', bosque: 'mata', bambuzal: 'mata', mangue: 'junco', lago: 'junco', pedreira: 'pedra', sucata: 'pedra', ruinas: 'pedra', vulcao: 'pedra', pico: 'neve', praia: 'areia', porto_arca: 'areia', dunas: 'areia', baia: 'junco', arena: 'corda', arena2: 'corda' };
 // a beira: o que fica em cima da linha do horizonte, já no chão da luta (moitas, pedras, montinhos). base = y da linha

@@ -134,7 +134,7 @@ export function desenharFundo(c, vw, VH, id, hz, alto, t, hora = null, pan = 0, 
   // 1. longe: o que passa no céu
   if (k === 'vulcao') { for (let i = 0; i < 4; i++) nuvem(c, Math.round(((i * 83 + t * (3 + i)) % (vw + 60)) - 50), 6 + i * 11, 40 + (i * 13) % 20, i % 2 ? '#3a1c26' : '#5c2c34'); c.fillStyle = `rgba(255,138,46,${(0.16 + 0.08 * Math.sin(t * 1.7)).toFixed(3)})`; c.fillRect(0, hz - 26, vw, 26); }   // fumaça e o clarão do horizonte
   else if (k === 'ruinas' || k === 'arena') { c.fillStyle = '#ffffff'; for (let i = 0; i < 9; i++) if (Math.sin(t * (1.1 + i * 0.3) + i * 2) > 0.55) c.fillRect((i * 97 + 20) % vw, (i * 41 + 7) % Math.max(1, g.corte), 2, 2); if (k === 'arena') for (let i = 0; i < 2; i++) nuvem(c, Math.round(((i * 140 + t * 2.5) % (vw + 60)) - 50), 20 + i * 22, 44, '#c98aa4'); }   // estrelas que cintilam
-  else { const cor = mistura(mistura(k === 'pedreira' ? '#cfd7e2' : k === 'bosque' ? '#e4f6ea' : '#ffffff', '#ffb890', L.ouro * 0.45), '#3a3f78', L.noite * 0.75), vel = k === 'pedreira' ? 7 : 3; for (let i = 0; i < 3; i++) nuvem(c, Math.round(((i * 97 + t * (vel + i * 0.8)) % (vw + 70)) - 56), 8 + i * 15 + (i % 2) * 6, 38 + (i * 17) % 22, cor); if (k === 'pico') { for (let i = 0; i < 3; i++) { c.fillStyle = `rgba(150,255,210,${(0.1 + 0.07 * Math.sin(t * 0.8 + i * 2)).toFixed(3)})`; c.fillRect(0, 10 + i * 9 + Math.round(Math.sin(t * 0.5 + i) * 2), vw, 4); } } }   // nuvens; no Pico, a aurora
+  else { const cor = mistura(mistura(k === 'pedreira' ? '#cfd7e2' : k === 'bosque' ? '#e4f6ea' : '#ffffff', '#ffb890', L.ouro * 0.45), '#8b97d6', L.noite * 0.6), vel = k === 'pedreira' ? 7 : 3; for (let i = 0; i < 3; i++) nuvem(c, Math.round(((i * 97 + t * (vel + i * 0.8)) % (vw + 70)) - 56), 8 + i * 15 + (i % 2) * 6, 38 + (i * 17) % 22, cor); if (k === 'pico') { for (let i = 0; i < 3; i++) { c.fillStyle = `rgba(150,255,210,${(0.1 + 0.07 * Math.sin(t * 0.8 + i * 2)).toFixed(3)})`; c.fillRect(0, 10 + i * 9 + Math.round(Math.sin(t * 0.5 + i) * 2), vw, 4); } } }   // nuvens; no Pico, a aurora
   // 2. meio: o relevo, que balança devagar
   c.drawImage(g.longe, Math.round(-MARGEM - pan * 0.3), hz - g.longe.height);
   const dx = -pan * 0.7; c.drawImage(g.meio, Math.round(-MARGEM + dx), hz - 64);
@@ -144,19 +144,19 @@ export function desenharFundo(c, vw, VH, id, hz, alto, t, hora = null, pan = 0, 
   if (k === 'lago') { c.fillStyle = '#7cc4f2'; c.fillRect(0, hz, vw, 12); c.fillStyle = '#d4f1ff'; for (let i = 0; i < 9; i++) { const l = 6 + (i * 5) % 9; c.fillRect(Math.round(((i * 61 + t * (5 + i % 3)) % (vw + 20)) - 10), hz + 2 + (i * 4) % 9, l, 1); } c.fillStyle = f[4]; c.fillRect(0, hz + 12, vw, 2); }   // a água do lago, com reflexos correndo
   else c.drawImage(g.borda, Math.round(-MARGEM - pan), hz - 18);
   if (L.ouro) { c.fillStyle = `rgba(255,140,60,${(L.ouro * 0.13).toFixed(3)})`; c.fillRect(-8, -8, vw + 16, VH + 16); }
-  if (L.noite) { c.fillStyle = `rgba(16,20,74,${(L.noite * 0.44).toFixed(3)})`; c.fillRect(-8, -8, vw + 16, VH + 16); }
+  if (L.noite) { c.fillStyle = `rgba(16,20,74,${(L.noite * 0.1).toFixed(3)})`; c.fillRect(-8, -8, vw + 16, VH + 16); }
   if (!quieto) vidaDoChao(c, id, vw, hz, t, L);
 }
 // 3. perto: o que voa na frente das criaturas
 // a cor do tablado acompanha a luz
-export const corDoTablado = (id, hora) => { const L = luzDaHora(id, hora), f = FUNDO[id] || FUNDO.campo; return mistura(mistura(f[4], '#c8643c', L.ouro * 0.16), '#1a1e54', L.noite * 0.5); };
+export const corDoTablado = (id, hora) => { const L = luzDaHora(id, hora), f = FUNDO[id] || FUNDO.campo; return mistura(mistura(f[4], '#c8643c', L.ouro * 0.16), '#3a4390', L.noite * 0.3); };
 // a vida por cima da pintura (2.0): aves no céu de dia, borboletas, vaga-lumes e estrelas que cintilam de noite. y = a altura do meio da cena
 export function vidaDaPintura(c, vw, id, y, t, hora, quieto) {
   const L = luzDaHora('campo', hora); if (L.noite > 0.6 && !['bosque', 'mangue', 'bambuzal'].includes(id)) { c.fillStyle = '#ffffff'; for (let i = 0; i < 22; i++) { const k = 0.25 + 0.6 * Math.abs(Math.sin(t * (0.5 + (i % 4) * 0.2) + i * 2)); c.globalAlpha = quieto ? 0.5 : k; c.fillRect((i * 67 + 11) % vw, (i * 13) % Math.max(8, Math.round(y * 0.3)), 1, 1); } c.globalAlpha = 1; }
   if (!quieto) vidaDoChao(c, ['campo', 'vila', 'bosque', 'bambuzal', 'mangue', 'lago', 'turbinas'].includes(id) ? id : '', vw, Math.round(y), t, L);
 }
 export function desenharFrente(c, vw, alto, id, t, hora = null, pan = 0, quieto = false, pintada = false) {
-  const L = luzDaHora(pintada ? 'campo' : id, hora); if (L.noite) { c.fillStyle = `rgba(16,20,74,${(L.noite * 0.13).toFixed(3)})`; c.fillRect(-8, -8, vw + 16, alto + 16); }   // de noite as criaturas também escurecem, bem pouco
+  const L = luzDaHora(pintada ? 'campo' : id, hora); if (L.noite) { c.fillStyle = `rgba(16,20,74,${(L.noite * 0.05).toFixed(3)})`; c.fillRect(-8, -8, vw + 16, alto + 16); }   // de noite as criaturas também escurecem, bem pouco
   if (guardado && !pintada) c.drawImage(guardado.frente, Math.round(-20 - pan * 2.2), alto - 42);
   const p = PERTO[id]; if (!p) return;
   for (let i = 0; i < p.n; i++) {

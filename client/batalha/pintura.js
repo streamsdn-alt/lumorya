@@ -42,7 +42,7 @@ function montar(id, im, Q, vw, VH, L) {
   if (L.noite || L.ouro) {
     const claro = ACESO[id] && L.noite ? c.getImageData(0, 0, cv.width, cv.height) : null;
     if (L.ouro) { c.globalCompositeOperation = 'multiply'; c.fillStyle = `rgba(255,176,112,${0.4 * L.ouro})`; c.fillRect(-M, -M, vw + M * 2, VH + M * 2); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, 0, Q.h); g.addColorStop(0, `rgba(255,150,70,${0.7 * L.ouro})`); g.addColorStop(1, `rgba(255,214,120,${0.3 * L.ouro})`); c.fillStyle = g; c.fillRect(-M, -M, vw + M * 2, VH + M * 2); }
-    if (L.noite) { c.globalCompositeOperation = 'multiply'; const g = c.createLinearGradient(0, 0, 0, Q.h); g.addColorStop(0, `rgba(58,72,150,${0.92 * L.noite})`); g.addColorStop(1, `rgba(98,112,186,${0.88 * L.noite})`); c.fillStyle = g; c.fillRect(-M, -M, vw + M * 2, VH + M * 2); }
+    if (L.noite) { c.globalCompositeOperation = 'multiply'; const g = c.createLinearGradient(0, 0, 0, Q.h); g.addColorStop(0, `rgba(140,162,236,${0.92 * L.noite})`); g.addColorStop(1, `rgba(192,206,248,${0.88 * L.noite})`); c.fillStyle = g; c.fillRect(-M, -M, vw + M * 2, VH + M * 2); }
     c.globalCompositeOperation = 'source-over';
     if (claro) {
       const d = claro.data, fogo = ACESO[id] === 'fogo', luz = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }), g = luz.getContext('2d'), alto = id === 'vila' ? (e.y + e.h * .42 + M) * D : cv.height;

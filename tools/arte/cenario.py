@@ -30,6 +30,7 @@ FOLHAS = {
   '../interface/simbolos1.jpg': (4, [(n, 40) for n in 'i_pata i_mochila i_mapa i_livro i_diario i_perfil i_engrenagem i_fechar i_balao i_bandeira i_trofeu i_relogio i_lua i_sol i_poente i_nuvem'.split()]),
   '../interface/simbolos2.jpg': (4, [(n, 40) for n in 'i_chuva i_neve i_vento i_trovao i_coracao i_espada i_escudo i_velocidade i_energia i_estrela i_cadeado i_certo i_exclama i_lupa i_som i_mao'.split()]),
   '../interface/simbolos3.jpg': (4, [(n, 40) for n in 'i_onda i_asa i_troca i_presente i_casa i_portal i_pessoas i_coroa i_medalha i_bussola i_sobe i_chefe i_sacola i_pena i_petisco i_sino'.split()]),
+  '../interface/time-icone.jpg': (2, [('i_time', 40), None, None, None]),
   '../interface/luzes.jpg': (4, [(n, 40) for n in 'i_luz_rubra i_luz_ambar i_luz_dourada i_luz_verdante i_luz_boreal i_luz_anil i_luz_violeta i_luz_todas i_impacto i_proteger i_espinho i_espiral i_corrente i_explosao i_cura i_garra'.split()]),
   'prisma': (2, [('prisma_base', 44), ('prisma_energia', 88), ('prisma_apagado', 88), ('cristais_prisma', 40)]),
   'marcos1': (2, [('moinho', 190), None, ('barco_abrigo', 150), ('chamine', 200)]),

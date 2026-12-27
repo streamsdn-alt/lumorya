@@ -33,6 +33,6 @@ test('perfil: a distância conta passos e ignora saltos, portas e posições inv
   j.sala = 'loja'; passa(500); s.chamar('andar', [2040, 900]); assert.equal(j.cont.andou, 70, 'entrar numa casa não conta'); assert.equal(s.chamar('andar', ['a', null]).ok, false);
 });
 test('batalha viva: a luz acompanha a hora e as regiões de céu próprio não mudam', async () => {
-  const { luzDaHora, ceuDaHora } = await import('../client/batalha/camadas.js'); assert.deepEqual(luzDaHora('campo', 0.5), { noite: 0, ouro: 0 }); assert.equal(luzDaHora('campo', 0).noite, 1); assert.ok(luzDaHora('campo', 0.68).ouro > 0.5); assert.deepEqual(luzDaHora('vulcao', 0), { noite: 0, ouro: 0 }); assert.deepEqual(luzDaHora('campo', null), { noite: 0, ouro: 0 });
+  const { luzDaHora, ceuDaHora } = await import('../client/batalha/camadas.js'); assert.deepEqual(luzDaHora('campo', 0.5), { noite: 0, ouro: 0 }); assert.equal(luzDaHora('campo', 0).noite, 1); assert.ok(luzDaHora('campo', 0.83).ouro > 0.5); assert.deepEqual(luzDaHora('vulcao', 0), { noite: 0, ouro: 0 }); assert.deepEqual(luzDaHora('campo', null), { noite: 0, ouro: 0 });
   assert.deepEqual(ceuDaHora(['#8fd3ff', '#d4f1ff'], { noite: 0, ouro: 0 }), ['#8fd3ff', '#d4f1ff']);
 });

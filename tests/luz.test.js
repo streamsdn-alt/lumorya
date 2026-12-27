@@ -32,3 +32,8 @@ test('0.12.0: os textos novos das criaturas não mexem em número, efeito nem id
   for (const nome of Object.keys(RETOQUES)) { const o = D.criaturas.find(c => c.nome === nome), c = CRIATURAS.find(q => q.id === nome.toLowerCase()); assert.ok(o && c, nome); assert.equal(c.fases.length, o.fases.length); assert.equal(c.visual.length, o.fases.length, nome);
     assert.deepEqual(c.base, Object.values(o.atributos_base_luz_plena).slice(0, 4)); assert.deepEqual(c.golpes.map(g => [g.slot, g.energia, g.nivel, g.efeito, g.codigo]), o.golpes.map(g => [g.slot, g.energia, g.nivel_minimo, g.efeito, g.codigo])); }
 });
+test('0.13.0: a noite é clara, dura o que o relógio diz e a tela nunca fica escura', async () => {
+  const { escuridao, periodoDe, ehNoite, horaDoJogo } = await import('../engine/jogador.js'), { CICLO } = await import('../content/segredos.js'), { CLIMA } = await import('../content/clima.js');
+  assert.equal(CICLO.minutosPorDia, 18); assert.equal(CLIMA.janelaMin * 2, CICLO.minutosPorDia); assert.ok(Math.abs(horaDoJogo(9 * 60000) - 0.5) < 1e-9);
+  for (let i = 0; i < 1440; i++) { const h = (i + 0.5) / 1440, [v] = corDaHora(h), p = periodoDe(h); assert.ok(0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] > 0.74, `escuro às ${(h * 24).toFixed(1)}h`); assert.equal(ehNoite(h), p === 2, `${h}`); const e = escuridao(h); assert.ok(e >= 0 && e <= 1); if (h > 0.3 && h < 0.85) assert.equal(e, 0); if (h < 0.22 || h > 0.95) assert.equal(e, 1); }
+});

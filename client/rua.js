@@ -148,7 +148,7 @@ export async function desenharRanking(cx, onde = cx) {   // onde: a lista pode i
   cx.classList.add('ranking'); onde.classList.add('ranking'); if (!cx.childNodes.length) cx.append(el('p', 'nota', 'Carregando...')); const r = await pede('ranking'); if (!cx.isConnected) return;
   const pinta = () => {
     onde.textContent = cx.textContent = ''; if (!r.ok) return cx.append(el('p', 'nota', r.motivo)); cx.append(chaves([['especies', 'Espécies', 'livro'], ['shiny', 'Prismático', 'brilho'], ['campeao', 'Campeão', 'trofeu']], coluna, v => { coluna = v; pinta(); }, 'g3'));
-    cx.append(el('p', 'nota', coluna === 'campeao' ? 'Tempo de jogo até vencer o Heitor pela primeira vez.' : `${coluna === 'shiny' ? 'Shinies capturados' : 'Espécies novas'} nesta semana. Recomeça na segunda-feira.`)); const l = r[coluna], o = el('ol', 'podio');
+    cx.append(el('p', 'nota', coluna === 'campeao' ? 'Tempo de jogo até vencer o Heitor pela primeira vez.' : `${coluna === 'shiny' ? 'Prismáticos capturados' : 'Espécies novas'} nesta semana. Recomeça na segunda-feira.`)); const l = r[coluna], o = el('ol', 'podio');
     for (const x of l) { const i = el('li', x.eu ? 'eu' : ''), n = el('em', 'l' + x.lugar, String(x.lugar)); i.append(n, el('b', '', x.nome), el('span', '', coluna === 'campeao' ? tempoDe(x.v) : String(x.v))); o.append(i); } onde.append(l.length ? o : el('p', 'nota vazio', 'Ninguém ainda. Que tal você?'));
     const a = coluna !== 'campeao' && r.antes[coluna]; if (a) onde.append(el('p', 'nota', `Semana passada: ${a.nome}, com ${a.v}.`)); if (r.fora) onde.append(el('p', 'nota', 'Esta conta não entra no ranking.'));
   }; pinta();
