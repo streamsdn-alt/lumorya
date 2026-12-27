@@ -1,5 +1,5 @@
 // Cena da batalha no canvas (vista lógica, pixel art): fundo da região em três camadas, tablados, criaturas, pilha, efeitos dos golpes, partículas e números.
-import { spriteCriatura, spriteDe, medidaDaVista, TAM } from '../sprites/criaturas.js';
+import { spriteCriatura, spriteDe, medidaDaVista, ehEspecial, TAM } from '../sprites/criaturas.js';
 import { efeitoVivo } from '../sprites/efeitos-vivos.js';
 import { haloVivo } from '../mundo/brilho.js';
 import { BRILHO } from '../../content/luz.js';
@@ -34,7 +34,8 @@ const perto = () => Math.max(0.62, Math.min(1.25, Q.h / 245));   // cena alta (c
 // Cada corpo cresce até caber na sua caixa (em pontos da tela), que aumenta um pouco a cada fase; assim as pequenas não somem e as grandes não saem da tela.
 const PERTO_DA_CAMERA = { meu: { esc: 2.3, w: 100, h: 92 }, ini: { esc: 1.75, w: 78, h: 72 } };
 const VISTA = { meu: 'E', ini: 'D' };   // elas se encaram: a minha de costas em diagonal, olhando para a do fundo; a do fundo de frente, olhando para a minha
-function tamanhoNaCena(m, lado) { const q = PERTO_DA_CAMERA[lado], b = medidaDaVista(m.sp, m.est, VISTA[lado]), k = (1 + 0.12 * m.est) * perto(); return Math.min(q.esc * Math.min(1, k), q.w * k / b.L, q.h * k / b.A) * tamanhoDe(m); }
+function tamanhoNaCena(m, lado) { if (ehEspecial(m.sp)) return Math.min(0.96, (posicoes().ini.y - 8) / 117);   // o Guardião enche a cena
+  const q = PERTO_DA_CAMERA[lado], b = medidaDaVista(m.sp, m.est, VISTA[lado]), k = (1 + 0.12 * m.est) * perto(); return Math.min(q.esc * Math.min(1, k), q.w * k / b.L, q.h * k / b.A) * tamanhoDe(m); }
 // aproxima a câmera de um ponto (z = quanto; 0 volta) · tranco: um empurrão rápido no golpe forte. Com "reduzir animações" a câmera fica parada.
 export function camera(z, x, y) { const k = A.cam; k.alvo = FX.calmo ? 0 : z; if (x != null) { k.x = x; k.y = y; } }
 export function tranco(z, x, y) { if (FX.calmo) return; const k = A.cam; k.z = Math.max(k.z, z); k.x = x; k.y = y; }
@@ -96,8 +97,8 @@ function criatura(c, m, p, a, espelha, dt, real) {
     for (let i = a.rastro.length - 3, n = 0; i >= 0 && n < 2; i -= 2, n++) { c.save(); c.globalAlpha = n ? 0.16 : 0.32; c.translate(Math.round(p.x + a.rastro[i][0]), Math.round(p.y + a.rastro[i][1])); if (espelha) c.scale(-1, 1); c.drawImage(s, -w / 2, alto, w, h); c.restore(); }   // os vultos do bote
     c.save(); c.translate(x, y); if (a.rot) c.rotate(a.rot); if (espelha) c.scale(-1, 1); if (a.alfa < 1) c.globalAlpha = Math.max(0, a.alfa);
     c.drawImage(img, -w / 2, alto, w, h); c.restore();
-    if (a.s === 1 && a.alfa === 1 && !a.rot && !(a.luz > 0) && !acesa) haloVivo(c, m, x, y, esc, vis, espelha, BRILHO.batalha * (BRILHO.dia + (BRILHO.noite - BRILHO.dia) * escuridao(A.hora ?? 0.5)));
-    if (livre && a.alfa === 1 && !FX.calmo) efeitoVivo(c, m, x, y, A.t, esc, espelha ? 1 : -1, medidaDaVista(m.sp, m.est, vis), vis);   // 1.24: brasas, bolhas, faíscas… em volta de quem está bem
+    if (a.s === 1 && a.alfa === 1 && !a.rot && !(a.luz > 0) && !acesa && !ehEspecial(m.sp)) haloVivo(c, m, x, y, esc, vis, espelha, BRILHO.batalha * (BRILHO.dia + (BRILHO.noite - BRILHO.dia) * escuridao(A.hora ?? 0.5)));
+    if (livre && a.alfa === 1 && !FX.calmo && !ehEspecial(m.sp)) efeitoVivo(c, m, x, y, A.t, esc, espelha ? 1 : -1, medidaDaVista(m.sp, m.est, vis), vis);   // 1.24: brasas, bolhas, faíscas… em volta de quem está bem
     if (b && C) desenharCondicao(c, a.cond, b, A.t, true);
     if (b && a.escudo) desenharEscudo(c, b, A.t);
     if (b && a.fraca && !C) desenharCansaco(c, b, A.t);
@@ -107,6 +108,7 @@ function criatura(c, m, p, a, espelha, dt, real) {
 // dt = tempo do jogo neste quadro (zero numa foto congelada). No acerto a cena para por um instante: o relógio dela (A.t) não anda.
 export function desenharCena(c, vw, VH, B, tempo, real) {
   const f = FUNDO[B.regiao] || FUNDO.campo, id = FUNDO[B.regiao] ? B.regiao : 'campo', P = posicoes(), hz = P.ini.y - 16;
+  if (id === 'galeria' || id === 'salao') B.hora = 0.5;   // debaixo da terra não há dia nem noite: vale a luz da pintura
   A.hora = B.hora; const dt = FX.pare > 0 ? 0 : real; A.t += dt; passoEfeitos(dt, real);
   const [tx, ty] = tremorAgora(tempo);
   const pintada = lugar && desenharPintura(c, id, Q, vw, VH, B.hora);

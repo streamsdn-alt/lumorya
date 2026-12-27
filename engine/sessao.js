@@ -22,6 +22,8 @@ import { VIAGEM } from '../content/porto.js';
 import { REGIOES, REGIAO, MAPAS, MAPA_INICIAL, cidadeDe, mapaDaRegiao } from '../content/regioes.js';
 import { SALAS } from '../content/interiores.js';
 import { verDaqui } from './neblina.js';
+import { GALERIA, CORREDORES, ehGaleria, salaN } from '../content/galeria.js';
+import { novoGrupo, presentes, varrer, aceso, resolvida, criaturaGuardia, entrarNaLuta, sairDaLuta, agirGuardiao } from './galeria.js';
 import { desmaiadoDoDia, socorrido } from './desmaiado.js';
 import { ENCONTROS } from '../content/encontros.js';
 import { DESAFIADORES, FAGULHAS, regiaoAberta, estaLa } from '../content/desafios.js';
@@ -54,7 +56,7 @@ import { completarFora, premioDaExpedicao } from './rua.js';
 import { semanaAtual } from './semana.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO, PINTURA, CANTEIROS, JARDIM, NO_CERCADO, EXPEDICAO } from '../content/rua.js';
 import { FESTAS, festaDe, presenteDaFesta } from '../content/festas.js';
-export const METODOS = ['socorrer', 'enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'escolherInicial', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'viajar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'acenderPortal', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
+export const METODOS = ['galeria', 'entrarGaleria', 'abrirGrupo', 'mexerNaGaleria', 'enfrentarVigia', 'enfrentarGuardiao', 'socorrer', 'enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'escolherInicial', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'viajar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'acenderPortal', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
 
 // o prêmio de quem ajudou: uma vez por raid
 export function premiarRaid(j, r) { if (!pagar(j, 'raid:' + r.id, { caixotas: RAID.premio.caixotas, itens: { ...RAID.premio.itens } })) return false; mais(j.cont, 'raids'); return true; }
@@ -121,7 +123,7 @@ export class Sessao {
     if (novas.length) r.conquistas = novas;
     return r;
   }
-  estado() { return { jogador: this.j, regiao: this.regiao, b: this.b && { s: this.b.s, nome: this.b.nome, chefeSelvagem: !!this.b.chefeSelvagem, lendario: this.b.lendario || null, certa: this.certa(ativo(this.b.s, 1)), regiao: this.b.regiao, tutorial: this.b.tutorial || null } }; }
+  estado() { return { jogador: this.j, regiao: this.regiao, b: this.b && { s: this.b.s, nome: this.b.nome, chefeSelvagem: !!this.b.chefeSelvagem, lendario: this.b.lendario || null, certa: this.certa(ativo(this.b.s, 1)), regiao: this.b.regiao, tutorial: this.b.tutorial || null, galeria: this.b.galeria || null } }; }
   acordado() { return this.j.time.some(m => m.hp > 0); }
   registrar(m) { if (!this.j.bestiario[m.sp]) semanaAtual(this.j, this.dia()).especies++; (this.j.bestiario[m.sp] ||= {})[`${m.est}${m.shiny ? 's' : ''}`] = 1; }
   porId(id) { return this.j.time.find(m => m.id === id) || this.j.armazem.find(m => m.id === id); }
@@ -219,11 +221,12 @@ export class Sessao {
   // casas da Cidade: a sala fica na gravação. Dentro de casa a região continua sendo a Cidade (comércio e cura só valem ali).
   entrarSala(id) {
     if (this.b) return nao('Em batalha.');
-    const s = SALAS[String(id)]; if (!s || (s.mapa !== this.j.mapa && !s.todas)) return nao('Essa porta não abre.');
+    const s = SALAS[String(id)]; if (!s || (s.mapa !== this.j.mapa && !s.todas)) return nao('Essa porta não abre.'); if (s.galeria) return this.andarNaGaleria(String(id));
     if (this.regiao !== this.cidade()) return nao(`Essa casa fica ${this.M().naCidade}.`);
     this.j.sala = String(id); return { ok: true, sala: this.j.sala };
   }
-  sairSala(praVila) { if (this.b) return nao('Em batalha.'); this.j.sala = this.j.sala === 'casa' && praVila !== true ? 'rua' : null; return { ok: true, sala: this.j.sala }; }   // 1.22: a porta de casa dá na rua
+  sairSala(praVila) { if (this.b) return nao('Em batalha.'); const n = this.naGaleria(); if (n > 1 && !praVila) return this.andarNaGaleria(salaN(n - 1)); if (n) { this.sairDoGrupo(); this.j.sala = praVila === true ? null : 'laboratorio'; this.passo = null; return { ok: true, sala: this.j.sala }; }
+    this.j.sala = this.j.sala === 'casa' && praVila !== true ? 'rua' : null; return { ok: true, sala: this.j.sala }; }   // 1.22: a porta de casa dá na rua
   // ---------- 1.22: a frente da casa, o cercado e a expedição ----------
   naRua() { return this.b ? nao('Em batalha.') : !['rua', 'casa'].includes(this.j.sala) ? nao('Isso se faz na Rua das Casas.') : null; }
   pintarFora(parede, telhado) {
@@ -248,6 +251,7 @@ export class Sessao {
   curar() {
     // a cura completa é na luz do farol, de graça. A fogueira devolve metade da vida ao time, com intervalo. A fonte da praça é enfeite.
     if (this.b) return nao('Em batalha.'); const j = this.j;
+    if (this.naGaleria()) { if (this.naGaleria() !== 4) return nao('Aqui não há onde descansar.'); for (const m of j.time) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }   // 0.9.0: a fogueira das Galerias
     if (this.regiao === this.cidade()) { if ((SALAS[j.sala] || {}).servico !== 'enfermaria' && !this.naPortaDaCura()) return nao(`A luz que cura fica ${this.M().luz}, de graça.`); for (const m of [...j.time, ...j.armazem]) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
     if (this.naVilaDeFora('descanso')) { for (const m of j.time) m.hp = atributos(m).hp; return { ok: true, tudo: true }; }
     if (!DESCANSOS.some(d => d.regiao === this.regiao)) return nao('Aqui não há onde descansar.');
@@ -350,7 +354,7 @@ export class Sessao {
 
   // ---------- começar batalhas ----------
   abrir(tipo, inimigos, extra = {}) {
-    for (const m of inimigos) this.j.vistos[m.sp] = 1;
+    for (const m of inimigos) if (!ESPECIES[m.sp].foraDaColecao) this.j.vistos[m.sp] = 1;
     this.b = { s: criarBatalha(tipo, this.j.time, inimigos), id: (tipo === 'selvagem' ? 'b' : 'd') + this.agora().toString(36) + (++this.seq), regiao: this.regiao, ia: 0, ...extra };
     return { ok: true, b: this.estado().b };
   }
@@ -388,6 +392,7 @@ export class Sessao {
     const B = this.b; if (!B) return nao('Sem batalha.'); const s = B.s, j = this.j, out = { ok: true };
     if (s.pendente.includes(0)) return nao('Escolha quem entra.');
     if (B.raid && !this.vidaDaRaid()) return { ...out, ev: [], fim: this.fim(this.raidLer().raid.vida <= 0 ? 'vitoria' : 'desistiu') };   // os outros acabaram, ou o tempo acabou
+    if (B.galeria === 'boss' && !this.vidaNaGaleria()) return { ...out, ev: [], fim: this.fim('vitoria') };
     const eu = ativo(s, 0), alvo = ativo(s, 1); let minha = a; if (B.aparicao) this.ap().segurar(B.aparicao, this.quem());   // enquanto a luta anda, a criatura continua segura
     if (!a || typeof a !== 'object') return nao('Ação inválida.');
     if (a.t === 'desistir') { if (s.tipo === 'selvagem') return nao('De selvagem se foge.'); return { ...out, ev: [], fim: this.fim('desistiu') }; }
@@ -406,7 +411,8 @@ export class Sessao {
     } else if (a.t === 'hab') { if (!eu.hab.includes(a.id)) return nao('Golpe não equipado.'); if (!obedece(j, eu)) { minha = { t: 'passa' }; out.teimou = nomeProprio(eu); } }   // recebida em troca e forte demais: não obedece
     else if (a.t === 'troca') { const m = s.lados[0].time[a.i]; if (!m || m.hp <= 0 || a.i === s.lados[0].ativo) return nao('Troca inválida.'); }
     else if (a.t !== 'fugir') return nao('Ação inválida.');
-    const antes = alvo.hp; out.ev = resolverTurno(s, [minha, acaoIA(s, 1, this.rng, B.ia)], this.rng);
+    const antes = alvo.hp, dele = B.galeria === 'boss' ? agirGuardiao(s, B.luta, this.rng) : { acao: acaoIA(s, 1, this.rng, B.ia), ev: [] }; out.ev = [...dele.ev, ...resolverTurno(s, [minha, dele.acao], this.rng)];
+    if (B.galeria === 'boss') this.ferirNaGaleria(antes);
     if (B.raid) this.ferirNaRaid(antes - Math.max(0, alvo.hp));
     if (!s.fim && s.pendente.includes(1)) { const i = s.lados[1].time.findIndex(m => m.hp > 0); out.ev.push({ t: 'anuncio', txt: `${B.nome} vai mandar ${forma(s.lados[1].time[i]).nome}!` }, ...substituir(s, 1, i)); }
     if (s.fim) out.fim = this.fim(s.fim.fugiu === 0 ? 'fuga' : s.fim.vencedor === 0 ? 'vitoria' : 'derrota');
@@ -443,6 +449,7 @@ export class Sessao {
     if (tipo === 'vitoria' || tipo === 'captura') {
       const nova = tipo === 'captura' && !j.bestiario[inimigo.sp], jaPegou = j.capturas[inimigo.sp] || 0; mais(j.cont, tipo === 'captura' ? 'capturas' : 'vitorias');
       const forte = B.nome != null || !!B.lendario, r = sortearRecompensa(this.rng, Math.max(...ini.map(m => m.lv)), forte), pg = B.boss ? 'boss:' + B.boss.id : B.id;
+      if (B.galeria && tipo === 'vitoria') { const G = this.grupo(); if (B.galeria !== 'boss') { G.vig[B.galeria] = 1; this.vivoGravar(this.vg); } else { const P = this.premioDaGaleria(G); for (const k in P || {}) mais(r.itens, k, P[k]); this.vivoGravar(this.vg); } }
       if (tipo === 'vitoria') this.chocar(linhas, R);   // os ovos contam esta vitória (o ovo que cair agora começa do zero)
       if (B.boss) { const P = j.pagas.includes(pg) ? { caixotas: 0, itens: {} } : this.premioBoss(B.boss, dia, R); r.caixotas = P.caixotas; r.itens = P.itens; }
       else if (forte && B.premio) { r.xp = Math.round(r.xp * (1 + (ini.length - 1) * 0.6)); r.caixotas += B.premio.caixotas; for (const k in B.premio.itens) mais(r.itens, k, B.premio.itens[k]); }
@@ -468,10 +475,11 @@ export class Sessao {
       if (!B.tutorial) { if (tipo === 'captura') this.tarefa('capturar'); else { this.tarefa('vencer'); if (lutou[0]) this.tarefa('lider', j.time[0].id); } }
       if (B.tutorial && !j.tutorial.feito) { if (B.tutorial === 'treino' && tipo === 'vitoria') j.tutorial.passo = 'captura'; else if (B.tutorial === 'captura' && tipo === 'captura') j.tutorial.passo = 'cura'; R.tutorial = j.tutorial.passo; }
     }
-    encerrar(s);
+    encerrar(s); if (B.galeria === 'boss' && tipo !== 'vitoria') { sairDaLuta(this.grupo(), this.eu(), agora); this.vivoGravar(this.vg); }
     if (tipo === 'derrota' || tipo === 'fuga') for (const m of lutou) anotarBatalha(m, tipo === 'derrota' ? 'd' : 'f', contra, agora);   // derrota e fuga entram na ficha, mas nunca tiram vínculo
     if (tipo === 'derrota' && B.tutorial) { for (const m of j.time) m.hp = atributos(m).hp; linhas.push('Foi só um treino: a Anselma já cuidou do seu time. Tente de novo quando quiser.'); R.tutorial = j.tutorial.passo; }   // perder o treino não tira ninguém do farol
-    else if (tipo === 'derrota') { for (const m of j.time) m.hp = atributos(m).hp; this.regiao = this.cidade(); j.sala = this.M().sala; j.onde = null; this.passo = null; linhas.push(`Suas criaturas desmaiaram. Você acordou ${this.M().luz}, com o time recuperado, sem perder nada.`); }
+    else if (tipo === 'derrota' && B.galeria === 'boss') { for (const m of j.time) m.hp = atributos(m).hp; j.sala = 'gal4'; j.onde = null; this.passo = null; linhas.push('Você acordou na fogueira, com o time recuperado. As salas continuam acesas.'); }   // 0.9.0
+    else if (tipo === 'derrota') { if (B.galeria) this.sairDoGrupo(); for (const m of j.time) m.hp = atributos(m).hp; this.regiao = this.cidade(); j.sala = this.M().sala; j.onde = null; this.passo = null; linhas.push(`Suas criaturas desmaiaram. Você acordou ${this.M().luz}, com o time recuperado, sem perder nada.`); }
     if (B.lendario && tipo !== 'captura') linhas.push(`${forma(inimigo).nome} voltou para o céu.`);
     resumo.outras = linhas.filter(l => !sabidas.has(l));
     this.b = null; R.s = s; return R;
@@ -686,6 +694,74 @@ export class Sessao {
   apontarCelestial() {
     if (!this.raidAqui()) return nao('Não há nenhum celestial no Altar agora.'); const e = this.raidLer(), eu = this.eu(); if (this.b) return nao('Em batalha.'); if (!podeApontar(e, eu)) return nao(Object.values(e.astros).some(a => a.quem === eu) ? 'Você já está com um celestial. Um de cada vez.' : 'A chamada já terminou.');
     e.raid.apontou.push(eu); this.vivoGravar(e); const v = this.raidAqui(); if (this.o.aoRaid) this.o.aoRaid(this.raidLer().raid, true); return { ok: true, raid: v };
+  }
+
+  // ---------- 0.9.0: as Galerias do Farol (content/galeria.js e engine/galeria.js) ----------
+  // Cada conta guarda até onde resolveu hoje (j.galeria); as peças acesas, os vigias e a vida do Guardião são do grupo. Sozinho é um grupo de um.
+  naGaleria() { return ehGaleria(this.j.sala) ? CORREDORES[this.j.sala].n : 0; }
+  grupo() {   // o meu grupo, sempre com notícia minha; se ele se desfez, recomeça comigo, de onde a minha conta parou
+    const V = this.vg = this.vivoLer(), agora = this.agora(), eu = this.eu(), g = this.j.galeria; let mudou = varrer(V, agora), G = V.galerias[g.grupo];   // vg: no servidor cada leitura é uma cópia; quem muda o grupo grava esta mesma
+    if (!G || G.dia !== g.dia || (G.dono !== eu && !G.gente[eu])) { g.grupo = eu; G = V.galerias[eu]; if (!G || G.dia !== g.dia) { G = V.galerias[eu] = novoGrupo(eu, g.dia, g.feitas); } mudou = true; }
+    const antes = G.gente[eu]; if (!antes || !antes.nome || agora - antes.visto > 3000 || antes.sala !== this.naGaleria()) mudou = true; else return this.emDia(G); G.gente[eu] = { nome: this.o.nome ? this.o.nome() : 'Você', visto: agora, sala: this.naGaleria() };
+    if (mudou) this.vivoGravar(V); return this.emDia(G);
+  }
+  emDia(G) { const g = this.j.galeria; g.feitas = Math.max(g.feitas, G.feitas); return G; }
+  sairDoGrupo() { const V = this.vivoLer(), g = this.j.galeria, G = (V.galerias || {})[g.grupo], eu = this.eu(); if (G) { delete G.gente[eu]; sairDaLuta(G, eu, this.agora()); if (!Object.keys(G.gente).length) delete V.galerias[g.grupo]; this.vivoGravar(V); } g.grupo = null; }
+  pertoNa(x, y) { const p = this.passo; return !p || p.k !== this.j.mapa + '|' + this.j.sala || Math.hypot(p.x / 16 - x, p.y / 16 - y) <= GALERIA.alcance; }
+  premioDaGaleria(G) {   // 12 fragmentos na primeira vitória do dia; cada queda do Guardião paga uma vez por pessoa
+    const b = G.boss, g = this.j.galeria, eu = this.eu(), dia = this.dia(); if (!b || !b.caiu || !(b.quem[eu] > 0) || (b.pagos ||= {})[eu]) return null; b.pagos[eu] = 1; mais(this.j.cont, 'galerias');
+    if (g.premio === dia) return null; g.premio = dia; return { ...GALERIA.premio };
+  }
+  // o que a tela precisa saber. Fora das salas, só o que a porta mostra: se já abriu, até onde fui hoje e quais grupos aceitam gente
+  galeria() {
+    const j = this.j, g = j.galeria, dia = this.dia(), agora = this.agora(), n = this.naGaleria();
+    if (!n) { const V = this.vivoLer(); varrer(V, agora); return { ok: true, sala: 0, aberta: !!j.fagulhas[GALERIA.fagulha], feitas: g.dia === dia ? g.feitas : 0, premio: g.premio === dia, grupos: Object.values(V.galerias).filter(G => G.aberto && G.dia === dia && G.dono !== this.eu() && presentes(G, agora).includes(G.dono) && presentes(G, agora).length < GALERIA.gente).map(G => ({ dono: G.dono, nome: G.gente[G.dono].nome, gente: presentes(G, agora).length, feitas: G.feitas })) }; }
+    const G = this.grupo(), S = CORREDORES[j.sala], feita = g.feitas >= n, b = G.boss, r = { ok: true, sala: n, feitas: g.feitas, premio: g.premio === dia, dono: G.dono === this.eu(), aberto: G.aberto, gente: presentes(G, agora).map(k => ({ nome: G.gente[k].nome, sala: G.gente[k].sala, eu: k === this.eu() })),
+      voltas: Object.fromEntries(S.pecas.filter(p => p.tipo === 'espelho').map(p => [p.id, G.voltas[j.sala + ':' + p.id] || 0])),
+      cristais: Object.fromEntries(S.pecas.filter(p => p.tipo === 'cristal').map(p => [p.id, feita || (aceso(G, j.sala, p, agora) && !p.dura) ? -1 : Math.max(0, (G.cr[j.sala + ':' + p.id] || 0) - agora)])),   // -1: aceso de vez; senão, quantos ms ainda dura
+      vigias: feita ? [] : S.vigias.filter(v => !G.vig[j.sala + ':' + v.id]).map(v => v.id), boss: b ? { q: b.vida / b.cheia, caiu: b.caiu } : null };
+    if (!this.b) { const P = this.premioDaGaleria(G); if (P) { for (const k in P) mais(j.itens, k, P[k]); r.ganhou = P; } if (b && b.caiu && b.pagos) this.vivoGravar(this.vg); } return r;
+  }
+  entrarGaleria(dono = null, daFogueira = false) {
+    const e = this.pronto(), j = this.j, g = j.galeria, dia = this.dia(), agora = this.agora(), eu = this.eu(); if (e) return e; if ((SALAS[j.sala] || {}).servico !== 'enfermaria' || j.mapa !== 'ilha1') return nao('A porta fica dentro do Farol.');
+    if (!j.fagulhas[GALERIA.fagulha]) return nao('A porta só responde à Fagulha do Farol.'); this.sairDoGrupo(); if (g.dia !== dia) { g.dia = dia; g.feitas = 0; }
+    if (dono != null && String(dono) !== eu) {
+      const V = this.vivoLer(), G = (V.galerias || {})[String(dono)], P = G ? presentes(G, agora) : []; if (!G || !G.aberto || G.dia !== dia || !P.includes(G.dono)) return nao('Esse grupo já fechou.'); if (P.length >= GALERIA.gente) return nao('Esse grupo está cheio.');
+      G.gente[eu] = { nome: '', visto: agora, sala: 1 }; this.vivoGravar(V); g.grupo = String(dono);
+    } else { g.grupo = eu; const V = this.vivoLer(); (V.galerias ||= {})[eu] = novoGrupo(eu, dia, g.feitas); this.vivoGravar(V); }
+    j.sala = salaN(daFogueira === true && g.feitas >= 3 ? 4 : 1); this.passo = null; this.grupo(); return { ...this.galeria(), sala: j.sala };
+  }
+  andarNaGaleria(para) {   // de uma sala para a vizinha: para trás, sempre; para a frente, só com a sala resolvida
+    const n = this.naGaleria(), m = CORREDORES[para].n; if (!n || Math.abs(n - m) !== 1) return nao('Essa porta não abre.'); this.grupo(); if (m > n && this.j.galeria.feitas < n) return nao('A porta ainda está fechada.');
+    this.j.sala = para; this.passo = null; this.grupo(); return { ok: true, sala: para };
+  }
+  abrirGrupo(sim) { if (!this.naGaleria()) return nao('Agora não.'); const G = this.grupo(); if (G.dono !== this.eu()) return nao('Só quem abriu o grupo decide.'); G.aberto = sim === true; this.vivoGravar(this.vg); return this.galeria(); }
+  vigiaDe(G, peca) { const S = CORREDORES[this.j.sala]; return this.j.galeria.feitas >= S.n ? null : S.vigias.find(v => v.guarda === peca && !G.vig[this.j.sala + ':' + v.id]); }
+  mexerNaGaleria(id) {
+    const n = this.naGaleria(), j = this.j; if (!n) return nao('Agora não.'); if (this.b) return nao('Em batalha.'); const G = this.grupo(), S = CORREDORES[j.sala], agora = this.agora();
+    if (id === 'grade') { if (n !== 4) return nao('Não há nada aqui.'); if (!this.pertoNa(6.5, 3.5)) return nao('Chegue mais perto.'); G.feitas = Math.max(G.feitas, 4); }
+    else {
+      const p = S.pecas.find(q => q.id === String(id)), k = j.sala + ':' + id; if (!p) return nao('Não há nada aqui.'); if (!this.pertoNa(p.x + 0.5, p.y + 0.5)) return nao('Chegue mais perto.'); if (j.galeria.feitas >= n) return nao('Esta sala já está acesa.');
+      if (this.vigiaDe(G, p.id)) return nao('Tem alguém guardando.');
+      if (p.tipo === 'espelho') G.voltas[k] = ((G.voltas[k] || 0) + 1) % 2; else if (p.facho) return nao('Só o facho de luz acende este.'); else G.cr[k] = agora + (p.dura ? (p.dura + GALERIA.folga) * 1000 : 1e12);
+      if (resolvida(G, j.sala, agora)) G.feitas = Math.max(G.feitas, n);
+    }
+    this.vivoGravar(this.vg); const abriu = j.galeria.feitas < G.feitas; return { ...this.galeria(), abriu };
+  }
+  enfrentarVigia(id) {
+    const e = this.pronto(); if (e) return e; const n = this.naGaleria(); if (!n) return nao('Agora não.'); const G = this.grupo(), S = CORREDORES[this.j.sala], v = S.vigias.find(q => q.id === String(id)), k = this.j.sala + ':' + id;
+    if (!v || G.vig[k] || this.j.galeria.feitas >= n) return nao('Não há ninguém aqui.'); if (!this.pertoNa(v.x + 0.5, v.y + 0.5)) return nao('Chegue mais perto.'); const m = criar(v.sp, v.lv, { est: v.est });
+    return this.abrir('npc', [m], { nome: forma(m).nome, ia: 1, galeria: k, chefeSelvagem: true, regiao: S.fundo });
+  }
+  enfrentarGuardiao() {
+    const e = this.pronto(); if (e) return e; if (this.naGaleria() !== 5) return nao('Agora não.'); const S = CORREDORES.gal5; if (!this.pertoNa(...S.guardiao)) return nao('Chegue mais perto.');
+    const G = this.grupo(), agora = this.agora(); if (G.boss && G.boss.caiu) return nao('Ele já se acalmou.'); const b = entrarNaLuta(G, this.eu(), presentes(G, agora).filter(k => G.gente[k].sala === 5).length, agora); this.vivoGravar(this.vg);
+    const m = criaturaGuardia(b.mult); m.hp = Math.max(1, b.vida); return this.abrir('npc', [m], { nome: forma(m).nome, ia: GALERIA.boss.ia, galeria: 'boss', luta: { fase: b.vida / b.cheia <= GALERIA.boss.apagaEm ? 2 : 1, espera: 0 }, chefeSelvagem: true, regiao: S.fundo });
+  }
+  // a vida do Guardião é a do grupo: antes de cada turno ela é acertada. Falso = os outros já o acalmaram
+  vidaNaGaleria() { const G = this.grupo(), m = ativo(this.b.s, 1), agora = this.agora(), b = G.boss ||= { mult: m.chefe.vida, vida: m.hp, cheia: atributos(m).hp, quem: {}, luta: {}, caiu: false }; if (b.caiu) return false; b.luta[this.eu()] = agora; m.hp = Math.max(1, Math.min(b.cheia, b.vida)); this.vivoGravar(this.vg); return true; }
+  ferirNaGaleria(antes) {
+    const b = this.grupo().boss, m = ativo(this.b.s, 1), dano = antes - Math.max(0, m.hp), eu = this.eu(); b.vida = Math.max(0, Math.min(b.cheia, b.vida - dano)); if (dano > 0) b.quem[eu] = (b.quem[eu] || 0) + dano; if (b.vida <= 0) b.caiu = true; this.vivoGravar(this.vg);
   }
 
   // ---------- lendários: o Sorvhael no céu dos Campos ----------

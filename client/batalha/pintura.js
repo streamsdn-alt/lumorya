@@ -5,7 +5,7 @@ import { IMPACTOS } from './impactos-dados.js';
 import { luzDaHora } from './camadas.js';
 
 // onde os pés ficam em cada pintura (0 a 1): [rival x, y, meu x, y]
-export const TABLADOS = { campo: [.68, .48, .358, .765], bosque: [.703, .487, .322, .80], lago: [.66, .545, .345, .775], vulcao: [.655, .46, .325, .81], canion: [.67, .51, .35, .745], pico: [.70, .41, .345, .69], ruinas: [.665, .415, .37, .755], fenda: [.695, .52, .345, .79], altar: [.675, .54, .36, .73] };
+export const TABLADOS = { campo: [.68, .48, .358, .765], bosque: [.703, .487, .322, .80], lago: [.66, .545, .345, .775], vulcao: [.655, .46, .325, .81], canion: [.67, .51, .35, .745], pico: [.70, .41, .345, .69], ruinas: [.665, .415, .37, .755], fenda: [.695, .52, .345, .79], altar: [.675, .54, .36, .73], galeria: [.722, .505, .302, .765], salao: [.722, .505, .302, .765] };
 // regiões que usam a pintura de outra
 const IGUAL = { ruinas2: 'ruinas', vitral: 'ruinas', cais: 'canion' }, qual = id => (BATALHAS[id] ? id : IGUAL[id] || 'campo');
 const ACESO = { vulcao: 'fogo' };
@@ -55,7 +55,7 @@ function montar(id, im, Q, vw, VH, L) {
 // desenha a pintura; devolve false se ela ainda não abriu (aí vale o fundo desenhado em código)
 export function desenharPintura(c, id, Q, vw, VH, hora, pan = 0) {
   id = qual(id); const im = abertas.get(id); if (!im) return false;
-  const L = luzDaHora('campo', hora), chave = [id, Q.w, Q.h, Q.x0, vw, VH, L.noite, L.ouro].join(); if (!pronta || pronta.chave !== chave) pronta = { chave, ...montar(id, im, Q, vw, VH, L) };
+  const L = id === 'galeria' || id === 'salao' ? { noite: 0, ouro: 0 } : luzDaHora('campo', hora), chave = [id, Q.w, Q.h, Q.x0, vw, VH, L.noite, L.ouro].join(); if (!pronta || pronta.chave !== chave) pronta = { chave, ...montar(id, im, Q, vw, VH, L) };
   c.drawImage(pronta.cv, -pronta.M, -pronta.M, vw + pronta.M * 2, VH + pronta.M * 2); return true;
 }
 

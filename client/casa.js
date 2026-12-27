@@ -1,6 +1,7 @@
 // A casa do jogador (1.19): editar (arrastar, girar, trocar a cor, guardar), convidar amigos e visitar.
 // Editar trabalha numa cópia da casa: cada mudança vira um pedido, e a cópia volta a ser a oficial depois da resposta.
 import { J, $, faixa } from './jogo.js';
+import { ehGaleria } from '../content/galeria.js';
 import { O, pede } from './online.js';
 import { el, botao, elIcone } from './ui.js';
 import { avisar } from './hud.js';
@@ -15,7 +16,7 @@ import { naRuaDasCasas, abrirEnfeites } from './rua.js';
 const T = 16, E = { on: false, casa: null, sel: null, arr: null, ruim: null, aba: 'pecas', cx: 0, cy: 0, pan: null };
 export const naMinhaCasa = () => !O.visita && J.jogador.sala === 'casa' && !!J.mundo && J.mundo.sala === 'casa';
 // a sala onde o lumeiro aparece para os outros (a casa de cada um é uma sala só dela) e quem divide o lugar com ele
-export const salaAtual = () => (O.visita ? 'casa:' + O.visita.dono : J.jogador.sala === 'casa' && O.conta ? 'casa:' + O.conta.id : J.jogador.sala || null);
+export const salaAtual = () => (O.visita ? 'casa:' + O.visita.dono : J.jogador.sala === 'casa' && O.conta ? 'casa:' + O.conta.id : ehGaleria(J.jogador.sala) && O.conta ? J.jogador.sala + ':' + J.jogador.galeria.grupo : J.jogador.sala || null);
 
 // ---------- os botões de dentro de casa ----------
 let chave = '';

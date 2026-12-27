@@ -5,6 +5,7 @@ export function novoJogador() {
     missoes: { ativas: {}, feitas: {}, segue: null },   // segue (1.12): a missão acompanhada no HUD
     tutorial: { passo: 'oferta', feito: false }, capturas: {}, capturasParcial: false, premiosBest: {},
     explorados: {},
+    galeria: { dia: null, feitas: 0, premio: null, grupo: null },   // 0.9.0: até que sala das Galerias já resolveu hoje, o dia do último prêmio e o grupo
     lendarios: {}, natal: {}, viagens: 0, afinidade: null,   // viagens de barco entre as ilhas · a luz escolhida depois dos dois Guardiões
     expedicao: null, semana: null, recordes: {}, festas: {},   // 1.22: criaturas fora numa expedição { time, h, de, ate } · a semana do ranking (engine/semana.js) · tempo de jogo ao vencer { joao: s } · presentes das festas { festa: { dia, n } }
     cacas: [],   // chances de captura de chefe abertas (engine/caca.js)
@@ -40,6 +41,8 @@ export function normalizar(j) {
   if (typeof j.lendarios !== 'object' || !j.lendarios) j.lendarios = {};   // 1.16: gravação de antes dos lendários e do barco
   if (!MAPAS[j.mapa]) j.mapa = MAPA_INICIAL;                                   // gravação de antes dos mapas, ou de um mapa que não existe mais
   if (j.sala != null && !(SALAS[j.sala] && (SALAS[j.sala].mapa === j.mapa || SALAS[j.sala].todas))) j.sala = null;   // sala desconhecida: volta para a rua
+  if (typeof j.galeria !== 'object' || !(j.galeria.feitas >= 0)) j.galeria = n.galeria;
+  if (j.sala === 'gal5') { j.sala = 'gal4'; j.onde = null; }   // 0.9.0: quem cai no meio da luta volta para a fogueira
   const o = j.onde; if (o && !(typeof o === 'object' && MAPAS[o.mapa] && Number.isFinite(o.x) && Number.isFinite(o.y))) j.onde = null;   // 0.8.4: gravação sem lugar guardado volta para a praça, como antes
   return j;
 }

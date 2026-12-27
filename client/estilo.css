@@ -347,12 +347,12 @@ kbd{font:inherit}
 #hRapidos button{width:38px;height:34px;display:grid;place-items:center;padding:0;background:var(--painel);border:3px solid var(--borda);border-radius:9px;box-shadow:0 3px 0 var(--sombra)}
 #hRapidos button .ico{width:22px;height:22px}#hRapidos button:active{transform:translateY(3px);box-shadow:none}
 #hMini{display:block;width:82px;height:82px;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid var(--borda);border-radius:10px;box-shadow:0 3px 0 var(--sombra);background:#285aa0;cursor:pointer}
-#hRelogio,#hMissoes{box-sizing:border-box;width:82px;padding:3px 5px 4px;background:var(--painel);border:3px solid var(--borda);border-radius:10px;box-shadow:0 3px 0 var(--sombra);font-size:12px;line-height:1.15}
+#hRelogio,#hMissoes,#galGrupo{box-sizing:border-box;width:82px;padding:3px 5px 4px;background:var(--painel);border:3px solid var(--borda);border-radius:10px;box-shadow:0 3px 0 var(--sombra);font-size:12px;line-height:1.15}
 #hRelogio{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 5px;text-align:left}
 #hRelogio .ico{width:18px;height:18px}#hRelogio b{font-size:14px;font-variant-numeric:tabular-nums}
 #hRelogio .barra{grid-column:1/-1;height:6px;border-width:1px}#hRelogio .barra i{background:#ffb52e}#hRelogio[data-p="2"]{background:#2b2752;color:#fff4dc}#hRelogio[data-p="2"] .barra i{background:#9a8cff}
-#hMissoes{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;min-height:32px;font-size:11.5px;letter-spacing:-.02em;-webkit-appearance:none;appearance:none}#hMissoes span{white-space:nowrap}#hMissoes .ico{flex:none;width:17px;height:17px}
-#hMissoes em{position:absolute;right:-8px;top:-8px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;background:#22b8a6;color:#fff;border:2px solid var(--borda);border-radius:10px;font-style:normal;font-size:11px;line-height:1}
+#hMissoes,#galGrupo{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;min-height:32px;font-size:11.5px;letter-spacing:-.02em;-webkit-appearance:none;appearance:none}#hMissoes span,#galGrupo span{white-space:nowrap}#hMissoes .ico,#galGrupo .ico{flex:none;width:17px;height:17px}
+#hMissoes em,#galGrupo em{position:absolute;right:-8px;top:-8px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;background:#22b8a6;color:#fff;border:2px solid var(--borda);border-radius:10px;font-style:normal;font-size:11px;line-height:1}
 #hMissoes.pronta{background:var(--ouro);color:var(--noite)}#hMissoes.pronta em{background:var(--carimbo);animation:chama 1s ease-in-out infinite}@keyframes chama{50%{transform:scale(1.22)}}
 #app:not(.vertical):not(.pc) #hDir{gap:5px}#app:not(.vertical):not(.pc) #hMini{width:66px;height:66px}
 /* versão nova: uma tira na parte de baixo do mapa; adiada, vira um selo no Menu */

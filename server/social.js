@@ -18,6 +18,7 @@ import { criarRua } from './rua.js';
 import { criarLoja } from './loja.js';
 import { premiarRaid } from '../engine/sessao.js';
 import { receberAstro, nomeDoAstro } from '../engine/raid.js';
+import { ehGaleria } from '../content/galeria.js';
 
 const nao = motivo => ({ ok: false, motivo });
 const MAX_MUNDO = 12, MAX_AMIGOS = 100, TURNO_MS = 60000;   // MAX_MUNDO: quantos podem estar online ao mesmo tempo no mundo único
@@ -301,7 +302,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
     // depois de cada pedido do dono: saiu de casa, a visita acaba; mexeu na casa, quem está vendo recebe a casa nova
     conferir(eu, metodo) { if (visitas.has(eu) && ![null, undefined, 'rua'].includes(hub.sessao(eu).j.sala)) V.sair(eu); if (!naCasa(eu).length) return; if (hub.sessao(eu).j.sala !== 'casa') return V.fechar(eu); if (['porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento'].includes(metodo)) for (const v of naCasa(eu)) hub.avisar(v, { t: 'visita.casa', visita: vistaCasa(eu) }); },
     // em que sala a pessoa aparece para os outros: cada casa é a de um dono
-    sala(id) { if (visitas.has(id)) return 'casa:' + visitas.get(id); const s = hub.sessao(id), q = s && s.j.sala; return q === 'casa' ? 'casa:' + id : q || null; },
+    sala(id) { if (visitas.has(id)) return 'casa:' + visitas.get(id); const s = hub.sessao(id), q = s && s.j.sala; return q === 'casa' ? 'casa:' + id : ehGaleria(q) ? q + ':' + s.j.galeria.grupo : q || null; },   // 0.9.0: nas Galerias, cada grupo tem as suas salas
   };
   const Rua = criarRua({ db, contas, hub, agora, rng, pub, amigos, bloqueio, V });   // 1.22
   // ---------- perfil (1.19) ----------

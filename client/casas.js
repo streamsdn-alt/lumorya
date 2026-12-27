@@ -1,6 +1,7 @@
 // O que acontece em cada balcão e em cada móvel das casas da Cidade do Farol. Regra da vila: toda porta abre para algo útil.
 // Quem muda o progresso continua sendo a Sessao (J.pedir); aqui é só conversa e tela.
 import { avisoDaMare } from './mundo/lugares.js';
+import { portaDasGalerias, usarGaleria } from './mundo/galeria.js';
 import { J, $, faixa, escolherInicial } from './jogo.js';
 import { escolher, painel } from './batalha/fluxo.js';
 import { abrirLoja, abrirMercado } from './comercio.js';
@@ -90,6 +91,8 @@ function emblemas() {
 }
 // móveis que fazem algo (os `usos` de content/interiores.js)
 export async function usarMovel(u) {
+  if (u.acao === 'galerias') return portaDasGalerias();
+  if (u.acao === 'galeria') return usarGaleria(u);
   if (u.acao === 'bestiario') return menu('best');
   if (u.acao === 'armazem') return J.jogador.time.length + J.jogador.armazem.length ? menu('time') : painel('Armazém', ['Vazio. Fale com a Anselma para escolher a sua primeira criatura.']);
   if (u.acao === 'curar') return J.jogador.time.length ? descansar() : faixa('Luz do farol', 'Fale com a Anselma primeiro');

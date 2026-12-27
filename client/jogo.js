@@ -37,6 +37,8 @@ import { diaReal, novoJogador, horaDoJogo, escuridao } from '../engine/jogador.j
 import { entidadesDosPontos, pontoPerto, rotuloDoPonto, usarPonto } from './mundo/pontos.js';
 import { luzesDaExploracao } from './mundo/exploracao.js';
 import { passoLugares } from './mundo/lugares.js';
+import { passoGaleria, entidadesDaGaleria } from './mundo/galeria.js';
+import { TAMANHO as GAL, CORREDORES } from '../content/galeria.js';
 import { aplicarObstaculos, livreMontado, soltarMonta, noChaoPerto, passoCaminhos, passoBotoes, montar, desenharMontado } from './mundo/caminhos.js';
 import { MONTARIA } from '../content/caminhos.js';
 import { sabeLevar } from '../engine/caminhos.js';
@@ -152,7 +154,7 @@ J.voltar = o => {
   const p = noChaoPerto(x, o.y, J.mundo.sala ? 2 : 40); if (!p) return false;
   [J.eu.x, J.eu.y] = p; J.eu.dir = o.dir || 0; J.regiao = null; J.carencia = Math.max(J.carencia || 0, 3); return true;   // três segundos de folga: ninguém volta direto para uma batalha
 };
-J.montar = montar;
+J.montar = montar; J.trocarSala = trocarSala;
 // sai da casa (se estiver em uma) e aparece no ponto pedido da ilha
 J.irPara = async (x, y) => { if (J.jogador.sala) await J.pedir('sairSala', [true]); J.chegar(x, y); };
 // a luz que cura também chega na porta do farol: com alguém ferido, o botão vira Curar (empurrar para cima continua entrando)
@@ -161,13 +163,13 @@ const curaNaPorta = (m, eu) => { if (m.sala || O.visita || !precisaDeCura()) ret
 const portaEm = (eu, raio) => J.mundo.portas.find(p => Math.abs(p.x * T - eu.x) < raio && eu.y > p.y * T + 2 && eu.y < p.y * T + 13) || null;
 // Entrar e sair: a porta abre, a tela escurece por 0,3 s e a sala troca. O pedido vai para a Sessao; a troca só acontece com o ok dela.
 const ABRE = 0.16, SOME = 0.12, ESCURO = 0.3;
-async function trocarSala(sala) {
+async function trocarSala(sala, pedido = null) {
   if (J.troca || J.modo !== 'mundo') return; if (!sala && O.visita) return sairDaVisita(); const de = J.jogador.sala;
   J.modo = 'troca'; J.rota = null; J.eu.andando = false; const tr = J.troca = { t: 0, porta: sala || de, ok: false, feita: false };
-  const r = await J.pedir(sala ? 'entrarSala' : 'sairSala', sala ? [sala] : []);
+  const r = await J.pedir(...(pedido || [sala ? 'entrarSala' : 'sairSala', sala ? [sala] : []]));
   if (!r.ok) { J.troca = null; J.modo = 'mundo'; J.eu.y += sala ? 3 : -4; faixa('Porta fechada', r.motivo); return; }
   if (r.sala === 'rua') await Promise.race([buscarRua(), new Promise(f => setTimeout(f, 900))]);   // 1.22: as casas dos amigos, antes de a rua aparecer
-  tr.ok = true; tocar('porta'); tr.aplicar = () => { usarMapa(); const m = J.mundo, casa = m.rua && de === 'casa' ? m.portas[0] : null; [J.eu.x, J.eu.y] = casa ? [casa.x * T, casa.y * T + 6] : m.sala ? naEntrada(m) : naFrenteDe(de); J.eu.dir = m.sala && !casa ? 3 : 0; const cid = REGIAO[J.ilha.cidade].nome; faixa(m.sala ? m.nome : cid, m.sala ? cid : 'Zona segura'); if (J.aoMudar) J.aoMudar(); };
+  tr.ok = true; tocar('porta'); tr.aplicar = () => { usarMapa(); const m = J.mundo, casa = m.rua && de === 'casa' ? m.portas[0] : null, veio = (SALAS[de] || {}).galeria || 0, volta = veio && m.sala === 'laboratorio' ? [2.5, 3.6] : veio > (m.galeria || 9) ? GAL.volta : null; [J.eu.x, J.eu.y] = volta ? volta.map(q => q * T) : casa ? [casa.x * T, casa.y * T + 6] : m.sala ? naEntrada(m) : naFrenteDe(de); J.eu.dir = m.sala && !casa && !volta ? 3 : 0; const cid = REGIAO[J.ilha.cidade].nome; faixa(m.sala ? m.nome : cid, m.galeria ? CORREDORES[m.sala].dica : m.sala ? cid : 'Zona segura'); if (J.aoMudar) J.aoMudar(); };
 }
 function passoTroca(dt) {
   const tr = J.troca; if (!tr) return; tr.t += dt;
@@ -238,12 +240,12 @@ function atualizarMundo(dt) {
     if (livre(eu.x, ny)) eu.y = ny;
     eu.dir = Math.abs(mx) > Math.abs(my) ? (mx < 0 ? 1 : 2) : (my < 0 ? 3 : 0); eu.vira = direcaoDoPasso(mx, my, eu.dir); eu.virou = eu.dir;
     eu.dist += Math.hypot(eu.x - x0, eu.y - y0);
-    if (Math.abs(eu.dist - (eu.pisada || 0)) > 22) { eu.pisada = eu.dist; if (!J.monta) tocar('passo_' + pisoDe(J.regiao && J.regiao.chao, dentro(m)), { vol: 0.6 }); }   // um passo a cada 22 pixels andados   // o quadro da caminhada avança pela distância andada, não pelo tempo
+    if (Math.abs(eu.dist - (eu.pisada || 0)) > 22) { eu.pisada = eu.dist; if (!J.monta) tocar('passo_' + pisoDe(m.galeria ? 'laje' : J.regiao && J.regiao.chao, m.galeria ? null : dentro(m)), { vol: 0.6 }); }   // um passo a cada 22 pixels andados   // o quadro da caminhada avança pela distância andada, não pelo tempo
     if (J.rota && Math.hypot(eu.x - x0, eu.y - y0) < v * 0.2 && (J.rota.parado += dt) > 0.4) J.rota = null;   // travou em alguma coisa: desiste
   }
   // portas: na rua, empurrar para cima em frente à porta entra; na sala, pisar na soleira sai
   if (m.sala && Math.floor(eu.x / T) === m.saida[0] && eu.y > m.saida[1] * T + 6) return trocarSala(null);
-  if (!dentro(m) && !J.monta && e.y < -0.35 && portaEm(eu, 7)) return trocarSala(portaEm(eu, 7).sala);
+  if ((!dentro(m) || m.galeria) && !J.monta && e.y < -0.35 && portaEm(eu, 7)) return trocarSala(portaEm(eu, 7).sala);
   const r = regiaoEm(J.mundo, Math.floor(eu.x / T), Math.floor(eu.y / T));
   if (O.visita) J.regiao = r; else if (r && r !== J.regiao) { J.regiao = r; J.selvagens = J.selvagens.filter(s => s.reg === r); J.pedir('entrarRegiao', [r.id]).then(q => { J.vivoJa = J.selvagensJa = true; if (q.nova && J.aoMudar) J.aoMudar(); }); }
   if (J.faixaT > 0 && (J.faixaT -= dt) <= 0) $('#faixa').hidden = true;
@@ -310,6 +312,7 @@ function desenhar(camFixa) {
   const passo = eu.andando ? quadroAndando(eu.dist) : quadroParado(J.tempo, 0, J.tempo - eu.parou > 5), folha = folhaPessoa(visualTreinador(eu.visual));
   const S = { constr, movel }, semTime = !J.jogador.time.length && !J.jogador.armazem.length, ferido = !m.sala && !O.visita && precisaDeCura(0.5);
   const ents = entidadesFixas(m, S, J.tempo, { semBarco: !!J.viagem, jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: (semTime || ferido) && !m.sala ? FAROL_DE[J.jogador.mapa] || 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
+  if (m.galeria) ents.push(...entidadesDaGaleria(J.tempo));
   const andantes = J.monta || J.viagem ? [] : [{ x: eu.x, y: eu.y, pinta: (c, x, y) => desenharPessoa(c, folha, x, y, viradoPara(eu), passo) }], lider = J.viagem ? null : liderAtual();   // quem deixa rastro e aparece refletido na água
   const alto = M => !M ? 33 : M.modo === 'voar' ? 62 : 40;   // onde ficam o nome e o balão de quem está montado
   if (J.viagem) ents.push(...entidadeDoBarco(J.tempo)); else ents.push({ y: eu.y + (J.monta && J.monta.modo === 'voar' ? 600 : 0), desenha: (c, ox, oy) => { if (J.monta) desenharMontado(c, folhaMontada(visualTreinador(eu.visual)), eu.x + ox, eu.y + oy, viradoPara(eu), J.monta, J.tempo, eu.visual.manto); else desenharPessoa(c, folha, eu.x + ox, eu.y + oy, viradoPara(eu), passo); eu.tela = { x: eu.x + ox, y: eu.y + oy - alto(J.monta), t: J.tempo }; } });   // tela: onde fica o balão do chat
@@ -436,8 +439,8 @@ function umQuadro(agora) {
     if (leve && !J.leve) J.leveEm = agora; J.leve = leve; EFEITOS.desliga = leve || calmo();
   }
   const dt = J.devPara ? 0 : Math.min(0.05, (agora - ultimo) / 1000 || 0); ultimo = agora; J.tempo += dt;   // devPara: congela o jogo para uma foto (só existe com ?dev)
-  passoOnline(dt); passoMoeda(J.tempo);
-  passoAudio({ abertura: !!O.portao, batalha: J.modo === 'batalha' && batalhaAtual() ? batalhaAtual().musica : null, regiao: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: J.jogador.sala || null });   // a música acompanha onde o lumeiro está
+  passoOnline(dt); passoMoeda(J.tempo); passoGaleria();
+  passoAudio({ abertura: !!O.portao, batalha: J.modo === 'batalha' && batalhaAtual() ? batalhaAtual().musica : null, regiao: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: J.mundo.galeria ? null : J.jogador.sala || null, ...(J.mundo.galeria ? { regiao: 'fenda' } : null) });   // a música acompanha onde o lumeiro está
   if (O.portao) desenhar();   // sem conta o jogo fica parado atrás da tela de entrada
   else if (J.modo === 'mundo') { atualizarMundo(dt); passoVida(dt); desenhar(); passoHud(dt); }
   else if (J.modo === 'viagem') { const cam = passoViagem(dt); passoVida(0); desenhar(cam); }

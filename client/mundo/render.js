@@ -19,7 +19,8 @@ export function desenharMundo(c, m, tiles, cam, vw, vh, tempo, ents = [], vida =
   const S = sol(hora), sombras = []; TILES = tiles;
   const T = tiles.T, x0 = Math.max(0, Math.floor(cam.x / T)), y0 = Math.max(0, Math.floor(cam.y / T)), x1 = Math.min(m.w - 1, Math.floor((cam.x + vw) / T)), y1 = Math.min(m.h - 1 + (m.marSul || 0), Math.floor((cam.y + vh) / T) + 2);
   const quadro = Math.floor(tempo * 2.5) % 3, lista = ents.slice(), ox = -Math.round(cam.x), oy = -Math.round(cam.y);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+  if (m.pintar) m.pintar(c, ox, oy);   // 0.9.0: as Galerias têm o chão pintado inteiro
+  for (let y = m.pintar ? y1 + 1 : y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (y >= m.h) {   // mar aberto além da borda sul do mapa (m.marSul): só água
       c.drawImage(tiles.cv, (quadro * tiles.V + Math.floor(hash2(x, y, 3) * tiles.V)) * T, tiles.pos.mar * T, T, T, x * T + ox, y * T + oy, T, T);
       if (y === m.h) { const cima = CHAO[m.chao[(y - 1) * m.w + x]]; if (cima !== 'agua' && cima !== 'mar') { c.drawImage(tiles.cv, tiles.F * T, tiles.pos[cima] * T, T, T, x * T + ox, y * T + oy, T, T); c.fillStyle = 'rgba(8,30,80,.28)'; c.fillRect(x * T + ox, y * T + oy + 3, T, 4); } }

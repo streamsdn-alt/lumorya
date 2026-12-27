@@ -1,5 +1,6 @@
 // Monta o mundo a partir das plantas aprovadas (content/mapas/) e do conteúdo das regiões. Sempre igual para a mesma semente, então cliente e servidor enxergam o mesmo mapa.
 import { MAPAS, MAPA_INICIAL, REGIOES } from '../content/regioes.js';
+import { CORREDORES, TAMANHO } from '../content/galeria.js';
 import { SALAS, SALA, MOVEIS } from '../content/interiores.js';
 import { MOBILIA } from '../content/casa.js';
 import { medidas, baseDe, usosDaCasa } from './casa.js';
@@ -203,7 +204,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
 // Uma sala de content/interiores.js, com a mesma forma de um mapa (o cliente anda e desenha do mesmo jeito). A região continua sendo a Cidade.
 // casa (1.19): a casa de um jogador (engine/casa.js). Com ela, a sala 'casa' sai com o tamanho, o piso, a parede e os móveis daquela pessoa.
 export function gerarSala(id, casa = null) {
-  const base = SALAS[id]; if (!base) throw new Error('Sala desconhecida: ' + id);
+  const base = SALAS[id]; if (!base) throw new Error('Sala desconhecida: ' + id); if (base.galeria) return gerarGaleria(id);
   const minha = id === 'casa' && casa, S = minha ? medidas(casa) : SALA, D = minha ? { ...base, piso: casa.piso, parede: casa.parede, tapete: null, moveis: [], usos: usosDaCasa(casa).filter(u => u.x != null) } : base;
   const parede = D.parede, rodape = parede.replace('parede', 'rodape');
   const { w, h } = S, n = w * h, chao = new Uint8Array(n), reg = new Uint8Array(n), obj = new Uint8Array(n), solido = new Uint8Array(n), trilha = new Uint8Array(n);
@@ -220,6 +221,15 @@ export function gerarSala(id, casa = null) {
   // a mobília é dada pela linha de baixo da base (onde encosta no chão); as estruturas guardam o canto de cima
   for (const e of estruturas) e.y = e.y - e.h + 1;
   return { id, sala: id, nome: D.nome, w, h, chao, reg, obj, solido, trilha, estruturas, npcs: D.npcs.map(p => ({ ...p })), pontos: [], portas: [], usos: (D.usos || []).map(u => ({ ...u })), cercados: D.cercados || [], mascote: D.mascote || null, saida: S.porta, entrada: S.entrada };
+}
+// 0.9.0: uma sala das Galerias. O chão e as peças são desenhados em client/mundo/galeria.js; aqui só onde se anda.
+function gerarGaleria(id) {
+  const D = SALAS[id], G = CORREDORES[id], { w, h, porta } = TAMANHO, n = w * h, chao = new Uint8Array(n), reg = new Uint8Array(n), solido = new Uint8Array(n);
+  reg.fill(REGIOES.findIndex(r => r.id === MAPAS.ilha1.cidade)); chao.fill(C.laje);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) solido[y * w + x] = (x > 0 && x < w - 1 && y > 2 && y < h - 1) || (x === porta[0] && y === porta[1]) ? 0 : 1;
+  for (const p of [...G.pecas.map(q => [q.tipo, q.x, q.y]), ...G.enfeites, ...(G.fogueira ? [['fogueira', ...G.fogueira]] : [])]) solido[p[2] * w + p[1]] = 1;
+  if (G.fonte) solido[G.fonte.y * w + G.fonte.x] = 1; if (G.guardiao) for (const dx of [-1, 0, 1]) solido[Math.floor(G.guardiao[1] - 0.5) * w + Math.floor(G.guardiao[0]) + dx] = 1;
+  return { id, sala: id, galeria: G.n, nome: D.nome, w, h, chao, reg, obj: new Uint8Array(n), solido, trilha: new Uint8Array(n), estruturas: [], npcs: [], pontos: [], portas: [], usos: [], cercados: [], mascote: null, saida: porta, entrada: TAMANHO.entrada };
 }
 export const ehSolido = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h || m.solido[ty * m.w + tx] === 1;
 export const regiaoEm = (m, tx, ty) => REGIOES[m.reg[ty * m.w + tx]] || null;

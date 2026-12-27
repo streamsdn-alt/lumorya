@@ -9,9 +9,9 @@ export const ultimaForma = m => ESPECIES[m.sp].formas.length - 1;   // 2 para qu
 
 export function atributos(m) {
   const F = forma(m), [hp, atk, def, spd] = F.base, k = (1 + 0.08 * (m.lv - 1)) * FASES[F.fase];
-  const v = m.chefe ? m.chefe.vida : 1, f = m.chefe ? m.chefe.forca : 1;   // chefes selvagens são reforçados
+  const v = m.chefe ? m.chefe.vida : 1, f = m.chefe ? m.chefe.forca : 1, d = (m.chefe && m.chefe.casca) || 1;   // chefes selvagens são reforçados
   const u = m.uni, z = m.af ? AFINIDADE.bonus : 1, q = i => (u ? 1 + (u[i] || 0) / 100 : 1) * z;   // a variação de cada criatura (engine/unico.js), em % por atributo; af: a luz dela é a da Afinidade do dono
-  return { hp: Math.round((hp * k + m.lv * 2) * v * q(0)), atk: Math.round(atk * k * f * q(1) * 10) / 10, def: Math.round(def * k * f * q(2) * 10) / 10, spd: Math.round(spd * k * q(3) * 10) / 10 };
+  return { hp: Math.round((hp * k + m.lv * 2) * v * q(0)), atk: Math.round(atk * k * f * q(1) * 10) / 10, def: Math.round(def * k * f * d * q(2) * 10) / 10, spd: Math.round(spd * k * q(3) * 10) / 10 };
 }
 // os golpes que ela já tem na forma em que está: 2 na primeira, 3 na segunda e 4 na última (os lendários nascem com os 4). Os Prismas ensinam um a mais.
 export const golpesDaForma = (sp, est) => ESPECIES[sp].formas.slice(0, est + 1).flatMap(f => f.aprende);

@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.8.8';
+export const VERSAO_JOGO = '0.9.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.9.0', data: '2026-12-27', itens: ['Galerias do Farol: cinco salas escuras embaixo do Farol, para acender uma a uma', 'A porta abre com a Fagulha do Farol, do Heitor Vigia', 'No fundo espera o Guardião: uma luta em três partes, com 12 fragmentos por dia', 'Dá para ir sozinho ou em até quatro: abra o grupo e quem estiver no Farol entra com você', 'Caiu? Você volta para a fogueira, com o caminho guardado até o dia virar'] },
   { versao: '0.8.8', data: '2026-12-27', itens: ['Menus novos: o Time mostra a criatura grande, no cenário da luz dela', 'Os seis do time numa fileira só, com vida e nível; golpes e botões na mesma tela', 'Armazém em quadros, com um botão para cada luz', 'Tudo cabe em uma tela também no navegador do celular'] },
   { versao: '0.8.7', data: '2026-12-27', itens: ['Os monstrinhos agora encaram o rival na batalha: revi todos, um por um', 'Nadar e Voar aparecem quando você tem a primeira criatura com esse poder', 'O mapa da ilha se revela por onde você passa; as pessoas aparecem só no minimapa', 'Os ninhos saíram: de vez em quando há um monstrinho desmaiado no mapa. Socorra e ele descansa na sua mochila', 'Os ovos que você já tinha viraram monstrinhos descansando, com as mesmas vitórias contadas'] },
   { versao: '0.8.6', data: '2026-12-27', itens: ['Dois bônus novos na captura: com 5% de vida, chance 25% maior; com 1%, ou só 1 ponto de vida, 50% maior', 'Os golpes de raio agora caem do céu'] },

@@ -11,7 +11,11 @@ export const TAM = 84, PES = 4;                                       // o quadr
 export const VISTAS = 'FDLEC';                                        // frente, diagonal de frente, lado, diagonal de costas, costas (todas olham para a esquerda)
 export const vistaDaDirecao = dir => 'FLLCDDEE'[dir] || 'F';          // na ordem das direções de pessoas.js
 export const espelhaVista = dir => dir === 2 || dir === 5 || dir === 7;
-export const temSprite = (sp, est = 0) => !!DADOS[`${sp}:${est}`];
+// 0.9.0: quem não é da Coleção e tem desenho próprio, de qualquer tamanho (o Guardião do Farol): sempre com os pés a PES pontos da borda de baixo
+const ESPECIAIS = new Map();
+export function porEspecial(sp, tela, medida) { ESPECIAIS.set(sp, { tela, medida }); }
+export const ehEspecial = sp => ESPECIAIS.has(sp);
+export const temSprite = (sp, est = 0) => ESPECIAIS.has(sp) || !!DADOS[`${sp}:${est}`];
 const formaCerta = (sp, est) => { let e = Math.max(0, est | 0); while (e > 0 && !temSprite(sp, e)) e--; return e; };   // forma fora da lista nunca derruba quem desenha
 const CADA = 96, quadros = new Map(), abertos = new Map();            // CADA é só o número de espécies, para a guarda não crescer sem fim
 // guarda com limite: o que não é usado há mais tempo sai primeiro (celular tem pouca memória)
@@ -25,12 +29,13 @@ function abrir(sp, est) {
 }
 export function pontosDaVista(sp, est, v) { if (!temSprite(sp, est)) return null; const a = abrir(sp, est); return { ...a.v[v], cores: a.cores, coresShiny: a.coresShiny }; }
 // largura, altura e linha das costas, sem abrir o desenho
-export function medidaDaVista(sp, est, v = 'F') { const d = DADOS[`${sp}:${formaCerta(sp, est)}`][0], i = VISTAS.indexOf(v) * 3; return { L: d[i], A: d[i + 1], topo: d[i + 2] }; }
+export function medidaDaVista(sp, est, v = 'F') { if (ESPECIAIS.has(sp)) return ESPECIAIS.get(sp).medida; const d = DADOS[`${sp}:${formaCerta(sp, est)}`][0], i = VISTAS.indexOf(v) * 3; return { L: d[i], A: d[i + 1], topo: d[i + 2] }; }
 // os números das cores num quadro (0 = vazio). quadro: 0 a 7 parado; anda: 0 a 3 andando; jeito: só para quem voa montado
 export function pontosDoQuadro(sp, est, quadro = 0, anda = null, v = 'F', jeito = null) { const p = abrir(sp, est).v[v]; return mover(p, { sp, est, v, quadro: quadro & 7, anda, jeito: jeito || jeitoDeAndar(sp, est) }, TAM, PES); }
 
 const tela = () => Object.assign(document.createElement('canvas'), { width: TAM, height: TAM });
 export function spriteCriatura(sp, est, shiny, quadro = 0, anda = null, v = 'F', jeito = null) {
+  if (ESPECIAIS.has(sp)) return ESPECIAIS.get(sp).tela(est);
   const e = formaCerta(sp, est);
   return daGuarda(quadros, `${sp}:${e}:${shiny ? 1 : 0}:${v}${quadro & 7}:${anda}:${jeito || ''}`, 420, () => {
     const g = pontosDoQuadro(sp, e, quadro, anda, v, jeito), a = abrir(sp, e), cor = shiny ? a.coresShiny : a.cores, cv = tela(), c = cv.getContext('2d'), im = c.createImageData(TAM, TAM), d = im.data;
@@ -50,7 +55,7 @@ const mantos = new Map();
 export const TOM = { '-2': 'rgba(60,110,255,.17)', '-1': 'rgba(60,110,255,.08)', 1: 'rgba(255,150,40,.09)', 2: 'rgba(255,150,40,.18)' };
 const MARCAS = [null, ['..a..', 'aaaaa', '.aaa.', '.a.a.'], ['aa.aa', 'aaaaa', '.aaa.', '..a..'], ['.aa', 'aa.', 'aa.', '.aa']];
 export function spriteDe(m, quadro = 0, anda = null, v = 'F', jeito = null) {
-  const base = spriteCriatura(m.sp, m.est, m.shiny, quadro, anda, v, jeito), tom = tomDe(m), marca = 'FDL'.includes(v) ? marcaDe(m) : 0; if (!tom && !marca) return base;
+  const base = spriteCriatura(m.sp, m.est, m.shiny, quadro, anda, v, jeito), tom = ESPECIAIS.has(m.sp) ? 0 : tomDe(m), marca = ESPECIAIS.has(m.sp) ? 0 : 'FDL'.includes(v) ? marcaDe(m) : 0; if (!tom && !marca) return base;
   return daGuarda(quadros, `${m.sp}:${m.est}:${m.shiny ? 1 : 0}:${v}${quadro & 7}:${anda}:${jeito || ''}:u${tom}:${marca}`, 420, () => {
     const cv = tela(), c = cv.getContext('2d'); c.drawImage(base, 0, 0); c.globalCompositeOperation = 'source-atop';
     if (tom) { c.fillStyle = TOM[tom]; c.fillRect(0, 0, TAM, TAM); }
@@ -59,7 +64,7 @@ export function spriteDe(m, quadro = 0, anda = null, v = 'F', jeito = null) {
   });
 }
 // a pilha que o desenho de frente ocupa no quadro, com a folga do movimento
-export function caixaDaForma(sp, est) { const { L, A } = medidaDaVista(sp, est), w = Math.min(TAM, L + 6), h = Math.min(TAM - PES + 1, A + 5); return { x: Math.round((TAM - w) / 2), y: TAM - PES + 1 - h, w, h }; }
+export function caixaDaForma(sp, est) { if (ESPECIAIS.has(sp)) { const s = ESPECIAIS.get(sp).tela(est); return { x: 24, y: 0, w: s.width - 40, h: s.height }; } const { L, A } = medidaDaVista(sp, est), w = Math.min(TAM, L + 6), h = Math.min(TAM - PES + 1, A + 5); return { x: Math.round((TAM - w) / 2), y: TAM - PES + 1 - h, w, h }; }
 
 // quem quer saber onde cada criatura foi desenhada (o brilho do mapa) se liga aqui
 export const ACENDE = { fn: null };

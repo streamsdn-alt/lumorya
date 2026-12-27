@@ -4,6 +4,7 @@ import { CRIATURAS as DO_DOCUMENTO } from './dados.js';
 import { ASTROS } from './astros.js';
 import { INICIAIS } from './regras.js';
 import { REGIOES } from './regioes.js';
+import { GUARDIAO, GOLPES_DO_GUARDIAO } from './galeria.js';
 import { EM_BREVE } from './desafios.js';
 const CRIATURAS = [...DO_DOCUMENTO, ...ASTROS];
 const ABERTAS = [...REGIOES.filter(r => !EM_BREVE.includes(r.id)).map(r => r.nome), 'Ruínas Violeta'];   // as Ruínas têm duas partes: Altas e Fundas
@@ -26,6 +27,9 @@ export const ESPECIES = Object.fromEntries(CRIATURAS.map(c => [c.id, {
   formas: c.fases.map((nome, i) => ({ nome, base: c.base, fase: c.fases.length === 1 ? 2 : i, aprende: c.fases.length === 1 ? [0, 1, 2, 3].map(k => `${c.id}_${k}`) : [[0, 1], [2], [3]][i].map(k => `${c.id}_${k}`), desc: frase(c.visual[i] || c.visual[0]) })),
   golpes: c.golpes.map((g, k) => [`${c.id}_${k}`, g.nivel]),
 }]));
+// 0.9.0: o Guardião do Farol luta, mas não é criatura da Coleção: fica fora de toda lista (não se captura, não se vende, não conta para nada)
+Object.defineProperty(ESPECIES, GUARDIAO, { enumerable: false, value: { el: 'dourada', esp: 'Tanque', raridade: 'lendario', foraDaColecao: true, personalidade: '', habitat: 'Galerias do Farol', golpes: [],
+  formas: ['acesa', 'apagada', 'furia'].map(() => ({ nome: 'Guardião', base: [90, 21, 17, 15], fase: 2, aprende: GOLPES_DO_GUARDIAO.slice(0, 3).map(g => g[0]), desc: 'Pedra antiga com uma lanterna no peito.' })) } });
 export const tiposDe = sp => ESPECIES[sp] ? [ESPECIES[sp].el] : [];
 export const ilhaDe = sp => (ESPECIES[sp] && ESPECIES[sp].ilha) || 1;
 export const ehLendario = sp => !!ESPECIES[sp] && ESPECIES[sp].raridade === 'lendario';

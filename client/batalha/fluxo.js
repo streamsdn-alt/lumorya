@@ -332,6 +332,7 @@ async function animar(ev) {
     }
     else if (e.t === 'troca') { a.s = 0; semSinais(a); telas(); await soltar(l); grito(ativo(B.s, l).sp, ativo(B.s, l).est); await dizer(l ? `${nomeDe(ativo(B.s, l), l)} entrou!` : `${nomeDe(ativo(B.s, l), l)}, é com você!`, 520); }
     else if (e.t === 'anuncio') await dizer(e.txt, 700);
+    else if (e.t === 'guardiao') { tocar(e.est === 2 ? 'protege' : 'status'); if (!FX.calmo) A.clarao = Math.max(A.clarao, e.est === 2 ? 0.45 : 0.2); estouro(P.ini.x, P.ini.y - 70, e.est === 1 ? '#8fa2d8' : '#ffd86a', e.est === 2 ? 26 : 12, 90); await dizer(e.txt, 1300); }   // 0.9.0
     else if (e.t === 'fuga') { tocar(e.ok ? 'fuga' : 'nao'); await dizer(e.ok ? 'Você escapou em segurança!' : 'Não deu para fugir!', 600); }
     if (!B) return; telas();
   }
@@ -473,7 +474,7 @@ async function fim(f) {
     if (casa) J.noFarol();   // acorda dentro do farol
     B = null; fecharTela(); J.carencia = 2.5; J.vivoJa = true; J.modo = 'mundo'; if (J.aoMudar) J.aoMudar();
   });
-  if (casa) faixa('Farol', 'Time recuperado');
+  if (casa) faixa(J.jogador.sala === 'gal4' ? 'Fogueira' : 'Farol', 'Time recuperado');
   for (const q of f.missoes || []) if (MISSAO[q.id]) avisar(q.n >= q.total ? `Missão pronta: ${MISSAO[q.id].titulo}` : `${MISSAO[q.id].titulo}: ${q.n} de ${q.total}`, q.n >= q.total ? 'exclama' : 'diario');   // o progresso das missões aparece como aviso no mapa
   if (res) res(f);
 }

@@ -1,6 +1,6 @@
-# Proposta de dungeon: Galerias do Farol
+# Galerias do Farol
 
-Só proposta. Nada disto está no jogo e nenhuma regra do documento muda. Os números são valores de teste.
+No jogo desde a 0.9.0 (aprovada em 27/12/2026). Os números são valores de teste e ficam em `content/galeria.js`; as regras, em `engine/galeria.js`. As condições abaixo são provadas em `tests/v090.test.js`, e `tools/galerias.mjs` (sala por sala) e `tools/galerias2.mjs` (em dupla) jogam tudo no navegador.
 
 **Ideia:** embaixo do Farol há galerias antigas e sem luz. O jogador entra com a Lumbra e reacende sala por sala. É o único lugar onde a lanterna resolve caminho, não só captura.
 

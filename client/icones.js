@@ -117,7 +117,7 @@ for (const [l, L] of Object.entries(ELEMENTOS)) { ICONE_DO_ITEM[`prisma_${l}`] =
 for (const k of Object.keys(ICONE_DO_ITEM)) if (!ITENS[k]) delete ICONE_DO_ITEM[k];
 export const NEUTRO = '#b8a98c';
 // Golpes de luz plena (custo 7 ou mais): ganham moldura dourada e a entrada especial na batalha.
-export const ehSupremo = id => { const h = HABILIDADES[id]; return !!h && h.custo >= 7; };
+export const ehSupremo = id => { const h = HABILIDADES[id]; return !!h && (h.custo >= 7 || !!h.supremo); };
 // marca: 0 = golpe leve · 1 = forte (custo 4 a 6: um brilho no canto) · 2 = supremo (dois brilhos). Assim dois golpes com o mesmo desenho não ficam iguais.
 export const iconeDoGolpe = id => { const h = HABILIDADES[id]; return { nome: desenhoDoGolpe(h), cor: h && h.el ? ELEMENTOS[h.el].cor : NEUTRO, marca: !h ? 0 : h.custo >= 7 ? 2 : h.custo >= 4 ? 1 : 0 }; };
 

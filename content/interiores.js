@@ -1,10 +1,12 @@
 // Interiores: as salas atrás de cada porta da Cidade do Farol. Regra da vila: casa sem função não existe.
 // A tela é vertical, então as salas são altas: 9×12 tiles de piso, mais as paredes (grade de 11×15).
 // Posições em tiles da grade da sala: x de 1 a 9 e y de 2 a 13 são piso; as linhas 0 e 1 são a parede do fundo; a porta fica embaixo, no meio.
+import { CORREDORES } from './galeria.js';
 export const SALA = { w: 11, h: 15, porta: [5, 14], entrada: [5.5, 13.4] };
 
 // Mobília: [largura, altura] da base em tiles. `parede`: fica na parede do fundo (não ocupa piso). `chao`: enfeite de piso, dá para pisar.
 export const MOVEIS = {
+  porta_galerias: { w: 3, h: 1, parede: true },
   balcao: { h: 1 }, prateleira: { w: 3, h: 1, parede: true }, vitrine: { w: 2, h: 1 }, caixas: { w: 1, h: 1 }, barril: { w: 1, h: 1 }, planta: { w: 1, h: 1 },
   cercado: { w: 3, h: 2 }, feno: { w: 1, h: 1 }, saco: { w: 1, h: 1 }, quadro_patas: { w: 3, h: 1, parede: true },
   bancada: { w: 3, h: 1, parede: true }, estante: { w: 2, h: 1, parede: true }, mesa_iniciais: { w: 3, h: 1 }, telescopio: { w: 1, h: 1 }, atril: { w: 1, h: 1 }, lousa: { w: 3, h: 1, parede: true },
@@ -17,6 +19,8 @@ const v = (pele, cabelo, roupa, calca, extra) => ({ pele, cabelo, roupa, calca, 
 // npcs: x, y = centro dos pés · conversa: tile de onde se fala (na frente do balcão) · usos: mobília que faz algo (rotulo no botão de ação)
 // mapa: a ilha da porta · todas: a porta existe nas duas ilhas (a Rua das Casas e a casa de cada um)
 export const SALAS = {
+  // 0.9.0: as Galerias, embaixo do Farol. O desenho e as peças estão em content/galeria.js; aqui só o que toda sala tem
+  ...Object.fromEntries(Object.entries(CORREDORES).map(([id, g]) => [id, { nome: g.nome, mapa: 'ilha1', galeria: g.n, piso: 'laje', parede: 'parede', moveis: [], npcs: [] }])),
   loja: {
     nome: 'Loja do Nico', mapa: 'ilha1', servico: 'loja', balcao: 'no balcão do Nico', piso: 'assoalho', parede: 'parede', tapete: [4, 6, 3, 6],
     moveis: [['prateleira', 1, 1], ['prateleira', 4, 1], ['prateleira', 7, 1], ['balcao', 2, 3, 7], ['barril', 1, 3], ['caixas', 9, 3], ['vitrine', 1, 7], ['vitrine', 8, 7], ['caixas', 1, 10], ['barril', 9, 10], ['planta', 1, 13], ['planta', 9, 13]],
@@ -32,9 +36,9 @@ export const SALAS = {
   // O farol: a Anselma entrega a Lumbra, a luz cura o time de graça e o armazém fica aqui. É para onde o jogador volta quando perde.
   laboratorio: {
     nome: 'Farol', mapa: 'ilha1', servico: 'enfermaria', piso: 'assoalho', parede: 'parede', tapete: [4, 8, 3, 3],
-    moveis: [['estante', 1, 1], ['quadro_serra', 4, 1], ['estante', 8, 1], ['mesa_iniciais', 4, 5], ['telescopio', 9, 3], ['atril', 1, 6], ['planta', 1, 3], ['terminal', 9, 9], ['maquina_cura', 8, 6, 2], ['planta', 1, 13], ['planta', 9, 13]],
+    moveis: [['porta_galerias', 1, 1], ['quadro_serra', 4, 1], ['estante', 8, 1], ['mesa_iniciais', 4, 5], ['telescopio', 9, 3], ['atril', 1, 6], ['terminal', 9, 9], ['maquina_cura', 8, 6, 2], ['planta', 1, 13], ['planta', 9, 13]],
     npcs: [{ id: 'jean', nome: 'Anselma', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 6], visual: v('#f0c8a8', '#f4f4f8', '#ffc93c', '#5b6470', { cabeloTipo: 'tranca', roupaTipo: 'casaco', detalhe: '#e0a020', olho: '#9aa8b4', sapato: '#3b5a8c', acao: 'anota' }), fala: 'Anselma: Encoste numa criatura para batalhar. Quanto menos vida ela tiver, mais fácil a Lumbra segura.' }],
-    usos: [{ id: 'atril', rotulo: 'Coleção', x: 2, y: 6, alvo: [1, 6], acao: 'bestiario' }, { id: 'luz', rotulo: 'Descansar', x: 8, y: 7, alvo: [8, 6, 2, 1], acao: 'curar' }, { id: 'terminal', rotulo: 'Armazém', x: 8, y: 9, alvo: [9, 9], acao: 'armazem' }],
+    usos: [{ id: 'galerias', rotulo: 'Galerias', x: 2, y: 2, alvo: [1, 1, 3, 2], acao: 'galerias' }, { id: 'atril', rotulo: 'Coleção', x: 2, y: 6, alvo: [1, 6], acao: 'bestiario' }, { id: 'luz', rotulo: 'Descansar', x: 8, y: 7, alvo: [8, 6, 2, 1], acao: 'curar' }, { id: 'terminal', rotulo: 'Armazém', x: 8, y: 9, alvo: [9, 9], acao: 'armazem' }],
   },
   oficina: {
     nome: 'Oficina da Iolanda', mapa: 'ilha1', servico: 'oficina', balcao: 'no balcão da Iolanda', piso: 'assoalho_escuro', parede: 'parede', tapete: [4, 6, 3, 5],

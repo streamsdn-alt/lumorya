@@ -2,6 +2,7 @@
 // Cada móvel devolve { q: [quadros], sobe?, frente?, fundo?, chao?, luz? }. A base do desenho encosta no pé da área que ele ocupa; `sobe` levanta o que fica na parede.
 // Tudo aqui é medido em pontos do desenho (dois por pixel do mundo); só `sobe`, `luz` e `janelas` são em pixels do mundo. e.cor = cor escolhida, e.g = lado.
 import { cercadoFechado } from './cercado.js';
+import { pecaDaGaleria } from './galeria.js';
 import { arte, dados, telaDe, quadro, quadros, espelha, tinta, chamas, hex, luzDe } from './arte.js';
 import { DESAFIADORES } from '../../content/desafios.js';
 import { ELEMENTOS } from '../../content/regras.js';
@@ -45,6 +46,8 @@ const semLabareda = (ate, base) => c => { const im = c.getImageData(0, 0, c.canv
 export const fogueira = () => comFogo('fogueira', 14, 0, 16, 20, semLabareda(18, 9));
 
 const DES = {
+  // 0.9.0: a porta das Galerias, no Farol: fechada até a Fagulha do Heitor
+  porta_galerias: (e, sala, jog) => { const aberta = !!(jog && jog.fagulhas && jog.fagulhas.farol), s = pecaDaGaleria(aberta ? 'porta_aberta' : 'porta'); return { chave: s ? +aberta : 'x', q: [quadro(90, 92, c => { if (s) c.drawImage(s, Math.round(45 - s.width / 2), 0); })] }; },
   // ---------- lojas e salas ----------
   balcao: (e, sala) => ({ q: [balcao(e.w * 32, NO_BALCAO[sala] || [[bule, -24]])] }),
   prateleira: (e, sala) => ({ q: [sala === 'atelie' ? lado('costura', 'comoda') : e.x % 2 ? lado('estante_pocao', 'prateleira') : lado('prateleira', 'estante_pocao')] }), vitrine: so('vitrine'),
@@ -120,7 +123,7 @@ export function criarMoveis() {
   // e: estrutura da sala · sala: id da sala · jog: progresso (a estante de troféus e o quadro de emblemas mudam com ele)
   return (e, sala, jog) => {
     const fn = DES[e.tipo]; if (!fn) return null;
-    if (e.tipo === 'trofeus' || e.tipo === 'emblemas') { const d = fn(e, sala, jog), k = e.tipo + d.chave; if (!cache.has(k)) cache.set(k, d); return cache.get(k); }
+    if (e.tipo === 'trofeus' || e.tipo === 'emblemas' || e.tipo === 'porta_galerias') { const d = fn(e, sala, jog), k = e.tipo + d.chave; if (!cache.has(k)) cache.set(k, d); return cache.get(k); }
     const par = e.tipo === 'prateleira' || e.tipo === 'caixas' ? e.x % 2 : '', k = `${e.tipo}:${e.w}:${e.h}:${e.tipo === 'balcao' ? sala : par + (e.tipo === 'prateleira' ? sala : '')}:${e.g || 0}:${e.cor || 0}`; if (!cache.has(k)) cache.set(k, pronto(e, fn(e, sala, jog))); return cache.get(k);
   };
 }
