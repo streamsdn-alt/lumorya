@@ -14,7 +14,9 @@ test('brilho: só peças que existem, com valores entre 0 e 1; a noite brilha ma
 });
 test('luz é só desenho: o motor e o servidor não usam content/luz.js', () => { for (const d of ['engine', 'server']) for (const a of fs.readdirSync(d)) if (/\.m?js$/.test(a)) assert.ok(!/content\/luz|mundo\/(brilho|feixe|cor)\.js/.test(fs.readFileSync(`${d}/${a}`, 'utf8')), a); });
 test('músicas: cada faixa nova tem prompt em docs, e sem o arquivo o jogo toca a parecida', () => {
+  if (fs.existsSync('docs')) {   // a pasta docs não vai para o servidor
   const p = fs.readdirSync('docs/musicas-ace-step').map(a => [a.slice(3, -5), JSON.parse(fs.readFileSync('docs/musicas-ace-step/' + a, 'utf8'))]); assert.equal(p.length, 18);
   for (const [id, o] of p) { assert.ok(FAIXAS[id], id); assert.match(o.lyrics, /^\[Instrumental\]/); assert.ok(!/\bbpm\b/i.test(o.caption), id); assert.ok(o.bpm >= 60 && o.bpm <= 180 && o.duration >= 30 && o.duration <= 120, id); }
+  }
   assert.equal(faixaPara({ batalha: 'lendario' }).faixa, 'lendario'); assert.equal(faixaPara({ batalha: 'lendario' }, n => n.endsWith('selvagem')).faixa, 'selvagem'); assert.equal(faixaPara({ abertura: true, regiao: 'vila' }).faixa, 'abertura'); assert.equal(faixaPara({ abertura: true }, n => n.endsWith('/vila')).faixa, 'vila'); assert.ok(PARECIDA.vitral.length);
 });
