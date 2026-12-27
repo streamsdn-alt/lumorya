@@ -8,13 +8,14 @@ import { tamanhoDe } from '../../engine/unico.js';
 import { desenharFundo, desenharFrente, vidaDaPintura, corDoTablado, FUNDO } from './fundo.js';
 import { desenharPintura, encaixe, temPintura } from './pintura.js';
 import { desenharFeixe, desenharLumeiro } from './captura.js';
+import { desenharSombra, desenharNucleo, desenharAnel } from './sombra.js';
 import { FX, passoEfeitos, desenharEfeitos, tremorAgora, zerarEfeitos, CONDICOES, desenharCondicao, desenharEscudo, desenharCansaco } from './efeitos.js';
 
 // A: estado das animações. dx/dy = deslocamento, s = escala (0 some), sx/sy = estica e achata, pisca = tempo piscando, branco = tempo pintada de branco (o acerto)
 // 1.16: rot = inclinação em radianos, em torno dos pés (o tranco do acerto, o tombo do desmaio) · alfa = opacidade · vulto = segundos deixando vultos para trás (o bote)
 // cond = a condição que o corpo mostra (id de STATUS, ou nada) · escudo = protegido · fraca = vida baixa. Quem liga e desliga é o fluxo, evento por evento.
 const novo = () => ({ dx: 0, dy: 0, s: 1, sx: 1, sy: 1, rot: 0, alfa: 1, pisca: 0, branco: 0, vulto: 0, rastro: [], luz: 0, cond: null, escudo: false, fraca: false });
-export const A = { meu: novo(), ini: novo(), luz: null, bola: null,   // luz: a captura em cena (captura.js) · bola: a luz de quem está entrando { x, y, cor }
+export const A = { meu: novo(), ini: novo(), luz: null, bola: null, sombra: 0, nucleo: 0, corNucleo: '#ffe07a', anel: null,   // luz: a captura em cena (captura.js) · bola: a luz de quem está entrando { x, y, cor }
   parts: [], nums: [], clarao: 0, evo: null, t: 0, cam: { z: 0, alvo: 0, x: 0, y: 0 } };   // cam (1.18): aproximação da câmera e para onde ela olha · luz = vira uma silhueta clara (entrada de lendário, captura) · evo: { sp, de, para, prismático, t } = evolução em cena · t = relógio da cena (para no acerto)
 let evoTela = null;
 // Área da cena que fica à vista, em pixels do jogo: deitado, a metade esquerda (o painel cobre a direita); em pé, o topo (o painel cobre embaixo).
@@ -39,7 +40,7 @@ function tamanhoNaCena(m, lado) { if (ehEspecial(m.sp)) return Math.min(0.96, (p
 // aproxima a câmera de um ponto (z = quanto; 0 volta) · tranco: um empurrão rápido no golpe forte. Com "reduzir animações" a câmera fica parada.
 export function camera(z, x, y) { const k = A.cam; k.alvo = FX.calmo ? 0 : z; if (x != null) { k.x = x; k.y = y; } }
 export function tranco(z, x, y) { if (FX.calmo) return; const k = A.cam; k.z = Math.max(k.z, z); k.x = x; k.y = y; }
-export function resetCena() { Object.assign(A.meu, novo(), { s: 0 }); Object.assign(A.ini, novo(), { s: 0 }); A.luz = A.bola = null; A.evo = null; A.parts.length = A.nums.length = 0; A.clarao = 0; A.cam = { z: 0, alvo: 0, x: 0, y: 0 }; zerarEfeitos(); }
+export function resetCena() { Object.assign(A.meu, novo(), { s: 0 }); Object.assign(A.ini, novo(), { s: 0 }); A.luz = A.bola = A.anel = null; A.sombra = A.nucleo = 0; A.evo = null; A.parts.length = A.nums.length = 0; A.clarao = 0; A.cam = { z: 0, alvo: 0, x: 0, y: 0 }; zerarEfeitos(); }
 export function estouro(x, y, cor, n, v = 60) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = v * (0.4 + Math.random()); A.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - v * 0.6, cor, vida: 0.35 + Math.random() * 0.4, t: 0 }); } }
 // número que sobe da criatura. o.g = grande (golpe crítico) · o.rot = palavra curta por cima (CRÍTICO!, VANTAGEM, FRACO)
 export function numero(x, y, txt, cor, o = {}) { A.nums.push({ x, y, txt, cor, t: 0, g: !!o.g, rot: o.rot || '', corRot: o.corRot || '#ffc93c' }); if (A.nums.length > 12) A.nums.shift(); }
@@ -108,7 +109,7 @@ function criatura(c, m, p, a, espelha, dt, real) {
 // dt = tempo do jogo neste quadro (zero numa foto congelada). No acerto a cena para por um instante: o relógio dela (A.t) não anda.
 export function desenharCena(c, vw, VH, B, tempo, real) {
   const f = FUNDO[B.regiao] || FUNDO.campo, id = FUNDO[B.regiao] ? B.regiao : 'campo', P = posicoes(), hz = P.ini.y - 16;
-  if (id === 'galeria' || id === 'salao') B.hora = 0.5;   // debaixo da terra não há dia nem noite: vale a luz da pintura
+  if (id === 'galeria' || id === 'salao' || id === 'torre') B.hora = 0.5;   // debaixo da terra não há dia nem noite: vale a luz da pintura
   A.hora = B.hora; const dt = FX.pare > 0 ? 0 : real; A.t += dt; passoEfeitos(dt, real);
   const [tx, ty] = tremorAgora(tempo);
   const pintada = lugar && desenharPintura(c, id, Q, vw, VH, B.hora);
@@ -119,11 +120,14 @@ export function desenharCena(c, vw, VH, B, tempo, real) {
   if (pintada) { desenharPintura(c, id, Q, vw, VH, B.hora); vidaDaPintura(c, vw, id, P.ini.y - 30, A.t, B.hora, FX.calmo); }
   else desenharFundo(c, vw, VH, id, hz, Q.h, A.t, B.hora, pan, FX.calmo);
   const chao = [0, 0, 0, 0, corDoTablado(id, B.hora)]; if (!pintada) { tablado(c, P.ini.x, P.ini.y, chao); tablado(c, P.meu.x, P.meu.y, chao, 1.22); }
+  if (A.sombra) desenharSombra(c, P.ini, A.sombra, A.t, P.k, false);
   criatura(c, B.s.lados[1].time[B.s.lados[1].ativo], P.ini, A.ini, false, dt, real);
   if (!A.evo) criatura(c, B.s.lados[0].time[B.s.lados[0].ativo], P.meu, A.meu, true, dt, real);
   desenharFrente(c, vw, Q.x0 > 0 ? VH : Q.h, id, A.t, B.hora, pan, FX.calmo, pintada);
   if (FX.escuro > 0.01) { c.fillStyle = `rgba(12,8,28,${FX.escuro.toFixed(3)})`; c.fillRect(-8, -8, vw + 16, VH + 16); }   // a tensão da captura: a tela escurece e só o feixe fica claro
+  if (A.anel) desenharAnel(c, P.ini, A.anel, A.t, P.k);
   if (A.luz) { desenharFeixe(c, A.luz, P, A.t); if (A.ini.s > 0.05 && FX.escuro > 0.05) { c.save(); c.globalAlpha = 0.75; criatura(c, B.s.lados[1].time[B.s.lados[1].ativo], P.ini, A.ini, false, 0, 0); c.restore(); } desenharLumeiro(c, A.luz, P, A.t); }
+  if (A.sombra) desenharSombra(c, P.ini, A.sombra, A.t, P.k, true); if (A.nucleo) desenharNucleo(c, { x: P.ini.x + A.ini.dx, y: P.ini.y + A.ini.dy }, A.nucleo, A.t, P.k, A.corNucleo);
   if (A.bola) { const { x, y, cor } = A.bola, g = c.createRadialGradient(x, y, 1, x, y, 17); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, cor); g.addColorStop(1, 'rgba(255,255,255,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - 17, y - 17, 34, 34); c.restore(); c.fillStyle = '#ffffff'; c.fillRect(Math.round(x) - 3, Math.round(y) - 4, 6, 8); c.fillRect(Math.round(x) - 4, Math.round(y) - 3, 8, 6); }
   desenharEfeitos(c, A.t);
   for (let i = A.parts.length - 1; i >= 0; i--) { const p = A.parts[i]; p.t += dt; if (p.t > p.vida) { A.parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt; c.fillStyle = p.cor; c.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }

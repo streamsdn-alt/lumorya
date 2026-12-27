@@ -17,7 +17,7 @@ function lutar(s, max = 300) {   // usa sempre o melhor golpe disponível; troca
   return r;
 }
 test('sessão: pedidos fora da lista ou malformados são recusados sem derrubar nada', () => {
-  const s = nova(); s.chamar('escolherInicial', ['mulbi']);
+  const s = nova(); s.escolherInicial('mulbi');
   for (const m of ['fim', 'abrir', 'constructor', 'registrar', '__proto__', 'j']) assert.equal(s.chamar(m, []).ok, false, m);
   for (const a of [[null], [{}], [{ t: 'hab' }], ['x'], []]) assert.equal(s.chamar('turno', a).ok, false);
   assert.equal(s.chamar('comprarItem', ['pocao', 1e9]).ok, false); assert.equal(s.chamar('equipar', [s.j.time[0].id, 'x']).ok, false);

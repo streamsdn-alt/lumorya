@@ -1,4 +1,4 @@
-// Aba Mapa (regiões, portais e o que acontece hoje) e a chave Conquistas do Diário.
+// Aba Mapa (regiões, prismas e o que acontece hoje) e a chave Conquistas do Diário.
 import { J, faixa } from './jogo.js';
 import { ilhaRevelada, marcas, forma, MARCAS } from './mapa.js';
 import { REGIOES } from '../content/regioes.js';
@@ -13,7 +13,7 @@ import { O } from './online.js';
 import { telaDaCaca } from './caca.js';
 import { CLIMA } from '../content/clima.js';
 
-import { portaisNoMapa } from './mundo/caminhos.js';
+import { prismasNoMapa } from './mundo/pontos.js';
 import { el, botao, barra, elIcone, recolhido } from './ui.js';
 
 function mapa(L, D, fechar) {
@@ -21,8 +21,8 @@ function mapa(L, D, fechar) {
   c.imageSmoothingEnabled = false; c.drawImage(ilhaRevelada(m, jog), 0, 0, cv.width, cv.height);
   const porta = sala => m.portas.find(p => p.sala === sala || (p.sala === 'rua' && String(sala).startsWith('casa'))) || { x: m.inicio.x, y: m.inicio.y };   // quem está dentro de uma casa aparece na porta dela
   const V = J.vivo, agora = V ? V.agora + (J.tempo - V.em) * 1000 : 0, bosses = V ? V.bosses.filter(b => !b.venci && b.ate > agora) : [], falta = t => { const n = Math.max(1, Math.ceil((t - agora) / 60000)); return n + ' min'; };
-  marcas(c, m, jog.sala ? porta(jog.sala) : { x: J.eu.x / 16, y: J.eu.y / 16 }, [], portaisNoMapa(m), (x, y) => [x * E, y * E], 9);
-  const leg = el('div', 'mleg'); for (const [qual, nome] of [['voce', 'Você'], ['portal', 'Portal']]) { const s = el('span'), q = Object.assign(document.createElement('canvas'), { width: 26, height: 26 }); forma(q.getContext('2d'), qual, 13, 13, 8, MARCAS[qual]); s.append(q, document.createTextNode(nome)); leg.append(s); }
+  marcas(c, m, jog.sala ? porta(jog.sala) : { x: J.eu.x / 16, y: J.eu.y / 16 }, [], prismasNoMapa(m), (x, y) => [x * E, y * E], 9);
+  const leg = el('div', 'mleg'); for (const [qual, nome] of [['voce', 'Você'], ['portal', 'Prisma de energia']]) { const s = el('span'), q = Object.assign(document.createElement('canvas'), { width: 26, height: 26 }); forma(q.getContext('2d'), qual, 13, 13, 8, MARCAS[qual]); s.append(q, document.createTextNode(nome)); leg.append(s); }
   L.append(cv, leg);
   if (V) {
     // Hoje: uma linha por assunto, com ícone. As regras (de quanto em quanto tempo, quantos prêmios) ficam em "Como funciona".
@@ -42,10 +42,10 @@ function mapa(L, D, fechar) {
   }
   
   for (const r of REGIOES.filter(q => q.mapa === m.id)) {
-    const visto = !!jog.descobertas[r.id], breve = EM_BREVE.includes(r.id), aberta = !breve && regiaoAberta(jog, r.id), aqui = J.regiao === r && !jog.sala, dono = TRANCAS[r.id] && DESAFIADORES.find(d => d.id === TRANCAS[r.id]).nome, aceso = !!(jog.portais || {})[r.id];
+    const visto = !!jog.descobertas[r.id], breve = EM_BREVE.includes(r.id), aberta = !breve && regiaoAberta(jog, r.id), aqui = J.regiao === r && !jog.sala, dono = TRANCAS[r.id] && DESAFIADORES.find(d => d.id === TRANCAS[r.id]).nome;
     const b = el('div', 'linha lc vr' + (aqui ? ' aqui' : '')), t = el('span', 't');
     t.append(el('b', '', visto || breve ? r.nome : '???'), el('span', '', breve ? 'Abre na próxima etapa' : !aberta ? `Trancada: vença ${dono}` : !visto ? 'Ainda não visitada' : (r.niveis ? `Níveis ${r.niveis[0]} a ${r.niveis[1]}` : r.id === 'altar' ? 'Raid: 12h, 18h e 21h' : 'Cidade')));
-    b.append(elIcone(!aberta ? 'cadeado' : !visto ? 'lupa' : 'portal', aberta && visto && aceso ? '#7fe3ff' : '#a79fb3'), t); if (aqui) b.append(el('em', 'ir', 'Aqui')); D.append(b);
+    b.append(elIcone(!aberta ? 'cadeado' : !visto ? 'lupa' : 'bandeira', aberta && visto ? '#7fe3ff' : '#a79fb3'), t); if (aqui) b.append(el('em', 'ir', 'Aqui')); D.append(b);
   }
 }
 // Conquistas (chave do Diário): à esquerda o resumo em números, à direita a lista (ganhas primeiro; as secretas ficam escondidas até sair)

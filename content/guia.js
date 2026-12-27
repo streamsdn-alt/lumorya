@@ -18,7 +18,13 @@ export const GUIA = [
     `Cada luz vence a próxima da roda: ${roda.map(e => e.nome).join(', ')} e de volta à ${roda[0].nome}.`,
     'Golpe com vantagem causa 50% a mais de dano; em desvantagem, 25% a menos.',
     'O botão de cada golpe mostra uma seta para cima quando ele leva vantagem.'] },
+  { id: 'mistura', titulo: 'Misturas e jogadas', linhas: [
+    'Um golpe deixa a cor dele no corpo do rival por alguns turnos. Um golpe de outra luz faz uma mistura: bate mais e traz um efeito.',
+    'São 21 misturas. O botão do golpe brilha quando ele mistura, e a lista de troca mostra quem faria qual.',
+    'Quem entra por escolha sua chega com 2 de energia a mais.',
+    'Os mestres avisam a grande jogada um turno antes. Proteja, troque ou quebre: um golpe muito forte ou uma mistura faz o mestre perder a vez.'] },
   { id: 'captura', titulo: 'Captura', linhas: [
+    'Ligue Conter para bater com a força contida: o golpe causa menos dano e nunca derruba a criatura solta.',
     'Toque em Lumbra, escolha a pilha e aponte. A chance aparece antes de você gastar.',
     'Com 20% de vida ou menos a chance é a maior. Com a vida cheia, é um quarto disso.',
     'Com 5% de vida ou menos, a chance ganha mais 25%. Com 1%, ou só 1 ponto de vida, ganha mais 50%.',
@@ -36,6 +42,11 @@ export const GUIA = [
     'Do +11 em diante, falhar derruba um nível da Lumbra. O Selo de Proteção segura.',
     'Depois dos dois Guardiões, o Cristal deixa escolher a sua Afinidade: uma luz só, 3% mais forte.',
     'No Mercado, o Lázaro guarda as ofertas de quem está jogando. A taxa é de 5%.'] },
+  { id: 'torre', titulo: 'Torre Afundada', linhas: [
+    'Fica na Enseada do Cais, na Ilha do Vitral. Toque a água da bacia para subir.',
+    'São vinte andares, do nível 30 ao 60. Cada um tem uma regra que muda a luta.',
+    'Os rivais de cada andar são sempre os mesmos: monte o time para eles.',
+    'Cada andar paga Fragmentos de Luz uma vez. Se o time cair, a água devolve você à sala, com todos recuperados.'] },
   { id: 'altar', titulo: 'O Altar dos Celestiais', linhas: [
     'Às 12h, 18h e 21h um celestial desce no Altar, no extremo oeste da Ilha do Vitral. Ele fica 25 minutos.',
     'O caminho abre depois da Guardiã Selene. É luz para quem tem nível 55 de Lumeiro ou mais.',
@@ -53,11 +64,13 @@ export const GUIA = [
     'A estrela marca as favoritas. Favorita não pode ser vendida nem trocada.'] },
   { id: 'cura', titulo: 'Cura', linhas: [
     'A luz do farol cura o time inteiro de graça.',
-    'Nos Campos, use poções pela Mochila.',
+    'Os prismas de energia, dois em cada região, devolvem parte da vida. Quem desmaiou volta com um quarto.',
+    'Depois de usado, o prisma descansa alguns minutos.',
     'Se todas desmaiarem, você volta para o farol com o time recuperado e não perde nada.'] },
   { id: 'companheiro', titulo: 'Companheiro e vínculo', linhas: [
     'Toque no cartão do líder, no alto da tela, para acariciar, alimentar, brincar ou conversar.',
     'O vínculo sobe com batalhas, descobertas, baús, missões e carinho. Ele nunca diminui.',
+    'De tempos em tempos, um carinho também rende um pouco de experiência.',
     'Vínculo alto dá um pouco mais de experiência e um fôlego de vida depois de vencer.'] },
   { id: 'exploracao', titulo: 'Habilidades no mapa', linhas: [
     'Rubra acende e queima. Anil e Boreal regam. Verdante e Âmbar cavam e quebram. Dourada e Violeta sopram e sobem.',
@@ -70,21 +83,21 @@ export const GUIA = [
   { id: 'controles', titulo: 'Controles', linhas: [
     'Toque: arraste o dedo no lado esquerdo para andar; toque num morador, numa porta ou num baú para ir até lá.',
     'Teclado: setas ou WASD para andar, Espaço ou Enter para agir, Esc ou M para o menu, + e - para o zoom.',
-    'Na batalha: teclas 1 a 4 para os golpes, C para a Lumbra, I para item, T para trocar e F para fugir.'] },
+    'Na batalha: teclas 1 a 4 para os golpes, C para a Lumbra, G para conter, I para item, T para trocar e F para fugir.'] },
 ];
 // As falas da Anselma no tutorial (curtas: o tutorial não pode cansar)
 export const TUTORIAL = {
-  oferta: ['Bem-vindo à Cidade do Farol!', 'Quer que a Anselma mostre o básico? São uns dois minutos: uma batalha, uma captura e a luz que cura.'],
-  jean: 'Entre no farol, bem no meio da praça: a Anselma está esperando',
-  lumbra: ['Que bom que você veio! Esta é a sua Lumbra, uma lanterna.', 'Toda criatura já foi luz, e algumas se perderam. Ninguém prende ninguém: você aponta, e a luz puxa de volta.', 'Agora escolha quem vai caminhar com você.'],
+  presente: ['Aí está você! Sou a Aurélia. Toda noite eu acendo os lampiões desta cidade.', 'Ontem um deles já estava aceso quando cheguei. Tinha uma luz encolhida lá dentro, e um bilhete com o seu nome.', 'Não sei quem deixou. Só sei que ela esperou por você a noite inteira.'],
+  lumbra: ['Leve esta lanterna também. Chama-se Lumbra.', 'Toda criatura já foi luz, e algumas se perderam. Você aponta, e a luz chama de volta.', 'Quer que a Anselma ensine o básico, ali no farol? São uns dois minutos.'],
+  pulou: 'Então vá! Os Campos Dourados ficam depois do portão leste, o do cristal amarelo.',
   treino: ['Agora uma batalha! Vou soltar uma criatura minha, mansa, só para você aprender.', 'Use o golpe de cima: ele é de graça. Os outros gastam energia.'],
   aposTreino: ['Muito bem! Reparou na seta no botão do golpe? Ela aparece quando a sua luz leva vantagem.'],
-  captura: ['Agora aponte a Lumbra. Esta criatura já está cansada: é a hora certa.', 'Toque em Lumbra e escolha a pilha. A cor da luz muda com ela.'],
+  captura: ['Agora aponte a Lumbra. Esta criatura está por um fio: é quando a chance é maior.', 'Toque em Lumbra e escolha a pilha. A cor da luz muda com ela.'],
   aposCaptura: ['Pronto: ela voltou para a luz e agora anda com você!', 'Batalha cansa. Venha até a luz do farol, aqui ao lado: ela cura de graça.'],
   cura: 'Chegue perto da luz do farol e toque em Descansar',
   fim: ['É isso! Os Campos Dourados ficam depois do portão leste, o do cristal amarelo.', 'As instruções ficam em Menu > Diário > Guia, se quiser rever.'],
   dicaTreino: ['O primeiro golpe não gasta energia. Toque nele para atacar.', 'Os quadradinhos são a energia: sobem 2 por turno.', 'A seta para cima no botão quer dizer vantagem: o golpe causa 50% a mais.'],
-  dicaCaptura: ['Ela está cansada. Toque em Lumbra: a chance aparece no botão.'],
+  dicaCaptura: ['Ela está por um fio. Toque em Lumbra: a chance aparece no botão. Se ela se soltar, tente de novo.'],
 };
 // Com quem se treina e quem se captura no tutorial. O treino é contra a luz que a sua vence, para a seta aparecer.
 const DA_LUZ = { rubra: 'quibo', ambar: 'mulbi', dourada: 'lelumo', verdante: 'nubru', boreal: 'fliku', anil: 'plibo', violeta: 'ezuvi' };

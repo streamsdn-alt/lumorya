@@ -1,6 +1,6 @@
 // Números centrais do Lumorya. Mudar o jogo começa por aqui. São valores de teste (docs/origem/lumorya-documento-final.md).
 import { LUZES, TABELA_XP, TABELA_LUMBRA } from './dados.js';
-export const VERSAO = '0.9.0';
+export const VERSAO = '0.10.0';
 export const NIVEL_MAX = 60;
 // Tetos de nível, para o Lumeiro e para as criaturas dele: cada Fagulha libera o próximo.
 export const TETOS = [10, 16, 22, 28, 30, 40, 48, 56, 60];
@@ -21,17 +21,18 @@ export const COMBATE = {
   critChance: 0.06, critMult: 1.5,
   danoBase: 0.195, danoPorNivel: 0.03, expoenteRazao: 0.7, variacao: [0.85, 1],
   fadigaApos: 12, fadigaPorTurno: 0.12,   // do turno 13 em diante todo dano cresce 12% por turno: nenhuma luta fica eterna
-  estagioBuff: 0.25, estagioLimite: 2, buffTurnos: 3,
-  protecao: 0.5, resistenciaTurnos: 2,   // depois de travar, a criatura fica imune por 2 turnos
-  regen: 0.06, regenTurnos: 3, reforco: 1.5, brecha: 1.35, devolve: 0.5, prendeTurnos: 3,
+  estagioBuff: 0.32, estagioLimite: 2, buffTurnos: 4,
+  protecao: 0.4, resistenciaTurnos: 2,   // depois de travar, a criatura fica imune por 2 turnos
+  regen: 0.08, regenTurnos: 4, reforco: 1.7, brecha: 1.45, devolve: 0.5, prendeTurnos: 3,
   fugaBase: 0.75,
+  conter: 0.8,   // 0.10.0: com a força contida o golpe bate menos e nunca derruba a criatura selvagem
 };
 export const STATUS = {
-  queimando: { nome: 'Queimando', dano: 0.05, turnos: [3, 3] },
+  queimando: { nome: 'Queimando', dano: 0.07, turnos: [3, 3] },
   lento: { nome: 'Lento', spd: 0.6, turnos: [3, 3] },
   travado: { nome: 'Travado', trava: true, turnos: [1, 1] },
-  cego: { nome: 'Cego', erra: 0.3, turnos: [2, 2] },
-  confuso: { nome: 'Confuso', seFere: 0.33, turnos: [2, 2] },
+  cego: { nome: 'Cego', erra: 0.4, turnos: [2, 2] },
+  confuso: { nome: 'Confuso', seFere: 0.38, turnos: [2, 2] },
 };
 
 const linhaXp = n => TABELA_XP[Math.max(1, Math.min(NIVEL_MAX, n)) - 1];
@@ -44,7 +45,8 @@ export const XP = {
 export const CAIXOTAS_POR_VITORIA = (nivel, chefe) => Math.round(linhaXp(nivel)[2] * (chefe ? 3 : 1));
 
 // Começo do jogo: kit é o que a Anselma entrega com a Lumbra e a primeira criatura · premio: ao terminar (ou pular) o tutorial.
-export const INICIANTE = { ate: 4, folga: 1, pesoContra: 0.3, mansoAte: 2, manso: 0.85, ouro: 50, pilhas: 15, kit: { pocao: 3, petisco: 2 }, premio: { caixotas: 20, itens: { caixa_comum: 3, pocao: 1 } } };
+// apoio: até a criatura mais forte chegar a este nível, a luz dela não leva desvantagem e o golpe selvagem pesa menos. Como a primeira criatura é sorteada, nenhuma das sete pode nascer sem chance nos Campos.
+export const INICIANTE = { apoio: { ate: 6, recebe: 0.7 }, ate: 4, folga: 1, pesoContra: 0.3, mansoAte: 2, manso: 0.85, ouro: 50, pilhas: 15, kit: { pocao: 3, petisco: 2 }, premio: { caixotas: 20, itens: { caixa_comum: 3, pocao: 1 } } };
 export const EVOLUCAO = { niveis: [12, 26] };   // a evolução vem só com o nível
 export const INICIAIS = { ilha1: ['quibo', 'mulbi', 'lelumo', 'nubru', 'fliku', 'plibo', 'ezuvi'] };
 export const TROCA = { folga: 5 };   // criatura recebida só obedece até tantos níveis acima do Lumeiro
@@ -54,7 +56,7 @@ export const PERIODOS = { inicio: 0.25, nomes: ['Manhã', 'Tarde', 'Noite'], qua
 // Aparições fixas: iguais para todos, decididas no servidor. parte: fatia das aparições · volta: minutos até outra nascer no lugar.
 export const APARICOES = {
   comum: { parte: 0.6, volta: [1, 3] }, incomum: { parte: 0.28, volta: [3, 5] }, raro: { parte: 0.09, volta: [5, 10] }, epico: { parte: 0.03, volta: [20, 30] },
-  pontos: 44, distancia: 7, alcance: 16, trava: 15,   // quantas por região · tiles entre elas · de quão longe se encosta · minutos que uma batalha parada segura a criatura
+  pontos: 76, distancia: 5, alcance: 16, trava: 15,   // quantas por região · tiles entre elas · de quão longe se encosta · minutos que uma batalha parada segura a criatura
 };
 // Lendários: um por luz, uma hora de cada, em rodízio de sete; três horas do dia ficam vazias. O minuto é sorteado e ele fica cinco.
 export const LENDARIO = {
@@ -91,7 +93,10 @@ export const MOCHILA = { espacos: [30, 40, 50, 60], precos: [500, 2000, 8000], p
 export const DROPS = [{ item: 'caixa_comum', chance: 0.12 }, { item: 'pocao', chance: 0.05 }, { item: 'fragmento', chance: 0.2 }];   // sorteios independentes por batalha vencida
 export const MOEDA = { nome: 'ouro', sigla: 'de ouro', texto: n => `${n} de ouro`, curto: n => `${n} de ouro` };
 export const ECONOMIA = { versao: 1, revanche: 0.2 };   // revanche com mestre: uma por dia, 20% do prêmio
-export const FOGUEIRA = { parte: 0.5, espera: 10 };
+// Prisma de energia: vida = parte devolvida a quem está de pé · revive = parte com que volta quem desmaiou · espera em minutos, por prisma
+export const PRISMA_ENERGIA = { vida: 0.4, revive: 0.25, espera: 8 };
+// XP do carinho: fatia do que falta para o próximo nível · espera em horas por criatura · porDia: quantas vezes a conta inteira ganha
+export const CARINHO = { parte: { comida: 0.06, outro: 0.04 }, espera: 4, porDia: 8 };
 export const PRESENTES_POR_DIA = 5;
 // A Berga só vende Centelhas, até o nível 10, por 150 a 400.
 export const MERCADO = { compra: { comum: 142, incomum: 300, raro: 800, epico: 2000, lendario: null }, porNivel: 0.18, estagio: [1, 1.4, 2], shiny: 3, venda: 0.1, ofertas: 4, vendaLendario: 500, historico: 30, nivelMax: 10 };

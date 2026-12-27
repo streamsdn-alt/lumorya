@@ -12,7 +12,7 @@ import { ITENS } from '../content/itens.js';
 import { SALAS } from '../content/interiores.js';
 
 const H = 3600000, em = (a, m, d, h = 12) => Date.UTC(a, m - 1, d, h + 3);
-function nova(t = { v: em(2026, 3, 10) }, j = novoJogador()) { const s = new Sessao(j, criarRng(5), { agora: () => t.v, tempo: () => 5400 }); if (!j.time.length) s.chamar('escolherInicial', ['mulbi']); s.chamar('entrarRegiao', ['vila']); return s; }
+function nova(t = { v: em(2026, 3, 10) }, j = novoJogador()) { const s = new Sessao(j, criarRng(5), { agora: () => t.v, tempo: () => 5400 }); if (!j.time.length) s.escolherInicial('mulbi'); s.chamar('entrarRegiao', ['vila']); return s; }
 const naRua = s => { assert.ok(s.chamar('entrarSala', ['rua']).ok); return s; };
 
 test('conta antiga: ganha rua, expedição e semana sem perder nada, e abrir duas vezes dá o mesmo', () => {

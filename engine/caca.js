@@ -9,7 +9,7 @@ import { chanceCaptura } from './captura.js';
 import { criar, atributos } from './criatura.js';
 
 export const podeCacar = sp => !!ESPECIES[sp] && !['lendario', 'celestial'].includes(ESPECIES[sp].raridade);
-export const chanceDaCaca = (c, pilha, lumbra) => { const m = criar(c.sp, c.lv, { est: c.est, id: 'x' }); m.hp = Math.floor(atributos(m).hp * CAPTURA.vidaBoa); return chanceCaptura(m, pilha, lumbra); };
+export const chanceDaCaca = (c, pilha, lumbra) => { const m = criar(c.sp, c.lv, { est: c.est, id: 'x' }); m.hp = Math.floor(atributos(m).hp * CAPTURA.vidaBoa); return Math.min(CACA.teto, chanceCaptura(m, pilha, lumbra) * CACA.insiste ** Math.max(0, CACA.tentativas - (c.n ?? CACA.tentativas))); };
 export const cacasVivas = (j, agora) => (Array.isArray(j.cacas) ? j.cacas : []).filter(c => c.n > 0 && c.ate > agora);
 export function abrirCaca(j, b, agora) {
   j.cacas = cacasVivas(j, agora).filter(c => c.id !== b.id); if (!podeCacar(b.sp)) return false;

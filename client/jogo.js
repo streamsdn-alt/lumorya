@@ -24,12 +24,13 @@ import { criarMoradores, atualizarMoradores, entidadesDosMoradores } from './mun
 import { conversar } from './conversa.js';
 import { iniciarEntrada, lerEntrada, entrada } from './entrada.js';
 import { atualizarSelvagens } from './mundo/selvagens.js';
+import { forma } from '../engine/criatura.js';
 import { desenharCriatura, spriteCriatura, caixaDaForma, ACENDE } from './sprites/criaturas.js';
 import { olharParado } from './sprites/andar.js';
 import { EFEITOS } from './sprites/efeitos-vivos.js';
 import { ESPECIES } from '../content/especies.js';
 import { passoViagem, entidadeDoBarco, veuDaViagem, pularViagem } from './viagem.js';
-import { DESAFIADORES, TRANCAS, FAGULHAS, regiaoAberta } from '../content/desafios.js';
+import { DESAFIADORES, TRANCAS, FAGULHAS, regiaoAberta, estaLa } from '../content/desafios.js';
 import { calmo } from './batalha/efeitos.js';
 import { NATAL, usoDaArvore } from '../content/natal.js';
 import { J_NATAL, natalAgora, entidadesDeNatal, luzesDeNatal, neveDeNatal } from './mundo/natal.js';
@@ -181,7 +182,7 @@ const veu = tr => tr.t < ABRE ? 0 : tr.t < ABRE + SOME ? (tr.t - ABRE) / SOME : 
 // ---------- tocar para andar ----------
 // Tocar num morador, num móvel que faz algo ou numa porta: de perto, age; de longe, o lumeiro anda até o ponto de conversa e age ao chegar.
 const meio = (tx, ty) => [tx * T + 8, ty * T + 10];
-const gente = m => m.npcs.filter(n => !n.so || J.jogador.vencidos[n.so]);   // 1.21: o Bento só está na Arena do Vitral depois da Selene
+const gente = m => m.npcs.filter(n => estaLa(n, J.jogador));   // o Guardião só aparece para quem venceu os mestres da ilha
 const naRua = () => J.mundo.sala ? [] : J.moradores.filter(q => !q.fora);   // moradores que estão na praça agora
 function caminho(de, alvos) {   // busca em largura nos tiles, numa janela em volta do lumeiro
   const m = J.mundo, [sx, sy] = de, R = 30, lado = R * 2 + 1, ant = new Int32Array(lado * lado).fill(-1), k = (x, y) => (y - sy + R) * lado + x - sx + R, fila = [[sx, sy]]; ant[k(sx, sy)] = -2;
@@ -217,7 +218,7 @@ function tocarNaTela(cx, cy) {
   const alvo = [...gente(m), ...naRua()].find(n => Math.abs(x - n.x * T) < 12 && y > n.y * T - 32 && y < n.y * T + 6)
     || m.usos.find(u => { const [ax, ay, aw = 1, ah = 1] = u.alvo; return x >= ax * T - 2 && x < (ax + aw) * T + 2 && y >= (ay - 1) * T && y < (ay + ah) * T + 2; })
     || m.portas.find(p => Math.abs(x - p.x * T) < 11 && y > p.y * T - 24 && y < p.y * T + 6)
-    || [...O.outros.values()].filter(o => J.tempo - o.visto < 12 && mesmoLugar(o)).map(o => ({ pessoa: true, x: o.x / T, y: o.y / T, id: o.id })).find(o => Math.abs(x - o.x * T) < 11 && y > o.y * T - 32 && y < o.y * T + 4)   // 1.19: tocar numa pessoa abre o perfil dela
+    || [...O.outros.values()].filter(o => J.tempo - o.visto < 12 && mesmoLugar(o)).map(o => ({ pessoa: true, x: o.x / T, y: o.y / T, id: o.id, alto: !o.monta ? 33 : o.monta.modo === 'voar' ? 62 : 40 })).find(o => Math.abs(x - o.x * T) < 15 && y > o.y * T - o.alto - 16 && y < o.y * T + 5)   // 1.19: tocar numa pessoa, na cabeça ou no nome dela abre o perfil (com + Amigo)
     || (m.sala && Math.abs(x - (m.saida[0] + 0.5) * T) < 12 && y > m.saida[1] * T - 6 ? { saida: m.saida } : null);
   if (!alvo) return; if (alvo.pessoa) return abrirPerfil(alvo.id); if (J.monta) return;
   if (J.perto === alvo && !(alvo.sala && !alvo.papel)) return agir();
@@ -333,6 +334,7 @@ function desenhar(camFixa) {
     const andou = Math.hypot(s.x - (s.ux ?? s.x), s.y - (s.uy ?? s.y)); s.ux = s.x; s.uy = s.y; s.passos = (s.passos || 0) + andou;   // 1.14: andando, a selvagem vai aos pulinhos
     const sobe = s.pulo > 0 ? Math.round(Math.sin(Math.min(1, s.pulo / 0.45) * Math.PI) * 5) : s.come > 0 ? -(Math.floor(J.tempo * 6) % 2) : andou > 0.01 ? Math.round(Math.abs(Math.sin(s.passos * 0.4)) * 2) : 0;   // 1.13: pulinho de oi (ou de chuva) e a cabeça que desce para comer
     desenharCriatura(c, s.m, s.x + ox, s.y + oy - sobe, s.dorme ? 0 : J.tempo + s.x, 0.5, s.face, J.tempo - (s.andouEm ?? -9) < 0.15 ? s.dist : null, olharSelvagem(s));
+    s.tela = { x: s.x + ox, y: s.y + oy - sobe - caixaDaForma(s.m.sp, s.m.est).h * 0.5 - 2, t: J.tempo };   // nome e nível: ver etiquetas()
     if (s.come > 0) { c.fillStyle = '#d9c9a0'; const k = Math.floor(J.tempo * 6) % 3, fx = Math.round(s.x + ox) + s.face * 7; c.fillRect(fx + k - 1, Math.round(s.y + oy) - 3 - k, 1, 1); c.fillRect(fx - k + 1, Math.round(s.y + oy) - 2, 1, 1); }   // migalhas
     if (s.duvida > 0) { c.fillStyle = '#7fe3ff'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('?', Math.round(s.x + ox), Math.round(s.y + oy) - 24); }   // curiosa: reparou em você
     if (s.presa) { const x = Math.round(s.x + ox), y = Math.round(s.y + oy) - 26; c.fillStyle = '#2a1c33'; c.fillRect(x - 6, y - 5, 12, 10); c.fillStyle = '#fff4dc'; c.fillRect(x - 5, y - 4, 10, 8); c.drawImage(icone('espada', '#e23d2f'), x - 4, y - 4, 8, 8); }   // em batalha com outro lumeiro
@@ -359,22 +361,20 @@ function desenhar(camFixa) {
   if (tr) { const a = veu(tr); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${a.toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
 }
 function hud() { moedaNoHud(J.jogador.caixotas); $('#hBox').textContent = J.jogador.itens.caixa_comum || 0; }
-// As sete luzes (content/regras.js, INICIAIS): a Anselma entrega a Lumbra e a pessoa escolhe com quem começa. Tocar mostra quem é; escolher é no botão.
-export function escolherInicial() {
+// 0.10.0: a Aurélia abre o lampião. As sete cores giram, uma delas fica, e a criatura aparece. Quem sorteou foi a Sessao (receberLuz).
+export function mostrarPresente(sp) {
   return new Promise(res => {
-    const cx = $('#painel .caixa'), c = $('#pC'), b = $('#pB'); cx.className = 'caixa sete'; $('#pT').textContent = 'Escolha a sua luz'; c.textContent = ''; b.textContent = ''; let sel = null;
-    const fila = document.createElement('div'), ficha = document.createElement('div'); fila.className = 'iniciais'; ficha.className = 'luzFicha'; c.append(fila, ficha);
-    const desenho = (sp, est, lado) => { const cv = Object.assign(document.createElement('canvas'), {}), k = caixaDaForma(sp, est), L = Math.max(36, k.w, k.h); cv.width = cv.height = L; cv.style.width = cv.style.height = lado + 'px'; cv.getContext('2d').drawImage(spriteCriatura(sp, est, false, 0), k.x, k.y, k.w, k.h, Math.round((L - k.w) / 2), L - k.h, k.w, k.h); return cv; };
-    const vai = Object.assign(document.createElement('button'), { type: 'button', className: 'pri', disabled: true, textContent: 'Toque numa luz' }); b.append(vai);
-    const escolhe = sp => {
-      sel = sp; const E = ESPECIES[sp], el = ELEMENTOS[E.el]; for (const x of fila.children) x.classList.toggle('on', x.dataset.sp === sp); ficha.textContent = ''; ficha.style.setProperty('--luz', el.cor); tocar('clique');
-      const evo = document.createElement('div'); evo.className = 'evo3'; E.formas.forEach((F, i) => { const d = document.createElement('span'), n = document.createElement('b'); n.textContent = F.nome; d.append(desenho(sp, i, 72), n); evo.append(d); }); const p = document.createElement('p'); p.textContent = E.personalidade; ficha.append(evo, p); vai.disabled = false; vai.textContent = `Ficar com ${E.formas[0].nome}`;
-    };
-    for (const sp of INICIAIS.ilha1) {
-      const E = ESPECIES[sp], el = ELEMENTOS[E.el], x = document.createElement('button'), nome = document.createElement('b'), chip = document.createElement('i'); x.type = 'button'; x.className = 'inicial'; x.dataset.sp = sp; x.style.setProperty('--luz', el.cor); nome.textContent = E.formas[0].nome; chip.className = 'el'; chip.style.background = el.cor; chip.textContent = el.nome; x.append(desenho(sp, 0, 64), nome, chip); x.onclick = () => escolhe(sp); fila.append(x);
-    }
-    vai.onclick = async () => { if (!sel) return; vai.disabled = true; const r = await J.pedir('escolherInicial', [sel]); $('#painel').hidden = true; cx.className = 'caixa'; if (r.ok) { grito(sel, 0); faixa(ESPECIES[sel].formas[0].nome, 'Seu primeiro companheiro'); } if (J.aoMudar) J.aoMudar(); res(r); };
-    $('#painel').hidden = false;
+    const cx = $('#painel .caixa'), c = $('#pC'), b = $('#pB'), E = ESPECIES[sp], el = ELEMENTOS[E.el]; cx.className = 'caixa presente'; $('#pT').textContent = 'O lampião se abre'; c.textContent = ''; b.textContent = '';
+    const no = (t, k, txt) => { const x = document.createElement(t); x.className = k || ''; if (txt) x.textContent = txt; return x; };
+    const desenho = (est, lado, preto) => { const cv = document.createElement('canvas'), k = caixaDaForma(sp, est), L = Math.max(36, k.w, k.h); cv.width = cv.height = L; cv.style.width = cv.style.height = lado + 'px'; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(spriteCriatura(sp, est, false, 0), k.x, k.y, k.w, k.h, Math.round((L - k.w) / 2), L - k.h, k.w, k.h); if (preto) { q.globalCompositeOperation = 'source-in'; q.fillStyle = '#3a2f55'; q.fillRect(0, 0, L, L); } return cv; };
+    const palco = no('div', 'lampiao'), roda = no('div', 'roda'), bicho = desenho(0, 144), ficha = no('div', 'luzFicha'); bicho.className = 'nasce'; palco.style.setProperty('--luz', el.cor); ficha.style.setProperty('--luz', el.cor);
+    const L = INICIAIS.ilha1, certo = L.indexOf(sp), bolas = L.map((q, i) => { const x = no('i'); x.style.cssText = `--c:${ELEMENTOS[ESPECIES[q].el].cor};--g:${(i * 360 / L.length).toFixed(1)}deg`; roda.append(x); return x; });
+    palco.append(roda, bicho); c.append(palco, ficha); $('#painel').hidden = false; tocar('lanterna_carga', { fixo: true });
+    const t = calmo() ? 500 : 2100; setTimeout(() => { palco.classList.add('fica'); bolas.forEach((x, i) => x.classList.toggle('ela', i === certo)); tocar('lanterna_liga', { fixo: true }); }, t * 0.7);
+    setTimeout(() => {
+      palco.classList.add('abre'); $('#pT').textContent = E.formas[0].nome; grito(sp, 0); tocar('captura', { fixo: true }); const chip = no('b', 'el', 'Luz ' + el.nome); chip.style.background = el.cor; ficha.append(chip, no('p', '', E.personalidade));
+      const vai = Object.assign(no('button', 'pri', 'Vamos juntos'), { type: 'button' }); vai.onclick = () => { tocar('clique'); $('#painel').hidden = true; cx.className = 'caixa'; res(); }; b.append(vai);
+    }, t);
   });
 }
 async function desafiar(d) {
@@ -413,10 +413,23 @@ async function agir() {
 let ultimo = 0;
 // Nomes dos outros jogadores: etiquetas de HTML por cima do mapa. No canvas de 216 px a letra saía borrada quando a tela era ampliada.
 const rotulos = new Map();
+// 0.10.0: nome e nível das criaturas soltas. O nível fica vermelho quando ela é bem mais forte que o seu time. As etiquetas são reaproveitadas.
+const livres = [];
+function nomesDasCriaturas(cx, mapa, sx, sy) {
+  let n = 0; const topo = Math.max(1, ...J.jogador.time.map(m => m.lv));
+  if (mapa) for (const s of J.selvagens) {
+    if (!s.tela || s.tela.t !== J.tempo || s.tela.x < -10 || s.tela.x > J.vw + 10 || s.tela.y < 0 || s.tela.y > J.vh + 10) continue;
+    let e = livres[n]; if (!e) { e = document.createElement('span'); e.className = 'bicho'; e.append(document.createElement('b'), document.createElement('i')); cx.prepend(e); livres.push(e); } n++;
+    const nome = forma(s.m).nome, k = nome + s.m.lv + (s.m.lv > topo + 2); if (e.dataset.k !== k) { e.dataset.k = k; e.firstChild.textContent = nome; e.lastChild.textContent = s.m.lv; e.classList.toggle('forte', s.m.lv > topo + 2); }
+    e.hidden = false; e.style.transform = `translate(${Math.round(s.tela.x * sx)}px,${Math.round(s.tela.y * sy)}px) translate(-50%,-100%)`;
+  }
+  for (; n < livres.length; n++) if (!livres[n].hidden) livres[n].hidden = true;
+}
 function etiquetas() {
   const cx = $('#nomes'), mapa = !O.portao && (J.modo === 'mundo' || J.modo === 'conversa'), sx = innerWidth / J.vw, sy = innerHeight / J.vh;
   for (const [id, s] of rotulos) if (!O.outros.has(id)) { s.remove(); rotulos.delete(id); }
   baloes(cx, mapa, sx, sy);
+  nomesDasCriaturas(cx, mapa, sx, sy);
   if (!mapa && !rotulos.size) return;
   for (const [id, o] of O.outros) {
     let s = rotulos.get(id); const ver = mapa && o.tela && o.tela.t === J.tempo && o.tela.x > -20 && o.tela.x < J.vw + 20 && o.tela.y > 0 && o.tela.y < J.vh + 10;
@@ -473,6 +486,8 @@ function iniciar() {
     J.devSala = async id => { const r = await J.pedir(id ? 'entrarSala' : 'sairSala', id ? [id] : []); if (r.ok) J.chegar(); return r; };   // entra direto numa sala (o pedido passa pela Sessao como qualquer outro)
     J.devVista = (sp, est, v) => spriteCriatura(sp, est, false, 0, null, v);   // tools/encara.mjs
     J.devPontos = m => pontosDeExploracao(m);   // tools/toca-tudo.mjs
+    J.devCaca = async c => (await import('./caca.js')).telaDaCaca(c);
+    J.devGente = async () => { const { MORADORES } = await import('../content/moradores.js'), { DESAFIADORES } = await import('../content/desafios.js'), { SALAS } = await import('../content/interiores.js'), { PORTO2 } = await import('../content/porto.js'), { retrato, figuraPessoa } = await import('./sprites/pessoas.js'); return [...Object.values(SALAS).flatMap(q => q.npcs || []), ...MORADORES, ...DESAFIADORES, PORTO2.barqueiro].map(p => ({ nome: p.nome, folha: figuraPessoa(p.visual), retrato: retrato(p.visual), w: 48, h: 64 })); };   // fotos/gente.mjs
     J.devEvoluir = cenaDeEvolucao;
     J.devFalar = id => { const n = J.mundo.npcs.find(q => q.id === id) || J.mundo.usos.find(q => q.id === id); const [x, y] = n.conversa ? meio(...n.conversa) : n.acao ? meio(n.x, n.y) : [n.x * T, n.y * T + 14]; J.eu.x = x; J.eu.y = y; J.eu.dir = 3; J.perto = undefined; };
     J.devCenario = async (id, hora) => { await abrirPintura(id); const b = batalhaAtual(); b.regiao = id; b.hora = hora; cenario(id); };   // troca o cenário da batalha aberta (fotos)

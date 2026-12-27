@@ -10,7 +10,7 @@ test('mapa: conta nova começa toda na névoa e cada passo abre só o que está 
   const antes = j.visto.ilha1; s.chamar('andar', [M.inicio.x * 16 + 2, M.inicio.y * 16]); assert.equal(j.visto.ilha1, antes); assert.ok(antes.length <= 240);
 });
 test('mapa: conta antiga guarda o que há em volta dos portais que já acendeu, e nada dela some', () => {
-  const j = novoJogador(); delete j.visto; const p = M.portais[0]; j.portais = { [p.id]: 1 }; j.caixotas = 77; j.ovos = [{ id: 'ovo1', sp: 'nubru', vitorias: 4 }]; normalizar(j);
+  const j = novoJogador(); delete j.visto; const p = M.clareiras[0]; j.portais = { [p.id]: 1 }; j.caixotas = 77; j.ovos = [{ id: 'ovo1', sp: 'nubru', vitorias: 4 }]; normalizar(j);
   assert.deepEqual(j.visto, {}); assert.ok(viuLugar(M, vistaDe(j, M), p.x, p.y)); assert.equal(j.caixotas, 77); assert.deepEqual(j.ovos, [{ id: 'ovo1', sp: 'nubru', vitorias: 4 }]);
 });
 test('mapa: o texto guardado lê de volta igual', () => { let s = ''; for (const [x, y] of [[0, 0], [319, 287], [160, 140]]) s = abrirVista(M, s, x, y); assert.ok(viuLugar(M, s, 1, 1) && viuLugar(M, s, 318, 286) && viuLugar(M, s, 160, 140) && !viuLugar(M, s, 60, 200)); });

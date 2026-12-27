@@ -42,7 +42,7 @@ test('derrota em Vitral acorda no Cristal; o armazém e a cura funcionam lá', (
 });
 test('as casas de Vitral abrem na ilha 2; a rua das casas abre nas duas', () => {
   const s = nova(); s.chamar('entrarRegiao', ['vila']); s.chamar('navegar'); s.chamar('entrarRegiao', ['vitral']);
-  for (const k of Object.keys(SALAS).filter(k => SALAS[k].mapa === 'ilha2')) { const r = s.chamar('entrarSala', [k]); assert.ok(r.ok, k + ': ' + r.motivo); s.chamar('sairSala'); }
+  for (const k of Object.keys(SALAS).filter(k => !SALAS[k].fora).filter(k => SALAS[k].mapa === 'ilha2')) { const r = s.chamar('entrarSala', [k]); assert.ok(r.ok, k + ': ' + r.motivo); s.chamar('sairSala'); }
   assert.ok(s.chamar('entrarSala', ['rua']).ok);
   for (const M of MISSOES.filter(q => q.mapa === 'ilha2')) assert.ok(!M.sp || ESPECIES[M.sp], M.id);
 });
@@ -60,8 +60,8 @@ test('Afinidade: só depois dos dois Guardiões; +3% só na luz escolhida; a pri
   assert.ok(Math.abs(a1.atk / a0.atk - AFINIDADE.bonus) < 0.02 && a1.atk > a0.atk); assert.deepEqual(atributos(s.j.time[1]), b0); assert.equal(s.j.time[0].hp, a1.hp);
   assert.ok(!s.chamar('escolherAfinidade', [ESPECIES[outra].el]).ok, 'sem ouro para trocar'); s.j.caixotas = AFINIDADE.troca; assert.ok(s.chamar('escolherAfinidade', [ESPECIES[outra].el]).ok); assert.equal(s.j.caixotas, 0); assert.deepEqual(atributos(s.j.time[0]), a0);
 });
-test('mestres da ilha 2: três Fagulhas, a Guardiã só depois do Ícaro, e Selo de prêmio', () => {
-  const D = DESAFIADORES.filter(d => d.mapa === 'ilha2'); assert.deepEqual(D.map(d => d.id), ['damiao', 'neusa', 'icaro', 'selene']); assert.equal(D[3].so, 'icaro'); assert.ok(JSON.stringify(D[3].premio).includes('selo'));
+test('mestres da ilha 2: três Fagulhas, a Guardiã só depois dos três, e Selo de prêmio', () => {
+  const D = DESAFIADORES.filter(d => d.mapa === 'ilha2'); assert.deepEqual(D.map(d => d.id), ['damiao', 'neusa', 'icaro', 'selene']); assert.deepEqual(D[3].so, ['damiao', 'neusa', 'icaro']); assert.ok(JSON.stringify(D[3].premio).includes('selo'));
 });
 test('conta antiga da 0.5.0 abre igual e só ganha os campos novos', () => {
   const j = normalizar({ ...novoJogador(), time: [criar('mulbi', 22)], caixotas: 4321, lumbra: 7, fagulhas: { dourada: 1 }, vencidos: { guilherme: 1 } }); delete j.viagens; delete j.afinidade; const antes = JSON.parse(JSON.stringify(j)), d = normalizar(JSON.parse(JSON.stringify(j)));

@@ -36,11 +36,11 @@ function lutar(s, escolha) {
 const encontrar = s => { const f = s.chamar('selvagens', [1]).lista[0]; assert.ok(s.chamar('encontrar', [f.id]).ok); };
 
 test('registro: inicial, captura, ovo e mercado guardam como, onde, quando e o nível original; a personalidade nasce junto', () => {
-  const s = sessao(3); s.chamar('tutorial', ['pular']); const r = s.chamar('escolherInicial', ['mulbi']), ini = s.j.time[0];
+  const s = sessao(3); s.chamar('tutorial', ['pular']); const r = s.escolherInicial('mulbi'), ini = s.j.time[0];
   assert.deepEqual(ini.reg, { como: 'inicial', regiao: 'vila', quando: T0, lv: 1 }); assert.ok(PERSONALIDADES[ini.pers]); assert.equal(ini.vinc, 0); assert.deepEqual(ini.evos, []); assert.deepEqual(ini.bat, { n: 0, v: 0, d: 0, cap: 0, ult: [] });
   assert.equal(r.id, ini.id);
   s.chamar('entrarRegiao', ['campo']); s.relogio.t = T0 + 5000; ini.lv = 12; ini.hp = atributos(ini).hp; const v0 = ini.vinc;
-  encontrar(s); s.b.capturaCerta = true; const alvo = ativo(s.b.s, 1), fim = lutar(s, () => ({ t: 'caixa', tipo: 'comum' })); assert.equal(fim.fim.tipo, 'captura');
+  encontrar(s); const alvo = ativo(s.b.s, 1), sorte = s.rng; s.rng = () => 0; const fim = lutar(s, () => ({ t: 'caixa', tipo: 'comum' })); s.rng = sorte; assert.equal(fim.fim.tipo, 'captura');
   const novo = s.j.time[1]; assert.equal(novo.id, alvo.id); assert.deepEqual(novo.reg, { como: 'captura', regiao: 'campo', quando: T0 + 5000, lv: novo.lv }); assert.equal(novo.pers, personalidadeDe(novo.id)); assert.equal(fim.fim.resumo.capturado.pers, novo.pers);
   assert.equal(novo.b, undefined, 'nada da batalha fica na criatura');
   // o líder que participou ganhou a batalha na ficha e um pouco de vínculo
@@ -71,7 +71,7 @@ test('criaturas antigas: ganham os campos sem passado inventado; o vínculo come
 
 
 test('apelido: até 12 letras, sem marcação; vazio volta ao nome da espécie; vale para time e armazém, nunca em batalha', () => {
-  const s = sessao(7); s.chamar('tutorial', ['pular']); s.chamar('escolherInicial', ['lelumo']); const m = s.j.time[0];
+  const s = sessao(7); s.chamar('tutorial', ['pular']); s.escolherInicial('lelumo'); const m = s.j.time[0];
   let r = s.chamar('apelidar', [m.id, '  Gotinha   Azul  ']); assert.ok(r.ok); assert.equal(m.apelido, 'Gotinha Azul'); assert.equal(nomeProprio(m), 'Gotinha Azul');
   r = s.chamar('apelidar', [m.id, 'Um nome comprido demais para caber']); assert.equal(m.apelido.length <= APELIDO_MAX, true);
   r = s.chamar('apelidar', [m.id, '<img src=x onerror=1>']); assert.ok(!/[<>"'&]/.test(m.apelido));

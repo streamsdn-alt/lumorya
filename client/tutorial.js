@@ -1,7 +1,9 @@
 // Visita guiada (1.12): curta, opcional e sem travar ninguém. Quem decide cada passo é a Sessao (método `tutorial`);
 // aqui ficam só a oferta, as falas da Anselma e os avisos. Conta que já tinha criatura nunca vê nada disto.
-// Passos: oferta → jean (escolher o companheiro) → treino (batalha supervisionada) → captura → cura → fim.
-import { J, $, escolherInicial } from './jogo.js';
+// 0.10.0: na primeira vez na praça a Aurélia entrega a criatura sorteada (receberLuz) e oferece a visita.
+// Passos: oferta → treino (batalha supervisionada) → captura → cura → fim.
+import { J, $, mostrarPresente } from './jogo.js';
+import { MORADORES } from '../content/moradores.js';
 import { O } from './online.js';
 import { painel, iniciarDesafio } from './batalha/fluxo.js';
 import { conversar } from './conversa.js';
@@ -20,23 +22,26 @@ const premio = P => [MOEDA.texto(P.caixotas), ...Object.entries(P.itens).map(([k
 // o que o HUD mostra como objetivo enquanto a visita está em curso
 export function objetivoDoTutorial() {
   const p = passoDoTutorial();
-  return p === 'jean' ? TUTORIAL.jean : p === 'treino' ? 'Fale com a Anselma, no farol, para a batalha de treino' : p === 'captura' ? 'Fale com a Anselma para aprender a usar a Lumbra' : p === 'cura' ? TUTORIAL.cura : null;
+  return p === 'treino' ? 'Fale com a Anselma, no farol, para a batalha de treino' : p === 'captura' ? 'Fale com a Anselma para aprender a usar a Lumbra' : p === 'cura' ? TUTORIAL.cura : null;
 }
-// A oferta aparece uma vez, quando a conta nova chega à Cidade.
+// O presente: aparece sozinho quando uma conta sem criatura chega à praça. Vale também para conta antiga que nunca escolheu.
+const semCriatura = () => !(J.jogador.time.length + J.jogador.armazem.length);
 let esperando = false;
 export function agendarOferta() {
-  if (esperando || desligada) return; esperando = true;
+  if (esperando || desligada || !semCriatura()) return; esperando = true;
   const tenta = async () => {
-    const t = J.jogador.tutorial;
-    if (!t || t.feito || t.passo !== 'oferta' || J.jogador.time.length + J.jogador.armazem.length > 0) { esperando = false; return; }
-    if (O.portao || J.modo !== 'mundo' || !$('#painel').hidden || !$('#fala').hidden) return setTimeout(tenta, 500);
-    esperando = false; J.modo = 'conversa';
-    const i = await painel('Bem-vindo!', TUTORIAL.oferta, ['Fazer a visita guiada', 'Pular (dá para rever depois)']);
-    const r = await J.pedir('tutorial', [i === 1 ? 'pular' : 'aceitar']); if (J.modo === 'conversa') J.modo = 'mundo';
-    if (i === 1 && r.ok && r.premio) avisar('Para a viagem: ' + premio(r.premio), 'mochila'); else if (r.ok) avisar('A Anselma espera você no farol', 'bandeira');
-    if (J.aoMudar) J.aoMudar();
+    if (!semCriatura()) { esperando = false; return; }
+    if (O.portao || J.modo !== 'mundo' || J.jogador.sala || !$('#painel').hidden || !$('#fala').hidden) return setTimeout(tenta, 400);
+    esperando = false; J.modo = 'conversa'; try { await presente(); } finally { if (J.modo === 'conversa') J.modo = 'mundo'; if (J.aoMudar) J.aoMudar(); }
   };
   setTimeout(tenta, 700);
+}
+export async function presente() {
+  const D = MORADORES.find(m => m.id === 'aurelia'), quem = { nome: D.nome, visual: D.visual }; await conversar(quem, TUTORIAL.presente);
+  const r = await J.pedir('receberLuz', []); if (!r || !r.ok) return conversar(quem, [(r && r.motivo) || 'A luz piscou. Fale comigo de novo.']);
+  await mostrarPresente(r.sp); if (J.aoMudar) J.aoMudar(); const t = J.jogador.tutorial; if (!t || t.feito) return;
+  if (await conversar(quem, TUTORIAL.lumbra, ['Quero aprender', 'Já sei jogar']) === 0) { await J.pedir('tutorial', ['aceitar']); return avisar('A Anselma espera você no farol', 'bandeira'); }
+  const q = await J.pedir('tutorial', ['pular']); await conversar(quem, [{ txt: TUTORIAL.pulou, cara: 'feliz' }]); if (q.ok && q.premio) avisar('Para a viagem: ' + premio(q.premio), 'mochila');
 }
 async function pular(p) {
   const r = await J.pedir('tutorial', ['pular']); if (J.aoMudar) J.aoMudar();
@@ -54,7 +59,7 @@ const inteiro = () => J.jogador.time.every(m => m.hp >= atributos(m).hp);
 // A Anselma durante a visita. Devolve true se cuidou da conversa (false: segue a conversa de sempre).
 export async function jeanDoTutorial(p, tem) {
   if (!emCurso()) return false;
-  if (!tem) { await conversar(p, TUTORIAL.lumbra); const r = await escolherInicial(); if (!r || !r.ok) return true; J.modo = 'conversa'; }
+  if (!tem) return false;
   const passo = () => J.jogador.tutorial.passo, quem = { nome: 'Anselma', fala: 'É só um treino!', cor: '#22b8a6', visual: p.visual };
   if (passo() === 'oferta' || passo() === 'jean') { const r = await J.pedir('tutorial', ['aceitar']); if (!r.ok) return false; }
   if (passo() === 'treino') {

@@ -2,7 +2,12 @@
 // 1.12: cartões com barras, energia e condições; golpes com ícone, força, energia, efeito e vantagem; histórico; velocidade 1x/2x/3x;
 // entradas animadas, golpe supremo com faixa própria e tela de resultados (client/batalha/resultado.js).
 import { J, $, faixa } from '../jogo.js';
-import { ativo, podeUsar, multElemento, vidaAntes } from '../../engine/combate.js';
+import { ativo, podeUsar, multElemento, vidaAntes, criarBatalha } from '../../engine/combate.js';
+import { mistura, MISTURA } from '../../content/misturas.js';
+import { JOGADA } from '../../content/jogadas.js';
+import { CACA } from '../../content/segredos.js';
+import { chanceDaCaca } from '../../engine/caca.js';
+import { criar } from '../../engine/criatura.js';
 import { atributos, forma, elemento, tipos } from '../../engine/criatura.js';
 import { abrirPintura } from './pintura.js';
 import { novaLuz, apontar, puxao, voltou, soltouSe, guardar, lenteDe, telaDaLumbra, COR_DA_PILHA } from './captura.js';
@@ -65,7 +70,7 @@ function abrirHistorico() {
 const fecharHistorico = () => { $('#bHist').hidden = true; };
 
 // o que a criatura deixou armado: [campo, ícone, cor, nome]
-const PRONTOS = [['desvia', 'vento', '#6fb7ff', 'Vai desviar'], ['devolve', 'espinho', '#ff9a4a', 'Devolve'], ['reforco', 'sol', '#e0a020', 'Força +50%'], ['regen', 'coracao', '#3aa84a', 'Recupera'], ['preso', 'cadeado', '#8a7fd6', 'Preso']];
+const PRONTOS = [['desvia', 'vento', '#6fb7ff', 'Vai desviar'], ['devolve', 'espinho', '#ff9a4a', 'Devolve'], ['reforco', 'sol', '#e0a020', 'Mais forte'], ['regen', 'coracao', '#3aa84a', 'Recupera'], ['preso', 'cadeado', '#8a7fd6', 'Preso']];
 // ---------- cartões ----------
 // O cartão é montado uma vez e depois só atualizado: assim a barra de vida desce devagar (e o rastro claro, mais devagar ainda) em vez de pular.
 function cartao(c, m, lado, quem, hp) {
@@ -74,13 +79,16 @@ function cartao(c, m, lado, quem, hp) {
   const q = s => c.querySelector(s), vida = q('.vida'), fita = vida.querySelector('i'), rastro = vida.querySelector('u'), outra = c.dataset.quem !== quem; c.dataset.quem = quem;
   q('.nm').textContent = meu ? nomeProprio(m) : forma(m).nome; q('.nv').textContent = 'Nv ' + m.lv;
   // etiquetas: elemento, prismático, condição, proteção e atributos alterados (só refaz quando algo muda)
-  const etq = q('.etq'), cond = q('.cond'), chave = [elemento(m), !!m.shiny, st && st.id, b.protege > 0, b.desvia, b.devolve, b.reforco, b.regen > 0, b.preso > 0, ...Object.entries(b.buffs || {}).map(([k, v]) => k + v.n)].join();
+  const etq = q('.etq'), cond = q('.cond'), chave = [elemento(m), !!m.shiny, st && st.id, b.protege > 0, b.desvia, b.devolve, b.reforco, b.regen > 0, b.preso > 0, b.cor && b.cor.el, !meu && B.s.jogada && B.s.jogada.nome, ...Object.entries(b.buffs || {}).map(([k, v]) => k + v.n)].join();
   if (etq.dataset.k !== chave) {
     etq.dataset.k = chave; etq.textContent = ''; cond.textContent = ''; etq.append(chipsDeTipos(ESPECIES[m.sp]));
     if (m.shiny) { const s = el('i', 'el sh'); s.append(elIcone('brilho', '#fff4dc'), 'Prismático'); etq.append(s); }
     if (st) { const [ic, cor] = ICONE_DA_CONDICAO[st.id], s = el('i', 'el st'); s.append(elIcone(ic, cor), STATUS[st.id].nome); s.title = 'Condição: ' + STATUS[st.id].nome; cond.append(s); }
     if (b.protege > 0) { const s = el('i', 'el bom'); s.append(elIcone('escudo', '#22b8a6'), 'Protegido'); cond.append(s); }
     for (const [k, ic, cor, t] of PRONTOS) if (b[k] === true || b[k] > 0) { const s = el('i', 'el ' + (k === 'preso' ? 'ruim' : 'bom')); s.append(elIcone(ic, cor), t); cond.append(s); }
+    if (b.cor) { const s = el('i', 'el cor'), L = ELEMENTOS[b.cor.el]; s.style.setProperty('--cor', L.cor); s.append(elIcone('i_luz_' + b.cor.el, L.cor), 'Luz ' + L.nome); s.title = `Um golpe de outra luz faz uma mistura`; cond.append(s); }   // 0.10.0: a cor que ficou no corpo
+    if (!meu && B.s.jogada) { const s = el('i', 'el jog'), L = ELEMENTOS[B.s.jogada.el]; s.style.setProperty('--cor', L.cor); s.append(elIcone('i_luz_' + B.s.jogada.el, L.cor), 'Vem aí: ' + B.s.jogada.nome); cond.append(s); }
+    if (!meu && B.s.regra) { const s = el('i', 'el reg'); s.append(elIcone(B.s.regra.icone, '#4fd0e0'), B.s.regra.nome); s.title = B.s.regra.desc; cond.append(s); }
     for (const [k, v] of Object.entries(b.buffs || {})) if (v.n) { const s = el('i', 'el ' + (v.n > 0 ? 'bom' : 'ruim'), `${SIGLA[k]} ${v.n > 0 ? '▲' : '▼'}${Math.abs(v.n) > 1 ? Math.abs(v.n) : ''}`); s.title = `${NOME_ATTR[k]} ${v.n > 0 ? 'aumentada' : 'reduzida'}`; cond.append(s); }
   }
   if (outra) vida.classList.add('ja');   // outra criatura entrou: a barra já aparece no lugar, sem deslizar
@@ -109,7 +117,7 @@ const PILHAS = ['comum', 'arcana', 'soberana'], GUARDA_PILHA = 'lumorya-pilha';
 export function pilhaEscolhida() { const it = J.jogador.itens, tem = PILHAS.filter(t => it['caixa_' + t] > 0); let q = null; try { q = localStorage.getItem(GUARDA_PILHA); } catch (e) { /* sem armazenamento */ } return tem.includes(q) ? q : tem[0] || null; }
 const porPilha = t => { try { localStorage.setItem(GUARDA_PILHA, t); } catch (e) { /* sem armazenamento */ } };
 export const pct = v => (v >= 0.1 ? Math.round(v * 100) : Math.round(v * 1000) / 10).toString().replace('.', ',') + '%';
-const chancePct = (alvo, t) => (J.ses.b && J.ses.b.certa ? '100%' : pct(chanceCaptura(alvo, t, J.jogador.lumbra || 0)));
+const chancePct = (alvo, t) => pct(chanceCaptura(alvo, t, J.jogador.lumbra || 0));
 function icoLumbra(tipo, barras = 4) { const s = telaDaLumbra(J.jogador.lumbra, tipo, barras, true), cv = Object.assign(el('canvas', 'ico pint lumb'), { width: s.width, height: s.height }); if (!barras) cv.style.filter = 'grayscale(1)'; cv.getContext('2d').drawImage(s, 0, 0); return cv; }
 // escolher a pilha: a lanterna grande muda de cor na hora. Devolve o tipo, ou null em Voltar.
 function escolherPilha(alvo) {
@@ -120,7 +128,7 @@ function escolherPilha(alvo) {
       const s = telaDaLumbra(J.jogador.lumbra, sel, 4), cv = Object.assign(el('canvas'), { width: s.width, height: s.height }); cv.getContext('2d').drawImage(s, 0, 0); vitrine.textContent = ''; vitrine.style.setProperty('--luz', COR_DA_PILHA[sel][1]); vitrine.append(cv, el('i')); if (J.jogador.lumbra) vitrine.append(el('b', '', '+' + J.jogador.lumbra));
       lista.textContent = ''; for (const t of PILHAS) { const n = it['caixa_' + t] || 0, x = el('button', t === sel ? 'on' : ''); x.type = 'button'; x.disabled = !n; x.dataset.pilha = t; x.style.setProperty('--luz', COR_DA_PILHA[t][1]); x.append(quadroDoItem('caixa_' + t), el('b', '', chancePct(alvo, t)), el('i', '', `${CAIXAS[t].nome.replace('Pilha de ', '')} ×${n}`)); x.onclick = () => { sel = t; porPilha(t); tocar('lanterna_carga'); pinta(); }; lista.append(x); }
     };
-    pinta(); c.append(vitrine, lista); const bonus = !(J.ses.b && J.ses.b.certa) && bonusDaVida(alvo); if (bonus) c.append(el('p', 'bonusVida', `${bonus.nome}: chance +${Math.round((bonus.vezes - 1) * 100)}%`)); const vai = el('button', 'pri', 'Apontar'), v = el('button', 'volta', 'Voltar'); vai.type = v.type = 'button'; vai.onclick = () => { porPilha(sel); fim(sel); }; v.onclick = () => fim(null); b.append(vai, v); $('#painel').hidden = false;
+    pinta(); c.append(vitrine, lista); const bonus = bonusDaVida(alvo); if (bonus) c.append(el('p', 'bonusVida', `${bonus.nome}: chance +${Math.round((bonus.vezes - 1) * 100)}%`)); const vai = el('button', 'pri', 'Apontar'), v = el('button', 'volta', 'Voltar'); vai.type = v.type = 'button'; vai.onclick = () => { porPilha(sel); fim(sel); }; v.onclick = () => fim(null); b.append(vai, v); $('#painel').hidden = false;
   });
 }
 
@@ -129,28 +137,28 @@ function escolherPilha(alvo) {
 export function efeitoCurto(h) {
   const f = h.efeito || {}, p = [], pc = x => Math.round(x * 100) + '%', S = (o, quem) => { for (const k in o) p.push(`${quem}${SIGLA[k]} ${o[k] > 0 ? '+' : '−'}${Math.abs(o[k])}`); };
   if (f.status) p.push((f.chance ?? 1) < 1 ? `${pc(f.chance)} ${STATUS[f.status].nome.toLowerCase()}` : `deixa ${STATUS[f.status].nome.toLowerCase()}`); if (f.sorteia) p.push('uma condição ao acaso');
-  if (f.golpes) p.push(`${f.golpes} golpes`); if (f.brecha) p.push('+35% com a condição'); if (f.ignora) p.push('fura a defesa'); if (f.certeiro) p.push('nunca erra');
+  if (f.golpes) p.push(`${f.golpes} golpes`); if (f.brecha) p.push('+45% com a condição'); if (f.ignora) p.push('fura a defesa'); if (f.certeiro) p.push('nunca erra');
   if (f.cura) p.push(`cura ${pc(f.cura)}`); if (f.regen) p.push('recupera aos poucos'); if (f.dreno) p.push(`rouba ${pc(f.dreno)}`); if (f.recuo) p.push(`recuo ${pc(f.recuo)}`);
-  if (f.protege) p.push(f.protege > 1 ? `protege ${f.protege} turnos` : 'protege'); if (f.desvia) p.push('desvia do próximo'); if (f.devolve) p.push('devolve metade'); if (f.reforco) p.push('próximo golpe +50%');
+  if (f.protege) p.push(f.protege > 1 ? `protege ${f.protege} turnos` : 'protege'); if (f.desvia) p.push('desvia do próximo'); if (f.devolve) p.push('devolve metade'); if (f.reforco) p.push('próximo golpe +70%');
   if (f.limpa) p.push('tira condição'); if (f.apaga) p.push('apaga reforços'); if (f.prende) p.push('prende 3 turnos'); if (f.energia) p.push(`+${f.energia} energia`); if (f.tira) p.push(`tira ${f.tira} de energia`);
   S(f.sobe, ''); S(f.baixa, 'rival: '); return p.join(' · ');
 }
 const TIPO = { ataque: 'Ataque', suporte: 'Apoio' };
 const explicar = id => { const h = HABILIDADES[id]; return `${h.nome}: ${h.desc}`; };
-const pergunta = () => `O que ${nomeDe(ativo(B.s, 0), 0)} faz?`;
+const pergunta = () => B.s.jogada ? `Vem aí: ${B.s.jogada.nome} (${B.s.jogada.desc}). Proteja, troque ou quebre!` : B.contida ? 'Força contida: o golpe não derruba.' : `O que ${nomeDe(ativo(B.s, 0), 0)} faz?`;
 function menu(ligado) {
   const M = $('#bMenu'), eu = ativo(B.s, 0), alvo = ativo(B.s, 1); M.textContent = ''; M.classList.toggle('off', !ligado);
   const gh = M.appendChild(el('div', 'golpes')), ga = M.appendChild(el('div', 'acoes'));
   const bt = (pai, cls, fn, off) => { const b = el('button', cls); b.type = 'button'; b.disabled = !!off; b.onclick = fn; pai.appendChild(b); return b; };
   eu.hab.forEach((id, i) => {
-    const h = HABILIDADES[id], sup = h.tipo === 'suporte', mult = sup ? 1 : multElemento(h.el, tipos(alvo)), ic = iconeDoGolpe(id), pode = podeUsar(eu, id), falta = h.custo > eu.b.en;
+    const h = HABILIDADES[id], sup = h.tipo === 'suporte', mis = !sup && alvo.b.cor && mistura(alvo.b.cor.el, h.el), mult = sup ? 1 : multElemento(h.el, tipos(alvo)), ic = iconeDoGolpe(id), pode = podeUsar(eu, id), falta = h.custo > eu.b.en;
     let segurou = false, relogio = 0;
-    const b = bt(gh, 'hab' + (ehSupremo(id) ? ' sup' : '') + (mult > 1 ? ' vant' : mult < 1 ? ' fraco' : ''), () => { if (segurou) { segurou = false; return; } turno({ t: 'hab', id }); }, !pode);
+    const b = bt(gh, 'hab' + (ehSupremo(id) ? ' sup' : '') + (mult > 1 ? ' vant' : mult < 1 ? ' fraco' : '') + (mis ? ' mis' : '') + (B.contida && !sup ? ' leve' : ''), () => { if (segurou) { segurou = false; return; } turno({ t: 'hab', id, contida: !!B.contida }); }, !pode);
     b.style.setProperty('--cor', ic.cor); b.dataset.hab = id;
     const q = el('span', 'ic'); q.append(elIcone(ic.nome, ic.cor, '', ic.marca));
     const tx = el('span', 'tx'), dt = el('span', 'dt'), f = el('i', 'f', sup ? 'Apoio' : `Força ${h.efeito && h.efeito.golpes ? h.efeito.golpes + '×' : ''}${h.poder}`), e = el('i', 'e' + (falta ? ' falta' : ''));
     e.append(elIcone('energia', falta ? '#e23d2f' : '#1f9fe0'), String(h.custo)); e.title = h.custo ? `Gasta ${h.custo} de energia` : 'Não gasta energia'; dt.append(f, e);
-    tx.append(el('b', '', h.nome), dt, el('span', 'ef', efeitoCurto(h) || TIPO[h.tipo]));
+    tx.append(el('b', '', h.nome), dt, el('span', 'ef', mis ? `Mistura: ${mis.nome}` : efeitoCurto(h) || TIPO[h.tipo]));
     b.append(q, tx);
     if (mult !== 1) { const v = el('span', 'vt'); v.append(el('i', '', mult > 1 ? '▲' : '▼'), el('em', '', '×' + String(mult).replace('.', ','))); v.title = mult > 1 ? `Vantagem de luz: ${Math.round((mult - 1) * 100)}% a mais de dano` : `Desvantagem de luz: ${Math.round((1 - mult) * 100)}% a menos de dano`; b.append(v); }
     b.append(el('kbd', '', String(i + 1)));
@@ -169,6 +177,8 @@ function menu(ligado) {
   lb.querySelector('canvas').replaceWith(icoLumbra(pilha || 'comum', pilha ? 4 : 0));
   acao('', 'pocao', '#e2553d', 'Item', '', 'I', () => turno({ t: 'item' }), !!B.pvp || !Object.keys(it).some(k => ITENS[k] && ITENS[k].cat === 'consumivel' && it[k] > 0));
   acao('', 'pata', '#22b8a6', 'Trocar', '', 'T', () => turno({ t: 'trocar' }), !B.s.lados[0].time.some(m => m.hp > 0 && m !== eu));
+  if (sel && !B.lendario) { const b = acao('cont' + (B.contida ? ' on' : ''), 'i_mao', '#ffd98a', 'Conter', '', 'G', () => { B.contida = !B.contida; tocar(B.contida ? 'protege' : 'clique'); menu(true); $('#bLog').textContent = pergunta(); }); b.title = 'Com a força contida, o golpe bate menos e nunca derruba a criatura'; b.setAttribute('aria-pressed', !!B.contida); }   // 0.10.0
+  ga.dataset.n = sel && !B.lendario ? 5 : 4;
   acao('', sel ? 'vento' : 'bandeira', '#8a7fd6', sel ? 'Fugir' : 'Desistir', '', 'F', () => turno({ t: sel ? 'fugir' : 'desistir' }));
 }
 // lista de escolha no painel: devolve o índice escolhido, ou null em Voltar. Cada opção: { txt } ou { no: elemento pronto }, mais off.
@@ -195,6 +205,7 @@ function linhaCriatura(m, i) {
   const a = atributos(m), no = el('span', 'lc'), t = el('span', 't'), st = m.b && m.b.status, sit = m.hp <= 0 ? 'desmaiou' : B && i === B.s.lados[0].ativo ? 'em campo' : st ? STATUS[st.id].nome.toLowerCase() : '';
   const l1 = el('span', 'l1'); l1.append(el('b', '', nomeProprio(m)), el('em', '', 'Nv ' + m.lv), chipsDeTipos(ESPECIES[m.sp], true));
   const l2 = el('span', 'l2'); l2.append(barra(m.hp / a.hp, corDaVida(m.hp / a.hp)), el('i', '', `${Math.max(0, m.hp)}/${a.hp}${sit ? ' · ' + sit : ''}`));
+  const cor = B && m.hp > 0 && i !== B.s.lados[0].ativo && ativo(B.s, 1).b && ativo(B.s, 1).b.cor, mis = cor && mistura(cor.el, elemento(m)); if (mis) l1.append(el('i', 'el tagMis', mis.nome));   // quem faria uma mistura se entrasse agora
   t.append(l1, l2); no.append(retrato(m, 40), t); return { no };
 }
 const linhaItem = (k, n, extra) => { const no = el('span', 'lc'), t = el('span', 't'), l1 = el('span', 'l1'); l1.append(el('b', '', `${ITENS[k] ? ITENS[k].nome : k}`), el('em', '', '×' + n)); t.append(l1, el('i', 'd', extra || (ITENS[k] ? ITENS[k].desc : ''))); no.append(quadroDoItem(k), t); return { no }; };
@@ -331,6 +342,9 @@ async function animar(ev) {
       a.s = 0; a.rot = a.dx = a.dy = 0; a.alfa = a.sy = 1; telas(); await dizer(`${nm} desmaiou!`, 620);
     }
     else if (e.t === 'troca') { a.s = 0; semSinais(a); telas(); await soltar(l); grito(ativo(B.s, l).sp, ativo(B.s, l).est); await dizer(l ? `${nomeDe(ativo(B.s, l), l)} entrou!` : `${nomeDe(ativo(B.s, l), l)}, é com você!`, 520); }
+    else if (e.t === 'mistura') { const ca = ELEMENTOS[e.a].cor, cb = ELEMENTOS[e.b].cor; tocar('sobe', { tom: 1.25 }); for (let i = 0; i < 2; i++) { estouro(p.x - 12 + i * 24, p.y - 28, i ? cb : ca, 16, 95); } estrelas(p.x, p.y - 30); A.clarao = Math.max(A.clarao, FX.calmo ? 0.1 : 0.4); numero(Math.round((P.ini.x + P.meu.x) / 2), Math.round(P.ini.y * 0.62 + P.meu.y * 0.38), e.nome.toUpperCase(), cb, { g: true, rot: 'MISTURA DE LUZES', corRot: ca }); await dizer(`${e.nome}: ${ELEMENTOS[e.a].nome} com ${ELEMENTOS[e.b].nome}!`, 720); }   // 0.10.0
+    else if (e.t === 'jogada') { const L = ELEMENTOS[e.el]; tocar('rugido', { vol: 0.5, tom: 1.2 }); FX.escuroAlvo = 0.4; camera(0.12, p.x, p.y - 24); carga(HABILIDADES[ativo(B.s, 1).hab[0]].visual, p.x, p.y - 24, 0.5, 2); estouro(p.x, p.y - 30, L.cor, 22, 70); telas(); await dizer(e.txt, 1500); numero(Math.round((P.ini.x + P.meu.x) / 2), Math.round(P.ini.y * 0.62 + P.meu.y * 0.38), e.nome.toUpperCase(), L.brilho || L.cor, { g: true, rot: 'NO PRÓXIMO TURNO', corRot: '#fff3d6' }); await dizer(`${e.nome} vem no próximo turno!`, 1000); FX.escuroAlvo = 0; camera(0); }
+    else if (e.t === 'quebrou') { tocar('critico'); impacto(true); estrelas(p.x, p.y - 28); estouro(p.x, p.y - 26, '#ffffff', 24, 110); numero(p.x, p.y - 58, 'QUEBROU!', '#ffc93c', { g: true }); await dizer(`Você quebrou a jogada! ${nm} perdeu a vez.`, 1100); }
     else if (e.t === 'anuncio') await dizer(e.txt, 700);
     else if (e.t === 'guardiao') { tocar(e.est === 2 ? 'protege' : 'status'); if (!FX.calmo) A.clarao = Math.max(A.clarao, e.est === 2 ? 0.45 : 0.2); estouro(P.ini.x, P.ini.y - 70, e.est === 1 ? '#8fa2d8' : '#ffd86a', e.est === 2 ? 26 : 12, 90); await dizer(e.txt, 1300); }   // 0.9.0
     else if (e.t === 'fuga') { tocar(e.ok ? 'fuga' : 'nao'); await dizer(e.ok ? 'Você escapou em segurança!' : 'Não deu para fugir!', 600); }
@@ -383,6 +397,7 @@ export async function iniciarDesafio(metodo, args = [], quem = null) {
   if (B.chefeSelvagem) { await surgir(true); await faixaDoNome(astro ? 'Celestial' : 'Chefe', B.nome, ativo(B.s, 1), astro ? '#8a5cc0' : '#e2553d'); if (!B) return null; grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
   else { await soltar(1); grito(ativo(B.s, 1).sp, ativo(B.s, 1).est); await dizer(`${B.nome} chamou ${nomeDe(ativo(B.s, 1), 1)}!`, 700); }
   await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
+  if (B.s.regra) await dizer(`${B.s.regra.nome}: ${B.s.regra.desc}`, 1500);   // 0.10.0: a regra do andar da Torre
   return new Promise(res => { B.res = res; pronto(); });
 }
 // Duelo amistoso contra outro jogador: o servidor resolve o turno quando os dois escolhem. canal = { acao(a), esperar() }.
@@ -394,7 +409,7 @@ export async function iniciarPvp(s, rival, canal) {
 }
 function fecharTela() { zerarEfeitos(); const en = $('#bEntrada'); if (en) en.remove(); $('#bat').hidden = true; if (J.ajustar) J.ajustar(); $('#hud').hidden = false; $('#bCorte').hidden = true; fecharHistorico(); }
 // a conexão caiu no meio: fecha a cena sem resultado
-export function abortarBatalha() { if (!B) return; const res = B.res; B = null; fecharTela(); $('#painel').hidden = true; if (J.modo === 'batalha') J.modo = 'mundo'; if (res) res(null); }
+export function abortarBatalha() { if (!B) return; $('#bat').classList.remove('caca'); const res = B.res; B = null; fecharTela(); $('#painel').hidden = true; if (J.modo === 'batalha') J.modo = 'mundo'; if (res) res(null); }
 async function turnoPvp(minha) {
   let r; const manda = async a => { $('#bLog').textContent = 'Esperando o rival escolher...'; const x = await B.pvp.acao(a); if (!B) return null; if (x.ok && x.s) B.s = x.s; return x; };
   r = await manda(minha); if (!r) return; if (!r.ok) { await dizer(r.motivo, 900); return pronto(); }
@@ -469,18 +484,83 @@ async function fim(f) {
   if (!B) return;
   if (quer === 'apelido') { const c = f.resumo.capturado, m = [...J.jogador.time, ...J.jogador.armazem].find(x => x.id === c.id); if (m) await pedirApelido(m, 'Apelido', 'Agora não'); if (!B) return; }   // 1.13: dar um nome a quem acabou de chegar
   if (tipo === 'vitoria' || tipo === 'captura') { const i = J.selvagens.indexOf(B.selv); if (i >= 0) J.selvagens.splice(i, 1); }
-  const res = B.res, casa = tipo === 'derrota' && !f.amistoso && !f.raid && !B.tutorial;
+  const res = B.res, torre = J.jogador.sala === 'torre', casa = tipo === 'derrota' && !f.amistoso && !f.raid && !B.tutorial && !torre, caca = tipo === 'vitoria' && B.chefeSelvagem && (J.jogador.cacas || []).find(q => q.n > 0 && q.regiao === B.regiao && q.sp === B.s.lados[1].time[0].sp && q.lv === B.s.lados[1].time[0].lv);
+  const avisos = () => { for (const q of f.missoes || []) if (MISSAO[q.id]) avisar(q.n >= q.total ? `Missão pronta: ${MISSAO[q.id].titulo}` : `${MISSAO[q.id].titulo}: ${q.n} de ${q.total}`, q.n >= q.total ? 'exclama' : 'diario'); };   // o progresso das missões aparece como aviso no mapa
+  if (caca) { await cenaDaCaca(caca, true); avisos(); if (res) res(f); return; }   // 0.10.0: da vitória direto para a captura, sem voltar ao mapa
   await cortina(() => {
     if (casa) J.noFarol();   // acorda dentro do farol
     B = null; fecharTela(); J.carencia = 2.5; J.vivoJa = true; J.modo = 'mundo'; if (J.aoMudar) J.aoMudar();
   });
   if (casa) faixa(J.jogador.sala === 'gal4' ? 'Fogueira' : 'Farol', 'Time recuperado');
-  for (const q of f.missoes || []) if (MISSAO[q.id]) avisar(q.n >= q.total ? `Missão pronta: ${MISSAO[q.id].titulo}` : `${MISSAO[q.id].titulo}: ${q.n} de ${q.total}`, q.n >= q.total ? 'exclama' : 'diario');   // o progresso das missões aparece como aviso no mapa
+  avisos();
   if (res) res(f);
 }
 
+// ---------- 0.10.0: trazer o chefe de volta ----------
+// Depois da vitória, no mesmo palco: a sombra levanta o chefe caído, a luz dele pisca lá dentro e a lanterna puxa. A cada puxão um terço do anel se fecha no chão;
+// fechado inteiro, a sombra se desfaz e ele volta. Se escapar, a sombra o cobre de novo, mas ele fica mais cansado (CACA.insiste). Quem decide é a Sessao.
+export async function cenaDaCaca(c, segue = false) {
+  if (!segue && (B || J.encontrando)) return; J.encontrando = true; J.cacaVista = c.id; const lider = J.jogador.time.find(m => m.hp > 0) || J.jogador.time[0]; if (!lider) { J.encontrando = false; return; }
+  const boss = criar(c.sp, c.lv, { est: c.est, shiny: c.shiny }), meu = structuredClone(lider); meu.hp = Math.max(1, meu.hp); boss.hp = Math.max(1, Math.round(atributos(boss).hp * 0.2)); const s = criarBatalha('selvagem', [meu], [boss]);
+  await abrirPintura(c.regiao); await cortina(() => { montar({ s, regiao: c.regiao, caca: c, musica: 'boss' }); $('#bat').classList.add('caca'); $('#bMenu').textContent = ''; A.meu.s = 1; A.ini.s = 1; A.ini.sy = 0.42; A.ini.sx = 1.14; FX.escuroAlvo = 0.3; }); J.encontrando = false; if (!B) return;
+  const cor = ELEMENTOS[elemento(boss)].brilho || ELEMENTOS[elemento(boss)].cor, P = posicoes(), a = A.ini; A.corNucleo = cor; let restam = c.n; const nome = c.nome || forma(boss).nome;
+  const some = (v, ms) => { const de = A.sombra; return anima(ms, q => { A.sombra = de + (v - de) * q; }); };
+  // a chegada: caído, a sombra o cobre, a luz pisca lá dentro e ele se levanta tremendo
+  camera(0.2, P.ini.x, P.ini.y - 22); tocar('desmaio', { tom: 0.7 }); $('#bLog').textContent = `${nome} caiu.`; await dorme(500);
+  tocar('rugido', { vol: 0.6, tom: 0.6 }); FX.escuroAlvo = 0.5; await some(1, 700); if (!B) return; $('#bLog').textContent = 'A sombra quer ficar com ele...';
+  for (let i = 0; i < 3; i++) { tocar('lanterna_carga', { tom: 0.7 + i * 0.2, fixo: true }); const alvo = 0.45 + i * 0.27; await anima(230, q => { A.nucleo = alvo * Math.sin(q * Math.PI * 0.72); }); } if (!B) return;
+  tocar('rugido', { vol: 0.8 }); await anima(720, q => { const o = q * q * (3 - 2 * q), t = FX.calmo ? 0 : Math.sin(q * 80) * 1.8 * (1 - q); a.sy = 0.42 + 0.58 * o + 0.08 * Math.sin(q * Math.PI); a.sx = 1.14 - 0.14 * o; a.dx = t; }); a.dx = 0; a.sx = a.sy = 1; if (!B) return;
+  impacto(true); estouro(P.ini.x, P.ini.y - 8, '#4a2580', 20, 90); grito(c.sp, c.est, { tom: 0.75 }); camera(0); FX.escuroAlvo = 0.3; A.anel = { n: 0, cor: [cor, ELEMENTOS[elemento(boss)].cor], alfa: 0 }; await anima(300, q => { A.anel.alfa = q; }); await dizer('Ainda há luz nele. Traga de volta!', 900);
+  let cap = null, saiu = false;
+  while (B && !cap && !saiu && restam > 0) {
+    const t = await escolha(); if (!B) return; if (!t) { saiu = true; break; }
+    const r = await J.pedir('capturarBoss', [c.id, t]); if (!B) return; if (!r || !r.ok) { await dizer((r && r.motivo) || 'Não deu certo. Tente de novo.', 1100); if (r && /embora/.test(r.motivo || '')) saiu = true; continue; }
+    restam = r.restam; c.n = restam; await puxar(t, r); if (!B) return;
+    if (r.pegou) cap = r;
+  }
+  if (!cap && !saiu) {   // ele se foi: vira luz e sobe
+    tocar('lanterna_apaga', { fixo: true }); await dizer(`${nome} não quis ficar desta vez.`, 700); if (!B) return; A.anel = null; A.nucleo = 0; let g = 0;
+    await anima(1300, q => { a.luz = Math.min(1, q * 2.4); A.sombra = 1 - q; a.alfa = q < 0.45 ? 1 : 1 - (q - 0.45) / 0.55; a.dy = -34 * q * q; a.sy = 1 + 0.25 * q; a.sx = 1 - 0.2 * q; if (q > g) { g += 0.07; estouro(P.ini.x + (Math.random() - 0.5) * 40, P.ini.y - 20 - 50 * q, g > 0.4 ? cor : '#ffffff', 3, 26); } }); a.s = 0; if (!B) return; await dizer('A luz dele voltou para o mapa. Vocês ainda se encontram.', 1500);
+  }
+  if (cap && B) {
+    tocar('vitoria', { fixo: true }); B.musica = 'vitoria'; const k = cap.capturado, quer = await mostrarResultado({ tipo: 'captura', linhas: cap.linhas || [], resumo: { caixotas: 0, itens: {}, xp: [], evolucoes: [], liberou: [], vinculo: [], folego: [], outras: cap.linhas || [], capturado: k } }); if (!B) return;
+    if (quer === 'apelido') { const m = [...J.jogador.time, ...J.jogador.armazem].find(x => x.id === k.id); if (m) await pedirApelido(m, 'Apelido', 'Agora não'); if (!B) return; }
+  }
+  await cortina(() => { B = null; $('#bat').classList.remove('caca'); fecharTela(); J.carencia = 2.5; J.vivoJa = true; J.modo = 'mundo'; if (J.aoMudar) J.aoMudar(); });
+
+  // as pilhas e a chance de cada uma, no lugar dos golpes. Devolve o tipo, ou null em "Deixar ir"
+  function escolha() {
+    return new Promise(res => {
+      const M = $('#bMenu'), alto = c.lv > J.jogador.lumeiro.lv + 5, fim = v => { M.classList.add('off'); res(v); }; M.textContent = ''; M.classList.remove('off'); const g = M.appendChild(el('div', 'pilhasB')), pe = M.appendChild(el('div', 'peCaca')); let tem = false;
+      for (const t of PILHAS) { const n = J.jogador.itens['caixa_' + t] || 0, b = el('button', 'hab pil'); b.type = 'button'; b.disabled = !n || alto; tem ||= n > 0; b.dataset.pilha = t; b.style.setProperty('--cor', COR_DA_PILHA[t][1]); b.append(quadroDoItem('caixa_' + t), el('b', '', pct(chanceDaCaca({ ...c, n: restam }, t, J.jogador.lumbra || 0))), el('i', '', `${CAIXAS[t].nome.replace('Pilha de ', '')} ×${n}`)); b.onclick = () => fim(t); g.append(b); }
+      const v = el('span', 'vezes'); v.title = 'Tentativas'; for (let i = 0; i < CACA.tentativas; i++) { const s = telaDaLumbra(J.jogador.lumbra, 'comum', i < restam ? 4 : 0, true), cv = Object.assign(el('canvas', i < restam ? '' : 'foi'), { width: s.width, height: s.height }); cv.getContext('2d').drawImage(s, 0, 0); v.append(cv); }
+      const ir = el('button', 'acao', 'Deixar ir'); ir.type = 'button'; ir.dataset.tecla = 'f'; ir.onclick = () => fim(null); pe.append(v, ir); B.ocupado = false;
+      $('#bLog').textContent = alto ? `A sua Lumbra ainda não segura o nível ${c.lv}.` : !tem ? 'Você está sem pilhas. Ele espera alguns minutos: volte pelo menu.' : restam < CACA.tentativas ? `${restam === 1 ? 'Última tentativa' : 'Mais uma vez'}: ele está mais cansado.` : 'Escolha a pilha e puxe a luz dele.';
+    });
+  }
+  async function puxar(t, r) {
+    B.ocupado = true; const k = A.luz = novaLuz(t, J.jogador.lumbra || 0, visualTreinador(J.eu.visual)), luz = COR_DA_PILHA[t]; A.anel = { n: 0, cor: [luz[0], luz[1]], alfa: 1 }; $('#bLog').textContent = '...'; FX.escuroAlvo = 0.42; await apontar(k, P, anima, A, camera, tocar); if (!B) return;
+    const vezes = r.pegou ? 3 : Math.min(2, r.tremidas) + 1;
+    for (let i = 0; i < vezes; i++) {
+      const quebra = !r.pegou && i === vezes - 1, z0 = A.sombra, z1 = quebra ? z0 : 1 - 0.3 * (i + 1); tocar('lanterna_puxa', { tom: 0.9 + i * 0.2, fixo: true }); camera(0.12 + 0.07 * (i + 1), P.ini.x, P.ini.y - 20); FX.escuroAlvo = 0.42 + 0.06 * i; $('#bLog').textContent = ['A luz pegou. Segure firme!', 'A sombra está soltando...', 'Quase lá!'][i];
+      await Promise.all([puxao(k, P, anima, A, i), anima(620, q => { if (!A.anel) return; A.anel.n = i + (quebra ? Math.min(0.62, q) : q); A.sombra = z0 + (z1 - z0) * q; A.nucleo = 0.55 + 0.15 * i + 0.2 * q; })]); if (!B) return;
+      if (quebra) break; tocar('protege', { tom: 1 + i * 0.18, vol: 0.7 }); estouro(P.ini.x, P.ini.y - 24, '#3a1c66', 12 + i * 5, 85); estouro(P.ini.x, P.ini.y - 24, luz[0], 8 + i * 4, 60); impacto(false);
+      if (i < 2) { grito(c.sp, c.est, { tom: 0.8 + i * 0.12, vol: 0.7 }); await anima(330, q => { const o = 1 - q; a.dx = (FX.calmo ? 0 : Math.sin(q * 48) * 3.4 * o); a.sx = 1 + 0.08 * Math.sin(q * Math.PI); }); a.dx = 0; a.sx = 1; if (!B) return; }   // ele resiste
+    }
+    if (r.pegou) {
+      // o anel fecha: coluna de luz, a sombra estoura e ele flutua limpo antes de vir
+      tocar('conquista', { fixo: true }); A.clarao = FX.calmo ? 0.2 : 0.9; impacto(true, true); estouro(P.ini.x, P.ini.y - 26, '#3a1c66', 34, 150); estouro(P.ini.x, P.ini.y - 26, luz[0], 26, 120); estrelas(P.ini.x, P.ini.y - 34); A.sombra = 0; const x0 = a.dx, y0 = a.dy;
+      await anima(780, q => { const o = q * (2 - q); A.anel.brilho = Math.sin(Math.min(1, q * 1.25) * Math.PI) ; a.dx = x0 * (1 - o); a.dy = y0 * (1 - o) - 15 * o; a.luz = 0.25 + 0.55 * o; A.nucleo = 1 - 0.4 * q; }); if (!B) return; A.anel.brilho = 0; A.nucleo = 0; FX.escuroAlvo = 0.2; camera(0);
+      const an = A.anel; anima(500, q => { an.alfa = 1 - q; }).then(() => { if (A.anel === an) A.anel = null; }); await voltou(k, P, anima, A, tocar, estouro); if (!B) return; tocar('captura', { fixo: true }); FX.escuroAlvo = 0; const L = lenteDe(k, P); estrelas(L[0], L[1]); await dorme(260);
+      await faixaDoNome('De volta à luz', r.capturado.nome, boss, cor); if (!B) return; a.alfa = 1; a.dy = 0; await guardar(k, anima, A); A.luz = null; await soltar(1); if (!B) return; grito(c.sp, c.est); await dizer(`${r.capturado.nome} veio com você!`, 900); return;
+    }
+    tocar('critico', { tom: 0.7 }); impacto(true); const an = A.anel; anima(420, q => { an.quebra = q; }).then(() => { if (A.anel === an) A.anel = null; }); grito(c.sp, c.est, { tom: 0.7 }); await Promise.all([soltouSe(k, P, anima, A, tocar), some(1, 320)]); if (!B) return; estouro(P.ini.x, P.ini.y - 20, '#4a2580', 22, 100); FX.escuroAlvo = 0.3; camera(0); A.nucleo = 0.6;
+    await dizer(['A sombra puxou de volta!', 'Um terço do anel... e escapou!', 'Faltou só um pedaço do anel!'][Math.min(2, r.tremidas)], 900); if (!B) return; await guardar(k, anima, A); A.luz = null; if (restam > 0) { A.anel = { n: 0, cor: [cor, ELEMENTOS[elemento(boss)].cor], alfa: 1 }; }
+  }
+}
+
 // ---------- teclado ----------
-// Na batalha: 1 a 4 = golpes · C Lumbra · I item · T trocar · F fugir · H histórico · V velocidade · Enter ou Espaço passa a fala.
+// Na batalha: 1 a 4 = golpes · C Lumbra · G conter · I item · T trocar · F fugir · H histórico · V velocidade · Enter ou Espaço passa a fala.
 // Com uma lista aberta: 1 a 9 escolhe, Esc volta, Enter confirma. Devolve true se a tecla foi usada.
 export function teclaBatalha(e) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, P = $('#painel');

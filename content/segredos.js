@@ -32,9 +32,10 @@ export const BAUS2 = [
   { id: 'b_fenda3', especial: true, regiao: 'fenda', itens: { caixa_soberana: 6, reanimador: 3 }, caixotas: 3000 },
 ];
 export const TODOS_BAUS = [...BAUS, ...BAUS2];
-// Pontos de descanso: fogueiras nas regiões avançadas (nenhuma nos Campos).
-export const DESCANSOS = [{ id: 'fogo_bosque', lugar: 11, regiao: 'bosque' }, { id: 'fogo_lago', lugar: 17, regiao: 'lago' }, { id: 'fogo_vulcao', lugar: 28, regiao: 'vulcao' }];
-export const DESCANSOS2 = [{ id: 'fogo_canion', lugar: 2, regiao: 'canion' }, { id: 'fogo_pico', lugar: 10, regiao: 'pico' }, { id: 'fogo_ruinas', lugar: 18, regiao: 'ruinas' }, { id: 'fogo_fundas', regiao: 'ruinas2' }, { id: 'fogo_fenda', regiao: 'fenda' }];
+// Prismas de energia (0.10.0): no lugar das casinhas, das fogueiras e dos portais. Dois por região, longe um do outro. em: onde fica · lugar: o número do lugar na planta.
+const E = (id, regiao, em) => ({ id: 'pe_' + id, regiao, em });
+export const DESCANSOS = [E('campo1', 'campo', [247.5, 150.5]), E('campo2', 'campo', [262, 184]), E('bosque1', 'bosque', [142.5, 92.5]), E('bosque2', 'bosque', [101, 43]), E('lago1', 'lago', [168.5, 200.5]), E('lago2', 'lago', [201, 232]), E('vulcao1', 'vulcao', [93.5, 157.5]), E('vulcao2', 'vulcao', [28, 147])];
+export const DESCANSOS2 = [E('canion1', 'canion', [55.5, 165.5]), E('canion2', 'canion', [37, 213]), E('pico1', 'pico', [108.5, 91.5]), E('pico2', 'pico', [150, 107]), E('ruinas1', 'ruinas', [255.5, 131.5]), E('ruinas2', 'ruinas', [214, 116]), E('fundas1', 'ruinas2', [199.5, 210.5]), E('fundas2', 'ruinas2', [262, 212]), E('fenda1', 'fenda', [300, 256])];
 export const TODOS_DESCANSOS = [...DESCANSOS, ...DESCANSOS2];
 // Chefes: criaturas reforçadas, com muita vida. Quem guarda o mundo sorteia qual aparece, onde e quando (engine/vivo.js). A vida NÃO muda com o número de jogadores.
 const B = (id, nome, sp, est, lv) => ({ id, nome, sp, est, lv });
@@ -57,7 +58,7 @@ export const BOSS = {
   ovo: { vitorias: 10, shiny: 1 / 2000, max: 3 },   // o ovo choca depois de 10 vitórias e dá a primeira fase
 };
 // Captura de chefe: cada participante, por sua conta, tem algumas tentativas com as próprias pilhas depois da vitória. A chance é a da tabela, com a criatura cansada.
-export const CACA = { tentativas: 3, minutos: 15, max: 3, ajuda: 0.5 };
+export const CACA = { tentativas: 3, minutos: 15, max: 3, ajuda: 0.5, insiste: 1.25, teto: 0.95 };   // insiste: a cada tentativa que falha, a próxima chance cresce
 export const CHEFE = BOSS;
 // Emblemas: um por região, na primeira vitória contra um chefe dali. Aparecem na casa do lumeiro.
 export const EMBLEMAS = { campo: 'Emblema do Trigo', bosque: 'Emblema da Folha', lago: 'Emblema da Onda', vulcao: 'Emblema da Brasa', canion: 'Emblema do Âmbar', pico: 'Emblema do Gelo', ruinas: 'Emblema da Coluna', ruinas2: 'Emblema do Véu', fenda: 'Emblema da Fenda' };

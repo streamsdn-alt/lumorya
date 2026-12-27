@@ -16,7 +16,7 @@ export function abrirVista(m, s, x, y) {
 // o que este jogador já viu deste mapa
 export function vistaDe(j, m) {
   if (typeof j.visto !== 'object' || !j.visto) j.visto = {}; let s = j.visto[m.id];
-  if (typeof s !== 'string') { s = ''; for (const p of m.portais || []) if ((j.portais || {})[p.id]) s = abrirVista(m, s, p.x, p.y); j.visto[m.id] = s; }
+  if (typeof s !== 'string') { s = ''; for (const p of m.clareiras || []) if ((j.portais || {})[p.id]) s = abrirVista(m, s, p.x, p.y); j.visto[m.id] = s; }
   return s;
 }
 export function verDaqui(j, m, x, y) { const s = vistaDe(j, m), v = abrirVista(m, s, x, y); if (v !== s) j.visto[m.id] = v; return v !== s; }

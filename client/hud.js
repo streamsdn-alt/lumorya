@@ -12,7 +12,7 @@ import { imagemDaIlha, marcas } from './mapa.js';
 import { retrato, corDaVida, elIcone, el } from './ui.js';
 import { abrirCompanheiro, nomeProprio } from './companheiro.js';
 import { painel, escolher } from './batalha/fluxo.js';
-import { portaisNoMapa } from './mundo/caminhos.js';
+import { prismasNoMapa } from './mundo/pontos.js';
 import { missoesAtivas, irParaMissao } from './diario.js';
 import { horaDoJogo, periodoDe } from '../engine/jogador.js';
 import { PERIODOS, XP, tetoDe } from '../content/regras.js';
@@ -137,14 +137,14 @@ function minimapa() {
   const cv = $('#hMini'), m = J.ilha, fora = !P.mini || !m || !J.mundo || !!J.mundo.sala; cv.hidden = fora; if (fora) return;
   const c = cv.getContext('2d'), N = cv.width, R = N / 8, ex = J.eu.x / 16, ey = J.eu.y / 16, x0 = Math.max(0, Math.min(m.w - R * 2, ex - R)), y0 = Math.max(0, Math.min(m.h - R * 2, ey - R));
   c.imageSmoothingEnabled = false; c.fillStyle = '#285aa0'; c.fillRect(0, 0, N, N); c.drawImage(imagemDaIlha(m), x0, y0, R * 2, R * 2, 0, 0, N, N);
-  marcas(c, m, { x: ex, y: ey }, [...m.npcs, ...(J.moradores || [])], portaisNoMapa(m), (x, y) => { const px = (x - x0) * 4, py = (y - y0) * 4; return px < 0 || py < 0 || px >= N || py >= N ? null : [px, py]; }, 15);
+  marcas(c, m, { x: ex, y: ey }, [...m.npcs, ...(J.moradores || [])], prismasNoMapa(m), (x, y) => { const px = (x - x0) * 4, py = (y - y0) * 4; return px < 0 || py < 0 || px >= N || py >= N ? null : [px, py]; }, 15);
 }
 // 2.0: o nome da região, pequeno e no alto, só ao passar de uma para outra. Quem fica indo e voltando na divisa não vê de novo.
 let ultimaRegiao = null, dita = {}, someEm = 0;
 function plaquinha(dt) {
   const p = $('#hRegiao'), r = J.mundo && !J.mundo.sala && J.regiao; if (someEm > 0 && (someEm -= dt) <= 0) p.hidden = true; if (!r || r.id === ultimaRegiao) return;
   ultimaRegiao = r.id; p.hidden = true; someEm = 0; if (J.tempo - (dita[r.id] ?? -99) < 60) return; dita[r.id] = J.tempo;
-  p.textContent = ''; p.append(el('b', '', r.nome), el('span', '', r.niveis ? (r.niveis[0] === r.niveis[1] ? `Nv ${r.niveis[0]}` : `Nv ${r.niveis[0]}–${r.niveis[1]}`) : '')); p.hidden = false; p.classList.remove('entra'); void p.offsetWidth; p.classList.add('entra'); someEm = 2.6;
+  p.textContent = ''; p.append(el('b', '', r.nome), el('span', '', r.niveis ? (r.niveis[0] === r.niveis[1] ? `Nv ${r.niveis[0]}` : `Nv ${r.niveis[0]}–${r.niveis[1]}`) : '')); p.hidden = false; p.classList.toggle('perigo', !!r.niveis && r.niveis[0] > Math.max(1, ...J.jogador.time.map(q => q.lv)) + 3); p.classList.remove('entra'); void p.offsetWidth; p.classList.add('entra'); someEm = 2.6;
 }
 // chamado a cada quadro do mapa: o HUD se confere poucas vezes por segundo
 export function passoHud(dt) { plaquinha(dt); if ((relogio += dt) < 0.25) return; relogio = 0; atualizarHud(); }

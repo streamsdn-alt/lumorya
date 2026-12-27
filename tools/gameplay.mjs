@@ -7,7 +7,7 @@ if (parte === 'caminho') for (const id of ['ilha1', 'ilha2']) {
   const m = gerarMundo(id), D = new Int32Array(m.w * m.h).fill(-1), [x0, y0] = partidas(m)[0], F = [y0 * m.w + x0]; D[F[0]] = 0; for (const k of F) for (const d of [1, -1, m.w, -m.w]) { const q = k + d; if (q < 0 || q >= D.length || D[q] >= 0 || m.solido[q]) continue; D[q] = D[k] + 1; F.push(q); }
   const perto = (x, y) => { let b = 1e9; for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) { const v = D[(y + a | 0) * m.w + (x + c | 0)]; if (v >= 0 && v < b) b = v; } return b; };
   console.log(id, 'chão alcançável', F.length, 'tiles'); for (const d of DESAFIADORES.filter(q => (q.mapa || 'ilha1') === id)) { const t = perto(d.x, d.y); console.log(`  até ${d.nome}: ${t > 1e8 ? 'só com portão aberto' : f(t) + ' tiles, ' + f(t / 4.875) + ' s andando'}`); }
-  const R = {}; m.reg.forEach((r, i) => { if (!m.solido[i]) R[r] = (R[r] || 0) + 1; }); console.log('  chão livre por região', JSON.stringify(R), '· aparições por região', APARICOES.pontos, '· portais', (m.portais || []).length);
+  const R = {}; m.reg.forEach((r, i) => { if (!m.solido[i]) R[r] = (R[r] || 0) + 1; }); console.log('  chão livre por região', JSON.stringify(R), '· aparições por região', APARICOES.pontos, '· portais', (m.clareiras || []).length);
 }
 const sorte = (rng, lv, L) => Array.from({ length: 5 }, () => criar(L[Math.floor(rng() * L.length)], lv, { est: est(lv) }));
 const POL = {

@@ -32,10 +32,10 @@ export function ilhaRevelada(m, jog) {
 }
 export const regiaoDoTile = (m, x, y) => REGIOES[m.reg[Math.floor(y) * m.w + Math.floor(x)]] || null;
 
-// O que aparece no mapa (2.0): você e os portais já vistos (triângulos); no minimapa, também as pessoas (círculos verdes). Nada de outros jogadores, mestres ou bosses.
+// O que aparece no mapa (2.0): você e os prismas de energia já vistos (losangos); no minimapa, também as pessoas (círculos verdes). Nada de outros jogadores, mestres ou bosses.
 export const MARCAS = { voce: '#ff4a4a', cidade: '#3fd45a', portal: '#7fe3ff', apagado: '#8d87a0' };
 export function forma(c, qual, x, y, t, cor) {
-  const faz = (r, k) => { c.fillStyle = k; c.beginPath(); if (qual === 'portal') { c.moveTo(x, y - r * 1.15); c.lineTo(x + r * 1.1, y + r * 0.85); c.lineTo(x - r * 1.1, y + r * 0.85); c.closePath(); } else c.arc(x, y, r, 0, 7); c.fill(); };
+  const faz = (r, k) => { c.fillStyle = k; c.beginPath(); if (qual === 'portal') { c.moveTo(x, y - r * 1.35); c.lineTo(x + r * 0.95, y); c.lineTo(x, y + r * 1.35); c.lineTo(x - r * 0.95, y); c.closePath(); } else c.arc(x, y, r, 0, 7); c.fill(); };
   faz(t + (qual === 'portal' ? 2 : 1.2), '#1a1024'); if (qual === 'voce') { faz(t, '#fff'); faz(t * 0.62, cor); } else faz(t, cor);
 }
 // px(x, y): de tiles para pontos da tela, ou null se ficou de fora · t: o tamanho das marcas · gente: quem mora na ilha (só o minimapa mostra)

@@ -39,7 +39,7 @@ test('posição estranha não é guardada: região fechada, sala que não é a d
   const S = await subir(); try {
     const a = await S.conta('ana'), j = () => S.s.hub.sessao(a.conta.id).j, ses = S.s.hub.sessao(a.conta.id); await pos(a.c, ...CAMPO, 'campo'); const bom = structuredClone(j().onde); assert.ok(bom);
     await pos(a.c, 100, 90, 'campo', 'farol'); assert.deepEqual(j().onde, bom); await pos(a.c, 100, 90, 'campo', 'casa:999'); assert.deepEqual(j().onde, bom);
-    const m = ses.m; let i = 0; while (i < m.reg.length && !(m.reg[i] !== 255 && !ses.abertas().includes(ses.m && regiao(m, i)))) i++; assert.ok(i < m.reg.length); await pos(a.c, (i % m.w) * 16 + 8, Math.floor(i / m.w) * 16 + 8, 'campo'); assert.deepEqual(j().onde, bom);
+    const j2 = novoJogador(); j2.mapa = 'ilha2'; const s2 = new Sessao(j2, criarRng(1)), m = s2.m, i = m.reg.findIndex((r, k) => regiao(m, k) === 'altar'); assert.ok(i > 0); assert.equal(s2.guardarLugar((i % m.w) * 16 + 8, Math.floor(i / m.w) * 16 + 8), false); assert.ok(!j2.onde);
     assert.equal(ses.guardarLugar(NaN, 3), false); assert.deepEqual(j().onde, bom);
   } finally { await S.fim(); }
 });

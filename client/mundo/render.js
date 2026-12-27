@@ -2,14 +2,14 @@
 import { CHAO, OBJ, hash2 } from '../../engine/mundo.js';
 
 import { sol, sombraDe, acender } from './luz.js';
-import { luzesDosPortais } from './caminhos.js';
+import { luzesDosPrismas } from './pontos.js';
 import { bordaDe, desenharBorda, adiantar } from './bordas.js';
 import { arte, larg, alto, pinta, temArte } from './arte.js';
 import { acesoNoChao } from './brilho.js';
 import { qualDesenho, quadroDe, EFEITO, FIXOS } from './objetos.js';
 import { AMBIENTE } from './ambiente.js';
 import { REGIOES } from '../../content/regioes.js';
-import { regiaoAberta } from '../../content/desafios.js';
+import { regiaoAberta, estaLa } from '../../content/desafios.js';
 import { ARENAS } from '../pinturas-dados.js';
 // água doce com terra a um ou dois tiles, mas não encostada
 const naBeira = (m, x, y) => { let perto = false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const n = CHAO[m.chao[(y + b) * m.w + x + a]]; if (n === 'agua') continue; if (Math.abs(a) < 2 && Math.abs(b) < 2 || n === 'mar' || n === 'ponte') return false; perto = true; } return perto; };
@@ -107,7 +107,7 @@ export function entidadesFixas(m, S, tempo, o = {}) {
   }
   (m.cercados || []).forEach(([sp, x, y, est = 0, shiny = false], k) => out.push({ y: y * T, desenha: (c, ox, oy) => desenharCriatura(c, { sp, est, shiny }, x * T + ox + Math.round(Math.sin(tempo * 0.7 + k * 2) * 5), y * T + oy, tempo + k, 0.5, Math.cos(tempo * 0.7 + k * 2) < 0 ? -1 : 1, tempo * 9 + k * 7) }));
   if (m.mascote) { const [sp, x, y] = m.mascote; out.push({ y: (Math.floor(y) + 1) * T + 1, desenha: (c, ox, oy) => desenharCriatura(c, { sp, est: 0, shiny: false }, x * T + ox, y * T + oy, tempo, 0.5, 1) }); }
-  m.npcs.forEach((p, k) => (!p.so || (o.jogador && o.jogador.vencidos && o.jogador.vencidos[p.so])) && out.push({ y: p.y * T, desenha: (c, ox, oy) => {
+  m.npcs.forEach((p, k) => estaLa(p, o.jogador || {}) && out.push({ y: p.y * T, desenha: (c, ox, oy) => {
     const eu = o.eu, dx = eu ? eu.x - p.x * T : 0, dy = eu ? eu.y - p.y * T : 99, perto = o.falando === p || (eu && Math.hypot(dx, dy) < 3.6 * T), ac = p.visual.acao;
     let dir = p.dir ?? 0, q;
     if (perto) { dir = Math.abs(dx) > Math.abs(dy) * 1.4 ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0); q = quadroParado(tempo, k, false); }   // vira para quem chega ou conversa
@@ -134,7 +134,7 @@ export function luzes(c, m, S, cam, noite, tempo) {
     for (const [x, y, w, h] of d.janelas) { c.fillStyle = `rgba(255,196,96,${(0.62 * noite * pisca).toFixed(3)})`; c.fillRect(bx + ox + x, by + oy + y, w, h); }
   }
   c.restore();
-  const L = luzesDosPortais(m).slice(); for (const e of m.estruturas) { const d = acesoDe(S, e); if (!d) continue; const { bx, by } = lugar(e, d, tempo); d.janelas.forEach(([x, y, w, h], k) => L.push([bx + x + w / 2, by + y + h / 2 + 3, e.tipo.startsWith('poste') ? 44 : 18, e.tipo === 'poste_violeta' ? '200,150,255' : '255,186,92'])); if (d.porta && d.janelas && !d.janelas.some(q => q[4])) L.push([bx + d.porta[0] + d.porta[2] / 2, by + d.porta[1] + d.porta[3], 24, '255,186,92']); }
+  const L = luzesDosPrismas(m).slice(); for (const e of m.estruturas) { const d = acesoDe(S, e); if (!d) continue; const { bx, by } = lugar(e, d, tempo); d.janelas.forEach(([x, y, w, h], k) => L.push([bx + x + w / 2, by + y + h / 2 + 3, e.tipo.startsWith('poste') ? 44 : 18, e.tipo === 'poste_violeta' ? '200,150,255' : '255,186,92'])); if (d.porta && d.janelas && !d.janelas.some(q => q[4])) L.push([bx + d.porta[0] + d.porta[2] / 2, by + d.porta[1] + d.porta[3], 24, '255,186,92']); }
   for (const e of m.estruturas) { const d = S.constr[e.tipo]; if (d && d.clarao) { const { bx, by } = lugar(e, d, tempo), [x, y, r, cor] = d.clarao; L.push([bx + x, by + y, r, cor]); } }   // 1.25: a lava ilumina a noite
   if (!m.sala) for (let y = Math.max(0, Math.floor(cam.y / T)); y <= Math.min(m.h - 1, Math.floor(cam.y / T) + 40); y++) for (let x = Math.max(0, Math.floor(cam.x / T)); x <= Math.min(m.w - 1, Math.floor(cam.x / T) + 40); x++) if ((x + y * 2) % 4 === 0 && CHAO[m.chao[y * m.w + x]] === 'lava') L.push([x * T + 8, y * T + 8, 26, '255,120,50']);
   acender(c, L, cam, noite * 0.8);

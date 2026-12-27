@@ -45,18 +45,18 @@ test('servidor: conta, sessão e WebSocket; sem token ou com protocolo errado n�
 });
 test('servidor: o jogo roda no servidor, grava a cada pedido e volta igual depois de reconectar', async () => {
   const S = await subir(); try {
-    const a = await S.conta('bia'); let r = await a.c.jogo('escolherInicial', 'lelumo'); assert.ok(r.ok); assert.equal(r.estado.jogador.time[0].sp, 'lelumo'); assert.deepEqual(r.conquistas, ['primeiro']);
-    assert.equal((await a.c.jogo('entrarRegiao', 'bosque')).ok, false); assert.equal((await a.c.jogo('fim', 'vitoria')).ok, false);
+    const a = await S.conta('bia'); let r = await a.c.jogo('escolherInicial', 'lelumo'); assert.ok(!r.ok, 'ninguém escolhe'); r = await a.c.jogo('receberLuz'); assert.ok(r.ok); assert.equal(r.estado.jogador.time[0].sp, r.sp); assert.deepEqual(r.conquistas, ['primeiro']);
+    assert.equal((await a.c.jogo('entrarRegiao', 'altar')).ok, false); assert.equal((await a.c.jogo('fim', 'vitoria')).ok, false);
     await a.c.jogo('entrarRegiao', 'campo'); const f = (await a.c.jogo('selvagens', 4)).lista; r = await a.c.jogo('encontrar', f[0].id); assert.ok(r.ok); assert.ok(r.estado.b);
     r = await a.c.jogo('turno', { t: 'hab', id: r.estado.jogador.time[0].hab[0] }); assert.ok(r.ok && r.ev.length > 0);
     await a.c.fecha(); const de_novo = await S.ligar(a.token);
-    assert.equal(de_novo.bv.estado.jogador.time[0].sp, 'lelumo'); assert.equal(de_novo.bv.estado.jogador.descobertas.campo, 1); assert.equal(de_novo.bv.estado.b, null);   // batalha não sobrevive à queda; o progresso sim
+    assert.equal(de_novo.bv.estado.jogador.time.length, 1); assert.equal(de_novo.bv.estado.jogador.descobertas.campo, 1); assert.equal(de_novo.bv.estado.b, null);   // batalha não sobrevive à queda; o progresso sim
     const linha = S.db.um('SELECT jogador FROM contas'); assert.ok(JSON.parse(linha.jogador).time.length === 1);
   } finally { await S.fim(); }
 });
 test('servidor: entrar em outro aparelho derruba a conexão antiga; enxurrada de mensagens é cortada', async () => {
   const S = await subir(); try {
-    const a = await S.conta('caio'); const caiu = new Promise(ok => { a.c.ws.onclose = e => ok(e.code); }); const outro = await S.ligar(a.token); assert.equal(await caiu, 4004); assert.ok((await outro.jogo('escolherInicial', 'mulbi')).ok);
+    const a = await S.conta('caio'); const caiu = new Promise(ok => { a.c.ws.onclose = e => ok(e.code); }); const outro = await S.ligar(a.token); assert.equal(await caiu, 4004); assert.ok((await outro.jogo('receberLuz')).ok);
     const corte = new Promise(ok => { outro.ws.onclose = e => ok(e.code); }); for (let i = 0; i < 80; i++) outro.ws.send(JSON.stringify({ t: 'pos', x: i, y: 1 })); assert.equal(await corte, 4008);
   } finally { await S.fim(); }
 });
@@ -136,7 +136,7 @@ test('mundo único: teto de 12 online; o décimo terceiro joga normalmente, só 
   const S = await subir(); try {
     const j = []; for (let k = 0; k < 13; k++) j.push(await S.conta('jog' + String.fromCharCode(97 + k)));
     assert.equal((await j[11].c.pede('mundo.quem')).lista.length, 11); assert.equal((await j[12].c.pede('mundo.quem')).lista.length, 0);
-    const r = await j[12].c.jogo('escolherInicial', 'mulbi'); assert.ok(r.ok, 'quem ficou de fora joga a sua aventura');
+    const r = await j[12].c.jogo('receberLuz'); assert.ok(r.ok, 'quem ficou de fora joga a sua aventura');
     await j[0].c.fecha(); const cabe = await j[12].c.pede('mundo.entrar', {}); assert.ok(cabe.ok); assert.equal((await j[12].c.pede('mundo.quem')).lista.length, 11);
   } finally { await S.fim(); }
 });

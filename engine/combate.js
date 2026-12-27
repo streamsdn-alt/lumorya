@@ -2,6 +2,8 @@
 // O servidor usa este mesmo arquivo para validar batalhas online.
 import { HABILIDADES } from '../content/habilidades.js';
 import { ELEMENTOS, MULT, COMBATE as C, STATUS, INICIANTE } from '../content/regras.js';
+import { MISTURA, mistura } from '../content/misturas.js';
+import { JOGADA } from '../content/jogadas.js';
 const MANSO = INICIANTE.manso;
 import { atributos, tipos } from './criatura.js';
 
@@ -11,7 +13,7 @@ const mult1 = (atq, def) => !atq ? 1 : ELEMENTOS[atq].vence.includes(def) ? MULT
 export const multElemento = (atq, def) => !Array.isArray(def) ? mult1(atq, def) : !def.length ? 1 : Math.round(def.reduce((a, d) => a + mult1(atq, d), 0) / def.length * 1000) / 1000;
 // o quanto os tipos de A ameaçam B (o melhor dos tipos de A)
 export const ameaca = (a, b) => Math.max(...tipos(a).map(t => multElemento(t, tipos(b))));
-const novoB = () => ({ en: C.energiaInicial, status: null, imune: 0, protege: 0, buffs: {}, desvia: false, devolve: false, reforco: false, regen: 0, preso: 0 });
+const novoB = () => ({ en: C.energiaInicial, status: null, imune: 0, protege: 0, buffs: {}, desvia: false, devolve: false, reforco: false, regen: 0, preso: 0, cor: null });
 const entre = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 
 export function criarBatalha(tipo, timeA, timeB) {
@@ -34,7 +36,7 @@ function buff(m, k, n, ev, l) {
   ev.push({ t: 'buff', lado: l, attr: k, n: novo, mudou: novo !== b.n });
 }
 function ferir(s, l, v, ev, extra) {
-  const m = ativo(s, l); v = Math.min(m.hp, Math.max(1, Math.round(v))); m.hp -= v;
+  const m = ativo(s, l), fica = l === 1 && s.contida ? 1 : 0; v = Math.min(m.hp - fica, Math.max(1, Math.round(v))); if (v <= 0) return; m.hp -= v;   // contida: sempre sobra 1 de vida na criatura selvagem
   ev.push({ t: 'dano', lado: l, v, ...extra });
   if (m.hp <= 0) { m.b.status = null; ev.push({ t: 'desmaiou', lado: l }); }
 }
@@ -46,7 +48,8 @@ const SORTEADOS = ['queimando', 'lento', 'cego', 'confuso'];
 export function dano(eu, alvo, h, rng, o = {}) {
   const f = h.efeito || {}, crit = rng() < C.critChance, a = attr(eu, f.usa || 'atk'), d = f.ignora ? atributos(alvo).def * 0.5 : attr(alvo, 'def'), mult = multElemento(h.el, tipos(alvo));
   let v = h.poder * Math.pow(a / d, C.expoenteRazao) * (C.danoBase + eu.lv * C.danoPorNivel) * mult * (crit ? C.critMult : 1) * (C.variacao[0] + rng() * (C.variacao[1] - C.variacao[0]));
-  if (o.reforco) v *= C.reforco; if (f.brecha && alvo.b.status && alvo.b.status.id === CONDICAO_DA_LUZ[h.el]) v *= C.brecha; if (alvo.b.protege > 0) v *= C.protecao;
+  if (o.apoio) v *= o.apoio > 0 ? Math.max(1, 1 / mult) : INICIANTE.apoio.recebe * Math.min(1, 1 / mult);
+  if (o.mistura) v *= o.mistura; if (o.acesa === h.el) v *= 1.3; if (o.contida) v *= C.conter; if (o.reforco) v *= C.reforco; if (f.brecha && alvo.b.status && alvo.b.status.id === CONDICAO_DA_LUZ[h.el]) v *= C.brecha; if (alvo.b.protege > 0) v *= C.protecao;
   if (o.turno > C.fadigaApos) v *= 1 + (o.turno - C.fadigaApos) * C.fadigaPorTurno;   // luta longa: os golpes pesam cada vez mais
   return { v, crit, mult };
 }
@@ -55,42 +58,48 @@ function usar(s, l, id, rng, ev) {
   if (st && STATUS[st.id].trava) {   // perde a vez, e fica imune por dois turnos
     ev.push({ t: 'travado', lado: l, id: st.id }); eu.b.status = null; eu.b.imune = C.resistenciaTurnos + 1; ev.push({ t: 'passou', lado: l, id: st.id }); return;
   }
+  if (h.jogada && s.sofreu >= JOGADA.quebra * atributos(eu).hp) { ev.push({ t: 'quebrou', lado: l }); return; }   // a jogada do mestre foi interrompida neste turno
   if (!podeUsar(eu, id)) { ev.push({ t: 'falhou', lado: l }); return; }
   if (st && STATUS[st.id].seFere && rng() < STATUS[st.id].seFere) {   // confuso: acerta a si mesmo
     ev.push({ t: 'confundiu', lado: l }); ferir(s, l, 40 * (C.danoBase + eu.lv * C.danoPorNivel), ev, { confuso: true }); return;
   }
   eu.b.en -= h.custo; ev.push({ t: 'usa', lado: l, hab: id });
-  let total = 0, acertou = true;
+  let total = 0, acertou = true, mis = null; const regra = s.regra ? s.regra.id : null;
   if (h.tipo === 'ataque') {
     const reforco = eu.b.reforco; eu.b.reforco = false;
     if (alvo.b.desvia) { alvo.b.desvia = false; if (!f.certeiro) { acertou = false; ev.push({ t: 'desviou', lado: o }); } }
     if (acertou && st && STATUS[st.id].erra && !f.certeiro && rng() < STATUS[st.id].erra) { acertou = false; ev.push({ t: 'errou', lado: l }); }
+    if (acertou && regra === 'bruma' && !f.certeiro && rng() < 0.2) { acertou = false; ev.push({ t: 'errou', lado: l }); }
     if (acertou) {
-      for (let i = 0; i < (f.golpes || 1) && alvo.hp > 0; i++) { const d = dano(eu, alvo, h, rng, { reforco, turno: s.turno }), antes = alvo.hp; ferir(s, o, d.v, ev, { crit: d.crit, mult: d.mult, protegido: alvo.b.protege > 0 }); total += antes - alvo.hp; }
+      mis = alvo.b.cor && mistura(alvo.b.cor.el, h.el); if (mis) { ev.push({ t: 'mistura', lado: o, a: alvo.b.cor.el, b: h.el, nome: mis.nome, frase: mis.frase }); alvo.b.cor = null; }
+      const forca = mis ? MISTURA.forca * (regra === 'eco' ? 1.35 : 1) : 0;
+      for (let i = 0; i < (f.golpes || 1) && alvo.hp > 0; i++) { const d = dano(eu, alvo, h, rng, { reforco, mistura: forca, acesa: regra === 'acesa' ? s.regra.el : null, contida: l === 0 && s.contida, turno: s.turno, apoio: s.apoio ? (l === 0 ? 1 : -1) : 0 }), antes = alvo.hp; ferir(s, o, d.v, ev, { crit: d.crit, mult: d.mult, protegido: alvo.b.protege > 0 }); total += antes - alvo.hp; }
+      if (!mis && h.el && alvo.hp > 0) alvo.b.cor = { el: h.el, t: MISTURA.turnos }; if (l === 0) s.sofreu = (s.sofreu || 0) + total + (mis ? JOGADA.quebra * atributos(alvo).hp : 0);   // mistura sempre quebra a jogada do mestre
       if (alvo.b.devolve && total) { alvo.b.devolve = false; ev.push({ t: 'devolveu', lado: o }); ferir(s, l, total * C.devolve, ev, { devolvido: true }); }
     }
   }
   if (!acertou) return;   // errou: nada do resto do golpe acontece
   const nele = alvo.hp > 0, emMim = eu.hp > 0;
-  if (nele) {
+  for (const q of mis ? [f, mis.efeito] : [f]) { if (nele) noAlvo(q); if (emMim) emSi(q); }
+  function noAlvo(f) {
     const cond = f.sorteia ? SORTEADOS[Math.floor(rng() * SORTEADOS.length)] : f.status; if (cond && rng() < (f.chance ?? 1)) aplicarStatus(alvo, cond, rng, ev, o);
     for (const k in f.baixa || {}) buff(alvo, k, f.baixa[k], ev, o);
     if (f.apaga) { positivos(alvo); ev.push({ t: 'apagou', lado: o }); }
     if (f.tira) { const v = Math.min(alvo.b.en, f.tira); if (v) { alvo.b.en -= v; ev.push({ t: 'energia', lado: o, v: -v }); } }
     if (f.prende) { alvo.b.preso = C.prendeTurnos + 1; ev.push({ t: 'prendeu', lado: o }); }
   }
-  if (emMim) {
-    for (const k in f.sobe || {}) buff(eu, k, f.sobe[k], ev, l);
+  function emSi(f) {
+    if (eu.hp <= 0) return; for (const k in f.sobe || {}) buff(eu, k, f.sobe[k], ev, l);
     if (f.limpa && eu.b.status) { ev.push({ t: 'passou', lado: l, id: eu.b.status.id }); eu.b.status = null; }
     if (f.energia) { eu.b.en = Math.min(C.energiaMax, eu.b.en + f.energia); ev.push({ t: 'energia', lado: l, v: f.energia }); }
     if (f.protege) { eu.b.protege = f.protege + 1; ev.push({ t: 'protege', lado: l }); }
     if (f.desvia) { eu.b.desvia = true; ev.push({ t: 'pronto', lado: l, que: 'desvia' }); } if (f.devolve) { eu.b.devolve = true; ev.push({ t: 'pronto', lado: l, que: 'devolve' }); } if (f.reforco) { eu.b.reforco = true; ev.push({ t: 'pronto', lado: l, que: 'reforco' }); }
     if (f.regen) { eu.b.regen = C.regenTurnos; ev.push({ t: 'pronto', lado: l, que: 'regen' }); }
-    curar(eu, l, f.cura ? atributos(eu).hp * f.cura : f.dreno ? total * f.dreno : 0, ev);
+    curar(eu, l, f.cura ? atributos(eu).hp * f.cura : f.dreno ? total * f.dreno : 0, ev, s);
     if (f.recuo && total) ferir(s, l, total * f.recuo, ev, { recuo: true });
   }
 }
-function curar(m, l, q, ev) { if (!q || m.hp <= 0) return; const v = Math.min(atributos(m).hp - m.hp, Math.round(q)); if (v > 0) { m.hp += v; ev.push({ t: 'cura', lado: l, v }); } }
+function curar(m, l, q, ev, s) { if (!q || m.hp <= 0 || (s && s.regra && s.regra.id === 'parada')) return; const v = Math.min(atributos(m).hp - m.hp, Math.round(q)); if (v > 0) { m.hp += v; ev.push({ t: 'cura', lado: l, v }); } }
 
 function trocar(s, l, i, ev) {
   const L = s.lados[l], m = L.time[i];
@@ -118,17 +127,18 @@ function checarFim(s, ev) {
 export function resolverTurno(s, acoes, rng) {
   const ev = [];
   if (s.fim != null || s.pendente.length) return ev;
-  s.turno++;
+  s.turno++; s.sofreu = 0; s.contida = s.tipo === 'selvagem' && acoes[0].t === 'hab' ? !!acoes[0].contida : !!s.contida;
   for (const l of [0, 1]) {   // trocas e fuga vêm antes dos golpes
     const a = acoes[l];
     if ((a.t === 'troca' || a.t === 'fugir') && ativo(s, l).b.preso > 0) { ev.push({ t: 'preso', lado: l }); continue; }
-    if (a.t === 'troca') trocar(s, l, a.i, ev);
+    if (a.t === 'troca') { if (trocar(s, l, a.i, ev)) { const m = ativo(s, l); m.b.en = Math.min(C.energiaMax, m.b.en + MISTURA.entrada); } }   // quem entra por escolha já chega com um pouco mais de energia
     else if (a.t === 'fugir' && s.tipo === 'selvagem') {
       const ok = rng() < C.fugaBase + (attr(ativo(s, l), 'spd') > attr(ativo(s, 1 - l), 'spd') ? 0.2 : 0);
       ev.push({ t: 'fuga', lado: l, ok }); if (ok) { s.fim = { fugiu: l }; return ev; }
     }
   }
-  const ordem = [0, 1].filter(l => acoes[l].t === 'hab').sort((x, y) => attr(ativo(s, y), 'spd') - attr(ativo(s, x), 'spd') || (rng() < 0.5 ? -1 : 1));
+  const inv = s.regra && s.regra.id === 'correnteza' ? -1 : 1, depois = l => +!!(HABILIDADES[acoes[l].id] || {}).jogada;   // a jogada do mestre sai sempre por último: dá tempo de responder
+  const ordem = [0, 1].filter(l => acoes[l].t === 'hab').sort((x, y) => depois(x) - depois(y) || inv * (attr(ativo(s, y), 'spd') - attr(ativo(s, x), 'spd')) || (rng() < 0.5 ? -1 : 1));
   for (const l of ordem) if (ativo(s, l).hp > 0 && ativo(s, 1 - l).hp > 0) usar(s, l, acoes[l].id, rng, ev);
   for (const l of [0, 1]) {   // fim do turno: condições, durações, energia
     const m = ativo(s, l), b = m.b; if (m.hp <= 0) continue;
@@ -138,11 +148,12 @@ export function resolverTurno(s, acoes, rng) {
       if (m.hp > 0 && b.status && !st.trava && --b.status.turnos <= 0) { ev.push({ t: 'passou', lado: l, id: b.status.id }); b.status = null; }
     }
     if (m.hp <= 0) continue;
-    if (b.regen > 0) { b.regen--; curar(m, l, atributos(m).hp * C.regen, ev); }
+    if (b.regen > 0) { b.regen--; curar(m, l, atributos(m).hp * C.regen, ev, s); }
     if (b.imune > 0) b.imune--; if (b.preso > 0) b.preso--;
     if (b.protege > 0) b.protege--;
     for (const k in b.buffs) if (--b.buffs[k].t <= 0) delete b.buffs[k];
-    b.en = Math.min(C.energiaMax, b.en + C.energiaPorTurno);
+    if (b.cor && --b.cor.t <= 0) b.cor = null;
+    b.en = Math.min(C.energiaMax, b.en + C.energiaPorTurno + (s.regra && s.regra.id === 'fartura' ? 1 : 0));
   }
   checarFim(s, ev);
   return ev;
@@ -159,7 +170,7 @@ export function acaoIA(s, l, rng, nivel = 0) {
   const eu = ativo(s, l), alvo = ativo(s, 1 - l), L = s.lados[l];
   const falta = 1 - eu.hp / atributos(eu).hp, nota = id => {   // quanto vale cada golpe agora
     const h = HABILIDADES[id], f = h.efeito || {}, sobe = f.sobe && !Object.keys(f.sobe).some(k => eu.b.buffs[k]) ? 34 * Object.keys(f.sobe).length : 0;
-    let n = h.poder * multElemento(h.el, tipos(alvo)) * (f.golpes || 1) * (f.brecha && alvo.b.status ? 1.3 : 1);
+    let n = h.poder * multElemento(h.el, tipos(alvo)) * (f.golpes || 1) * (f.brecha && alvo.b.status ? 1.3 : 1) * (h.poder && alvo.b.cor && mistura(alvo.b.cor.el, h.el) ? 1.4 : 1);
     if (f.status && !alvo.b.status) n += 14 * (f.chance ?? 1); if (f.cura) n += falta > 0.45 ? 75 : 0; if (f.regen && eu.b.regen <= 0) n += falta > 0.2 ? 48 : 12;
     if (f.protege && eu.b.protege <= 0) n += 40; if (f.desvia && !eu.b.desvia) n += 38; if (f.devolve && !eu.b.devolve) n += 38; if (f.reforco && !eu.b.reforco) n += 40; if (f.energia && eu.b.en < 5) n += 30; if (f.apaga && Object.values(alvo.b.buffs).some(q => q.n > 0)) n += 20;
     return n + sobe;

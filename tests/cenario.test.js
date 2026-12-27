@@ -10,7 +10,7 @@ import { MAPAS, REGIOES } from '../content/regioes.js';
 import { VARIEDADES, EFEITO, qualDesenho } from '../client/mundo/objetos.js';
 import { AMBIENTE } from '../client/mundo/ambiente.js';
 import { CIDADES } from '../content/cidade.js';
-import { portaisDe } from '../engine/caminhos.js';
+
 import { temArte } from '../client/mundo/arte.js';
 
 const anda = m => { const v = new Uint8Array(m.w * m.h), f = [[Math.floor(m.inicio.x), Math.floor(m.inicio.y)]]; v[f[0][1] * m.w + f[0][0]] = 1; for (let i = 0; i < f.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = f[i][0] + a, y = f[i][1] + b, k = y * m.w + x; if (x < 0 || y < 0 || x >= m.w || y >= m.h || v[k] || m.solido[k]) continue; v[k] = 1; f.push([x, y]); } return v; };

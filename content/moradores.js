@@ -4,11 +4,20 @@
 // falas: [{ se, txt: [...], cara }]. Vale a primeira regra cujo `se` bate; as frases dela se alternam a cada conversa.
 //   se: { noite, semTime, venceu, falta, especies (mínimo), campeao }. Uma regra sem `se` vale sempre (toda lista termina com uma).
 export const MORADORES = [
+  { id: 'aurelia', nome: 'Aurélia', vel: 20,   // 0.10.0: a acendedora de lampiões, quem entrega a primeira criatura
+    visual: { pele: '#c98a5e', cabelo: '#e8ecf6', cabeloTipo: 'longo', roupa: '#3b4a8c', calca: '#2a3160', roupaTipo: 'capa', detalhe: '#ffd24a', chapeuTipo: 'faixa', chapeu: '#ffc93c', laco: '#ffc93c', olho: '#ffb03a' },
+    rotina: [{ de: 0, ate: 24, em: [162.5, 156.4], anda: 0 }],
+    falas: [
+      { se: { semTime: true }, txt: ['Espere um pouco. Tenho uma coisa que é sua.'] },
+      { se: { noite: true }, txt: ['Esta é a minha hora. Cada lampião aceso é um caminho de volta para alguém.'] },
+      { se: { venceu: 'heitor' }, txt: ['O Heitor nunca elogia ninguém. De você, ele falou a semana inteira.'], cara: 'feliz' },
+      { txt: ['Como vai a sua luz? Ela já parece outra.', 'Os prismas de energia espalhados pela ilha? Fui eu que acendi. Toque num deles quando o time cansar.'] },
+    ] },
   { id: 'zefa', nome: 'Dona Alzira', vel: 20,
     visual: { pele: '#e9b48a', cabelo: '#c9ccd6', roupa: '#9a7ad0', calca: '#6a5a8a', cabeloTipo: 'coque', roupaTipo: 'vestido', cachecol: true, laco: '#f2e6c8', oculos: true },
     rotina: [{ de: 6, ate: 12, em: [151.5, 146.4], anda: 0 }, { de: 12, ate: 19, em: [152.5, 155.5], anda: 1 }],
     falas: [
-      { se: { semTime: true }, txt: ['Ainda sem criatura, meu bem? A Anselma está no farol, bem no meio da praça.'] },
+      { se: { semTime: true }, txt: ['Ainda sem criatura, meu bem? A Aurélia está procurando você, ali na praça.'] },
       { se: { noite: true }, txt: ['Quando os lampiões acendem eu já devia estar em casa. Só mais um pouquinho.'] },
       { se: { venceu: 'guilherme' }, txt: ['A Fagulha Dourada! Fazia anos que eu não via uma dessas acesa.', 'Guarde bem essa luz. Faltam seis.'], cara: 'feliz' },
       { txt: ['Criatura cansada? Entre no farol. A luz dele cura de graça.', 'De qualquer canto da cidade dá para ver o farol. Ninguém se perde aqui.'] },
@@ -17,7 +26,7 @@ export const MORADORES = [
     visual: { pele: '#c98a5e', cabelo: '#8a8f99', roupa: '#d8c9a0', calca: '#5a7a4a', chapeuTipo: 'palha', chapeu: '#d9b45a', laco: '#5a7a4a', roupaTipo: 'macacao', barba: true },
     rotina: [{ de: 5, ate: 11, em: [170.5, 154.5], anda: 1 }, { de: 11, ate: 18, em: [167.5, 157], anda: 1 }],
     falas: [
-      { se: { semTime: true }, txt: ['Sem criatura não saia para os Campos. Passe na Anselma primeiro.'] },
+      { se: { semTime: true }, txt: ['Sem criatura não saia para os Campos. Fale com a Aurélia primeiro.'] },
       { se: { especies: 10 }, txt: ['Dez espécies na sua coleção! A Berga vai querer saber de onde vem tanto bicho.'], cara: 'feliz' },
       { se: { noite: true }, txt: ['De noite os vaga-lumes tomam conta do trigal. Vale a caminhada.'] },
       { txt: ['As criaturas dos Campos têm lugar certo. Se você sair e voltar, elas continuam lá.', 'A Berga troca as ofertas todo dia. Só vende Centelha, e cobra bem.'] },
@@ -26,7 +35,7 @@ export const MORADORES = [
     visual: { pele: '#e9b48a', cabelo: '#7a3a2a', roupa: '#ffb03a', calca: '#ffb03a', corpo: 'pequeno', cabeloTipo: 'rabo', roupaTipo: 'macacao', detalhe: '#3f8fb0', laco: '#e23d4b' },
     rotina: [{ de: 8, ate: 18, em: [155, 156.5], anda: 2 }],
     falas: [
-      { se: { semTime: true }, txt: ['Você não tem criatura? Eu também não. A Anselma disse que só quando eu crescer.'] },
+      { se: { semTime: true }, txt: ['Você não tem criatura? Eu também não. A Aurélia disse que só quando eu crescer.'] },
       { se: { venceu: 'guilherme' }, txt: ['Você ganhou do Bento Sálvia! Ele deixou cair o capim da boca?'], cara: 'feliz' },
       { se: { noite: true }, txt: ['O Téo jura que viu o Sorvhael. Eu também quero ver!'] },
       { txt: ['Pega-pega! Você não me pega!', 'Dica de quem sabe: bicho cansado e com condição é bem mais fácil de capturar.'], cara: 'feliz' },
@@ -44,16 +53,16 @@ export const MORADORES = [
     visual: { pele: '#e9b48a', cabelo: '#3a2a2a', roupa: '#4b6ab0', calca: '#2a2a4a', corpo: 'largo', chapeuTipo: 'bone', chapeu: '#2a3a7a', roupaTipo: 'colete', detalhe: '#2a3a7a', laco: '#ffd24a' },
     rotina: [{ de: 6, ate: 18, em: [188.5, 152.6], anda: 0 }, { de: 18, ate: 6, em: [166.5, 150.5], anda: 3 }],
     falas: [
-      { se: { semTime: true }, txt: ['Para os Campos você não passa sem criatura. Fale com a Anselma, no farol.'], cara: 'bravo' },
+      { se: { semTime: true }, txt: ['Para os Campos você não passa sem criatura. Fale com a Aurélia, na praça.'], cara: 'bravo' },
       { se: { noite: true }, txt: ['Ronda da noite. Eu acendo os lampiões e fico de olho na praça.'] },
       { se: { falta: 'guilherme' }, txt: ['Este é o portão dos Campos Dourados. Perto daqui as criaturas são mansas; longe, nem tanto.', 'O Bento Sálvia fica no templo, lá no alto, a nordeste.'] },
-      { txt: ['O portão norte é o da Floresta Verdante. Quem tem a Fagulha Dourada passa.', 'Cada portão pede uma Fagulha: norte, sul e oeste, nessa ordem.'], cara: 'feliz' },
+      { txt: ['Os quatro portões ficam abertos. Norte é a Floresta, sul é o Lago, oeste é o Vulcão.', 'Pode ir aonde quiser. Só repare no nível das criaturas antes de encostar nelas.'], cara: 'feliz' },
     ] },
   { id: 'lucia', nome: 'Clarice', vel: 26,
     visual: { pele: '#c98a5e', cabelo: '#2a1c33', roupa: '#f4f6f8', calca: '#3b4a7a', corpo: 'fino', cabeloTipo: 'longo', oculos: true, roupaTipo: 'jaleco', detalhe: '#9ad0a8', detalhe2: '#3b4a7a' },
     rotina: [{ de: 9, ate: 20, em: [164.5, 152.8], anda: 1 }],
     falas: [
-      { se: { semTime: true }, txt: ['A Anselma está lá dentro, com sete luzes na mesa. Uma delas vai olhar para você.'] },
+      { se: { semTime: true }, txt: ['A Aurélia passou a noite do lado de um lampião. Disse que esperava alguém.'] },
       { se: { especies: 11 }, txt: ['Os Campos inteiros na coleção! A Anselma vai emoldurar.'], cara: 'feliz' },
       { se: { noite: true }, txt: ['Eu anoto tudo o que brilha à noite. A lista cresce toda semana.'] },
       { txt: ['Cada espécie que você registra vem parar nas minhas anotações.', 'Um prismático tem outra cor e uma aura em volta: um em cada dois mil. Se vir um, não deixe escapar.'] },
@@ -62,7 +71,7 @@ export const MORADORES = [
     visual: { pele: '#f2c19a', cabelo: '#a8572e', roupa: '#3f9e6b', calca: '#5a4630', cabeloTipo: 'cacheado', mochila: '#7a5a3a', cachecol: true, laco: '#e23d4b' },
     rotina: [{ de: 10, ate: 22, em: [168.5, 146], anda: 1 }],
     falas: [
-      { se: { semTime: true }, txt: ['Viajar sem criatura? Nem pensar. Eu começaria pelo farol.'] },
+      { se: { semTime: true }, txt: ['Viajar sem criatura? Nem pensar. Eu começaria pela Aurélia.'] },
       { se: { noite: true }, txt: ['Eu durmo por aqui hoje. Amanhã cedo sigo para os Campos.'] },
       { se: { venceu: 'guilherme' }, txt: ['Com a primeira Fagulha as suas criaturas podem passar do nível 10. Aproveite: no 12 vem a evolução.'], cara: 'feliz' },
       { txt: ['Há três baús escondidos nos Campos. Vale andar fora da trilha.', 'Quem tem a segunda forma de um Vizu atravessa a água nadando.'] },
@@ -74,7 +83,7 @@ export const MORADORES = [
       { txt: ['Fruta fresquinha dos Campos Dourados!', 'Hoje a melancia está uma beleza.'], cara: 'feliz' },
     ] },
   { id: 'olivia', nome: 'Flora', figurante: true, vel: 20,
-    visual: { pele: '#f2c19a', cabelo: '#a8572e', roupa: '#4fa36a', calca: '#5a4630', cabeloTipo: 'tranca', roupaTipo: 'macacao', chapeuTipo: 'palha', chapeu: '#f1e4c8', laco: '#e2559a' },
+    visual: { pele: '#f2c19a', cabelo: '#a8572e', roupa: '#4fa36a', calca: '#5a4630', cabeloTipo: 'longo', roupaTipo: 'macacao', chapeuTipo: 'palha', chapeu: '#f1e4c8', laco: '#e2559a' },
     rotina: [{ de: 6, ate: 13, em: [150.5, 165.5], anda: 1 }, { de: 13, ate: 18, em: [169.5, 165.5], anda: 1 }],
     falas: [
       { txt: ['Rego as flores da cidade duas vezes por dia.', 'Cada portão tem um cristal da cor da região dele.'] },
@@ -101,7 +110,7 @@ export const MORADORES = [
     visual: { pele: '#c98a5e', cabelo: '#a8adb5', roupa: '#f4f0e6', calca: '#3b5a8c', corpo: 'largo', barba: true, chapeuTipo: 'bone', chapeu: '#2f6fb0', roupaTipo: 'listrada', detalhe: '#2f6fb0', sapato: '#c98a5e', manga: 'curta' },
     rotina: [{ de: 6, ate: 19, em: [157.4, 166.5], anda: 1 }, { de: 19, ate: 23, em: [157.4, 163.5], anda: 0 }],
     falas: [
-      { se: { semTime: true }, txt: ['O Vaga-lume leva até a outra ilha. Mas sem criatura eu não levo ninguém: passe na Anselma.'] },
+      { se: { semTime: true }, txt: ['O Vaga-lume leva até a outra ilha. Mas sem criatura eu não levo ninguém: fale com a Aurélia.'] },
       { txt: ['Conheço este mar há quarenta anos. E ele ainda me surpreende.'] },
     ] },
   // ---------- Vitral ----------
@@ -113,7 +122,7 @@ export const MORADORES = [
     rotina: [{ de: 6, ate: 13, em: [96.5, 192.5], anda: 1 }, { de: 13, ate: 20, em: [89.5, 197], anda: 2 }], falas: [{ se: { venceu: 'damiao' }, txt: ['O Damião perdeu? Aquele homem não perde nem a paciência!'], cara: 'feliz' }, { txt: ['A ponte oeste vai para o Cânion. Leve água, e não leve pressa.', 'Pote bom é o que canta quando a gente bate com o dedo.'] }] },
   { id: 'celina', mapa: 'ilha2', nome: 'Celina', vel: 24, visual: { pele: '#fbe0c8', cabelo: '#f4f0e6', roupa: '#4fb8d8', calca: '#4a5a8a', cabeloTipo: 'coque', roupaTipo: 'vestido', oculos: true, cachecol: true, laco: '#ff9ad8' },
     rotina: [{ de: 9, ate: 19, em: [121.5, 209.5], anda: 1 }], falas: [{ se: { noite: true }, txt: ['Vidro velho brilha mais no escuro. Gente também.'] }, { se: { venceu: 'neusa' }, txt: ['Você venceu a Neusa? Então já sabe: frio bom é o que a gente escolhe.'], cara: 'feliz' }, { txt: ['A cidade foi montada com cacos de outra. Por isso nenhuma parede é igual.', 'O Lázaro só vende o que é dos outros. Se ninguém está vendendo, a banca fica vazia.'] }] },
-  { id: 'ravi', mapa: 'ilha2', nome: 'Ravi', vel: 26, visual: { pele: '#9a6238', cabelo: '#1f1a24', roupa: '#f4f0e6', calca: '#7a4fb8', corpo: 'fino', cabeloTipo: 'franja', roupaTipo: 'colete', detalhe: '#7a4fb8', oculos: true, mochila: '#6b4428' },
+  { id: 'ravi', mapa: 'ilha2', nome: 'Ravi', vel: 26, visual: { pele: '#9a6238', cabelo: '#1f1a24', roupa: '#f4f0e6', calca: '#7a4fb8', corpo: 'fino', cabeloTipo: 'curto', roupaTipo: 'colete', detalhe: '#7a4fb8', oculos: true, mochila: '#6b4428' },
     rotina: [{ de: 7, ate: 21, em: [128.5, 196.8], anda: 2 }], falas: [{ se: { venceu: 'selene' }, txt: ['Guardião do Vitral! Posso fazer umas perguntas? São só quarenta.'], cara: 'feliz' }, { se: { noite: true }, txt: ['As rachaduras seguem as ruas da cidade antiga. Eu fiz o mapa.'] }, { txt: ['A Ponte Violeta só acende por dentro das Ruínas Fundas. Depois disso, é atalho para sempre.', 'No norte é igual: a Ponte de Gelo abre do lado do Pico.'] }] },
   { id: 'tomas', mapa: 'ilha2', nome: 'Tomás', figurante: true, vel: 24, visual: { pele: '#e0a878', cabelo: '#3a2a2a', roupa: '#5a6fc0', calca: '#2a2a4a', corpo: 'largo', chapeuTipo: 'bone', chapeu: '#3a2660', roupaTipo: 'casaco', laco: '#ffd24a' },
     rotina: [{ de: 5, ate: 20, em: [115.5, 217.5], anda: 1 }, { de: 20, ate: 5, em: [115.5, 212], anda: 2 }], falas: [{ se: { noite: true }, txt: ['Ronda da noite. Com tanta luz no chão, é até fácil.'] }, { txt: ['Ao sul fica o cais. A Inês leva para a outra ilha e tem jangada para a Fenda.', 'A Fenda Sombria não é passeio. Só depois da Selene, se me ouvir.'] }] },

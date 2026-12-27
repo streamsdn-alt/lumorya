@@ -3,6 +3,7 @@
 import { CRIATURAS } from './dados.js';
 import { ASTROS } from './astros.js';
 import { GOLPES_DO_GUARDIAO } from './galeria.js';
+import { JOGADAS } from './jogadas.js';
 const UM = { q: ['status', 'queimando'], l: ['status', 'lento'], c: ['status', 'cego'], t: ['prende', true], z: ['desvia', true], i: ['ignora', true], n: ['certeiro', true], m: ['reforco', true], b: ['apaga', true], s: ['limpa', true], w: ['regen', true], F: ['devolve', true], j: ['brecha', true], U: ['usa', 'def'], W: ['usa', 'spd'], u: ['sorteia', true] };
 const NUM = { p: v => ({ status: 'travado', chance: v / 100 }), f: v => ({ status: 'confuso', chance: v / 100 }), x: v => ({ golpes: v }), g: v => ({ protege: v }), h: v => ({ cura: v / 100 }), r: v => ({ dreno: v / 100 }), k: v => ({ recuo: v / 100 }) };
 const ATTR = { A: 'atk', D: 'def', V: 'spd' };
@@ -24,6 +25,7 @@ export const VISUAL_DO_ELEMENTO = { rubra: 'labareda', ambar: 'pedras', dourada:
 export const HABILIDADES = Object.fromEntries([...CRIATURAS, ...ASTROS].flatMap(c => c.golpes.map((g, k) => {
   const { poder, efeito } = ler(g.codigo); return [`${c.id}_${k}`, { nome: g.nome, el: c.luz, slot: g.slot, tipo: poder ? 'ataque' : 'suporte', poder, custo: g.energia, nivel: g.nivel, efeito, desc: g.efeito + '.', cena: g.tela, visual: VISUAL_DO_ELEMENTO[c.luz] }];
 })));
+for (const id in JOGADAS) Object.defineProperty(HABILIDADES, 'gm_' + id, { enumerable: false, value: { ...JOGADAS[id].golpe, visual: VISUAL_DO_ELEMENTO[JOGADAS[id].golpe.el] } });   // 0.10.0: a jogada de cada mestre
 for (const [id, h] of GOLPES_DO_GUARDIAO) Object.defineProperty(HABILIDADES, id, { enumerable: false, value: h });   // 0.9.0: só do Guardião, fora das listas de golpes
 // Prismas: um por luz. O comum ensina um golpe de Marca daquela luz; o lendário, a luz plena do lendário dela (content/itens.js).
 const FORTE = c => ler(c.golpes[1].codigo).poder, dosPrismas = luz => CRIATURAS.filter(c => c.luz === luz && c.fases.length > 1);

@@ -10,7 +10,7 @@ import { aoTrocar } from '../engine/vinculo.js';
 import { HABILIDADES } from '../content/habilidades.js';
 import { diaReal } from '../engine/jogador.js';
 import { REGIOES } from '../content/regioes.js';
-import { regiaoAberta } from '../content/desafios.js';
+import { noNivel } from '../content/desafios.js';
 import { CHAT, limparFala } from '../content/chat.js';
 import { perfilDe, resumoDe } from '../engine/perfil.js';
 import { ajudou } from '../engine/caca.js';
@@ -106,7 +106,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
           ler() { const m = meu(); return m ? (m.estado.vivo ||= {}) : null; },
           gravar(e) { const m = meu(); if (m) { m.estado.vivo = e; gravarEstado(m.id, m.estado); } },
           // vale o que o jogador mais avançado que está online abriu (1.14: no mundo único, quem está offline não puxa boss para onde ninguém alcança)
-          abertas() { const m = meu(); if (!m) return null; const js = hub.noMundo(m.id).map(id => hub.sessao(id)?.j).filter(Boolean); if (!js.length) return null; return REGIOES.filter(r => js.some(j => (j.mapa || 'ilha1') === (r.mapa || 'ilha1') && regiaoAberta(j, r.id))).map(r => r.id); },   // 1.16: só conta quem está na ilha da região
+          abertas() { const m = meu(); if (!m) return null; const js = hub.noMundo(m.id).map(id => hub.sessao(id)?.j).filter(Boolean); if (!js.length) return null; return REGIOES.filter(r => js.some(j => (j.mapa || 'ilha1') === (r.mapa || 'ilha1') && noNivel(j, r.id))).map(r => r.id); },   // 1.16: só conta quem está na ilha da região
           jogadores() { const mid = hub.mundoDe(eu); return mid ? hub.posicoes(mid) : null; },
         },
         // boss vencido num mundo: quem ajudou (dois ou mais) ganha o crédito de equipe, uma vez por aparição

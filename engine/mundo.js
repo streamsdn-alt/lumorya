@@ -6,7 +6,7 @@ import { MOBILIA } from '../content/casa.js';
 import { medidas, baseDe, usosDaCasa } from './casa.js';
 import { DESAFIADORES, EM_BREVE } from '../content/desafios.js';
 import { SEGREDOS } from '../content/segredos.js';
-import { BASE, EXTRAS, FORA, SERVICO_DE } from '../content/marcos.js';
+import { BASE, EXTRAS, FORA, SERVICO_DE, PORTA_DE } from '../content/marcos.js';
 import { CIDADES } from '../content/cidade.js';
 import { TUNEIS, PORTEIRAS, ESTEIRAS, SINOS, MARE, PASSO_SECO, ARENA, ACHADOS_EXTRAS } from '../content/lugares.js';
 import * as ILHA1 from '../content/mapas/ilha1.js';
@@ -51,7 +51,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   const REG = M.regioes, B0 = M.base, G = SEGREDOS[id], doMapa = d => (d.mapa || MAPA_INICIAL) === id, { P, g } = gradeDe(id), { w, h, semente: S } = M.mundo, n = w * h;   // REG: as regiões deste mapa (índice local); B0 + índice local = índice em REGIOES
   if (P.w !== w || P.h !== h) throw new Error('A planta não bate com o tamanho do mapa: ' + id);
   const chao = new Uint8Array(n), reg = new Uint8Array(n).fill(255), obj = new Uint8Array(n), solido = new Uint8Array(n), trilha = new Uint8Array(n), alto = new Uint8Array(n);
-  const lugares = P.lugares.map(l => ({ ...l, regiao: l.regiao === 'porto' ? 'porto_arca' : l.regiao })), portais = [];
+  const lugares = P.lugares.map(l => ({ ...l, regiao: l.regiao === 'porto' ? 'porto_arca' : l.regiao })), clareiras = [];
   // 1. o terreno, letra por letra
   for (let i = 0; i < n; i++) {
     const c = String.fromCharCode(g[i]), p = String.fromCharCode(g[n + i]), r = g[2 * n + i] - 48, R = REG[r], x = i % w, y = (i - x) / w;
@@ -134,11 +134,11 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   };
   for (const d of DESAFIADORES.filter(doMapa)) { const [x, y] = perto(d.x, d.y, { raio: 6 }); npcs.push({ id: d.id, nome: d.nome, papel: 'desafio', desafio: d, so: d.so || null, x: x + 0.5, y: y + 0.9, dir: 0, visual: d.visual }); ocupa[y * w + x] = 1; }
   for (const p of npcs) obj[Math.floor(p.y) * w + Math.floor(p.x)] = 0;
-  // 6. portais: um por região, na clareira da planta (a arena, no centro dela)
+  // 6. clareiras: uma por região, na planta. Até a 0.9.0 cada uma tinha um portal; a posição ainda serve para o mapa revelado das contas antigas
   REG.forEach((r, k) => {
     if (!P.portais[k] && !(A && A.regiao === r.id)) return;   // as ilhotas não têm portal: chega-se de jangada
     const fixo = r.id === M.cidade && Z.portal, q = fixo || (A && A.regiao === r.id ? [r.centro[0] - 5, r.centro[1] - 1] : P.portais[k]), c = fixo ? null : perto(q[0], q[1], { regiao: r.id, folga: 1 }) || perto(q[0], q[1], { regiao: r.id }), [x, y] = fixo || [c[0] + 0.5, c[1] + 0.5];
-    portais.push({ id: r.id, regiao: r.id, x, y }); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const i = Math.floor(y + b) * w + Math.floor(x + a); ocupa[i] = 1; if (!solido[i]) obj[i] = 0; }
+    clareiras.push({ id: r.id, regiao: r.id, x, y }); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const i = Math.floor(y + b) * w + Math.floor(x + a); if (!solido[i]) obj[i] = 0; }
   });
   // 7. atalhos, sinos e esteiras
   const reservar = (x, y) => { const i = y * w + x; ocupa[i] = 1; if (obj[i] && solido[i]) solido[i] = 0; obj[i] = 0; };
@@ -147,7 +147,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   if (sinos.length) { const [x, y] = perto(SINOS.placa.x, SINOS.placa.y); por({ id: 'placa_sinos', tipo: 'placa', x, y, w: 1, h: 1 }); usos.push({ id: 'placa_sinos', acao: 'placa', falas: SINOS.placa.falas, rotulo: 'Ler', x, y: y + 1, alvo: [x, y, 1, 1] }); }
   if (MARE.mapa === id) MARE.placas.forEach(([X, Y], k) => { const [x, y] = perto(X, Y, { raio: 14 }); por({ id: 'placa_mare' + k, tipo: 'placa_mare', x, y, w: 1, h: 1 }); usos.push({ id: 'placa_mare' + k, acao: 'placa', mare: true, falas: ['De tarde a maré baixa e o banco de areia aparece.', 'Quando a água voltar, ela traz você até a praia.'], rotulo: 'Ler', x, y: y + 1, alvo: [x, y, 1, 1] }); });
   const esteiras = ESTEIRAS[id] || []; for (const [X, Y, a, b] of esteiras) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x; chao[i] = C.esteira; obj[i] = 0; solido[i] = 0; trilha[i] = 2; ocupa[i] = 1; }
-  // 8. baús, fogueiras, a fenda e os lugares do Cavaleiro. Baú com `lugar` fica no lugar da planta; o resto, num tile livre da região, longe da trilha
+  // 8. baús, prismas de energia, a fenda e os lugares do Cavaleiro. Baú com `lugar` fica no lugar da planta; o resto, num tile livre da região, longe da trilha
   const sortear = (regId, semente, distMin = 6) => {
     const r = REGIOES.findIndex(q => q.id === regId), [cx, cy] = REGIOES[r].centro; let melhor = null, nota = -1;
     for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) {
@@ -162,12 +162,12 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   const chega = new Uint8Array(n), fila = partidas({ inicio: M.inicio, tuneis }); for (const [x, y] of fila) chega[y * w + x] = 1;
   for (let i = 0; i < fila.length; i++) for (const [a, b] of V4) { const x = fila[i][0] + a, y = fila[i][1] + b, k = y * w + x; if (chega[k] || solido[k]) continue; chega[k] = 1; fila.push([x, y]); }
   const ponto = (tipo, def, semente) => {
-    const L = def.lugar && lugares.find(l => l.n === def.lugar), p = L ? perto(L.x, L.y, { regiao: def.regiao }) : sortear(def.regiao, semente); if (!p) return;
+    const L = def.em ? { x: def.em[0], y: def.em[1] } : def.lugar && lugares.find(l => l.n === def.lugar), p = L ? (def.em && perto(L.x, L.y, { regiao: def.regiao, folga: 1, raio: 7 })) || perto(L.x, L.y, { regiao: def.regiao }) : sortear(def.regiao, semente); if (!p) return;
     const i = p[1] * w + p[0]; obj[i] = 0; ocupa[i] = 1; if (tipo !== 'cavaleiro') solido[i] = 1; pontos.push({ tipo, id: def.id, x: p[0] + 0.5, y: p[1] + 0.9, def });
   };
   G.baus.filter(b => b.lugar).forEach(b => ponto('bau', b)); G.baus.forEach((b, k) => { if (!b.lugar) ponto('bau', b, S + 100 + k); });
   if (G.passagem) ponto('fenda', G.passagem, S + 300);
-  G.descansos.forEach((d, k) => ponto('descanso', d, S + 500 + k));
+  G.descansos.forEach((d, k) => ponto('prisma', d, S + 500 + k));
   G.cavaleiro.forEach((r, k) => ponto('cavaleiro', { id: 'cav_' + r, regiao: r }, S + 400 + k));
   // 9. ninhos e achados
   const cantinho = (tipo, L) => L.flatMap(([x, y], k) => { const c = perto(x, y, { raio: 5 }); if (!c) return []; reservar(...c); return [{ id: `${tipo}_${id}_${k + 1}`, tipo, regiao: (REGIOES[reg[c[1] * w + c[0]]] || {}).id, x: c[0] + 0.5, y: c[1] + 0.9 }]; });
@@ -175,15 +175,16 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   const servicos = [];   // as casas das vilas: o que cada uma faz, na porta
   // 10. marcos e peças dos lugares: nunca em cima de trilha, porta, gente ou ponto
   if (opcoes.marcos !== false) {
-    const gente = [...npcs, ...portas, ...usos.map(u => ({ x: u.x + 0.5, y: u.y + 0.5 })), ...tuneis.flatMap(t => t.pontas.map(([x, y]) => ({ x, y }))), ...ninhos, ...achados, ...pontos, ...portais];
+    const gente = [...npcs, ...portas, ...usos.map(u => ({ x: u.x + 0.5, y: u.y + 0.5 })), ...tuneis.flatMap(t => t.pontas.map(([x, y]) => ({ x, y }))), ...ninhos, ...achados, ...pontos, ...clareiras];
     const cabe = (x, y, a, b) => { for (let v = y - 1; v <= y + b; v++) for (let u = x - 1; u <= x + a; u++) { const i = v * w + u, borda = v < y || v >= y + b || u < x || u >= x + a; if (borda ? false : trilha[i] === 1 || ocupa[i] || chao[i] === C.mar || chao[i] === C.agua || chao[i] === C.lava || chao[i] === C.luz || chao[i] === C.gelo_liso || reg[i] === 255 || obj[i] === O.barreira) return false; } return !gente.some(p => p.x > x - 0.8 && p.x < x + a + 0.8 && p.y > y - 0.2 && p.y < y + b + 1.4); };
-    const pecas = [...P.marcos.map(m => [...m, true]), ...(EXTRAS[id] || []).map(m => [...m, true]), ...lugares.flatMap(l => l.pecas.filter(q => !FORA.has(q[0])))];
+    const pecas = [...P.marcos.filter(q => !FORA.has(q[0])).map(m => [...m, true]), ...(EXTRAS[id] || []).map(m => [...m, true]), ...lugares.flatMap(l => l.pecas.filter(q => !FORA.has(q[0])))];
     pecas.forEach(([peca, cx, cy, marco], k) => {
       const tipo = peca === 'costado' ? 'barril' : peca;   // o casco pequeno parecia barquinho de brinquedo
       const [a, b] = BASE[tipo] || [1, 1]; let q = null;
       for (let r = 0; r <= (marco ? 7 : 3) && !q; r++) for (let v = -r; v <= r && !q; v++) for (let u = -r; u <= r; u++) { if (Math.max(Math.abs(u), Math.abs(v)) !== r) continue; const x = Math.round(cx - a / 2) + u, y = Math.round(cy) - b + 1 + v; if (cabe(x, y, a, b)) { q = [x, y]; break; } }
       if (q) por({ id: `p${k}_${tipo}`, tipo, x: q[0], y: q[1], w: a, h: b, marco: !!marco || a > 3 });
-      if (q && SERVICO_DE[tipo]) servicos.push({ id: `s${k}_${tipo}`, tipo: 'servico', servico: SERVICO_DE[tipo][0], nome: SERVICO_DE[tipo][1], x: q[0] + a / 2, y: q[1] + b + 0.7 });
+      const E = PORTA_DE[tipo]; if (q && E) portas.push({ id: tipo, sala: E[0], nome: E[1], x: q[0] + a / 2 + E[2], y: q[1] + b });   // 0.10.0: a Torre Afundada tem sala por dentro
+      const V = SERVICO_DE[id + ':' + tipo]; if (q && V) servicos.push({ id: `s${k}_${tipo}`, tipo: 'servico', servico: V[0], nome: V[1], x: q[0] + a / 2, y: q[1] + b + 0.7 });
     });
   }
   // 11. ruas, praça e enfeites das cidades: o que bloqueia nunca cai em porta, gente, uso ou ponto
@@ -198,8 +199,8 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   const tocas = P.tocas.map(([x, y, r, , tipo], k) => ({ id: `toca_${id}_${k + 1}`, tipo, tiles: marcados('x', x, y, r + 1.5), regiao: (REGIOES[reg[Math.floor(y) * w + Math.floor(x)]] || {}).id }));
   const porteiras = (PORTEIRAS[id] || []).map(q => { const p = P.passagens.find(k => k.n === q.n), tiles = marcados('n', p.x, p.y, 6), xs = tiles.map(t => t[0]), ys = tiles.map(t => t[1]); return { ...q, tiles, x: (Math.min(...xs) + Math.max(...xs) + 1) / 2, y: Math.max(...ys) + 0.95, larg: Math.max(...xs) - Math.min(...xs) + 1 }; });
   // reservados: onde nada sorteado pode cair (pontos de exploração e obstáculos)
-  const reservados = [...portais, ...ninhos, ...achados, ...sinos].map(p => [p.x, p.y]).concat(tuneis.flatMap(t => t.pontas));
-  return { id, w, h, chao, reg, obj, solido, trilha, estruturas, npcs, pontos, portas, usos, porto, portais, tuneis, porteiras, tocas, sinos, esteiras, ninhos, achados, servicos, lugares, reservados, arena: A || null, marSul: porto ? 6 : 0, inicio: M.inicio, cidade: M.cidade, nome: M.nome };
+  const reservados = [...clareiras, ...ninhos, ...achados, ...sinos].map(p => [p.x, p.y]).concat(tuneis.flatMap(t => t.pontas));
+  return { id, w, h, chao, reg, obj, solido, trilha, estruturas, npcs, pontos, portas, usos, porto, clareiras, tuneis, porteiras, tocas, sinos, esteiras, ninhos, achados, servicos, lugares, reservados, arena: A || null, marSul: porto ? 6 : 0, inicio: M.inicio, cidade: M.cidade, nome: M.nome };
 }
 // Uma sala de content/interiores.js, com a mesma forma de um mapa (o cliente anda e desenha do mesmo jeito). A região continua sendo a Cidade.
 // casa (1.19): a casa de um jogador (engine/casa.js). Com ela, a sala 'casa' sai com o tamanho, o piso, a parede e os móveis daquela pessoa.
@@ -208,14 +209,14 @@ export function gerarSala(id, casa = null) {
   const minha = id === 'casa' && casa, S = minha ? medidas(casa) : SALA, D = minha ? { ...base, piso: casa.piso, parede: casa.parede, tapete: null, moveis: [], usos: usosDaCasa(casa).filter(u => u.x != null) } : base;
   const parede = D.parede, rodape = parede.replace('parede', 'rodape');
   const { w, h } = S, n = w * h, chao = new Uint8Array(n), reg = new Uint8Array(n), obj = new Uint8Array(n), solido = new Uint8Array(n), trilha = new Uint8Array(n);
-  reg.fill(Math.max(0, REGIOES.findIndex(r => r.id === (MAPAS[D.mapa] || MAPAS[MAPA_INICIAL]).cidade)));   // 1.16: dentro de casa a região é a cidade da ilha (Cidade do Farol ou Vitral)
+  reg.fill(Math.max(0, REGIOES.findIndex(r => r.id === (D.regiao || (MAPAS[D.mapa] || MAPAS[MAPA_INICIAL]).cidade))));   // 1.16: dentro de casa a região é a cidade da ilha (Cidade do Farol ou Vitral)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, piso = x > 0 && x < w - 1 && y > 1 && y < h - 1, porta = x === S.porta[0] && y === S.porta[1];
     chao[i] = C[porta ? 'soleira' : piso ? D.piso : x === 0 || x === w - 1 || y === h - 1 ? 'muro' : y === 0 ? parede : rodape === 'rodape_fria' ? 'rodape_frio' : rodape];
     solido[i] = piso || porta ? 0 : 1;
   }
   if (D.tapete) { const [tx, ty, tw, th] = D.tapete; for (let y = ty; y < ty + th; y++) for (let x = tx; x < tx + tw; x++) chao[y * w + x] = C.tapete; }
-  const estruturas = D.moveis.map(([tipo, x, y, larg], k) => { const m = MOVEIS[tipo]; return { id: tipo + k, tipo, x, y, w: larg || m.w, h: m.h, parede: !!m.parede }; });
+  const estruturas = D.moveis.map(([tipo, x, y, larg], k) => { const m = MOVEIS[tipo]; return { id: tipo + k, tipo, x, y, w: larg || m.w, h: m.h, parede: !!m.parede, chao: !!m.chao }; });
   if (minha) for (const it of casa.itens) { const M = MOBILIA[it.id], b = baseDe(it); estruturas.push({ id: 'p' + it.n, n: it.n, tipo: it.id, x: it.x, y: it.y, w: b.w, h: b.h, g: it.g, cor: it.c, parede: !!M.parede, chao: !!M.chao }); }
   for (const e of estruturas) if (!e.parede && !e.chao) for (let y = e.y - e.h + 1; y <= e.y; y++) for (let x = e.x; x < e.x + e.w; x++) solido[y * w + x] = 1;
   // a mobília é dada pela linha de baixo da base (onde encosta no chão); as estruturas guardam o canto de cima

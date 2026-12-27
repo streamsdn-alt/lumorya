@@ -47,6 +47,14 @@ export const fogueira = () => comFogo('fogueira', 14, 0, 16, 20, semLabareda(18,
 
 const DES = {
   // 0.9.0: a porta das Galerias, no Farol: fechada até a Fagulha do Heitor
+  // 0.10.0: a sala da Torre Afundada. O chão e a parede são texturas pintadas, repetidas; a água da bacia pulsa
+  chao_torre: () => ({ chao: true, q: [quadro(352, 480, c => {   // a sala inteira: a moldura de pedra escura, o chão e o degrau da porta
+    const P = A('parede_torre'), s = A('piso_torre'); for (let y = 0; y < 480; y += P.height) for (let x = 0; x < 352; x += P.width) c.drawImage(P, x, y); ret(c, 'rgba(6,14,38,.62)', 0, 0, 352, 480);
+    c.save(); c.beginPath(); c.rect(32, 32, 288, 416); c.rect(160, 448, 32, 32); c.clip(); for (let y = 32; y < 480; y += s.height) for (let x = 32; x < 320; x += s.width) c.drawImage(s, x, y); const g = c.createRadialGradient(176, 272, 20, 176, 272, 230); g.addColorStop(0, 'rgba(120,250,255,.30)'); g.addColorStop(1, 'rgba(8,20,48,.40)'); c.fillStyle = g; c.fillRect(32, 32, 288, 448); c.restore();
+    for (const [x, y, w, h] of [[30, 96, 3, 354], [319, 96, 3, 354], [30, 447, 131, 3], [191, 447, 131, 3]]) ret(c, '#0a1a34', x, y, w, h); ret(c, 'rgba(190,250,255,.35)', 162, 470, 28, 2);
+  })] }),
+  parede_torre: () => ({ q: [quadro(288, 64, c => { const s = A('parede_torre'); for (let x = 0; x < 288; x += s.width) c.drawImage(s, x, 0); ret(c, 'rgba(8,20,48,.35)', 0, 58, 288, 6); })] }),
+  bacia_torre: () => ({ q: quadros(6, A('bacia_torre').width, A('bacia_torre').height, (c, k) => { c.drawImage(A('bacia_torre'), 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(210,255,255,${(0.06 + 0.06 * Math.sin(k / 6 * Math.PI * 2)).toFixed(3)})`; c.fillRect(6, 6, A('bacia_torre').width - 12, 26); }), luz: [18, 8, 46] }), vigia_pedra: so('vigia_pedra'),
   porta_galerias: (e, sala, jog) => { const aberta = !!(jog && jog.fagulhas && jog.fagulhas.farol), s = pecaDaGaleria(aberta ? 'porta_aberta' : 'porta'); return { chave: s ? +aberta : 'x', q: [quadro(90, 92, c => { if (s) c.drawImage(s, Math.round(45 - s.width / 2), 0); })] }; },
   // ---------- lojas e salas ----------
   balcao: (e, sala) => ({ q: [balcao(e.w * 32, NO_BALCAO[sala] || [[bule, -24]])] }),

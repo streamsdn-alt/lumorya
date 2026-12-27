@@ -7,6 +7,6 @@ export const ROTAS = { ilha1: { x: 132, y: 283, dx: 26 }, ilha2: { x: 117.5, y: 
 export const PORTO2 = {
   regiao: 'cais', cais: { x: 111, y: 268, w: 3, h: 6 },
   estruturas: [{ id: 'vagalume', tipo: 'vagalume', x: 115, y: 272, w: 5, h: 2 }],
-  barqueiro: { id: 'ines', nome: 'Inês', papel: 'barqueiro', x: 109.5, y: 267.6, dir: 0, visual: { pele: '#8a5a3a', cabelo: '#1e1a2a', cabeloTipo: 'curto', roupa: '#ff8a3d', calca: '#2f4a6a', corpo: 'fino', roupaTipo: 'colete', detalhe: '#fff4dc', manga: 'curta', sapato: '#c98a5e' }, fala: 'Inês: O Vaga-lume sai quando você quiser.' },
+  barqueiro: { id: 'ines', nome: 'Inês', papel: 'barqueiro', x: 109.5, y: 267.6, dir: 0, visual: { pele: '#8a5a3a', cabelo: '#1e1a2a', cabeloTipo: 'rabo', laco: '#4fd0e8', roupa: '#ff8a3d', calca: '#2f4a6a', corpo: 'fino', roupaTipo: 'colete', detalhe: '#fff4dc', manga: 'curta', sapato: '#c98a5e' }, fala: 'Inês: O Vaga-lume sai quando você quiser.' },
   usos: [],
 };

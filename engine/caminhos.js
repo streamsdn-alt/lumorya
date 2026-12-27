@@ -1,5 +1,5 @@
-// Onde ficam os portais e os obstáculos, e quem do time leva o lumeiro pela água e pelo ar (1.20). Regras puras.
-// Os portais vêm da planta (m.portais); os obstáculos do caminho saem do mapa já gerado, sem mexer nele. As tocas (2.0) vêm da planta também.
+// Onde ficam os obstáculos, e quem do time leva o lumeiro pela água e pelo ar (1.20). Regras puras.
+// Os obstáculos do caminho saem do mapa já gerado, sem mexer nele. As tocas (2.0) vêm da planta também.
 import { hash2, OBJ, SOLIDO_OBJ, partidas } from './mundo.js';
 import { pontosDeExploracao } from './exploracao.js';
 import { REGIOES } from '../content/regioes.js';
@@ -15,7 +15,7 @@ function calcular(m) {
   const A = NATAL.arvore[m.id], usados = [...m.pontos.map(p => [p.x, p.y, 4]), ...m.reservados.map(p => [...p, 3.5]), ...pontosDeExploracao(m).flatMap(p => [[p.x, p.y, 4], ...(p.para ? [[...p.para, 4]] : [])]), ...m.npcs.map(n => [n.x, n.y, 4]), ...m.portas.map(p => [p.x, p.y, 3]), ...m.usos.map(u => [u.x, u.y, 3]), ...MORADORES.filter(p => (p.mapa || 'ilha1') === m.id).flatMap(p => p.rotina.map(r => [...r.em, r.anda + 2.2]))];
   const telhado = (x, y) => m.estruturas.some(e => x > e.x - 2 && x < e.x + e.w + 2 && y > e.y - 4 && y < e.y + e.h + 2);   // nada escondido atrás de uma casa
   const livre = (x, y) => !telhado(x, y) && !usados.some(([a, b, r]) => Math.hypot(a - x, b - y) < r) && !(A && x > A.x - 2 && x < A.x + A.w + 2 && y > A.y - 2 && y < A.y + A.h + 2);
-  const portais = m.portais, obstaculos = [], regioes = REGIOES.filter(r => r.mapa === m.id);
+  const obstaculos = [], regioes = REGIOES.filter(r => r.mapa === m.id);
   // os obstáculos: uma árvore ou pedra que hoje fecha a passagem entre dois lados livres, perto do caminho
   for (const r of regioes) {
     if (!r.niveis || r.niveis[0] === r.niveis[1]) continue; const k = REGIOES.indexOf(r);
@@ -31,10 +31,9 @@ function calcular(m) {
     }
   }
   for (const t of m.tocas) { const L = t.tiles, X = L.reduce((a, q) => a + q[0], 0) / L.length, Y = Math.max(...L.map(q => q[1])); obstaculos.push({ id: t.id, obstaculo: true, toca: true, tipo: t.tipo, hab: OBSTACULO.tipos[t.tipo], regiao: t.regiao, tx: Math.round(X), ty: Y, tiles: L, x: X + 0.5, y: Y + 0.95 }); }
-  return { portais, obstaculos };
+  return { obstaculos };
 }
-function de(m) { if (!m || m.sala || !m.pontos) return { portais: [], obstaculos: [] }; let r = CACHE.get(m); if (!r) CACHE.set(m, r = calcular(m)); return r; }
-export const portaisDe = m => de(m).portais;
+function de(m) { if (!m || m.sala || !m.pontos) return { obstaculos: [] }; let r = CACHE.get(m); if (!r) CACHE.set(m, r = calcular(m)); return r; }
 export const obstaculosDe = m => de(m).obstaculos;
 // a criatura leva o lumeiro deste jeito? (precisa estar acordado)
 export const sabeLevar = (c, modo) => { const M = MONTARIA[modo], E = c && ESPECIES[c.sp]; return !!(M && E && E.montaria === M.jeito && (c.est >= 1 || E.formas.length === 1)); };   // a partir da segunda fase

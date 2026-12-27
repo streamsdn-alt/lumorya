@@ -59,7 +59,7 @@ test('conta antiga: quem já tem criatura nunca refaz o tutorial e não perde na
 });
 
 test('volta atrás: a gravação da 1.12 ainda abre no código da 1.11.1 (campos novos são ignorados, nada some)', async () => {
-  const s = sessao(21); s.chamar('tutorial', ['aceitar']); s.chamar('escolherInicial', ['mulbi']); s.chamar('entrarRegiao', ['campo']);
+  const s = sessao(21); s.chamar('tutorial', ['aceitar']); s.escolherInicial('mulbi'); s.chamar('entrarRegiao', ['campo']);
   const f = s.chamar('selvagens', [1]).lista[0]; s.chamar('encontrar', [f.id]); lutar(s);
   const gravada = JSON.parse(JSON.stringify(s.j));
   // o normalizar da 1.11.1 só completava campos que faltavam: refeito aqui, tal como era

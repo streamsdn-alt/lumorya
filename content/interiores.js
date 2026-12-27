@@ -6,7 +6,7 @@ export const SALA = { w: 11, h: 15, porta: [5, 14], entrada: [5.5, 13.4] };
 
 // Mobília: [largura, altura] da base em tiles. `parede`: fica na parede do fundo (não ocupa piso). `chao`: enfeite de piso, dá para pisar.
 export const MOVEIS = {
-  porta_galerias: { w: 3, h: 1, parede: true },
+  porta_galerias: { w: 3, h: 1, parede: true }, bacia_torre: { w: 3, h: 2 }, vigia_pedra: { w: 1, h: 1 }, parede_torre: { w: 9, h: 1, parede: true }, chao_torre: { w: 11, h: 15, chao: true },
   balcao: { h: 1 }, prateleira: { w: 3, h: 1, parede: true }, vitrine: { w: 2, h: 1 }, caixas: { w: 1, h: 1 }, barril: { w: 1, h: 1 }, planta: { w: 1, h: 1 },
   cercado: { w: 3, h: 2 }, feno: { w: 1, h: 1 }, saco: { w: 1, h: 1 }, quadro_patas: { w: 3, h: 1, parede: true },
   bancada: { w: 3, h: 1, parede: true }, estante: { w: 2, h: 1, parede: true }, mesa_iniciais: { w: 3, h: 1 }, telescopio: { w: 1, h: 1 }, atril: { w: 1, h: 1 }, lousa: { w: 3, h: 1, parede: true },
@@ -24,12 +24,12 @@ export const SALAS = {
   loja: {
     nome: 'Loja do Nico', mapa: 'ilha1', servico: 'loja', balcao: 'no balcão do Nico', piso: 'assoalho', parede: 'parede', tapete: [4, 6, 3, 6],
     moveis: [['prateleira', 1, 1], ['prateleira', 4, 1], ['prateleira', 7, 1], ['balcao', 2, 3, 7], ['barril', 1, 3], ['caixas', 9, 3], ['vitrine', 1, 7], ['vitrine', 8, 7], ['caixas', 1, 10], ['barril', 9, 10], ['planta', 1, 13], ['planta', 9, 13]],
-    npcs: [{ id: 'daniel', nome: 'Nico', papel: 'loja', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#e9b48a', '#3a2a2a', '#f4e9d0', '#4b4a6a', { corpo: 'fino', roupaTipo: 'avental', avental: '#3f9e6b', manga: 'curta', acao: 'prateleira' }), fala: 'Nico: Primeiro pegue sua criatura com a Anselma, no farol. Depois volte, que eu vendo pilhas e poções.' }],
+    npcs: [{ id: 'daniel', nome: 'Nico', papel: 'loja', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#e9b48a', '#3a2a2a', '#f4e9d0', '#4b4a6a', { corpo: 'fino', roupaTipo: 'avental', avental: '#3f9e6b', manga: 'curta', acao: 'prateleira' }), fala: 'Nico: Primeiro fale com a Aurélia, na praça. Depois volte, que eu vendo pilhas e poções.' }],
   },
   mercado: {
     nome: 'Mercado da Berga', mapa: 'ilha1', servico: 'mercado', balcao: 'no balcão da Berga', piso: 'assoalho', parede: 'parede', tapete: [5, 5, 1, 9],
     moveis: [['quadro_patas', 4, 1], ['prateleira', 1, 1], ['prateleira', 7, 1], ['balcao', 2, 3, 7], ['saco', 1, 3], ['feno', 9, 3], ['cercado', 1, 7], ['cercado', 7, 7], ['cercado', 1, 11], ['cercado', 7, 11], ['feno', 4, 13], ['saco', 6, 13]],
-    npcs: [{ id: 'berga', nome: 'Berga', papel: 'mercado', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#f2c19a', '#c8502e', '#8a2b4a', '#5a2338', { cabeloTipo: 'coque', roupaTipo: 'vestido', cachecol: true, laco: '#e8c36a', acao: 'cuida' }), fala: 'Berga: Sem criatura não tem negócio. Fale com a Anselma primeiro.' }],
+    npcs: [{ id: 'berga', nome: 'Berga', papel: 'mercado', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#f2c19a', '#c8502e', '#8a2b4a', '#5a2338', { cabeloTipo: 'coque', roupaTipo: 'vestido', cachecol: true, laco: '#e8c36a', acao: 'cuida' }), fala: 'Berga: Sem criatura não tem negócio. Fale com a Aurélia, na praça.' }],
     mascote: ['fliku', 6.75, 3.2],   // o bicho de que a Berga cuida em cima do balcão
     cercados: [['trizo', 2.5, 7.7], ['mofru', 8.5, 7.7], ['zefiko', 2.5, 11.7], ['nubru', 8.5, 11.7]],   // quem mora em cada cercado (só enfeite; as ofertas do dia vêm da Sessao)
   },
@@ -37,13 +37,13 @@ export const SALAS = {
   laboratorio: {
     nome: 'Farol', mapa: 'ilha1', servico: 'enfermaria', piso: 'assoalho', parede: 'parede', tapete: [4, 8, 3, 3],
     moveis: [['porta_galerias', 1, 1], ['quadro_serra', 4, 1], ['estante', 8, 1], ['mesa_iniciais', 4, 5], ['telescopio', 9, 3], ['atril', 1, 6], ['terminal', 9, 9], ['maquina_cura', 8, 6, 2], ['planta', 1, 13], ['planta', 9, 13]],
-    npcs: [{ id: 'jean', nome: 'Anselma', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 6], visual: v('#f0c8a8', '#f4f4f8', '#ffc93c', '#5b6470', { cabeloTipo: 'tranca', roupaTipo: 'casaco', detalhe: '#e0a020', olho: '#9aa8b4', sapato: '#3b5a8c', acao: 'anota' }), fala: 'Anselma: Encoste numa criatura para batalhar. Quanto menos vida ela tiver, mais fácil a Lumbra segura.' }],
+    npcs: [{ id: 'jean', nome: 'Anselma', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 6], visual: v('#f0c8a8', '#f4f4f8', '#ffc93c', '#5b6470', { cabeloTipo: 'franja', roupaTipo: 'casaco', detalhe: '#e0a020', olho: '#9aa8b4', sapato: '#3b5a8c', acao: 'anota' }), fala: 'Anselma: Encoste numa criatura para batalhar. Quanto menos vida ela tiver, mais fácil a Lumbra segura.' }],
     usos: [{ id: 'galerias', rotulo: 'Galerias', x: 2, y: 2, alvo: [1, 1, 3, 2], acao: 'galerias' }, { id: 'atril', rotulo: 'Coleção', x: 2, y: 6, alvo: [1, 6], acao: 'bestiario' }, { id: 'luz', rotulo: 'Descansar', x: 8, y: 7, alvo: [8, 6, 2, 1], acao: 'curar' }, { id: 'terminal', rotulo: 'Armazém', x: 8, y: 9, alvo: [9, 9], acao: 'armazem' }],
   },
   oficina: {
     nome: 'Oficina da Iolanda', mapa: 'ilha1', servico: 'oficina', balcao: 'no balcão da Iolanda', piso: 'assoalho_escuro', parede: 'parede', tapete: [4, 6, 3, 5],
     moveis: [['prateleira', 1, 1], ['quadro_serra', 4, 1], ['bancada', 7, 1], ['balcao', 2, 3, 7], ['caixas', 1, 3], ['barril', 9, 3], ['caixas', 1, 7], ['barril', 1, 8], ['mesa_redonda', 8, 8], ['saco', 9, 11], ['caixas', 1, 13], ['barril', 9, 13]],
-    npcs: [{ id: 'iolanda', nome: 'Iolanda', papel: 'oficina', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#8a5a3a', '#2a1c33', '#c2743a', '#7a4a2a', { corpo: 'largo', cabeloTipo: 'curto', roupaTipo: 'macacao', detalhe: '#e0a84a', acao: 'prateleira' }), fala: 'Iolanda: Sem Lumbra eu não tenho o que consertar. Passe no farol primeiro.' }],
+    npcs: [{ id: 'iolanda', nome: 'Iolanda', papel: 'oficina', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#8a5a3a', '#2a1c33', '#c2743a', '#7a4a2a', { cabeloTipo: 'rabo', laco: '#ffc93c', roupaTipo: 'macacao', detalhe: '#e0a84a', acao: 'prateleira' }), fala: 'Iolanda: Sem Lumbra eu não tenho o que consertar. Fale com a Aurélia, na praça.' }],
   },
   // 1.19: as roupas da Mirela e os móveis do Germano
   atelie: {
@@ -61,7 +61,7 @@ export const SALAS = {
   cristal: {
     nome: 'Cristal de Vitral', mapa: 'ilha2', servico: 'enfermaria', piso: 'ladrilho', parede: 'parede_azul', tapete: [4, 5, 3, 7],
     moveis: [['estante', 1, 1], ['quadro_serra', 4, 1], ['estante', 8, 1], ['atril', 1, 6], ['telescopio', 9, 3], ['planta', 1, 3], ['terminal', 9, 9], ['maquina_cura', 8, 6, 2], ['mesa_redonda', 1, 9], ['vaso_flor', 1, 13], ['vaso_flor', 9, 13]],
-    npcs: [{ id: 'odila', nome: 'Odila', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 5], visual: v('#c98a5e', '#e4e6ee', '#7a4fb8', '#4a3570', { cabeloTipo: 'curto', roupaTipo: 'vestido', oculos: true, cachecol: true, laco: '#dcb8ff', acao: 'anota' }), fala: 'Odila: Oitenta anos olhando esta luz, e ela ainda me conta coisas novas.' }],
+    npcs: [{ id: 'odila', nome: 'Odila', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 5], visual: v('#c98a5e', '#e4e6ee', '#7a4fb8', '#4a3570', { cabeloTipo: 'coque', roupaTipo: 'vestido', oculos: true, cachecol: true, laco: '#dcb8ff', acao: 'anota' }), fala: 'Odila: Oitenta anos olhando esta luz, e ela ainda me conta coisas novas.' }],
     usos: [{ id: 'atril', rotulo: 'Coleção', x: 2, y: 6, alvo: [1, 6], acao: 'bestiario' }, { id: 'luz', rotulo: 'Descansar', x: 8, y: 7, alvo: [8, 6, 2, 1], acao: 'curar' }, { id: 'terminal', rotulo: 'Armazém', x: 8, y: 9, alvo: [9, 9], acao: 'armazem' }, { id: 'afinidade', rotulo: 'Afinidade', x: 3, y: 9, alvo: [1, 8, 2, 2], acao: 'afinidade' }],
   },
   loja_vitral: {
@@ -78,12 +78,18 @@ export const SALAS = {
   mercadao: {
     nome: 'Mercado de Vitral', mapa: 'ilha2', servico: 'mercadao', balcao: 'no balcão do Lázaro', piso: 'ladrilho', parede: 'parede_azul', tapete: [4, 5, 3, 8],
     moveis: [['quadro_serra', 4, 1], ['prateleira', 1, 1], ['prateleira', 7, 1], ['balcao', 2, 3, 7], ['vitrine', 1, 6], ['vitrine', 8, 6], ['vitrine', 1, 9], ['vitrine', 8, 9], ['mural', 1, 12], ['mural', 8, 12]],
-    npcs: [{ id: 'lazaro', nome: 'Lázaro', papel: 'banca', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#d79a6c', '#2a1c33', '#c84fa0', '#2f3f7a', { corpo: 'fino', cabeloTipo: 'franja', roupaTipo: 'casaco', detalhe: '#4fd0e8', laco: '#ffd24a' }), fala: 'Lázaro: Aqui se vende de tudo, menos conversa. Volte com alguma coisa.' }],
+    npcs: [{ id: 'lazaro', nome: 'Lázaro', papel: 'banca', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#d79a6c', '#2a1c33', '#c84fa0', '#2f3f7a', { corpo: 'fino', cabeloTipo: 'curto', barba: true, roupaTipo: 'casaco', detalhe: '#4fd0e8', laco: '#ffd24a' }), fala: 'Lázaro: Aqui se vende de tudo, menos conversa. Volte com alguma coisa.' }],
   },
   atelie_vitral: {
     nome: 'Ateliê da Nara', mapa: 'ilha2', servico: 'roupas', balcao: 'no Ateliê da Nara', piso: 'assoalho', parede: 'parede_verde', tapete: [4, 6, 3, 5],
     moveis: [['espelho', 1, 1], ['prateleira', 4, 1], ['espelho', 9, 1], ['balcao', 1, 3, 9], ['vaso_flor', 1, 5], ['vaso_flor', 9, 5], ['manequim', 1, 7], ['arara', 8, 7], ['arara', 1, 9], ['manequim', 9, 9], ['sofa', 1, 12], ['arara', 8, 12]],
-    npcs: [{ id: 'nara', nome: 'Nara', papel: 'roupas', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#6b4028', '#241a24', '#2fb8a8', '#7a4fb8', { cabeloTipo: 'tranca', roupaTipo: 'vestido', laco: '#ffd24a' }), fala: 'Nara: Roupa a gente escolhe junto com a criatura. Traga a sua.' }],
+    npcs: [{ id: 'nara', nome: 'Nara', papel: 'roupas', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#6b4028', '#241a24', '#2fb8a8', '#7a4fb8', { cabeloTipo: 'longo', roupaTipo: 'vestido', laco: '#ffd24a' }), fala: 'Nara: Roupa a gente escolhe junto com a criatura. Traga a sua.' }],
+  },
+  // 0.10.0: a Torre Afundada, no Cais da Inês. A porta fica no mapa, longe da cidade (engine/mundo.js); os andares estão em content/torre.js
+  torre: {
+    nome: 'Torre Afundada', mapa: 'ilha2', fora: true, regiao: 'cais', piso: 'laje', parede: 'parede_azul',
+    moveis: [['chao_torre', 0, 14], ['parede_torre', 1, 1], ['bacia_torre', 4, 7], ['vigia_pedra', 2, 4], ['vigia_pedra', 8, 4], ['vigia_pedra', 2, 10], ['vigia_pedra', 8, 10]],
+    npcs: [], usos: [4, 5, 6].map(x => ({ id: 'bacia' + x, rotulo: 'Tocar a água', x, y: 8, alvo: [4, 6, 3, 2], acao: 'torre' })),
   },
   rua: { nome: 'Rua das Casas', mapa: 'ilha1', todas: true, aberta: true, piso: 'assoalho', parede: 'parede', moveis: [], npcs: [], usos: [] },   // 1.22: a céu aberto; quem monta é engine/rua.js
   casa: {

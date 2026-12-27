@@ -15,7 +15,7 @@ import { gerarSala } from '../engine/mundo.js';
 import { DIARIAS } from '../content/diarias.js';
 
 const T0 = 1.8e12, SENHA = 'senha-de-teste-123';   // só para o servidor local em memória
-function sessao(caixotas = 9000) { const s = new Sessao(novoJogador(), criarRng(7), { agora: () => T0, quem: 77 }); s.chamar('escolherInicial', ['mulbi']); s.j.caixotas = caixotas; return s; }
+function sessao(caixotas = 9000) { const s = new Sessao(novoJogador(), criarRng(7), { agora: () => T0, quem: 77 }); s.escolherInicial('mulbi'); s.j.caixotas = caixotas; return s; }
 const entra = (s, sala) => { s.chamar('entrarRegiao', ['vila']); const r = s.chamar('entrarSala', [sala]); assert.ok(r.ok, r.motivo); };
 
 test('casa: a peça comprada vai para a casa, anda, gira, guarda; nada fica fora do chão nem fecha a porta', () => {
@@ -52,7 +52,7 @@ async function subir() {
     ws.onmessage = e => { const m = JSON.parse(e.data); if (m.n && espera.has(m.n)) { espera.get(m.n)(m.r || m); espera.delete(m.n); } else avisos.push(m); }; await new Promise(ok => { ws.onopen = ok; });
     const aviso = async tipo => { for (let i = 0; i < 80; i++) { const k = avisos.findIndex(a => a.t === tipo); if (k >= 0) return avisos.splice(k, 1)[0]; await new Promise(ok => setTimeout(ok, 25)); } throw new Error(nome + ': aviso ' + tipo + ' não chegou'); };
     ws.send(JSON.stringify({ t: 'entrar', token: c.token, protocolo: PROTOCOLO })); await aviso('bemvindo'); const pede = (t, o = {}) => new Promise(ok => { const k = ++n; espera.set(k, ok); ws.send(JSON.stringify({ n: k, t, ...o })); });
-    const jogo = (metodo, ...args) => pede('jogo', { metodo, args }); await jogo('escolherInicial', 'mulbi'); return { id: c.conta.id, pede, jogo, aviso, avisos, ws, j: () => s.hub.sessao(c.conta.id).j };
+    const jogo = (metodo, ...args) => pede('jogo', { metodo, args }); await jogo('receberLuz'); return { id: c.conta.id, pede, jogo, aviso, avisos, ws, j: () => s.hub.sessao(c.conta.id).j };
   };
   return { s, conta, fim: async () => { await s.fechar(); db.fechar(); } };
 }

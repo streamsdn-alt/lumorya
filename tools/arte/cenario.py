@@ -31,6 +31,11 @@ FOLHAS = {
   '../interface/simbolos2.jpg': (4, [(n, 40) for n in 'i_chuva i_neve i_vento i_trovao i_coracao i_espada i_escudo i_velocidade i_energia i_estrela i_cadeado i_certo i_exclama i_lupa i_som i_mao'.split()]),
   '../interface/simbolos3.jpg': (4, [(n, 40) for n in 'i_onda i_asa i_troca i_presente i_casa i_portal i_pessoas i_coroa i_medalha i_bussola i_sobe i_chefe i_sacola i_pena i_petisco i_sino'.split()]),
   '../interface/luzes.jpg': (4, [(n, 40) for n in 'i_luz_rubra i_luz_ambar i_luz_dourada i_luz_verdante i_luz_boreal i_luz_anil i_luz_violeta i_luz_todas i_impacto i_proteger i_espinho i_espiral i_corrente i_explosao i_cura i_garra'.split()]),
+  'prisma': (2, [('prisma_base', 44), ('prisma_energia', 88), ('prisma_apagado', 88), ('cristais_prisma', 40)]),
+  'marcos1': (2, [('moinho', 190), None, ('barco_abrigo', 150), ('chamine', 200)]),
+  'arvore-oca': (1, [('arvore_oca', 236)]),
+  'marcos2': (2, [('arco_ambar', 184), ('observatorio', 172), ('relogio_sol', 124), ('torre_afundada', 216)]),
+  'torre': (2, [('bacia_torre', 56), ('vigia_pedra', 104), None, None]),
 }
 ILHA2 = {'canion', 'pico', 'ruinas', 'ilhotas', 'vitral', 'vitral-pecas', 'cristal', 'barco'}   # nestas o roxo e o rosa fazem parte do desenho: so o magenta puro e fundo
 HALO = {'poste_violeta', 'estatua', 'coluna_branca', 'cristal_pedestal', 'flor_altar'}
@@ -121,6 +126,8 @@ for lado in ('leste', 'oeste'):
         pecas[f'portao_{lado}{parte}'] = (o, m)
 f = reta(FE, 60, 262); pecas['portao_folha'] = (np.pad(f, ((6, 6), (6, 6), (0, 0))), np.pad(np.ones(f.shape[:2], bool), 6))   # a folha fechada, vista de lado
 for n, (o, m) in pecas.items(): ys, xs = np.where(m); tudo[n] = peca(o, m, n, round((ys.max() - ys.min() + 1) * 74 / 425)); novas.append(n)
+tx = np.asarray(Image.open(os.path.join(ENT, 'torre.png')).convert('RGB')).astype(int)   # as texturas da Torre Afundada: a folha tem 4 pontos por ponto
+for n, x in (('piso_torre', 0), ('parede_torre', 512)): o = tx[514:1022, x + 2:x + 510]; tudo[n] = peca(o, np.ones(o.shape[:2], bool), n, 128); novas.append(n)
 tudo.pop('portao', None)
 px = base64.b64encode(zlib.compress(b''.join(z.tobytes() for z, _ in tudo.values()), 9)[2:-4]).decode()
 with open(SAIDA, 'w', encoding='utf-8', newline='\n') as f:

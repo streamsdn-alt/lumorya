@@ -14,23 +14,22 @@ test('criaturas: onze de cada luz da ilha 1, atributos crescem a cada fase e tod
   for (const [sp, E] of Object.entries(ESPECIES)) { for (const f of E.formas) for (const h of f.aprende) assert.ok(HABILIDADES[h], `${sp} ${h}`); const s = E.formas.map((f, est) => { const a = atributos(criar(sp, 20, { est })); return a.hp + a.atk + a.def + a.spd; }); for (let i = 1; i < s.length; i++) assert.ok(s[i] > s[i - 1], sp); }
 });
 test('loja: só vende no balcão, não fica devendo e revender nunca dá lucro', () => {
-  const s = nova(); s.chamar('escolherInicial', ['lelumo']); s.j.caixotas = 100; assert.ok(!s.chamar('comprarItem', ['pocao', 1]).ok); s.chamar('entrarSala', ['loja']); assert.ok(s.chamar('comprarItem', ['pocao', 2]).ok); assert.equal(s.j.caixotas, 100 - 2 * ITENS.pocao.preco); assert.ok(!s.chamar('comprarItem', ['pocao', 99]).ok); assert.ok(!s.chamar('comprarItem', ['pocao', -1]).ok);
+  const s = nova(); s.escolherInicial('lelumo'); s.j.caixotas = 100; assert.ok(!s.chamar('comprarItem', ['pocao', 1]).ok); s.chamar('entrarSala', ['loja']); assert.ok(s.chamar('comprarItem', ['pocao', 2]).ok); assert.equal(s.j.caixotas, 100 - 2 * ITENS.pocao.preco); assert.ok(!s.chamar('comprarItem', ['pocao', 99]).ok); assert.ok(!s.chamar('comprarItem', ['pocao', -1]).ok);
   for (const k of itensDaLoja()) assert.ok((ITENS[k].valor || 0) < ITENS[k].preco, k);
 });
 test('Berga: ofertas iguais no dia, só centelhas, cada uma uma vez; vender paga menos do que custa e nunca leva a última', () => {
   const o = ofertasDoDia(100, 5); assert.deepEqual(o, ofertasDoDia(100, 5)); for (const q of o) assert.equal(ESPECIES[q.sp].raridade, 'comum'); const c = criar('trizo', 8); assert.ok(valorDeVenda(c) < precoCriatura(c));
-  const s = nova(); s.chamar('escolherInicial', ['lelumo']); s.j.caixotas = 99999; s.chamar('entrarSala', ['mercado']); assert.ok(s.chamar('comprarCriatura', [0]).ok); assert.ok(!s.chamar('comprarCriatura', [0]).ok); assert.equal(s.j.time.length, 2); const [a, b] = s.j.time.map(q => q.id); assert.ok(s.chamar('venderCriatura', [a]).ok); assert.ok(!s.chamar('venderCriatura', [b]).ok); assert.equal(s.j.time.length, 1);
+  const s = nova(); s.escolherInicial('lelumo'); s.j.caixotas = 99999; s.chamar('entrarSala', ['mercado']); assert.ok(s.chamar('comprarCriatura', [0]).ok); assert.ok(!s.chamar('comprarCriatura', [0]).ok); assert.equal(s.j.time.length, 2); const [a, b] = s.j.time.map(q => q.id); assert.ok(s.chamar('venderCriatura', [a]).ok); assert.ok(!s.chamar('venderCriatura', [b]).ok); assert.equal(s.j.time.length, 1);
 });
 test('vilas: cada casa fora da cidade tem função, se alcança a pé e só atende quem está na porta', () => {
-  for (const [t, n] of [['descanso', 3], ['loja', 1], ['oficina', 1]]) assert.ok(m.servicos.filter(s => s.servico === t).length >= n, t);
+  for (const [t, n] of [['loja', 1], ['oficina', 1]]) assert.ok(m.servicos.filter(s => s.servico === t).length >= n, t);
   for (const s of m.servicos) assert.ok(!m.solido[Math.floor(s.y) * m.w + Math.floor(s.x)], s.id);
-  const s = nova(); s.chamar('escolherInicial', ['lelumo']); s.j.caixotas = 500; const L = m.servicos.find(q => q.servico === 'loja'), D = m.servicos.find(q => q.servico === 'descanso'); s.j.descobertas.lago = 1;
+  const s = nova(); s.escolherInicial('lelumo'); s.j.caixotas = 500; const L = m.servicos.find(q => q.servico === 'loja'); s.j.descobertas.lago = 1;
   assert.ok(!s.chamar('comprarItem', ['pocao', 1]).ok); s.regiao = 'lago'; s.passo = { x: L.x * 16, y: L.y * 16, k: 'ilha1|' }; assert.ok(s.chamar('comprarItem', ['pocao', 1]).ok); assert.ok(!s.chamar('melhorarLumbra', []).ok);
-  s.j.time[0].hp = 1; s.regiao = D.regiao || 'bosque'; s.passo = { x: D.x * 16, y: D.y * 16, k: 'ilha1|' }; assert.ok(s.chamar('curar', []).tudo); assert.ok(s.j.time[0].hp > 1);
 });
 test('mapa: toda porta leva a uma sala com função e tudo que importa se alcança a pé', () => {
-  const s = nova(); s.chamar('escolherInicial', ['lelumo']); for (const p of m.portas) { assert.ok(s.chamar('entrarSala', [p.sala]).ok, p.sala); s.chamar('sairSala'); }
-  for (const n of m.npcs) assert.ok(chega(n.x, n.y), n.id); for (const p of m.portais) assert.ok(chega(p.x, p.y)); 
+  const s = nova(); s.escolherInicial('lelumo'); for (const p of m.portas) { assert.ok(s.chamar('entrarSala', [p.sala]).ok, p.sala); s.chamar('sairSala'); }
+  for (const n of m.npcs) assert.ok(chega(n.x, n.y), n.id); for (const p of m.pontos) if (p.tipo === 'prisma') assert.ok(chega(p.x, p.y), p.id); 
 });
 test('portões: quatro, um por lado, todos do mesmo jeito (dois pilares e folha para fora); o dos Campos aberto', () => {
   const P = m.estruturas.filter(e => /^portao_/.test(e.tipo)), lados = new Set(P.map(e => e.tipo.split('_')[1].replace('2', ''))); assert.deepEqual([...lados].sort(), ['leste', 'norte', 'oeste', 'sul']);

@@ -72,11 +72,12 @@ export function pedirApelido(m, titulo = 'Apelido', voltar = 'Cancelar') {
 // ---------- o painel do companheiro (toque no cartão do líder, no mapa) ----------
 const contagem = (m, tipo) => (m.hoje && m.hoje.d === diaReal() ? m.hoje[tipo] || 0 : 0);
 export function abrirCompanheiro(abrirFicha, id) {   // id: outra criatura do time (pela ficha); sem id, o líder
-  const jog = J.jogador; let m = jog.time.find(x => x.id === id) || jog.time[0]; if (!m || J.modo !== 'mundo' || !$('#painel').hidden) return;
+  let jog = J.jogador, m = jog.time.find(x => x.id === id) || jog.time[0]; if (!m || J.modo !== 'mundo' || !$('#painel').hidden) return;
   J.modo = 'conversa'; tocar('clique');
   const p = $('#painel'), caixa = $('#painel .caixa'), c = $('#pC'), b = $('#pB'); let fala = '', novidade = '';
   let houve = false; const fechar = () => { p.hidden = true; caixa.className = 'caixa'; J.modo = 'mundo'; if (houve) J.afago = { t: J.tempo }; if (J.aoMudar) J.aoMudar(); };   // de volta ao mapa, o companheiro ainda comemora
   const desenhar = anima => {
+    jog = J.jogador;   // no online, cada resposta do servidor troca o espelho
     m = jog.time.find(x => x.id === m.id) || jog.time[0]; const E = ESPECIES[m.sp], P = PERSONALIDADES[m.pers] || { nome: '?', gesto: 'olha para você' };
     caixa.className = 'caixa comp'; $('#pT').textContent = nomeProprio(m); c.textContent = ''; b.textContent = '';
     const topo = el('div', 'ctopo'), qd = el('div', 'quadro cq' + (anima ? ' ' + anima : '')); qd.style.background = `linear-gradient(${ELEMENTOS[E.el].cor}55, #e9dcc0 70%)`; qd.append(retrato(m, 96, { anima: true }));
@@ -101,6 +102,7 @@ export function abrirCompanheiro(abrirFicha, id) {   // id: outra criatura do ti
     if (!r.ok) { fala = r.motivo; novidade = ''; tocar('nao'); return desenhar(); }
     fala = r.frase; novidade = r.pontos ? `Vínculo +${r.pontos}` : 'Por hoje o vínculo deste tipo já subiu o que podia. Amanhã tem mais.';
     if (r.para > r.de) { novidade = `Vínculo: ${VINCULO.niveis[r.para].nome}! ${VINCULO.niveis[r.para].ganha}`; tocar('conquista', { vol: 0.7 }); }
+    if (r.xp) novidade = `+${r.xp} de XP${r.nivel ? `. Subiu para o nível ${r.nivel}!` : ''}${r.pontos ? ` · ${novidade}` : ''}`; else if (r.volta) novidade += ` XP de novo em ${r.volta >= 60 ? Math.ceil(r.volta / 60) + ' h' : r.volta + ' min'}.`; if (r.nivel) tocar('sobe');
     if (r.lembranca) novidade += ` Lembrança: ${r.lembranca} de ouro.`;
     tocar(SOM[tipo] || 'ok'); grito(m.sp, m.est, { vol: 0.7 }); houve = true; desenhar(ANIMA[tipo]);
   }

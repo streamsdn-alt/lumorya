@@ -1,8 +1,9 @@
 // O que acontece em cada balcão e em cada móvel das casas da Cidade do Farol. Regra da vila: toda porta abre para algo útil.
 // Quem muda o progresso continua sendo a Sessao (J.pedir); aqui é só conversa e tela.
 import { avisoDaMare } from './mundo/lugares.js';
+import { abrirTorre } from './torre.js';
 import { portaDasGalerias, usarGaleria } from './mundo/galeria.js';
-import { J, $, faixa, escolherInicial } from './jogo.js';
+import { J, $, faixa } from './jogo.js';
 import { escolher, painel } from './batalha/fluxo.js';
 import { abrirLoja, abrirMercado } from './comercio.js';
 import { abrirRoupas, abrirMoveis } from './lojas.js';
@@ -12,7 +13,7 @@ import { conversar } from './conversa.js';
 import { falaDe } from '../content/moradores.js';
 import { horaDoJogo } from '../engine/jogador.js';
 import { dicaDoJean } from '../content/vila.js';
-import { jeanDoTutorial } from './tutorial.js';
+import { jeanDoTutorial, presente } from './tutorial.js';
 import { DESAFIADORES, FAGULHAS } from '../content/desafios.js';
 import { ELEMENTOS } from '../content/regras.js';
 import { EMBLEMAS, TITULO_EMBLEMAS, BOSS } from '../content/segredos.js';
@@ -36,9 +37,10 @@ const fala = p => p.fala.replace(/^[^:]+: /, '');
 // conversa com quem atende atrás do balcão
 export async function atender(p) {
   const tem = J.jogador.time.length + J.jogador.armazem.length > 0;
+  if (!tem && p.id === 'aurelia') return presente();
   if (p.papel === 'morador') return falarComMorador(p, tem);
   if (p.papel === 'mentor') {
-    if (p.id !== 'odila') { if (await jeanDoTutorial(p, tem)) return; if (!tem) return escolherInicial(); }
+    if (p.id !== 'odila') { if (await jeanDoTutorial(p, tem)) return; if (!tem) return conversar(p, ['A Aurélia está na praça, procurando você. Ela disse que é importante.']); }
     const cansadas = J.jogador.time.some(m => m.hp < atributos(m).hp), i = await conversar(p, [cansadas ? 'Que caminhada! Quer deixar o time descansar na luz?' : 'Como vai a jornada?'], [cansadas ? 'Descansar na luz' : 'Pedir uma dica', 'Abrir a Coleção', 'Agora não']);
     return i === 0 ? (cansadas ? descansar(p) : conversar(p, [(p.id === 'odila' ? dicaDaOdila : dicaDoJean)(J.jogador)])) : i === 1 ? menu('best') : null;
   }
@@ -91,6 +93,7 @@ function emblemas() {
 }
 // móveis que fazem algo (os `usos` de content/interiores.js)
 export async function usarMovel(u) {
+  if (u.acao === 'torre') return abrirTorre();
   if (u.acao === 'galerias') return portaDasGalerias();
   if (u.acao === 'galeria') return usarGaleria(u);
   if (u.acao === 'bestiario') return menu('best');
