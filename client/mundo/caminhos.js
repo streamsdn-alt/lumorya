@@ -77,7 +77,7 @@ export function livreMontado(x, y, quieto) {
   }
   return true;
 }
-const noChaoPerto = (x, y, ate = 3) => { for (let r = 0; r <= ate * T; r += 4) for (let k = 0; k < (r ? 16 : 1); k++) { const a = k * Math.PI / 8, nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r; if (livreAPe(nx, ny, true)) return [nx, ny]; } return null; };
+export const noChaoPerto = (x, y, ate = 3) => { for (let r = 0; r <= ate * T; r += 4) for (let k = 0; k < (r ? 16 : 1); k++) { const a = k * Math.PI / 8, nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r; if (livreAPe(nx, ny, true)) return [nx, ny]; } return null; };
 export function soltarMonta(avisa = true) { if (!J.monta) return; J.monta = null; if (avisa && J.ses) J.ses.chamar('desmontar', []); }
 function descer(ate = 3) {
   const p = noChaoPerto(J.eu.x, J.eu.y, ate); if (!p) return false; const ar = J.monta.modo === 'voar';

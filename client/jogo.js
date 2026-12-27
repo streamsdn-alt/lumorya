@@ -12,7 +12,7 @@ import { criarMoveis } from './mundo/moveis.js';
 import { arteDaRua } from './mundo/arte-rua.js';
 import { festaAgora, J_FESTA, entidadesDeFesta, luzesDeFesta } from './mundo/festas.js';
 import { usoDaFesta } from '../content/festas.js';
-import { montarRua, buscarRua, entidadesDaRua } from './rua.js';
+import { montarRua, buscarRua, entidadesDaRua, daOutraRua } from './rua.js';
 import { desenharMundo, entidadesFixas, luzes, abrirArena, casasNaTela } from './mundo/render.js';
 import { feixeDoFarol } from './mundo/feixe.js';
 import { iniciarMedida } from './medir.js';
@@ -36,7 +36,7 @@ import { diaReal, novoJogador, horaDoJogo, escuridao } from '../engine/jogador.j
 import { entidadesDosPontos, pontoPerto, rotuloDoPonto, usarPonto } from './mundo/pontos.js';
 import { luzesDaExploracao } from './mundo/exploracao.js';
 import { passoLugares } from './mundo/lugares.js';
-import { aplicarObstaculos, livreMontado, soltarMonta, passoCaminhos, passoBotoes, montar, desenharMontado } from './mundo/caminhos.js';
+import { aplicarObstaculos, livreMontado, soltarMonta, noChaoPerto, passoCaminhos, passoBotoes, montar, desenharMontado } from './mundo/caminhos.js';
 import { MONTARIA } from '../content/caminhos.js';
 import { icone } from './icones.js';
 import { graduar } from './mundo/cor.js';
@@ -139,6 +139,13 @@ const naEntrada = m => [m.entrada[0] * T, m.entrada[1] * T], naFrenteDe = sala =
 J.chegar = (x, y) => {
   usarMapa(); const m = J.mundo, padrao = m.sala ? naEntrada(m) : [J.ilha.inicio.x * T, J.ilha.inicio.y * T];
   [J.eu.x, J.eu.y] = x != null && livre(x, y, true) ? [x, y] : padrao; J.eu.dir = m.sala && x == null ? 3 : 0; J.regiao = null;
+};
+// 0.8.4: quem volta ao jogo aparece no ponto em que saiu. Se ali não dá mais para ficar em pé (saiu voando, nadando, ou o caminho fechou), no chão mais perto; sem lugar guardado, na praça.
+J.voltar = o => {
+  J.chegar(); if (!o || O.visita || o.mapa !== J.ilha.id || (o.sala || null) !== (J.jogador.sala || null)) return false;
+  const x = o.sala === 'rua' ? (o.lote == null ? null : daOutraRua(o.lote, o.x)) : o.x; if (x == null) return false;
+  const p = noChaoPerto(x, o.y, J.mundo.sala ? 2 : 40); if (!p) return false;
+  [J.eu.x, J.eu.y] = p; J.eu.dir = o.dir || 0; J.regiao = null; J.carencia = Math.max(J.carencia || 0, 3); return true;   // três segundos de folga: ninguém volta direto para uma batalha
 };
 J.montar = montar;
 // sai da casa (se estiver em uma) e aparece no ponto pedido da ilha

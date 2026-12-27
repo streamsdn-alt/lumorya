@@ -1,6 +1,6 @@
 // Estado de progresso de um jogador. Mesma forma no navegador (gravação local) e no servidor (banco).
 export function novoJogador() {
-  return { time: [], armazem: [], caixotas: 0, itens: {}, lumeiro: { lv: 1, xp: 0 }, lumbra: 0, fagulhas: {}, mochila: 0, revanches: {}, pagas: [], bestiario: {}, vistos: {}, vencidos: {}, baus: {}, chefes: {}, descobertas: {}, conquistas: {}, cont: {}, mercado: null, historico: [], mapa: MAPA_INICIAL, sala: null,
+  return { time: [], armazem: [], caixotas: 0, itens: {}, lumeiro: { lv: 1, xp: 0 }, lumbra: 0, fagulhas: {}, mochila: 0, revanches: {}, pagas: [], bestiario: {}, vistos: {}, vencidos: {}, baus: {}, chefes: {}, descobertas: {}, conquistas: {}, cont: {}, mercado: null, historico: [], mapa: MAPA_INICIAL, sala: null, onde: null,   // onde (0.8.4): o último lugar { mapa, sala, x, y, dir, lote }, para voltar ao mesmo ponto
     emblemas: {}, ovos: [], bossDia: null, bossSemSoberana: 0, bausDia: null, mercador: null, vivo: null,
     missoes: { ativas: {}, feitas: {}, segue: null },   // segue (1.12): a missão acompanhada no HUD
     tutorial: { passo: 'oferta', feito: false }, capturas: {}, capturasParcial: false, premiosBest: {},
@@ -39,6 +39,7 @@ export function normalizar(j) {
   if (typeof j.lendarios !== 'object' || !j.lendarios) j.lendarios = {};   // 1.16: gravação de antes dos lendários e do barco
   if (!MAPAS[j.mapa]) j.mapa = MAPA_INICIAL;                                   // gravação de antes dos mapas, ou de um mapa que não existe mais
   if (j.sala != null && !(SALAS[j.sala] && (SALAS[j.sala].mapa === j.mapa || SALAS[j.sala].todas))) j.sala = null;   // sala desconhecida: volta para a rua
+  const o = j.onde; if (o && !(typeof o === 'object' && MAPAS[o.mapa] && Number.isFinite(o.x) && Number.isFinite(o.y))) j.onde = null;   // 0.8.4: gravação sem lugar guardado volta para a praça, como antes
   return j;
 }
 // ---- tempo do mundo

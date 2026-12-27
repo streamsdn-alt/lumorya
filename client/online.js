@@ -100,9 +100,9 @@ function aviso(m) {
   if (m.t === 'bemvindo') {
     fimDaManutencao(); versaoDoServidor(m.versao);
     zerarLoja(); O.conta = m.conta; O.tentativas = 0; O.aviso = ''; guarda.set(CHAVE, O.token); if (!config().temConta) salvarConfig({ ...config(), temConta: true }); abortarBatalha();
-    J.usarPorta(new PortaRemota(enviar, m.estado)); J.chegar(); J.eu.visual = { ...TREINADOR_PADRAO, ...m.conta.aparencia }; J.tempoJogo = m.tempoJogo || 0;   // quem saiu do jogo dentro de uma casa volta na porta dela, do lado de dentro
+    J.usarPorta(new PortaRemota(enviar, m.estado)); const onde = J.jogador.onde, noPonto = J.voltar(onde), parado = J.eu.x; J.eu.visual = { ...TREINADOR_PADRAO, ...m.conta.aparencia }; J.tempoJogo = m.tempoJogo || 0;   // quem saiu do jogo dentro de uma casa volta na porta dela, do lado de dentro
     // 1.14: quem acabou de abrir o jogo cai no lobby (Jogar, Personagem, Opções, Sair); quem só reconectou no meio do jogo volta direto para onde estava
-    if (J.aoMudar) J.aoMudar(); atualizarListas(); buscarFalas(); buscarRua().then(avisarCorreio);
+    if (J.aoMudar) J.aoMudar(); atualizarListas(); buscarFalas(); buscarRua().then(() => { if (!noPonto && onde && onde.sala === 'rua' && J.eu.x === parado) J.voltar(onde); avisarCorreio(); });   // na rua, a casa do vizinho só existe depois que a lista chega
     if (O.jogando) { abrirPortao(null); faixa('De volta', m.conta.nome); } else if (O.recuperacao) { abrirPortao(null); mostrarCodigo().then(() => { if (O.conta && !O.jogando) abrirPortao('lobby'); }); } else abrirPortao('lobby');
     redesenhar();
   }

@@ -60,7 +60,15 @@ export function premiarRaid(j, r) { if (!pagar(j, 'raid:' + r.id, { caixotas: RA
 export class Sessao {
   // o: { agora(): ms, mundo, quem: id de quem joga, aoBossMorto(aparição),
   //      vivo: { ler() → estado do mundo cooperativo (ou null se joga sozinho), gravar(estado), idMundo(), abertas() → regiões abertas no mundo, jogadores() → [[x, y]] } }
-  constructor(jogador, rng, o = {}) { this.j = jogador; this.rng = rng; this.agora = o.agora || (() => Date.now()); this.m = o.mundo || mundoPadrao(jogador.mapa); this.o = o; this.b = null; this.regiao = cidadeDe(jogador.mapa); this.seq = 0; }
+  constructor(jogador, rng, o = {}) { this.j = jogador; this.rng = rng; this.agora = o.agora || (() => Date.now()); this.m = o.mundo || mundoPadrao(jogador.mapa); this.o = o; this.b = null; this.regiao = this.regiaoDeOnde() || cidadeDe(jogador.mapa); this.seq = 0; }
+  // ---------- 0.8.4: o lugar de quem sai ----------
+  // Só para voltar ao mesmo ponto: nenhum prêmio nem regra lê isto. Fora de casa, só vale em região aberta para a conta.
+  guardarLugar(x, y, dir = 0, lote = null) {
+    const j = this.j; if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    if (!j.sala) { const r = regiaoEm(this.m, Math.floor(x / 16), Math.floor(y / 16)); if (r && !regiaoAberta(j, r.id)) return false; }
+    j.onde = { mapa: j.mapa, sala: j.sala || null, x: Math.round(x), y: Math.round(y), dir: [0, 1, 2, 3].includes(dir) ? dir : 0, ...(j.sala === 'rua' && Number.isInteger(lote) ? { lote } : {}) }; return true;
+  }
+  regiaoDeOnde() { const j = this.j, o = j.onde; if (!o || j.sala || o.sala || o.mapa !== j.mapa) return null; const r = regiaoEm(this.m, Math.floor(o.x / 16), Math.floor(o.y / 16)); return r && r.mapa === j.mapa && regiaoAberta(j, r.id) ? r.id : null; }
   // as aparições fixas: no servidor, uma lista só para todos (o.aparicoes); sozinho, a da própria sessão
   ap() { const A = this.o.aparicoes; return A ? (A.de ? A.de(this.j.mapa) : A) : ((this.minhas ||= {})[this.j.mapa] ||= new Aparicoes(this.m, this.rng, this.agora)); }   // cada ilha tem a sua lista
   teto() { return tetoDe(this.j); }
@@ -459,7 +467,7 @@ export class Sessao {
     encerrar(s);
     if (tipo === 'derrota' || tipo === 'fuga') for (const m of lutou) anotarBatalha(m, tipo === 'derrota' ? 'd' : 'f', contra, agora);   // derrota e fuga entram na ficha, mas nunca tiram vínculo
     if (tipo === 'derrota' && B.tutorial) { for (const m of j.time) m.hp = atributos(m).hp; linhas.push('Foi só um treino: a Anselma já cuidou do seu time. Tente de novo quando quiser.'); R.tutorial = j.tutorial.passo; }   // perder o treino não tira ninguém do farol
-    else if (tipo === 'derrota') { for (const m of j.time) m.hp = atributos(m).hp; this.regiao = this.cidade(); j.sala = this.M().sala; this.passo = null; linhas.push(`Suas criaturas desmaiaram. Você acordou ${this.M().luz}, com o time recuperado, sem perder nada.`); }
+    else if (tipo === 'derrota') { for (const m of j.time) m.hp = atributos(m).hp; this.regiao = this.cidade(); j.sala = this.M().sala; j.onde = null; this.passo = null; linhas.push(`Suas criaturas desmaiaram. Você acordou ${this.M().luz}, com o time recuperado, sem perder nada.`); }
     if (B.lendario && tipo !== 'captura') linhas.push(`${forma(inimigo).nome} voltou para o céu.`);
     resumo.outras = linhas.filter(l => !sabidas.has(l));
     this.b = null; R.s = s; return R;
