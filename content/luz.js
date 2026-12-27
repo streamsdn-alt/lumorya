@@ -2,12 +2,13 @@
 
 // ---------- 1. brilho (bloom) ----------
 // dia e noite: quanto do halo aparece em cada hora. perto e longe: os dois tamanhos do halo, em pixels do mundo.
-export const BRILHO = { dia: 0.3, noite: 0.95, perto: 2, longe: 7, criatura: 0.85, batalha: 0.5 };
-// O que é aceso no cenário. parte: quanto do desenho brilha (os pontos mais vivos primeiro) · forca: multiplica o halo
+export const BRILHO = { dia: 0.3, noite: 1, perto: 2, longe: 7, criatura: 0.85, batalha: 0.5 };
+// O que é aceso no cenário. parte: quanto do desenho brilha (os pontos mais vivos primeiro) · forca: multiplica o halo · curto: só o halo de sempre (o Vulcão tem muita coisa acesa junta)
 export const ACESOS = {
   cogumelo_luz: { parte: 0.3 }, runa_mata: { parte: 0.12 }, cristal_mata: { parte: 0.4 }, cristal_lago: { parte: 0.4 }, cristal_fogo: { parte: 0.4 }, cristal_ouro: { parte: 0.4 }, cristal_ambar: { parte: 0.4 }, cristal_boreal: { parte: 0.4 }, cristal_violeta: { parte: 0.4 },
   cristal_pedestal: { parte: 0.22 }, cristalzinho: { parte: 0.4 }, cristal_gelo: { parte: 0.25 }, cristal_roxo: { parte: 0.35 }, pedra_simbolo: { parte: 0.12 }, cristal_vitral: { parte: 0.25 }, disco_aceso: { parte: 0.2 },
-  flor_brasa: { parte: 0.3 }, capim_brasa: { parte: 0.2, forca: 0.6 }, monte_brasa: { parte: 0.2 }, arvore_fogo: { parte: 0.2, forca: 0.6 }, rocha_lava: { parte: 0.16 }, poca_lava: { parte: 0.45 }, vulcaozinho: { parte: 0.18 }, brasas: { parte: 0.3 }, flor_fogo: { parte: 0.3 },
+  lirio_azul: { parte: 0.14, forca: 0.8 }, flor_violeta: { parte: 0.22, forca: 0.8 }, flor_neve: { parte: 0.12, forca: 0.4, curto: true }, cacto_flor: { parte: 0.08, forca: 0.7 }, flores_ouro: { parte: 0.2, forca: 0.5 },   // 0.15.0: flores que acendem, uma por região
+  flor_brasa: { parte: 0.3 }, capim_brasa: { parte: 0.2, forca: 0.6, curto: true }, monte_brasa: { parte: 0.2, curto: true }, arvore_fogo: { parte: 0.2, forca: 0.6, curto: true }, rocha_lava: { parte: 0.16 }, poca_lava: { parte: 0.45 }, vulcaozinho: { parte: 0.18 }, brasas: { parte: 0.3 }, flor_fogo: { parte: 0.3 },
   ...Object.fromEntries(['norte', 'sul', 'leste', 'oeste'].map(l => ['portao_' + l, { parte: 0.05 }])),
   braseiro: { parte: 0.25 }, fogueira: { parte: 0.4 }, fogueirinha: { parte: 0.4 }, forja: { parte: 0.06 }, poste_lago: { parte: 0.12 }, lanterna_pedra: { parte: 0.12 }, g_vulcao: { parte: 0.12 }, g_lava: { parte: 0.3 },
 };
@@ -41,3 +42,11 @@ export const PASSAGEM = 1.6;   // segundos para a cor de uma região virar a da 
 // ---------- 3. feixes ----------
 // volta: segundos para o farol dar uma volta · longe e largo: o tamanho do feixe em pixels do mundo · achata: a volta vista de cima, inclinada
 export const FEIXE_DO_FAROL = { volta: 14, longe: 330, largo: 104, achata: 0.55, forca: 0.62, cor: [255, 226, 150] };
+
+// ---------- 4. halo largo e água (0.15.0) ----------
+// À noite cada ponto aceso ganha um segundo halo, bem suave e da cor dele, espalhado no chão. raio em pixels do mundo.
+export const HALO_LARGO = { cenario: 34, criatura: 24, forca: 0.42, forcaCriatura: 0.26 };
+// No cenário também: os pontos acesos voltam à cor cheia depois do tom da noite. 0 a 1.
+export const CENARIO_ACESO = 0.95;
+// alcance: até quantos tiles da margem uma luz ainda chega à água · comprido: o rastro, em pixels · max: rastros por quadro · quantos: parte dos tiles de água que cintila
+export const AGUA = { alcance: 3, comprido: 44, forca: 0.62, max: 24, quantos: 0.3, brilho: 0.75, luar: [205, 224, 255], poente: [255, 206, 130] };

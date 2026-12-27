@@ -17,7 +17,9 @@ import { montarRua, buscarRua, entidadesDaRua, daOutraRua } from './rua.js';
 import { desenharMundo, entidadesFixas, luzes, abrirArena, casasNaTela } from './mundo/render.js';
 import { feixeDoFarol } from './mundo/feixe.js';
 import { iniciarMedida } from './medir.js';
-import { comecarLuz, brilhar, criaturaAcesa } from './mundo/brilho.js';
+import { LUZ, comecarLuz, brilhar, criaturaAcesa } from './mundo/brilho.js';
+import { luzesNaAgua, cintilar } from './mundo/agua.js';
+import { luzesDosPrismas } from './mundo/pontos.js';
 import { atender, usarMovel } from './casas.js';
 import { folhaPessoa, folhaMontada, desenharPessoa, direcaoDoPasso, quadroAndando, quadroParado, TREINADOR_PADRAO, visualTreinador } from './sprites/pessoas.js';
 import { criarMoradores, atualizarMoradores, entidadesDosMoradores } from './mundo/moradores.js';
@@ -355,6 +357,7 @@ function desenhar(camFixa) {
       feixeDoFarol(ctx, casas, esc, J.tempo, J.leve, calmo());
     }
     brilhar(ctx, vw, VH, esc, J.tempo, casas, J.leve, calmo(), [eu, ...O.outros.values()].map(p => ({ x: Math.round(p.x + ox), y: Math.round(p.y + oy) })));
+    if (!dentro(m) && !J.leve) { const h = J.hora ?? horaDoJogo(); luzesNaAgua(ctx, m, J.cam, esc, J.tempo, LUZ.fontes.concat(luzesDosPrismas(m).map(([x, y]) => ({ x: x + ox, y: y + 22 + oy, cor: [140, 232, 255], w: 14, f: 1.1 }))), calmo()); cintilar(ctx, m, J.cam, vw, VH, esc, Math.max(0, 1 - Math.abs(h - 0.73) / 0.035), J.tempo, calmo()); }
   }   // o brilho dos pontos de luz, por cima do escuro
   if (J.modo === 'editar') pintarEditor(ctx);
   desenharGestos(ctx);

@@ -36,7 +36,7 @@ export function desenharMundo(c, m, tiles, cam, vw, vh, tempo, ents = [], vida =
       // 1.25: qual desenho desta família nasceu aqui, o quadro do vento ou da lava, e o efeito solto por cima
       const qual = tapa || qualDesenho(o, x, y, (REGIOES[m.reg[i]] || {}).id), s = quadroDe(qual, x, y, vida ? tempo : 0), L = larg(s), A = alto(s), jx = FIXOS.has(qual) ? 0 : Math.floor(hash2(x, y, 5) * 5) - 2, pe = (y + 1) * T, fx = vida && !vida.leve && AMBIENTE[EFEITO[qual]];
       lista.push({ y: pe - 1, s, sx: x * T + 8 - Math.round(L) / 2 + jx, sy: pe - A }); if (!agua && L >= 12) sombras.push(x * T + 8 + jx, pe - 2, Math.round(L));
-      acesoNoChao(qual, x * T + 8 + jx + ox, pe + oy, L, A);
+      acesoNoChao(qual, x * T + 8 + jx + ox, pe + oy, L, A, s);
       if (fx) lista.push({ y: pe - 0.9, desenha: (g, a, b) => fx(g, x * T + 8 + jx + a, pe + b, L, A, tempo, x * 7 + y * 13) });
       if (vida && !agua && y + 1 < m.h) { const baixo = CHAO[m.chao[i + m.w]]; if (baixo === 'agua' || baixo === 'mar') vida.reflete({ x: x * T + 8 + jx, y: (y + 1) * T, pinta: (g, X, Y) => pinta(g, s, X - L / 2, Y - A) }); }   // árvore na margem aparece na água
     } else {

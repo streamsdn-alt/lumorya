@@ -37,3 +37,9 @@ test('0.13.0: a noite é clara, dura o que o relógio diz e a tela nunca fica es
   assert.equal(CICLO.minutosPorDia, 12); assert.equal(CLIMA.janelaMin * 2, CICLO.minutosPorDia); assert.ok(Math.abs(horaDoJogo(6 * 60000) - 0.5) < 1e-9);
   for (let i = 0; i < 1440; i++) { const h = (i + 0.5) / 1440, [v] = corDaHora(h), p = periodoDe(h); assert.ok(0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] > 0.74, `escuro às ${(h * 24).toFixed(1)}h`); assert.equal(ehNoite(h), p === 1, `${h}`); const e = escuridao(h); assert.ok(e >= 0 && e <= 1); if (h > 0.28 && h < 0.72) assert.equal(e, 0); if (h < 0.22 || h > 0.78) assert.equal(e, 1); }
 });
+test('0.15.0: luz na água só perto da margem, e toda flor acesa existe', async () => {
+  const { aguaAbaixo } = await import('../client/mundo/agua.js'), { AGUA, HALO_LARGO, CENARIO_ACESO } = await import('../content/luz.js'), { CHAO } = await import('../engine/mundo.js');
+  const m = { w: 3, h: 12, chao: new Uint8Array(36).fill(CHAO.indexOf('grama')) }; for (let i = 6 * 3; i < 36; i++) m.chao[i] = CHAO.indexOf('agua');
+  assert.equal(aguaAbaixo(m, 1, 5), 6); assert.equal(aguaAbaixo(m, 1, 6 - AGUA.alcance), 6); assert.equal(aguaAbaixo(m, 1, 5 - AGUA.alcance), -1); assert.equal(aguaAbaixo(m, 9, 5), -1);
+  for (const n of ['lirio_azul', 'flor_violeta', 'flor_neve', 'cacto_flor', 'flores_ouro']) assert.ok(CENARIO[n] && ACESOS[n], n); for (const v of [AGUA.forca, AGUA.brilho, AGUA.quantos, HALO_LARGO.forca, HALO_LARGO.forcaCriatura, CENARIO_ACESO]) assert.ok(v > 0 && v <= 1);
+});
