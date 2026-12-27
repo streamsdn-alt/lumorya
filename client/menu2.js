@@ -30,7 +30,7 @@ function mapa(L, D, fechar) {
     const nomeR = id => REGIOES.find(q => q.id === id).nome, sp = id => ESPECIES[id].formas[0].nome, hoje = el('div', 'hoje'), p = periodoDoJogo();
     const lin = (ic, cor, txt, cls) => { const l = el('p', 'hl' + (cls ? ' ' + cls : '')); l.append(elIcone(ic, cor), el('span', '', txt)); hoje.append(l); };
     hoje.append(el('h4', '', 'Hoje'));
-    lin(p === 2 ? 'lua' : p === 1 ? 'sol' : 'luz', p === 2 ? '#8a7fd6' : p === 1 ? '#ff8a3d' : '#ffc93c', `${PERIODOS.nomes[p]} · ${PERIODOS.horas[p]}`);
+    lin(p ? 'lua' : 'sol', p ? '#8a7fd6' : '#ffc93c', `${PERIODOS.nomes[p]} · ${PERIODOS.horas[p]}`);
     for (const b of bosses) lin('exclama', b.shiny ? '#9fe8ff' : '#ff8a3d', `Chefe${b.shiny ? ' prismático' : ''}: ${nomeR(b.regiao)}${b.aberta ? '' : ' (trancada)'} · ${falta(b.ate)}`, 'boss');
     for (const c of V.cacas || []) if (c.ate > J.vivo.agora + (J.tempo - J.vivo.em) * 1000) { const x = el('button', 'pri', `Capturar ${sp(c.sp)}: ${c.n} ${c.n === 1 ? 'tentativa' : 'tentativas'}`); x.type = 'button'; x.onclick = () => { fechar(); telaDaCaca(c); }; hoje.append(x); }
     if (V.raid) { const R = V.raid, sp1 = R.sp && sp(R.sp); if (R.fase === 'luta' && R.ate > agora) lin('i_coroa', '#ff8ad4', `${sp1} está no Altar · ${falta(R.ate)}`, 'boss'); else if (R.prox) lin('i_coroa', '#ff8ad4', `Altar: ${sp(R.prox.sp)} às ${new Date(R.prox.de).getHours()}h`); }

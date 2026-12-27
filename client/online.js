@@ -6,7 +6,7 @@ import { J, rng, $, faixa } from './jogo.js';
 import { PortaLocal, PortaRemota } from './porta.js';
 import { painel, escolher, iniciarPvp, abortarBatalha } from './batalha/fluxo.js';
 import { calmo } from './batalha/efeitos.js';
-import { novoJogador } from '../engine/jogador.js';
+import { novoJogador, acertarRelogio } from '../engine/jogador.js';
 import { forma } from '../engine/criatura.js';
 import { nomeDoRegistro } from '../content/especies.js';
 import { VERSAO_JOGO, PROTOCOLO, NOVIDADES } from '../content/versao.js';
@@ -99,7 +99,7 @@ export function conectar(token) {
 }
 function aviso(m) {
   if (m.t === 'bemvindo') {
-    fimDaManutencao(); versaoDoServidor(m.versao);
+    fimDaManutencao(); versaoDoServidor(m.versao); if (m.agora) acertarRelogio(m.agora - Date.now());
     zerarLoja(); O.conta = m.conta; O.tentativas = 0; O.aviso = ''; guarda.set(CHAVE, O.token); if (!config().temConta) salvarConfig({ ...config(), temConta: true }); abortarBatalha();
     J.usarPorta(new PortaRemota(enviar, m.estado)); const onde = J.jogador.onde, noPonto = J.voltar(onde), parado = J.eu.x; J.eu.visual = { ...TREINADOR_PADRAO, ...m.conta.aparencia }; J.tempoJogo = m.tempoJogo || 0;   // quem saiu do jogo dentro de uma casa volta na porta dela, do lado de dentro
     // 1.14: quem acabou de abrir o jogo cai no lobby (Jogar, Personagem, Opções, Sair); quem só reconectou no meio do jogo volta direto para onde estava

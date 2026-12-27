@@ -107,7 +107,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         const ses = new Sessao(contas.jogador(linha), rng, { agora, aparicoes, ...social.M.ganchos(linha.id) });
         c = { ws, conta: contas.publico(linha), ses, curto: m.curto === true, mundo: null, pos: { x: 0, y: 0, dir: 0, and: false, reg: ses.regiao } }; conexoes.set(linha.id, c);
         c.desde = agora();   // 1.14: o tempo de jogo da conta é o tempo ligado ao servidor (somado quando a ligação fecha)
-        manda({ t: 'bemvindo', conta: c.conta, estado: ses.estado(), versao: VERSAO_JOGO, tempoJogo: linha.tempo_jogo || 0 });
+        manda({ t: 'bemvindo', conta: c.conta, estado: ses.estado(), versao: VERSAO_JOGO, tempoJogo: linha.tempo_jogo || 0, agora: agora() });
         if (!velha && agora() - (saiuEm.get(linha.id) || 0) > 120000) for (const p of social.A.lista(linha.id).amigos) if (p.online) hub.avisar(p.id, { t: 'amigo.entrou', id: linha.id, nome: c.conta.nome });   // 1.18: os amigos ficam sabendo (uma queda rápida de conexão não conta)
         social.L.entregar(linha.id); social.B.recados(linha.id);
         social.M.chegar(linha.id); return void social.G.entrou(linha.id);   // 1.14: todo mundo entra no mundo único ao conectar (quem já está lá recebe o aviso; quem chegou recebe a lista)

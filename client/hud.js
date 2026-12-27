@@ -16,7 +16,7 @@ import { prismasNoMapa } from './mundo/pontos.js';
 import { missoesAtivas, irParaMissao } from './diario.js';
 import { horaDoJogo, periodoDe } from '../engine/jogador.js';
 import { PERIODOS, XP, tetoDe } from '../content/regras.js';
-import { ENCONTROS } from '../content/encontros.js';
+import { ENCONTROS, andaAgora } from '../content/encontros.js';
 import { ESPECIES } from '../content/especies.js';
 import { CICLO } from '../content/segredos.js';
 import { tocar } from './audio.js';
@@ -94,11 +94,11 @@ async function porNaFrente(id) {
   if (m.hp <= 0) { tocar('nao'); return avisar(`${nomeProprio(m)} desmaiou: cure antes`, 'cruz', '#e2553d'); }
   trocando = true; try { const r = await J.pedir('lider', [id]); if (!r.ok) avisar(r.motivo); else { tocar('troca', { vol: 0.6 }); J.aoMudar(); const L = $('#hLider'); L.classList.remove('troca'); void L.offsetWidth; L.classList.add('troca'); } } finally { trocando = false; }
 }
-const DESENHO_DO_PERIODO = [['i_sol', '#ffb52e'], ['i_poente', '#ff9d3c'], ['i_lua', '#ffb52e']];
+const DESENHO_DO_PERIODO = [['i_sol', '#ffb52e'], ['i_lua', '#ffb52e']];
 let chaveRel = '', chaveMis = '';
-const agoraNoJogo = () => { const h = J.hora ?? horaDoJogo(), p = periodoDe(h), noPeriodo = (((h - PERIODOS.inicio) % 1 + 1) % 1) * 3 % 1; return { h, p, k: noPeriodo, faltam: Math.max(1, Math.ceil((1 - noPeriodo) * CICLO.minutosPorDia / 3)) }; };
+const agoraNoJogo = () => { const h = J.hora ?? horaDoJogo(), p = periodoDe(h), noPeriodo = (((h - PERIODOS.inicio) % 1 + 1) % 1) * 2 % 1; return { h, p, k: noPeriodo, faltam: Math.max(1, Math.ceil((1 - noPeriodo) * CICLO.minutosPorDia / 2)) }; };
 function relogioEMissoes(j) {
-  const R = $('#hRelogio'), Q = $('#hMissoes'), raiz = document.documentElement.classList, deNoite = agoraNoJogo().p === 2; R.hidden = !P.relogio;
+  const R = $('#hRelogio'), Q = $('#hMissoes'), raiz = document.documentElement.classList, deNoite = agoraNoJogo().p === 1; R.hidden = !P.relogio;
   if (raiz.contains('noite') !== deNoite) raiz.toggle('noite', deNoite);   // 0.13.0: a cor dos menus acompanha o relógio
   if (P.relogio) {
     const a = agoraNoJogo(), hora = Math.floor(a.h * 24) + 'h', k = a.p + hora;
@@ -112,7 +112,7 @@ function relogioEMissoes(j) {
 async function verRelogio() {
   if (J.modo !== 'mundo' || !$('#painel').hidden) return; J.modo = 'conversa'; tocar('clique');
   const a = agoraNoJogo(), r = J.regiao, j = J.jogador, l = (ENCONTROS[r && r.id] || []).map(q => q[0]), linhas = [`${PERIODOS.horas[a.p]} · muda em ${a.faltam} min`];
-  if (l.length) { linhas.push(`Quem vive em ${r.nome}:`); const g = el('div', 'agora'); for (const sp of l) { const viu = !!(j.vistos[sp] || j.bestiario[sp]), s = el('span'); s.append(retrato({ sp, est: 0 }, 48, { silhueta: !viu }), el('b', '', viu ? ESPECIES[sp].formas[0].nome : '???')); g.append(s); } linhas.push(g); }
+  if (l.length) for (const [txt, L] of [[`Soltas agora em ${r.nome}:`, l.filter(sp => andaAgora(sp, a.p))], [`Só ${PERIODOS.quando[1 - a.p]}:`, l.filter(sp => !andaAgora(sp, a.p))]]) { if (!L.length) continue; linhas.push(txt); const g = el('div', 'agora'); for (const sp of L) { const viu = !!(j.vistos[sp] || j.bestiario[sp]), s = el('span'); s.append(retrato({ sp, est: 0 }, 48, { silhueta: !viu }), el('b', '', viu ? ESPECIES[sp].formas[0].nome : '???')); g.append(s); } linhas.push(g); }
   else linhas.push('Aqui não vivem criaturas soltas. Os Campos ficam depois do portão leste.');
   await painel(PERIODOS.nomes[a.p], linhas, ['Fechar']); if (J.modo === 'conversa') J.modo = 'mundo';
 }

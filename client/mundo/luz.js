@@ -3,7 +3,7 @@
 import { escuridao } from '../../engine/jogador.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 // dx: para onde e quanto a sombra estica (−1 a 1) · forca: o quanto ela aparece
-export function sol(h) { const t = lim((h - 0.25) / 0.65, 0, 1), noite = escuridao(h); return { dx: noite > 0.6 ? 0.25 : Math.round((1 - 2 * t) * 12) / 12, forca: noite > 0.6 ? 0.1 : 0.22 - noite * 0.1 }; }
+export function sol(h) { const t = lim((h - 0.25) / 0.5, 0, 1), noite = escuridao(h); return { dx: noite > 0.6 ? 0.25 : Math.round((1 - 2 * t) * 12) / 12, forca: noite > 0.6 ? 0.1 : 0.22 - noite * 0.1 }; }
 // a sombra de uma árvore ou pedra: uma elipse macia deitada para o lado do sol. Uma imagem por largura e direção.
 const SOMBRAS = new Map();
 export function sombraDe(larg, dx) {

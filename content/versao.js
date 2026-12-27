@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.13.0';
+export const VERSAO_JOGO = '0.14.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.14.0', data: '2026-12-27', itens: ['Agora são só dois períodos: dia, das 6h às 18h, e noite, das 18h às 6h, com 6 minutos cada', 'Cada período tem as suas criaturas; as da raridade Fulgor andam a qualquer hora', 'Toque no relógio para ver quem está solto agora e quem só aparece no outro período', 'A Coleção mostra quando cada criatura aparece'] },
   { versao: '0.13.0', data: '2026-12-27', itens: ['Noite clara: um luar azulado no lugar da tela escura, no mapa e na batalha', 'De noite os menus ficam roxos, com borda prateada', 'Dias mais curtos: manhã, tarde e noite têm 6 minutos cada', 'Ícone novo para o Time'] },
   { versao: '0.12.0', data: '2026-12-27', itens: ['Trinta e três criaturas com desenho novo, nas três formas e nas oito direções', 'À noite, os pontos de luz de todas as criaturas ficam acesos de verdade no mapa', 'O Uzhelo agora é uma tartaruga com um cânion inteiro no casco', 'Dois nomes mais fáceis: Dhoskel virou Dosko e Ioruamel virou Orumel', 'Descrições e alguns golpes com o nome certo para o desenho novo'] },
   { versao: '0.11.1', data: '2026-12-27', itens: ['Portões da cidade novos: um arco largo de pedra, sem portas e com a rua inteira livre', 'O Tobrun, o Nhoko e o Hargo estavam com o desenho trocado: agora cada um tem o seu'] },

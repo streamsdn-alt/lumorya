@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.13.0, de 27/12/2026. Atualizar a cada versão nova.
+Versão 0.14.0, de 27/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG 2D em pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -17,7 +17,7 @@ RPG 2D em pixel art, online, jogado no navegador e feito para o celular em pé. 
 | | | Fenda Sombria | 55 a 60 |
 | | | Enseada do Cais e Altar dos Celestiais | sem nível |
 
-O dia do jogo dura 18 minutos: 6 de manhã, 6 de tarde e 6 de noite. A noite é clara, com um luar azulado, e os menus ficam roxos com borda prateada.
+O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). São 33 criaturas de dia e 30 de noite; as 7 da raridade Fulgor andam a qualquer hora. A noite é clara, com um luar azulado, e os menus ficam roxos com borda prateada.
 
 ## Criaturas
 

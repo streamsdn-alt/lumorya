@@ -1,5 +1,6 @@
 // Mundo vivo na tela: bosses que aparecem e somem, baús pequenos do dia, mercador viajante e os avisos de evento.
 // Tudo vem da Sessao (pedido `mundoVivo`; no online, do servidor): aqui só se desenha, avisa e conversa.
+import { acertarRelogio } from '../../engine/jogador.js';
 import { J, faixa } from '../jogo.js';
 import { O } from '../online.js';
 import { tocar } from '../audio.js';
@@ -71,7 +72,7 @@ function avisar(r) {
   if (fila.length) { fila[0](); J.faixaT = 4.2; fila.slice(1).forEach((f, i) => setTimeout(() => { f(); J.faixaT = 4.2; }, 4400 * (i + 1))); }
 }
 function receber(r) {
-  if (!r || !r.ok) return; J.vivo = r; r.em = J.tempo;
+  if (!r || !r.ok) return; J.vivo = r; r.em = J.tempo; if (r.agora) acertarRelogio(r.agora - Date.now());
   for (const p of pontos.values()) p.vivo = false;
   for (const b of r.bosses) if (b.x != null && !b.venci) ponto('boss', b, { criatura: (pontos.get(b.id) || {}).criatura || Object.assign(criar(b.sp, b.lv, { est: b.est, shiny: b.shiny }), { chefe: { vida: BOSS.vida, forca: BOSS.forca } }) });
   if (r.lendario && r.lendario.regiao === (J.regiao && J.regiao.id)) { const q = r.lendario, id = 'lenda_' + q.sp; ponto('lendario', { ...q, id, x: q.x, y: q.y }, { criatura: (pontos.get(id) || {}).criatura || Object.assign(criar(q.sp, q.lv, { shiny: q.shiny }), { chefe: { ...LENDARIO.chefe } }) }); }   // o lendário da ilha (1.16): só para quem venceu o campeão, um encontro por dia

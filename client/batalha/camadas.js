@@ -9,7 +9,7 @@ const SEMPRE = new Set(['vulcao', 'ruinas', 'arena', 'arena2']);
 // a luz de uma hora (0 a 1): noite de 0 a 1 e dourado (amanhecer e fim de tarde) de 0 a 1, em degraus de um quarto para o fundo não ser refeito a cada quadro
 export function luzDaHora(id, h) {
   if (h == null || SEMPRE.has(id)) return { noite: 0, ouro: 0 };
-  const q = v => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4, noite = q(escuridao(h)), perto = c => 1 - Math.abs(h - c) / 0.09; return { noite, ouro: noite >= 1 ? 0 : q(Math.max(perto(0.83), perto(0.3) * 0.7)) };
+  const q = v => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4, noite = q(escuridao(h)), perto = (c, w) => 1 - Math.abs(h - c) / w; return { noite, ouro: noite >= 1 ? 0 : q(Math.max(perto(0.73, 0.03), perto(0.29, 0.05) * 0.7)) };
 }
 export const ceuDaHora = (f, L) => [mistura(mistura(f[0], '#ff9478', L.ouro * 0.62), '#2c3a86', L.noite * 0.62), mistura(mistura(f[1], '#ffcf80', L.ouro * 0.9), '#6f7cc4', L.noite * 0.58)];
 

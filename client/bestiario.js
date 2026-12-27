@@ -6,7 +6,7 @@ import { ELEMENTOS, MOEDA } from '../content/regras.js';
 import { HABILIDADES } from '../content/habilidades.js';
 import { ITENS } from '../content/itens.js';
 import { REGIOES } from '../content/regioes.js';
-import { ENCONTROS, JEITO_DE } from '../content/encontros.js';
+import { ENCONTROS, JEITO_DE, horarioDe } from '../content/encontros.js';
 import { MARCOS_BESTIARIO, COMPORTAMENTO } from '../content/bestiario.js';
 import { el, botao, barra, retrato, chipsDeTipos, elIcone, chaves, recolhido, RARO, COR_RARO } from './ui.js';
 import { iconeDoGolpe } from './icones.js';
@@ -80,7 +80,7 @@ export function desenharBestiario(L, D, redesenhar) {
   if (temShiny) D.append(chaves([['n', 'Normal'], ['s', 'Prismático ✦']], S.shiny ? 's' : 'n', k => { S.shiny = k === 's'; redesenhar(); }, 'filtro g2'));   // a troca só aparece para quem tem um prismático registrado
   const topo = r ? Math.max(0, ...Object.keys(t).map(k => parseInt(k, 10))) : 0; D.append(el('p', 'bdesc', E.formas[topo].desc));
   const fichas = el('div', 'ficha'), par = (a, b) => fichas.append(el('span', '', a), el('b', '', b));
-  par('Onde vive', E.habitat); if (r) par('Capturados', `${jog.capturas[sp] || 0}`); D.append(fichas);
+  par('Onde vive', E.habitat); if (ONDE[sp].length) par('Quando aparece', ['De dia', 'À noite'][horarioDe(sp)] || 'A qualquer hora'); if (r) par('Capturados', `${jog.capturas[sp] || 0}`); D.append(fichas);
   if (!r) D.append(el('p', 'nota', ehCelestial(sp) ? 'Ajude no Altar e aponte a Lumbra para ter chance de ficar com ele.' : 'Capture um para registrar a espécie e conhecer os golpes.'));
   // o resto fica a um toque: jeito, temperamento, a descrição de cada forma e os golpes da linhagem
   const tudo = recolhido('Ver mais', 'ficha-best'), f2 = el('div', 'ficha'), par2 = (a, b) => f2.append(el('span', '', a), el('b', '', b));

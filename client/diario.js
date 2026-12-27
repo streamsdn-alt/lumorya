@@ -1,5 +1,6 @@
 // Aba Diário do menu: a chave Missões (história, pedidos dos moradores e concluídos) e a chave Guia (o Guia do lumeiro). A chave Conquistas mora em menu2.js.
 // O diário mostra só o que o jogador já sabe: capítulos seguintes da história ficam fechados, e nada aqui aponta segredos, baús ou chefes escondidos.
+import { horarioDe } from '../content/encontros.js';
 import { J } from './jogo.js';
 import { MISSOES, MISSAO, PRINCIPAIS, PRINCIPAL, principalAtual, MAX_MISSOES_ATIVAS } from '../content/missoes.js';
 import { MORADORES } from '../content/moradores.js';
@@ -15,7 +16,7 @@ const S = { sel: null, guia: null, aviso: '' };
 const quem = id => (MORADORES.find(p => p.id === id) || {}).nome || 'Morador';
 const regiao = id => (REGIOES.find(r => r.id === id) || {}).nome || '';
 const progresso = (j, M) => { const a = j.missoes.ativas[M.id]; return M.tipo === 'trazer' ? [j.time.some(m => m.sp === M.sp) ? 1 : 0, 1] : [Math.min(a ? a.n : 0, M.n), M.n]; };
-const oQueFazer = M => M.tipo === 'trazer' ? `Tenha um ${ESPECIES[M.sp].formas[0].nome} no time e mostre para ${quem(M.de)}. Ele continua seu.` : M.tipo === 'vencer' ? `Vença ${M.n} batalhas contra criaturas de ${ELEMENTOS[M.el].nome}.` : `Capture ${M.n} criaturas.`;
+const oQueFazer = M => M.tipo === 'trazer' ? `Tenha um ${ESPECIES[M.sp].formas[0].nome} no time e mostre para ${quem(M.de)}. Ele continua seu.${[' Aparece de dia.', ' Aparece à noite.'][horarioDe(M.sp)] || ''}` : M.tipo === 'vencer' ? `Vença ${M.n} batalhas contra criaturas de ${ELEMENTOS[M.el].nome}.` : `Capture ${M.n} criaturas.`;
 // 1.18: as missões em andamento, para o botão Missões do mapa: a história e os pedidos aceitos (os prontos vêm primeiro)
 export function missoesAtivas() {
   const j = J.jogador, pr = principalAtual(j), l = MISSOES.filter(M => j.missoes.ativas[M.id]).map(M => { const [n, total] = progresso(j, M), pronta = n >= total; return { chave: 's:' + M.id, titulo: M.titulo, n, total, pronta, txt: pronta ? `Pronta! Fale com ${quem(M.de)} na praça` : `${quem(M.de)} · ${n} de ${total}` }; }).sort((a, b) => b.pronta - a.pronta);

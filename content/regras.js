@@ -51,7 +51,7 @@ export const EVOLUCAO = { niveis: [12, 26] };   // a evolução vem só com o n�
 export const INICIAIS = { ilha1: ['quibo', 'mulbi', 'lelumo', 'nubru', 'fliku', 'plibo', 'ezuvi'] };
 export const TROCA = { folga: 5 };   // criatura recebida só obedece até tantos níveis acima do Lumeiro
 export const SHINY_CHANCE = 1 / 2000;
-export const PERIODOS = { inicio: 0.25, nomes: ['Manhã', 'Tarde', 'Noite'], quando: ['de manhã', 'à tarde', 'à noite'], horas: ['6h às 14h', '14h às 22h', '22h às 6h'] };
+export const PERIODOS = { inicio: 0.25, nomes: ['Dia', 'Noite'], quando: ['de dia', 'à noite'], horas: ['6h às 18h', '18h às 6h'] };
 
 // Aparições fixas: iguais para todos, decididas no servidor. parte: fatia das aparições · volta: minutos até outra nascer no lugar.
 export const APARICOES = {

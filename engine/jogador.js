@@ -58,10 +58,12 @@ import { MAPAS, MAPA_INICIAL } from '../content/regioes.js';
 import { SALAS } from '../content/interiores.js';
 import { completar } from './vinculo.js';
 export const diaReal = (agora = Date.now()) => Math.floor(agora / 86400000);
-export const horaDoJogo = (agora = Date.now()) => (agora / 60000 % CICLO.minutosPorDia) / CICLO.minutosPorDia;   // 0 a 1 (0,5 = meio-dia)
-// o período do dia (0 manhã, 1 tarde, 2 noite): content/regras.js, PERIODOS
-export const periodoDe = h => Math.floor((((h - PERIODOS.inicio) % 1 + 1) % 1) * 3) % 3;
-export const periodoDoJogo = (agora = Date.now()) => periodoDe(horaDoJogo(agora));
+let diferenca = 0;   // o navegador acerta o relógio pela hora do servidor (client/mundo/vivo.js): o dia e a noite da tela são os mesmos das criaturas
+export const acertarRelogio = d => { if (Math.abs(d - diferenca) > 1500) diferenca = d; };
+export const horaDoJogo = (agora = Date.now() + diferenca) => (agora / 60000 % CICLO.minutosPorDia) / CICLO.minutosPorDia;   // 0 a 1 (0,5 = meio-dia)
+// o período do dia (0 dia, 1 noite): content/regras.js, PERIODOS
+export const periodoDe = h => Math.floor((((h - PERIODOS.inicio) % 1 + 1) % 1) * 2) % 2;
+export const periodoDoJogo = (agora = Date.now() + diferenca) => periodoDe(horaDoJogo(agora));
 export const ehNoite = h => h >= CICLO.noite[0] || h < CICLO.noite[1];
 // 0 = dia claro, 1 = noite fechada, com transição suave no entardecer e no amanhecer
-export function escuridao(h) { const d = Math.abs(((h - 2 / 24 + 0.5) % 1 + 1) % 1 - 0.5); return Math.max(0, Math.min(1, (0.19 - d) / 0.048)); }   // 0.13.0: a noite da tela é a do relógio (22h às 6h, o meio dela às 2h); as luzes acendem perto das 22h
+export function escuridao(h) { const d = Math.min(h, 1 - h); return Math.max(0, Math.min(1, (0.274 - d) / 0.048)); }   // a noite da tela é a do relógio (18h às 6h); as luzes acendem perto das 18h

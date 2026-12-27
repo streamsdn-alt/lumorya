@@ -20,8 +20,8 @@ import { MIGRA, VERSAO } from '../client/gravacao.js';
 
 const T0 = 1798000000000;
 const sessao = (semente = 1, j = normalizar(novoJogador()), t = T0) => new Sessao(j, criarRng(semente), { agora: () => t });
-// 1.16: um instante de cada período do dia (manhã, tarde, noite), a partir de T0
-const NO_PERIODO = [0, 1, 2].map(p => { let t = T0; while (periodoDoJogo(t) !== p) t += 60000; return t; });
+// 1.16: um instante de cada período do dia (dia, noite), a partir de T0
+const NO_PERIODO = [0, 1].map(p => { let t = T0; while (periodoDoJogo(t) !== p) t += 60000; return t; });
 const leva = (a, b) => Math.max(...tiposDe(a).map(t => multElemento(t, tiposDe(b)))) > 1;   // a espécie a tem vantagem de tipo sobre a b?
 // joga a batalha aberta até o fim com o melhor golpe disponível; devolve o último resultado
 function lutar(s, escolha) {

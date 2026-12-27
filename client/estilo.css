@@ -2,7 +2,7 @@
    com a tela em pé o jogo.js põe a classe .vertical no #app e valem também as regras do fim deste arquivo. */
 :root{--tinta:#f6ead0;--claro:#fdf6e3;--apoio:#c8bfa4;--noite:#14213d;--borda:#a8843c;--sombra:#080f21;--escuro:#0b1430;--painel:#15223f;--carta:#1e305a;--fundo2:#101b36;--titulo:#f4c95d;
   --ouro:#ffc94a;--carimbo:#1f7f97;--fita:#2fa28c;color-scheme:dark}
-/* 0.13.0: de noite (22h às 6h no relógio do jogo) os menus ficam roxos com borda prateada; a troca é aos poucos. A classe vem de client/hud.js */
+/* 0.13.0: de noite (18h às 6h no relógio do jogo) os menus ficam roxos com borda prateada; a troca é aos poucos. A classe vem de client/hud.js */
 @property --borda{syntax:'<color>';inherits:true;initial-value:#a8843c}@property --sombra{syntax:'<color>';inherits:true;initial-value:#080f21}@property --escuro{syntax:'<color>';inherits:true;initial-value:#0b1430}@property --painel{syntax:'<color>';inherits:true;initial-value:#15223f}@property --carta{syntax:'<color>';inherits:true;initial-value:#1e305a}@property --fundo2{syntax:'<color>';inherits:true;initial-value:#101b36}@property --titulo{syntax:'<color>';inherits:true;initial-value:#f4c95d}@property --ouro{syntax:'<color>';inherits:true;initial-value:#ffc94a}
 :root{transition:--borda 4s steps(16),--sombra 4s steps(16),--escuro 4s steps(16),--painel 4s steps(16),--carta 4s steps(16),--fundo2 4s steps(16),--titulo 4s steps(16),--ouro 4s steps(16)}
 :root.noite{--borda:#93a5ea;--painel:#2a2558;--carta:#352f70;--fundo2:#211c49;--escuro:#171238;--sombra:#120d30;--titulo:#cfd8ff;--ouro:#c9d4ff}
@@ -354,7 +354,7 @@ kbd{font:inherit}
 #hRelogio,#hMissoes,#hGrupo,#galGrupo{box-sizing:border-box;width:82px;padding:3px 5px 4px;background:var(--painel);border:3px solid var(--borda);border-radius:10px;box-shadow:0 3px 0 var(--sombra);font-size:12px;line-height:1.15}
 #hRelogio{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 5px;text-align:left}
 #hRelogio .ico{width:18px;height:18px}#hRelogio b{font-size:14px;font-variant-numeric:tabular-nums}
-#hRelogio .barra{grid-column:1/-1;height:6px;border-width:1px}#hRelogio .barra i{background:#ffb52e}#hRelogio[data-p="2"]{background:#2b2752;color:#fff4dc}#hRelogio[data-p="2"] .barra i{background:#9a8cff}
+#hRelogio .barra{grid-column:1/-1;height:6px;border-width:1px}#hRelogio .barra i{background:#ffb52e}#hRelogio[data-p="1"]{background:#2b2752;color:#fff4dc}#hRelogio[data-p="1"] .barra i{background:#9a8cff}
 #hMissoes,#hGrupo,#galGrupo{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;min-height:32px;font-size:11.5px;letter-spacing:-.02em;-webkit-appearance:none;appearance:none}#hMissoes span,#hGrupo>span,#galGrupo span{white-space:nowrap}#hMissoes .ico,#hGrupo>.ico,#galGrupo .ico{flex:none;width:17px;height:17px}
 #hMissoes em,#hGrupo em,#galGrupo em{position:absolute;right:-8px;top:-8px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;background:#22b8a6;color:#fff;border:2px solid var(--borda);border-radius:10px;font-style:normal;font-size:11px;line-height:1}
 #hMissoes.pronta{background:var(--ouro);color:var(--noite)}#hMissoes.pronta em{background:var(--carimbo);animation:chama 1s ease-in-out infinite}@keyframes chama{50%{transform:scale(1.22)}}

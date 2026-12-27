@@ -1,11 +1,12 @@
 // Aparições fixas: que criatura está em que lugar. Uma lista só para todo mundo, guardada por quem manda no jogo (o servidor; ou a Sessao, sozinho).
 // Sair, voltar ou reconectar não troca nada. Quem começa a batalha segura a criatura; vencida ou capturada, outra nasce ali depois de um tempo.
 import { APARICOES as A } from '../content/regras.js';
-import { ENCONTROS, ESTAGIO_SELVAGEM, JEITO_DE, porRaridade } from '../content/encontros.js';
+import { ENCONTROS, ESTAGIO_SELVAGEM, JEITO_DE, andaAgora, porRaridade } from '../content/encontros.js';
 import { REGIAO } from '../content/regioes.js';
 import { lugares, semente } from './vivo.js';
 import { sorteiaShiny } from './captura.js';
 import { criarRng } from './rng.js';
+import { periodoDoJogo } from './jogador.js';
 const MIN = 60000, PONTOS = new WeakMap();
 // onde ficam: espalhados pela região, com pelo menos seis perto da entrada. O nível cresce com a distância da cidade. Sempre os mesmos para o mesmo mapa.
 export function pontosDaRegiao(m, regiao) {
@@ -21,13 +22,18 @@ export class Aparicoes {
   constructor(m, rng, agora) { this.m = m; this.rng = rng; this.agora = agora; this.seq = 0; this.regioes = {}; }
   nascer(P) {
     let x = this.rng(), rar = 'comum'; for (const r in APARICOES_PARTES) if ((x -= APARICOES_PARTES[r]) <= 0) { rar = r; break; }
-    const t = porRaridade(P.regiao, rar), soma = t.reduce((a, e) => a + e[1], 0); let y = this.rng() * soma, sp = t[0][0]; for (const [s, p] of t) if ((y -= p) <= 0) { sp = s; break; }
+    return this.bicho(P, rar, sorteiaShiny(this.rng));
+  }
+  bicho(P, rar, shiny) {
+    const t = porRaridade(P.regiao, rar, periodoDoJogo(this.agora())), soma = t.reduce((a, e) => a + e[1], 0); let y = this.rng() * soma, sp = t[0][0]; for (const [s, p] of t) if ((y -= p) <= 0) { sp = s; break; }
     const [a, b] = REGIAO[P.regiao].niveis, lv = Math.max(a, Math.min(b, P.lv + (P.lv > a && this.rng() < 0.3 ? (this.rng() < 0.5 ? -1 : 1) : 0)));
-    return { id: `a${P.n}_${(++this.seq).toString(36)}`, regiao: P.regiao, sp, lv, est: ESTAGIO_SELVAGEM(lv), shiny: sorteiaShiny(this.rng), jeito: JEITO_DE[sp] || 'normal', x: P.x, y: P.y };
+    return { id: `a${P.n}_${(++this.seq).toString(36)}`, regiao: P.regiao, sp, lv, est: ESTAGIO_SELVAGEM(lv), shiny, jeito: JEITO_DE[sp] || 'normal', x: P.x, y: P.y };
   }
   passo(regiao) {
-    if (!ENCONTROS[regiao]) return []; const t = this.agora(), L = this.regioes[regiao] ||= pontosDaRegiao(this.m, regiao).map(P => ({ P, bicho: null, volta: 0, por: null, ate: 0 }));
-    for (const q of L) { if (!q.bicho && q.volta <= t) q.bicho = this.nascer(q.P); if (q.por != null && q.ate <= t) q.por = null; } return L;
+    if (!ENCONTROS[regiao]) return []; const t = this.agora(), p = periodoDoJogo(t), L = this.regioes[regiao] ||= pontosDaRegiao(this.m, regiao).map(P => ({ P, bicho: null, volta: 0, por: null, ate: 0 }));
+    for (const q of L) { if (!q.bicho && q.volta <= t) q.bicho = this.nascer(q.P); if (q.por != null && q.ate <= t) q.por = null;
+      // virou o dia ou a noite: quem não é desse período vai dormir e outra da mesma raridade toma o lugar, sem sorteio novo de raridade nem de prismático. Quem está em batalha e os prismáticos ficam.
+      if (q.bicho && q.por == null && !q.bicho.shiny && !andaAgora(q.bicho.sp, p)) q.bicho = this.bicho(q.P, raridadeDe(q.bicho.sp), false); } return L;
   }
   lista(regiao, quem) { return this.passo(regiao).filter(q => q.bicho).map(q => ({ ...q.bicho, presa: q.por != null && q.por !== quem })); }
   achar(id) { for (const r in this.regioes) { const q = this.passo(r).find(o => o.bicho && o.bicho.id === id); if (q) return q; } return null; }
