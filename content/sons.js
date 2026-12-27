@@ -36,14 +36,19 @@ export const FAIXAS = {
   selvagem: { nome: 'Batalha selvagem', pedido: 'fast energetic battle, 150 bpm' },
   desafiador: { nome: 'Mestres e Heitor', pedido: 'heroic rival battle, rock drums, 160 bpm' },
   boss: { nome: 'Boss', pedido: 'menacing boss battle, heavy percussion, 145 bpm' },
+  // 0.8.0: as faixas novas; o pedido completo de todas, para o ACE-Step 1.5, está em docs/musicas-ace-step.md
+  abertura: { nome: 'Tema de abertura', pedido: 'hopeful main theme, flute and harp, 96 bpm' }, vitral: { nome: 'Vitral', pedido: 'elegant crystal city, celesta and strings, 84 bpm' }, canion: { nome: 'Cânion Âmbar', pedido: 'wide canyon, ocarina and nylon guitar, 100 bpm' },
+  ruinas2: { nome: 'Ruínas Fundas', pedido: 'deep ruins, low piano and drone, 70 bpm' }, cais: { nome: 'Enseada do Cais', pedido: 'little harbour, concertina and fiddle, 104 bpm' }, altar: { nome: 'Altar dos Celestiais', pedido: 'sacred altar, strings and glass bells, 66 bpm' },
+  fenda: { nome: 'Fenda Sombria', pedido: 'dark rift, detuned music box, 78 bpm' }, lendario: { nome: 'Batalha lendária', pedido: 'epic legendary battle, horns and violins, 140 bpm' }, vitoria: { nome: 'Vitória', pedido: 'happy victory, brass and marimba, 120 bpm' },
 };
 // se os créditos não derem para tudo, esta é a ordem
-export const PRIORIDADE = ['vila', 'selvagem', 'boss', 'desafiador', 'campo', 'bosque', 'lago', 'pedreira', 'vulcao', 'pico', 'ruinas'];
+export const PRIORIDADE = ['vila', 'selvagem', 'boss', 'desafiador', 'campo', 'bosque', 'lago', 'pedreira', 'vulcao', 'pico', 'ruinas', 'abertura', 'vitral', 'lendario', 'vitoria', 'canion', 'cais', 'ruinas2', 'altar', 'fenda'];
 // quem ainda não tem faixa própria usa a mais parecida que existir
 export const PARECIDA = {
   vila: ['campo'], campo: ['vila', 'lago'], bosque: ['lago', 'campo', 'vila'], lago: ['bosque', 'campo', 'vila'],
   pedreira: ['vulcao', 'campo', 'vila'], vulcao: ['pedreira', 'ruinas', 'campo'], pico: ['ruinas', 'lago', 'bosque'], ruinas: ['pico', 'vulcao', 'bosque'],
-  selvagem: ['desafiador', 'boss'], desafiador: ['selvagem', 'boss'], boss: ['desafiador', 'selvagem'],
+  selvagem: ['desafiador', 'boss'], desafiador: ['selvagem', 'boss'], boss: ['lendario', 'desafiador', 'selvagem'], lendario: ['boss', 'desafiador', 'selvagem'], vitoria: ['selvagem', 'desafiador', 'boss'],
+  abertura: ['vila', 'campo'], vitral: ['vila', 'campo'], cais: ['lago', 'vila'], canion: ['pedreira', 'campo', 'vila'], ruinas2: ['ruinas', 'pico', 'bosque'], altar: ['pico', 'vitral', 'vila'], fenda: ['ruinas2', 'ruinas', 'vulcao'],
 };
 // 1.16, Ilha do Vitral: ainda sem faixas próprias, cada região toca a da Ilha do Farol que mais combina com ela (e o som de fundo também)
 export const COMO_SOA = { porto_arca: 'vila', praia: 'lago', mangue: 'bosque', bambuzal: 'bosque', dunas: 'pedreira', turbinas: 'campo', sucata: 'vulcao', baia: 'ruinas', vitral: 'vila', cais: 'lago', canion: 'pedreira', ruinas2: 'ruinas', altar: 'pico', fenda: 'ruinas' };
@@ -52,10 +57,11 @@ const comArquivo = (id, tem) => [id, ...(PARECIDA[id] || [])].find(f => tem('mus
 // A música da situação. s = { batalha: null | 'selvagem' | 'mestre' | 'boss', regiao, sala } · tem(nome) diz se o arquivo existe.
 // Devolve { faixa, ganho, abafada }: a Arena usa a dos mestres mais baixa; as casas usam a da vila, abafada. faixa null = silêncio.
 export function faixaPara(s, tem = () => true) {
+  if (s.abertura) return { faixa: comArquivo('abertura', tem), ganho: 1, abafada: false };
   if (s.batalha) return { faixa: comArquivo(FAIXAS[s.batalha] ? s.batalha : 'selvagem', tem), ganho: 1, abafada: false };
-  if (s.sala) return { faixa: comArquivo('vila', tem), ganho: 0.75, abafada: true };
+  if (s.sala) return { faixa: comArquivo(s.regiao === 'vitral' ? 'vitral' : 'vila', tem), ganho: 0.75, abafada: true };
   if (s.regiao === 'arena' || s.regiao === 'arena2') return { faixa: comArquivo('desafiador', tem), ganho: 0.5, abafada: false };
-  return { faixa: comArquivo(FAIXAS[somDe(s.regiao)] ? somDe(s.regiao) : 'vila', tem), ganho: 1, abafada: false };
+  return { faixa: comArquivo(FAIXAS[s.regiao] ? s.regiao : FAIXAS[somDe(s.regiao)] ? somDe(s.regiao) : 'vila', tem), ganho: 1, abafada: false };
 }
 // o som de fundo da região (vento, água, mata). Só existe se o arquivo existir; em casa e em batalha, silêncio.
 export const ambientePara = (s, tem = () => true) => (!s.batalha && !s.sala && s.regiao && tem('ambiente/' + somDe(s.regiao)) ? somDe(s.regiao) : null);

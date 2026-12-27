@@ -414,7 +414,7 @@ function quadro(agora) {
   }
   const dt = J.devPara ? 0 : Math.min(0.05, (agora - ultimo) / 1000 || 0); ultimo = agora; J.tempo += dt;   // devPara: congela o jogo para uma foto (só existe com ?dev)
   passoOnline(dt); passoMoeda(J.tempo);
-  passoAudio({ batalha: J.modo === 'batalha' && batalhaAtual() ? batalhaAtual().musica : null, regiao: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: J.jogador.sala || null });   // a música acompanha onde o lumeiro está
+  passoAudio({ abertura: !!O.portao, batalha: J.modo === 'batalha' && batalhaAtual() ? batalhaAtual().musica : null, regiao: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: J.jogador.sala || null });   // a música acompanha onde o lumeiro está
   if (O.portao) desenhar();   // sem conta o jogo fica parado atrás da tela de entrada
   else if (J.modo === 'mundo') { atualizarMundo(dt); passoVida(dt); desenhar(); passoHud(dt); }
   else if (J.modo === 'viagem') { const cam = passoViagem(dt); passoVida(0); desenhar(cam); }

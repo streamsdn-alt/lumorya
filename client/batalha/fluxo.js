@@ -362,7 +362,7 @@ export async function iniciarBatalha(selv, aberta) {
     if (!r.ok) { J.encontrando = false; if (J.modo === 'conversa' && modo === 'mundo') J.modo = 'mundo'; J.selvagensJa = true; J.carencia = 1.5; if (r.motivo !== 'Já em batalha.') faixa('Agora não', r.motivo); return null; }
   }
   tocar('encontro'); try { await abrirCena(r); } finally { J.encontrando = false; }
-  B.selv = selv; B.musica = B.lendario ? 'boss' : 'selvagem'; const m = ativo(B.s, 1);   // o lendário tem a música dos bosses
+  B.selv = selv; B.musica = B.lendario ? 'lendario' : 'selvagem'; const m = ativo(B.s, 1);
   if (B.lendario) await surgirLenda(m); else await surgir(false); grito(m.sp, m.est, B.lendario ? { tom: 0.8 } : undefined);
   if (m.shiny) { const P = posicoes(); estouro(P.ini.x, P.ini.y - 28, '#fff', 24, 90); tocar('conquista', { vol: 0.6 }); await dizer('Um brilho diferente... é prismático!', 900); }
   await dizer(B.lendario ? `${nomeDe(m, 1)}, o lendário, olha para você!` : `${nomeDe(m, 1)} apareceu no seu caminho!`, B.lendario ? 900 : undefined);
@@ -375,7 +375,7 @@ export async function iniciarDesafio(metodo, args = [], quem = null) {
   if (B) return null;
   const r = await pedir(metodo, args); if (!r.ok) { await painel('Agora não', [r.motivo]); return null; }
   if (r.b && r.b.s && r.b.s.tipo === 'selvagem') return iniciarBatalha(null, r);   // o tutorial da captura abre um selvagem
-  tocar('encontro'); await abrirCena(r); B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
+  tocar('encontro'); await abrirCena(r); B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : metodo === 'enfrentarCelestial' ? 'lendario' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
   if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500 / VEL); if (!B) return null; }
   const astro = metodo === 'enfrentarCelestial';
   await dizer(astro ? `${B.nome} abre os olhos.` : B.chefeSelvagem ? `${B.nome} bloqueia o caminho!` : `${B.nome} quer batalhar!`, 800);
@@ -463,7 +463,7 @@ async function fim(f) {
   if (evos) for (const e of evos) { await cenaDeEvolucao(e); if (!B) return; }   // silhueta, partículas do elemento, clarão, comparação de atributos e registro na coleção
   else for (const e of f.xp) if (e.t === 'evoluiu') { A.evo = { sp: e.sp, de: e.est - 1, para: e.est, shiny: e.shiny, t: 0 }; tocar('evolucao', { fixo: true }); await dizer(`O quê? ${e.de} está evoluindo!`, 2500 * VEL); await dizer(`${e.de} evoluiu para ${e.para}!`, 1800 * VEL); grito(e.sp, e.est); A.evo = null; if (!B) return; }
   const tipo = f.tipo;
-  if (tipo === 'vitoria') tocar('vitoria', { fixo: true }); else if (tipo === 'derrota') tocar('derrota', { fixo: true });
+  if (tipo === 'vitoria') { tocar('vitoria', { fixo: true }); B.musica = 'vitoria'; } else if (tipo === 'derrota') tocar('derrota', { fixo: true });
   const quer = (tipo !== 'fuga') && (tipo !== 'desistiu' || f.amistoso) ? await mostrarResultado(f) : null;
   if (!B) return;
   if (quer === 'apelido') { const c = f.resumo.capturado, m = [...J.jogador.time, ...J.jogador.armazem].find(x => x.id === c.id); if (m) await pedirApelido(m, 'Apelido', 'Agora não'); if (!B) return; }   // 1.13: dar um nome a quem acabou de chegar
