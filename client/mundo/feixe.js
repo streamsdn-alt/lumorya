@@ -1,8 +1,7 @@
 // Feixes de luz (0.8.0): um cone com miolo claro, beira macia, faixas de névoa e poeira que anda dentro dele, para parecer luz no ar.
 // O cone é desenhado uma vez numa tela pequena; depois só gira e estica.
-import { FEIXE_DO_FAROL as F, FEIXE_DA_LUMBRA as L } from '../../content/luz.js';
+import { FEIXE_DO_FAROL as F } from '../../content/luz.js';
 import { hash2 } from '../../engine/mundo.js';
-import { clarao } from './luz.js';
 const W = 192, H = 96, CONES = new Map(), lim = (v, a, b) => Math.max(a, Math.min(b, v));
 const ruido = (x, y, s) => { const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, k = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b), h = (i, j) => hash2(X + i, Y + j, s); return (h(0, 0) * (1 - k) + h(1, 0) * k) * (1 - q) + (h(0, 1) * (1 - k) + h(1, 1) * k) * q; };
 // boca: a largura do começo do cone, de 0 a 1 · fase: a névoa de cada quadro
@@ -30,14 +29,4 @@ export function feixe(c, x, y, ang, longe, largo, cor, forca, tempo, { boca = 0.
 export function feixeDoFarol(c, casas, noite, tempo, leve, calmo) {
   if (noite <= 0.05) return; for (const q of casas) { if (q.tipo !== 'farol') continue; const [lx, ly] = q.d.clarao, x = q.x + lx, y = q.y + ly, a = calmo ? 0.5 : tempo / F.volta * Math.PI * 2;
     for (const [m, f] of [[0, 1], [Math.PI, 0.8]]) feixe(c, x, y, a + m, F.longe, F.largo, F.cor, F.forca * noite * f, tempo, { boca: 0.1, achata: F.achata, poeira: leve ? 0 : 14, calmo, semente: m ? 5 : 1 }); }
-}
-const ANGULO = [90, 180, 0, 270, 135, 45, 225, 315].map(g => g * Math.PI / 180);   // na ordem das direções de pessoas.js
-// a Lumbra de quem está no mapa: guarda o ângulo de cada um, para o feixe virar junto com o corpo e não pular
-const VIRA = new WeakMap();
-export function feixeDaLumbra(c, quem, x, y, dir, nivel, noite, tempo, leve, calmo) {
-  const alvo = ANGULO[dir] ?? ANGULO[0], g = VIRA.get(quem) || { a: alvo, t: tempo }; let d = (alvo - g.a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
-  g.a += d * Math.min(1, Math.max(0, tempo - g.t) * 10); g.t = tempo; VIRA.set(quem, g); if (noite <= 0.05) return;
-  const sx = Math.cos(g.a) * 6, sy = Math.sin(g.a) * 3, f = L.forca * noite * (calmo ? 1 : 0.96 + 0.04 * Math.sin(tempo * 11)); feixe(c, x + sx, y - L.mao + sy, g.a, L.longe + L.porNivel * (nivel || 0), L.largo + (nivel || 0) * 0.5, L.cor, f, tempo, { boca: 0.1, achata: 0.82, poeira: leve ? 0 : 7, calmo, semente: 9 });
-  const longe = (L.longe + L.porNivel * (nivel || 0)) * 0.6, r = L.mancha, m = clarao(L.cor.join(), r);   // a mancha no chão, onde a luz bate
-  c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = Math.min(1, f); c.drawImage(m, Math.round(x + Math.cos(g.a) * longe - r), Math.round(y + Math.sin(g.a) * longe * 0.82 - r * 1.15)); c.restore();
 }

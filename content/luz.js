@@ -39,5 +39,3 @@ export const PASSAGEM = 1.6;   // segundos para a cor de uma região virar a da 
 // ---------- 3. feixes ----------
 // volta: segundos para o farol dar uma volta · longe e largo: o tamanho do feixe em pixels do mundo · achata: a volta vista de cima, inclinada
 export const FEIXE_DO_FAROL = { volta: 14, longe: 330, largo: 104, achata: 0.55, forca: 0.62, cor: [255, 226, 150] };
-// a Lumbra na mão, no mapa: só aparece no escuro. Melhorar a Lumbra alonga um pouco o feixe (só no desenho).
-export const FEIXE_DA_LUMBRA = { longe: 88, porNivel: 1.6, largo: 84, forca: 0.85, cor: [255, 222, 150], mao: 13, mancha: 34 };

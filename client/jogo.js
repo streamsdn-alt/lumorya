@@ -14,7 +14,7 @@ import { festaAgora, J_FESTA, entidadesDeFesta, luzesDeFesta } from './mundo/fes
 import { usoDaFesta } from '../content/festas.js';
 import { montarRua, buscarRua, entidadesDaRua } from './rua.js';
 import { desenharMundo, entidadesFixas, luzes, abrirArena, casasNaTela } from './mundo/render.js';
-import { feixeDoFarol, feixeDaLumbra } from './mundo/feixe.js';
+import { feixeDoFarol } from './mundo/feixe.js';
 import { iniciarMedida } from './medir.js';
 import { comecarLuz, brilhar, criaturaAcesa } from './mundo/brilho.js';
 import { atender, usarMovel } from './casas.js';
@@ -333,9 +333,7 @@ function desenhar(camFixa) {
   if (esc > 0) { luzes(ctx, m, S, J.cam, esc, J.tempo); luzesDeNatal(ctx, m, constr, J.cam, esc, J.tempo, vw, VH, J.leve, calmo()); luzesDaExploracao(ctx, m, J.cam, esc); luzesDeFesta(ctx, m, J.cam, esc); }   // noite: escurece a rua e acende janelas e lampiões (dentro de casa a luz fica acesa)
   if (!J.semLuz) {
     const casas = casasNaTela(m, S, J.cam, vw, VH, J.tempo), ox = -Math.round(J.cam.x), oy = -Math.round(J.cam.y);
-    if (esc > 0.05) {   // no escuro cada lumeiro anda com a Lumbra acesa
-      if (!J.viagem && !J.monta && !semTime) feixeDaLumbra(ctx, eu, eu.x + ox, eu.y + oy, viradoPara(eu), J.jogador.lumbra, esc, J.tempo, J.leve, calmo());
-      for (const o of O.outros.values()) if (J.tempo - o.visto < 12 && !o.monta && mesmoLugar(o)) feixeDaLumbra(ctx, o, o.x + ox, o.y + oy, viradoPara(o), 0, esc, J.tempo, true, calmo());
+    if (esc > 0.05) {
       feixeDoFarol(ctx, casas, esc, J.tempo, J.leve, calmo());
     }
     brilhar(ctx, vw, VH, esc, J.tempo, casas, J.leve, calmo());
