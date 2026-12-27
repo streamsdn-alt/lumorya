@@ -1,5 +1,5 @@
 // Medidor de desempenho do mapa (0.8.0): abra o endereço do jogo com ?medir no fim. Não pede login e não fala com o servidor: só desenha os lugares mais cheios e conta os quadros.
-import { J } from './jogo.js';
+import { J } from './jogo.js'; import { VERSAO_JOGO } from '../content/versao.js';
 const LUGARES = [['Cidade, noite', 160, 153, 0], ['Campos, tarde', 247, 158, 0.72], ['Floresta, dia', 142, 100, 0.5], ['Floresta, noite', 142, 100, 0], ['Lago, noite', 168, 212, 0], ['Vulcão, noite', 93, 166, 0]];
 const AQUECE = 700, DURA = 2200;
 export function iniciarMedida(desenhar) {
@@ -17,6 +17,6 @@ export function iniciarMedida(desenhar) {
   };
   function fim() {
     R.shift(); J.semLuz = false; J.resultado = R; const l = R.filter(r => r.luz), pior = Math.min(...l.map(r => r.fps));
-    px.textContent = `${pior >= 50 ? 'LISO' : pior >= 30 ? 'DÁ PARA JOGAR, MAS PESA' : 'PESADO'}: ${pior} quadros por segundo no pior lugar\n\nlugar             qps  sem luz  desenho\n` + l.map(r => { const s = R.find(o => !o.luz && o.nome === r.nome); return `${r.nome.padEnd(17)} ${String(r.fps).padStart(3)}  ${String(s.fps).padStart(5)}   ${r.js} ms`; }).join('\n') + `\n\ntela ${innerWidth}x${innerHeight} · versão ${J.versao || ''}\nMande uma foto desta tela.`;
+    px.textContent = `${pior >= 50 ? 'LISO' : pior >= 30 ? 'DÁ PARA JOGAR, MAS PESA' : 'PESADO'}: ${pior} quadros por segundo no pior lugar\n\nlugar             qps  sem luz  desenho\n` + l.map(r => { const s = R.find(o => !o.luz && o.nome === r.nome); return `${r.nome.padEnd(17)} ${String(r.fps).padStart(3)}  ${String(s.fps).padStart(5)}   ${r.js} ms`; }).join('\n') + `\n\ntela ${innerWidth}x${innerHeight} · versão ${VERSAO_JOGO}\nMande uma foto desta tela.`;
   }
 }

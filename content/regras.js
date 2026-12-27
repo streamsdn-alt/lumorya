@@ -1,6 +1,6 @@
 // Números centrais do Lumorya. Mudar o jogo começa por aqui. São valores de teste (docs/origem/lumorya-documento-final.md).
 import { LUZES, TABELA_XP, TABELA_LUMBRA } from './dados.js';
-export const VERSAO = '0.7.0';
+export const VERSAO = '0.8.0';
 export const NIVEL_MAX = 60;
 // Tetos de nível, para o Lumeiro e para as criaturas dele: cada Fagulha libera o próximo.
 export const TETOS = [10, 16, 22, 28, 30, 40, 48, 56, 60];
