@@ -4,8 +4,6 @@ import { escuridao } from '../../engine/jogador.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 // dx: para onde e quanto a sombra estica (−1 a 1) · forca: o quanto ela aparece
 export function sol(h) { const t = lim((h - 0.27) / 0.46, 0, 1), noite = escuridao(h); return { dx: noite > 0.6 ? 0.25 : Math.round((1 - 2 * t) * 12) / 12, forca: noite > 0.6 ? 0.1 : 0.22 - noite * 0.1 }; }
-// a cor do ar: dourado ao amanhecer, laranja ao entardecer, nada no meio do dia
-export function corDoAr(h) { const m = lim(1 - Math.abs(h - 0.31) / 0.08, 0, 1), f = lim(1 - Math.abs(h - 0.71) / 0.07, 0, 1); return m > 0 ? `rgba(255,196,120,${(m * 0.14).toFixed(3)})` : f > 0 ? `rgba(255,124,66,${(f * 0.16).toFixed(3)})` : null; }
 // a sombra de uma árvore ou pedra: uma elipse macia deitada para o lado do sol. Uma imagem por largura e direção.
 const SOMBRAS = new Map();
 export function sombraDe(larg, dx) {

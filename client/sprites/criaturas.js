@@ -61,6 +61,8 @@ export function spriteDe(m, quadro = 0, anda = null, v = 'F', jeito = null) {
 // a pilha que o desenho de frente ocupa no quadro, com a folga do movimento
 export function caixaDaForma(sp, est) { const { L, A } = medidaDaVista(sp, est), w = Math.min(TAM, L + 6), h = Math.min(TAM - PES + 1, A + 5); return { x: Math.round((TAM - w) / 2), y: TAM - PES + 1 - h, w, h }; }
 
+// quem quer saber onde cada criatura foi desenhada (o brilho do mapa) se liga aqui
+export const ACENDE = { fn: null };
 // desenha com os pés em (x, y); escala 0.5 no mapa, 1 na batalha
 // passo: nada = parada; um número (a distância andada, em pixels do mapa) = caminhando, e ele escolhe o quadro da caminhada.
 // dir: a direção de 0 a 7 (como a das pessoas). Sem ela, vale face (< 0 esquerda, > 0 direita): de lado quando anda, na diagonal quando para, de frente sem nada.
@@ -69,5 +71,6 @@ export function desenharCriatura(c, m, x, y, tempo, escala = 1, face = 0, passo 
   const d = dir ?? (!face ? 0 : passo != null ? (face > 0 ? 2 : 1) : face > 0 ? 5 : 4), v = vistaDaDirecao(d), esp = espelhaVista(d), X = Math.round(x), Y = Math.round(y);
   const anda = passo == null ? null : Math.floor(passo / 5) & 3, s = spriteDe(m, anda == null ? Math.floor(tempo * 6) & 7 : 0, anda, v), n = TAM * escala;
   c.save(); c.translate(X, Y); if (esp) c.scale(-1, 1); c.drawImage(s, -n / 2, -n + PES * escala, n, n); c.restore();
+  if (vivo && ACENDE.fn && escala === 0.5) ACENDE.fn(m, X, Y, v, esp);
   if (vivo && tempo) efeitoVivo(c, m, X, Y, tempo, escala, esp ? 1 : -1, medidaDaVista(m.sp, m.est, v), v);
 }

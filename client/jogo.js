@@ -13,14 +13,15 @@ import { arteDaRua } from './mundo/arte-rua.js';
 import { festaAgora, J_FESTA, entidadesDeFesta, luzesDeFesta } from './mundo/festas.js';
 import { usoDaFesta } from '../content/festas.js';
 import { montarRua, buscarRua, entidadesDaRua } from './rua.js';
-import { desenharMundo, entidadesFixas, luzes, abrirArena } from './mundo/render.js';
+import { desenharMundo, entidadesFixas, luzes, abrirArena, casasNaTela } from './mundo/render.js';
+import { comecarLuz, brilhar, criaturaAcesa } from './mundo/brilho.js';
 import { atender, usarMovel } from './casas.js';
 import { folhaPessoa, folhaMontada, desenharPessoa, direcaoDoPasso, quadroAndando, quadroParado, TREINADOR_PADRAO, visualTreinador } from './sprites/pessoas.js';
 import { criarMoradores, atualizarMoradores, entidadesDosMoradores } from './mundo/moradores.js';
 import { conversar } from './conversa.js';
 import { iniciarEntrada, lerEntrada, entrada } from './entrada.js';
 import { atualizarSelvagens } from './mundo/selvagens.js';
-import { desenharCriatura, spriteCriatura, caixaDaForma } from './sprites/criaturas.js';
+import { desenharCriatura, spriteCriatura, caixaDaForma, ACENDE } from './sprites/criaturas.js';
 import { olharParado } from './sprites/andar.js';
 import { EFEITOS } from './sprites/efeitos-vivos.js';
 import { ESPECIES } from '../content/especies.js';
@@ -36,7 +37,7 @@ import { passoLugares } from './mundo/lugares.js';
 import { aplicarObstaculos, livreMontado, soltarMonta, passoCaminhos, passoBotoes, montar, desenharMontado } from './mundo/caminhos.js';
 import { MONTARIA } from '../content/caminhos.js';
 import { icone } from './icones.js';
-import { corDoAr } from './mundo/luz.js';
+import { graduar } from './mundo/cor.js';
 import { pontosDeExploracao } from '../engine/exploracao.js';
 import { PortaLocal } from './porta.js';
 import { O, detectar, passoOnline } from './online.js';
@@ -282,6 +283,7 @@ function seguidor(ents, andantes, bicho, s, dono) {
   andantes.push({ x: g.x, y: g.y, pinta });
 }
 // a diagonal vale enquanto ninguém mudou a direção por fora (conversa, porta, chegada)
+ACENDE.fn = criaturaAcesa;
 const viradoPara = q => q.vira != null && q.virou === q.dir ? q.vira : q.dir;
 function desenhar(camFixa) {
   const eu = J.eu, vw = J.vw, VH = J.vh, m = J.mundo, W = m.w * T, H = m.h * T, tr = J.troca;
@@ -321,11 +323,13 @@ function desenhar(camFixa) {
     else if (s.alerta > 0) { c.fillStyle = s.jeito === 'persegue' ? '#ff5a4a' : '#ffe066'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('!', Math.round(s.x + ox), Math.round(s.y + oy) - 24); }   // percebeu o lumeiro
     if (s.m.shiny && Math.floor(J.tempo * 6) % 3 === 0) { c.fillStyle = '#fff'; c.fillRect(Math.round(s.x + ox) - 9 + (Math.floor(J.tempo * 6) * 7) % 18, Math.round(s.y + oy) - 22 + (Math.floor(J.tempo * 6) * 5) % 16, 2, 2); }   // brilho de prismático
   } });
+  if (!J.semLuz) comecarLuz();
   desenharMundo(ctx, m, tiles, J.cam, vw, VH, J.tempo, ents, dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), J.hora ?? horaDoJogo());
-  if (!dentro(m)) { const ar = corDoAr(J.hora ?? horaDoJogo()); if (ar) { ctx.fillStyle = ar; ctx.fillRect(0, 0, vw, VH); } }   // 1.20: amanhecer dourado, entardecer laranja
   if (!dentro(m)) desenharClima(ctx, vw, VH, J.cam, J.tempo, J.regiao && J.regiao.id, J.leve);   // chuva, neve ou névoa por cima do mapa e por baixo do escuro da noite
   neveDeNatal(ctx, vw, VH, J.cam, J.tempo, m, J.regiao, J.leve);
-  const esc = dentro(m) ? 0 : escuridao(J.hora ?? horaDoJogo()); J.escuro = esc; if (esc > 0) { ctx.fillStyle = `rgba(14,18,64,${(esc * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); luzes(ctx, m, S, J.cam, esc, J.tempo); luzesDeNatal(ctx, m, constr, J.cam, esc, J.tempo, vw, VH, J.leve, calmo()); luzesDaExploracao(ctx, m, J.cam, esc); luzesDeFesta(ctx, m, J.cam, esc); }   // noite: escurece a rua e acende janelas e lampiões (dentro de casa a luz fica acesa)
+  const esc = dentro(m) ? 0 : escuridao(J.hora ?? horaDoJogo()); J.escuro = esc; if (!dentro(m)) graduar(ctx, vw, VH, J.hora ?? horaDoJogo(), J.regiao && J.regiao.id, m.id, J.tempo);   // a cor da hora e da região
+  if (esc > 0) { luzes(ctx, m, S, J.cam, esc, J.tempo); luzesDeNatal(ctx, m, constr, J.cam, esc, J.tempo, vw, VH, J.leve, calmo()); luzesDaExploracao(ctx, m, J.cam, esc); luzesDeFesta(ctx, m, J.cam, esc); }   // noite: escurece a rua e acende janelas e lampiões (dentro de casa a luz fica acesa)
+  if (!J.semLuz) brilhar(ctx, vw, VH, esc, J.tempo, casasNaTela(m, S, J.cam, vw, VH, J.tempo), J.leve, calmo());   // o brilho dos pontos de luz, por cima do escuro
   if (J.modo === 'editar') pintarEditor(ctx);
   desenharGestos(ctx);
   if (J.viagem) { const a = veuDaViagem(); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${Math.min(1, a).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }

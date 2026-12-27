@@ -5,6 +5,7 @@ import { sol, sombraDe, acender } from './luz.js';
 import { luzesDosPortais } from './caminhos.js';
 import { bordaDe, desenharBorda, adiantar } from './bordas.js';
 import { arte, larg, alto, pinta, temArte } from './arte.js';
+import { acesoNoChao } from './brilho.js';
 import { qualDesenho, quadroDe, EFEITO, FIXOS } from './objetos.js';
 import { AMBIENTE } from './ambiente.js';
 import { REGIOES } from '../../content/regioes.js';
@@ -34,6 +35,7 @@ export function desenharMundo(c, m, tiles, cam, vw, vh, tempo, ents = [], vida =
       // 1.25: qual desenho desta família nasceu aqui, o quadro do vento ou da lava, e o efeito solto por cima
       const qual = qualDesenho(o, x, y, (REGIOES[m.reg[i]] || {}).id), s = quadroDe(qual, x, y, vida ? tempo : 0), L = larg(s), A = alto(s), jx = FIXOS.has(qual) ? 0 : Math.floor(hash2(x, y, 5) * 5) - 2, pe = (y + 1) * T, fx = vida && !vida.leve && AMBIENTE[EFEITO[qual]];
       lista.push({ y: pe - 1, s, sx: x * T + 8 - Math.round(L) / 2 + jx, sy: pe - A }); if (!agua && L >= 12) sombras.push(x * T + 8 + jx, pe - 2, Math.round(L));
+      acesoNoChao(qual, x * T + 8 + jx + ox, pe + oy, L, A);
       if (fx) lista.push({ y: pe - 0.9, desenha: (g, a, b) => fx(g, x * T + 8 + jx + a, pe + b, L, A, tempo, x * 7 + y * 13) });
       if (vida && !agua && y + 1 < m.h) { const baixo = CHAO[m.chao[i + m.w]]; if (baixo === 'agua' || baixo === 'mar') vida.reflete({ x: x * T + 8 + jx, y: (y + 1) * T, pinta: (g, X, Y) => pinta(g, s, X - L / 2, Y - A) }); }   // árvore na margem aparece na água
     } else {
@@ -112,6 +114,12 @@ export function entidadesFixas(m, S, tempo, o = {}) {
     else q = quadroParado(tempo, k);
     desenharPessoa(c, folhaPessoa(deGorro(p.visual)), p.x * T + ox, p.y * T + oy, dir, q);
   } }));
+  return out;
+}
+// as construções que aparecem na tela, com o desenho e o lugar delas (para o brilho e o feixe do farol)
+export function casasNaTela(m, S, cam, vw, vh, tempo) {
+  const out = [], ox = -Math.round(cam.x), oy = -Math.round(cam.y);
+  for (const e of m.estruturas) { const x = e.x * T + ox, y = e.y * T + oy; if (x > vw + 320 || y > vh + 340 || x < -360 || y < -320) continue; const d = desenhoDe(m, S, e, {}); if (!d) continue; const { s, bx, by } = lugar(e, d, tempo); out.push({ tipo: e.tipo, d: e.fora && !e.acesa ? { ...d, janelas: null } : d, fora: e.fora ? e.id : '', x: bx + ox, y: by + oy, w: larg(s), h: alto(s), pe: (e.y + e.h) * T + oy, sombra: d.sombra }); }
   return out;
 }
 // Janelas e lampiões acesos à noite: desenhados depois do escuro, somando luz (quem passa na frente fica iluminado, não tapado).
