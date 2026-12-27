@@ -1,5 +1,6 @@
 // Lumorya — cliente. Laço principal, vista, jogador e câmera. As regras ficam em engine/ e os números em content/.
 import { gerarMundo, gerarSala, ehSolido, regiaoEm } from '../engine/mundo.js';
+import { fecharVaos } from './mundo/vaos.js';
 import { SALAS } from '../content/interiores.js';
 import { MUNDO, REGIOES, REGIAO, MAPAS } from '../content/regioes.js';
 import { INICIO } from '../content/vila.js';
@@ -123,6 +124,7 @@ function faixa(titulo, sub) {
 // 1.16: a ilha de fora é a do mapa gravado (J.jogador.mapa). Cada ilha é gerada uma vez e guardada; ao trocar, trocam também os moradores da praça.
 // 1.17: na época do Natal a base da árvore não se atravessa e vira um lugar com ação; o mapa do servidor não muda
 function arvoreNoMapa(m) {
+  if (!m.tapa) fecharVaos(m);   // 0.8.5: só desenho
   const A = NATAL.arvore[m.id], festa = natalAgora() ? null : festaAgora(); if (!A || !(natalAgora() || festa) || m.usos.some(u => u.acao === 'natal' || u.acao === 'festa')) return;   // 1.22: as outras festas usam o mesmo lugar
   for (let y = A.y; y < A.y + A.h; y++) for (let x = A.x; x < A.x + A.w; x++) m.solido[y * m.w + x] = 1; m.usos.push(festa ? usoDaFesta(m.id, festa) : usoDaArvore(m.id));
 }

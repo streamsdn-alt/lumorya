@@ -1,11 +1,14 @@
-// O que há nos lugares das plantas: atalhos, porteiras, maré, esteiras, sinos, ninhos e achados. Só dados. A ilha 1 só tem achados e ninhos.
+// O que há nos lugares das plantas: atalhos, porteiras, maré, esteiras, sinos, ninhos e achados. Só dados.
 // as jangadas da Inês, da Enseada do Cais para as duas ilhotas
 export const TUNEIS = { ilha2: [
   { id: 'jangada_fenda', nome: 'Jangada da Fenda', tipo: 'jangada', verbo: 'Atravessar', pontas: [[130, 266], [283, 257]] },
   { id: 'jangada_altar', nome: 'Jangada do Altar', tipo: 'jangada', verbo: 'Atravessar', pontas: [[96, 266], [40, 264]] },
 ] };
 // pontes que só acendem por dentro, uma vez, e ficam acesas para aquela conta. lado: de onde se abre
-export const PORTEIRAS = { ilha2: [
+export const PORTEIRAS = { ilha1: [   // 0.8.5: estavam na planta e faltavam aqui; a estrada bloqueava sem mostrar nada
+  { id: 'trilha_penhasco', n: 9, nome: 'Trilha do Penhasco', lado: 'bosque', sobe: 40 },
+  { id: 'escada_raizes', n: 10, nome: 'Escada de Raízes', lado: 'vulcao' },
+], ilha2: [
   { id: 'ponte_violeta', emPe: true, n: 7, nome: 'Ponte Violeta', lado: 'ruinas2', cristal: 'cristal_violeta' },
   { id: 'ponte_gelo', n: 8, nome: 'Ponte de Gelo', lado: 'pico', cristal: 'cristal_boreal' },
   { id: 'corda_quebrada', n: 9, nome: 'Corda Quebrada', lado: 'ruinas2', cristal: 'cristal_violeta' },

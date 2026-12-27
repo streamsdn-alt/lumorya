@@ -30,10 +30,10 @@ export function desenharMundo(c, m, tiles, cam, vw, vh, tempo, ents = [], vida =
     c.drawImage(tiles.cv, col * T, tiles.pos[base] * T, T, T, px, py, T, T);
     if (borda) desenharBorda(c, borda, [0, 1, 2, 1][Math.floor(tempo * 1.4) & 3], px, py);   // 1.20: margens, praias e caminhos de contorno suave
     else if (agua && y > 0) { const cima = CHAO[m.chao[i - m.w]]; if (cima !== 'agua' && cima !== 'mar') { c.fillStyle = 'rgba(8,30,80,.28)'; c.fillRect(px, py + 3, T, 4); } }
-    const o = OBJ[m.obj[i]];
-    if (o) {
+    const tapa = m.tapa && m.solido[i] && m.tapa.get(i), o = OBJ[m.obj[i]];   // tapa (0.8.5): a pedra que fecha uma falsa passagem (vaos.js)
+    if (o || tapa) {
       // 1.25: qual desenho desta família nasceu aqui, o quadro do vento ou da lava, e o efeito solto por cima
-      const qual = qualDesenho(o, x, y, (REGIOES[m.reg[i]] || {}).id), s = quadroDe(qual, x, y, vida ? tempo : 0), L = larg(s), A = alto(s), jx = FIXOS.has(qual) ? 0 : Math.floor(hash2(x, y, 5) * 5) - 2, pe = (y + 1) * T, fx = vida && !vida.leve && AMBIENTE[EFEITO[qual]];
+      const qual = tapa || qualDesenho(o, x, y, (REGIOES[m.reg[i]] || {}).id), s = quadroDe(qual, x, y, vida ? tempo : 0), L = larg(s), A = alto(s), jx = FIXOS.has(qual) ? 0 : Math.floor(hash2(x, y, 5) * 5) - 2, pe = (y + 1) * T, fx = vida && !vida.leve && AMBIENTE[EFEITO[qual]];
       lista.push({ y: pe - 1, s, sx: x * T + 8 - Math.round(L) / 2 + jx, sy: pe - A }); if (!agua && L >= 12) sombras.push(x * T + 8 + jx, pe - 2, Math.round(L));
       acesoNoChao(qual, x * T + 8 + jx + ox, pe + oy, L, A);
       if (fx) lista.push({ y: pe - 0.9, desenha: (g, a, b) => fx(g, x * T + 8 + jx + a, pe + b, L, A, tempo, x * 7 + y * 13) });

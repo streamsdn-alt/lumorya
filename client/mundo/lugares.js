@@ -1,5 +1,6 @@
 // Os lugares das plantas na tela (2.0): porteiras, túnel, jangadas, sinos, ninhos, achados, maré e esteiras.
 // O que dá prêmio ou abre caminho é decidido pela Sessao; aqui só se desenha, se pede e se mexe o chão (maré e esteira).
+import { porteiraInteira } from './cercado.js';
 import { J, faixa, livreAPe } from '../jogo.js';
 import { tocar } from '../audio.js';
 import { painel } from '../batalha/fluxo.js';
@@ -77,6 +78,7 @@ export function entidadesDosLugares(m, tempo) {
   if (m.sala) return []; const out = [], cx = J.cam.x, cy = J.cam.y, vis = (x, y) => x > cx - 80 && x < cx + J.vw + 80 && y > cy - 60 && y < cy + J.vh + 90;
   for (const q of m.porteiras) { const x = q.x * T, y = q.y * T; if (!vis(x, y)) continue; const s = arte(q.cristal || 'porteira')[0], cerca = q.cristal ? s : arte('cerca')[0];
     if (q.emPe) { if (!aberta(q)) for (let k = 0; k < 3; k++) { const Y = y + (k - 1) * 13; out.push({ y: Y, desenha: (c, ox, oy) => espalha(s, 0, x, Y, c, ox, oy) }); } continue; }
+    if (!q.cristal) { if (!aberta(q)) { const im = q.im ||= porteiraInteira(q.larg * 32, q.sobe || 0); out.push({ y, desenha: (c, ox, oy) => c.drawImage(im, Math.round(x + ox - q.larg * 8), Math.round(y + oy - im.height / 2), im.width / 2, im.height / 2) }); } continue; }
     if (!aberta(q)) for (let k = 0; k * 2 < q.larg; k++) { const X = (q.x - q.larg / 2 + 1 + k * 2) * T, meio = Math.abs(X - x) < T; out.push({ y: y + (meio ? 0 : -1), desenha: (c, ox, oy) => espalha(meio ? s : cerca, 0, X, y, c, ox, oy) }); } }
   for (const t of m.tuneis) for (const [a, b] of t.pontas) { const x = a * T, y = b * T; if (!vis(x, y)) continue; const s = arte(t.tipo === 'tunel' ? 'boca_tunel' : 'jangada')[0]; out.push({ y: y - 9, desenha: (c, ox, oy) => espalha(s, 0, x, y - 4, c, ox, oy, t.tipo === 'tunel' ? 0 : Math.round(Math.sin(tempo * 1.6) * 2) / 2) }); }
   for (const p of m.ninhos) { const x = p.x * T, y = p.y * T; if (!vis(x, y)) continue; const s = arte('ninho')[0]; if (!pego(p.id)) out.push({ y, desenha: (c, ox, oy) => espalha(s, 0, x, y, c, ox, oy) }); }
