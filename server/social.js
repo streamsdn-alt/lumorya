@@ -154,7 +154,8 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
       id = Number(id); if (!hub.online(id) || id === eu) return nao('Esse jogador não está online.'); if (bloqueio(eu, id)) return nao('Não foi possível convidar.');
       if (!amigos(eu, id) && !(hub.mundoDe(eu) && hub.mundoDe(eu) === hub.mundoDe(id))) return nao('Só com amigos ou com quem está no seu mundo.');
       if (tipo === 'visita') { if (!amigos(eu, id)) return nao('Só amigos entram na sua casa.'); const e = V.podeReceber(eu); if (e) return e; }
-      convites.set(`${tipo}:${eu}:${id}`, agora() + 60000); hub.avisar(id, { t: tipo + '.convite', de: pub(eu) }); return { ok: true };
+      const k = `${tipo}:${eu}:${id}`, h = agora(); if ((convites.get(k) || 0) > h + 57000) return { ok: true };   // o mesmo convite, repetido em menos de 3 s, não enche a tela do outro
+      for (const [q, v] of convites) if (v < h) convites.delete(q); convites.set(k, h + 60000); hub.avisar(id, { t: tipo + '.convite', de: pub(eu) }); return { ok: true };
     },
     aceitar(eu, de, tipo, aceitar) {
       de = Number(de); const k = `${tipo}:${de}:${eu}`, v = convites.get(k); convites.delete(k);

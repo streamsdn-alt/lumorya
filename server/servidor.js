@@ -78,14 +78,17 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
     const origem = req.headers.origin; if (origem) { try { if (new URL(origem).host !== req.headers.host) return ws.close(4003, 'origem'); } catch (e) { return ws.close(4003, 'origem'); } }
     let c = null, janela = 0, n = 0; const prazo = setTimeout(() => { if (!c) ws.close(4000, 'sem entrada'); }, 8000);
     const manda = o => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
-    ws.on('message', async dados => {
+    // nada que chegue por aqui pode derrubar o servidor: o que der errado é ignorado e anotado
+    ws.on('message', dados => { receber(dados).catch(e => console.error('mensagem recusada:', e && e.message)); });
+    const receber = async dados => {
+      if (c && c.substituida) return;   // a conta entrou em outro aparelho: este aqui não manda mais nada (senão gravaria o progresso velho por cima do novo)
       const t0 = Math.floor(agora() / 1000); if (t0 !== janela) { janela = t0; n = 0; } if (++n > MSG_POR_SEG) return ws.close(4008, 'rápido demais');
       let m; try { m = JSON.parse(dados.toString('utf8')); } catch (e) { return; } if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
       if (!c) {   // a primeira mensagem tem de ser a entrada, com o token da sessão
         if (m.t !== 'entrar') return; clearTimeout(prazo);
         if (m.protocolo !== PROTOCOLO) { manda({ t: 'recusado', motivo: 'Seu jogo está desatualizado. Atualize para entrar online.', protocolo: PROTOCOLO }); return ws.close(4002, 'protocolo'); }
         const linha = contas.porToken(m.token); if (!linha) { manda({ t: 'recusado', motivo: 'Sessão expirada. Entre de novo.' }); return ws.close(4001, 'token'); }
-        const velha = conexoes.get(linha.id); if (velha) { velha.substituida = true; velha.ses.largar(); velha.ws.close(4004, 'entrou em outro lugar'); social.P.saiu(linha.id); }
+        const velha = conexoes.get(linha.id); if (velha) { velha.substituida = true; contas.gravar(linha.id, velha.ses.j); velha.ses.largar(); velha.ws.close(4004, 'entrou em outro lugar'); social.P.saiu(linha.id); }
         const ses = new Sessao(contas.jogador(linha), rng, { agora, aparicoes, ...social.M.ganchos(linha.id) });
         c = { ws, conta: contas.publico(linha), ses, mundo: null, pos: { x: 0, y: 0, dir: 0, and: false, reg: cidadeDe(ses.j.mapa) } }; conexoes.set(linha.id, c);
         c.desde = agora();   // 1.14: o tempo de jogo da conta é o tempo ligado ao servidor (somado quando a ligação fecha)
@@ -158,16 +161,16 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         else r = { ok: false, motivo: 'Pedido desconhecido.' };
       } catch (e) { r = { ok: false, motivo: 'Pedido inválido.' }; }
       manda({ n: m.n, r });
-    });
+    };
     ws.on('close', () => {
-      clearTimeout(prazo); if (!c) return; const eu = c.conta.id; contas.gravar(eu, c.ses.j);
+      clearTimeout(prazo); if (!c) return; const eu = c.conta.id; if (!c.substituida) contas.gravar(eu, c.ses.j);   // quem foi substituído já foi gravado na hora da troca de aparelho
       if (c.desde) db.faz('UPDATE contas SET tempo_jogo = tempo_jogo + ? WHERE id = ?', Math.max(0, Math.round((agora() - c.desde) / 1000)), eu);
       if (c.substituida) return; c.ses.largar();
       social.P.saiu(eu); saiuEm.set(eu, agora()); const mid = c.mundo; conexoes.delete(eu); if (mid) for (const o of hub.noMundo(mid)) hub.avisar(o, { t: 'saiu', id: eu });
     });
     ws.on('error', () => {});
   });
-  const faxina = setInterval(() => contas.limparSessoes(), 3600000); faxina.unref();
+  const faxina = setInterval(() => { try { contas.limparSessoes(); } catch (e) { console.error('faxina:', e.message); } }, 3600000); faxina.unref();
   const manutencao = seg => { for (const c of conexoes.values()) hub.avisar(c.conta.id, { t: 'manutencao', seg }); return conexoes.size; };   // 1.18: a instalação avisa quem está jogando antes de reiniciar
-  return { http: srv, aparicoes, contas, social, hub, manutencao, fechar: () => new Promise(ok => { clearInterval(faxina); for (const c of conexoes.values()) c.ws.terminate(); wss.close(() => srv.close(() => ok())); }) };
+  return { http: srv, aparicoes, contas, social, hub, manutencao, fechar: () => new Promise(ok => { clearInterval(faxina); for (const w of wss.clients) w.terminate(); wss.close(() => srv.close(() => ok())); }) };
 }
