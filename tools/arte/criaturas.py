@@ -9,15 +9,15 @@ RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); FOL
 N, CORES, V = 78, 31, 'FDLEC'
 DIR = 'DLE'
 # por especie: as vistas de cada fase que precisam ser espelhadas
-ESPELHA = {'quibo': ['D', 'D', 'DL'], 'mulbi': ['DL', 'DL', 'DLE'], 'lelumo': [DIR] * 3, 'zefiko': ['DL', 'DL', 'DLE'], 'mofru': ['DL', 'DLE', 'DLE'], 'trizo': ['DL', 'DL', 'DLE'], 'ogalu': [DIR, 'DLE', 'DL'], 'vizu': ['DL', 'DL', 'DLE'],
-           'orek': [DIR, DIR, 'DL'], 'hesvi': ['E', 'E', 'E'], 'dalquo': ['', DIR, DIR], 'auken': [DIR, 'DL', 'DL'], 'nubru': ['DLE', 'DL', 'DL'], 'fliku': ['DLE', 'DLE', 'DLE'], 'plibo': [DIR, DIR, DIR], 'ezuvi': [DIR, DIR, DIR], 'sorvhael': [''],
+ESPELHA = {'quibo': ['D', 'D', 'DL'], 'mulbi': ['DL', 'DL', 'DLE'], 'lelumo': [DIR] * 3, 'zefiko': ['DL', 'DL', 'DLE'], 'mofru': ['DL', 'DL', 'DL'], 'trizo': ['', '', ''], 'ogalu': ['DLE', 'DLE', 'DLE'], 'vizu': ['DLE', 'DLE', 'DL'],
+           'orek': [DIR, DIR, 'DL'], 'hesvi': ['DLE', 'DLE', 'DLE'], 'dalquo': ['DLE', 'DLE', 'D'], 'auken': [DIR, 'DL', 'DL'], 'nubru': ['DLE', 'DL', 'DL'], 'fliku': ['DLE', 'DLE', 'DLE'], 'plibo': ['', '', 'DLE'], 'ezuvi': [DIR, DIR, DIR], 'sorvhael': [''],
            'fizco': ['DLE', 'DLE', 'DLE'], 'yurzo': ['', '', ''], 'vimbo': ['DL', 'DL', 'DL'], 'ozen': ['D', 'DL', 'DL'], 'druvo': ['D', 'DL', 'D'], 'gombu': ['DLE', 'DLE', 'DL'], 'kezun': ['DLE', 'DLE', 'DLE'], 'suvra': ['', 'D', 'DL'], 'obrox': ['DL', 'DL', 'DL'], 'varkhendu': ['E'],
-           'lhumbe': ['DLE', 'DL', 'DL'], 'fopi': ['DLE', 'DLE', 'DLE'], 'glyvu': ['DLE', 'DLE', 'DLE'], 'yulmi': ['DLE', 'DLE', 'DLE'], 'karkub': ['LE', 'DL', 'DL'], 'dhoskel': ['', 'DL', 'DL'], 'trundi': ['DLE', 'DL', 'DL'], 'ulvane': ['D', 'DL', 'DL'], 'bhorum': ['', 'D', 'DLE'], 'ioruamel': ['DLE'],
-           'gludo': ['', '', ''], 'xufi': ['DL', 'DL', 'DL'], 'lhozi': ['', '', 'DL'], 'barug': ['DLE', 'DLE', 'DLE'], 'ghunko': ['DLE', 'DL', 'DL'], 'bipru': ['DLE', 'DLE', 'DLE'], 'uivro': ['DLE', 'DLE', 'DL'], 'caziro': ['DLE', 'DLE', 'DL'], 'vorgu': ['DL', 'DL', 'DL'], 'naluve': ['DLE'],
-           'duxi': ['', '', 'DL'], 'tobrun': ['DL', 'DL', 'DL'], 'nhoko': ['DL', 'DL', 'DL'], 'hargo': ['DLE', 'DLE', 'DLE'], 'ivivi': ['', '', 'DLE'], 'pazelo': ['DLE', 'DL', 'DLE'], 'uzhelo': ['', '', ''], 'wezi': ['DL', 'DL', 'DL'], 'ubrak': ['', 'D', 'DL'], 'othumare': [''],
-           'nipro': ['', '', 'L'], 'qizu': ['DLE', 'DLE', 'DLE'], 'huomi': ['DL', 'DL', 'DL'], 'pufru': ['DLE', 'DLE', 'DL'], 'umolo': ['DL', 'DL', 'DLE'], 'zuivo': ['', 'E', 'E'], 'eilhume': ['DL', 'DLE', 'DLE'], 'zondru': ['DLE', 'DLE', 'DLE'], 'gromval': ['DLE', 'DLE', 'DLE'], 'yelune': ['DL'],
-           'razhi': ['DL', 'DL', 'DLE'], 'pimfu': ['DLE', 'DL', 'DLE'], 'dobrak': ['DL', 'DL', 'DL'], 'unkelo': ['', 'D', 'DL'], 'okhu': ['', '', ''], 'trive': ['DL', 'DL', 'DL'], 'zhuma': ['DLE', 'DLE', 'D'], 'loyru': ['DLE', 'DLE', 'DLE'], 'zeptu': ['D', 'D', 'DLE'], 'kuzael': ['DLE'], 'aurivael': [''], 'nolumei': ['E'], 'vesperuon': ['']}
-TROCA = {('zuivo', 1): {'L': 'D'}, ('nipro', 2): {'L': 'D'}, ('unkelo', 1): {'L': 'D'}, ('mofru', 0): {'D': 'L'}, ('gludo', 0): {'D': 'L'}, ('gludo', 2): {'D': 'L'}}      # (especie, fase): {vista: vista usada no lugar}
+           'lhumbe': ['E', '', ''], 'fopi': ['DLE', 'DLE', 'DLE'], 'glyvu': ['DLE', 'DL', 'DL'], 'yulmi': ['LE', 'DLE', 'DLE'], 'karkub': ['LE', 'DL', 'DL'], 'dhoskel': ['', '', 'D'], 'trundi': ['E', '', ''], 'ulvane': ['DLE', 'DL', 'DL'], 'bhorum': ['', 'DLE', 'DLE'], 'ioruamel': ['DLE'],
+           'gludo': ['L', 'DL', 'DL'], 'xufi': ['DL', 'DL', 'DL'], 'lhozi': ['', '', 'DL'], 'barug': ['DLE', 'DLE', 'DLE'], 'ghunko': ['DLE', 'E', 'DL'], 'bipru': ['DLE', 'DLE', 'DLE'], 'uivro': ['DLE', 'DLE', 'DL'], 'caziro': ['DLE', 'DLE', 'D'], 'vorgu': ['', 'D', 'DL'], 'naluve': ['DLE'],
+           'duxi': ['DL', '', 'DL'], 'tobrun': ['DL', 'DL', 'DL'], 'nhoko': ['DL', 'DL', 'DL'], 'hargo': ['DLE', 'DLE', 'DLE'], 'ivivi': ['', '', 'DLE'], 'pazelo': ['DLE', 'DL', 'D'], 'uzhelo': ['', '', 'D'], 'wezi': ['', 'DL', ''], 'ubrak': ['', 'D', 'DL'], 'othumare': [''],
+           'nipro': ['', 'DL', 'DL'], 'qizu': ['DLE', 'DLE', 'DL'], 'huomi': ['DL', 'DL', 'DL'], 'pufru': ['DLE', 'DLE', 'DL'], 'umolo': ['DLE', 'DLE', 'DL'], 'zuivo': ['', '', 'E'], 'eilhume': ['DL', 'DLE', 'DLE'], 'zondru': ['DLE', 'DLE', 'DLE'], 'gromval': ['DLE', 'DLE', 'DLE'], 'yelune': ['DL'],
+           'razhi': ['DL', 'DL', 'DL'], 'pimfu': ['D', 'D', ''], 'dobrak': ['DL', 'DL', 'L'], 'unkelo': ['', 'D', 'DL'], 'okhu': ['', '', ''], 'trive': ['DL', 'DL', 'DL'], 'zhuma': ['DL', 'DL', 'DL'], 'loyru': ['D', 'DLE', 'DL'], 'zeptu': ['D', 'D', 'DLE'], 'kuzael': ['DLE'], 'aurivael': [''], 'nolumei': ['E'], 'vesperuon': ['']}
+TROCA = {('nipro', 2): {'L': 'D'}, ('unkelo', 1): {'L': 'D'}}      # (especie, fase): {vista: vista usada no lugar}
 LENDA = {'sorvhael': dict(F=(0, 0, 340, 300), D=(355, 0, 612, 300), L=(630, 0, 880, 300), E=(0, 305, 325, 590), C=(285, 590, 600, 880)),
          'varkhendu': dict(F=(0, 0, 312, 440), D=(312, 0, 610, 440), L=(620, 0, 880, 440), E=(0, 440, 293, 880), C=(293, 440, 600, 880)),
          'naluve': dict(F=(0, 0, 290, 440), D=(290, 0, 575, 440), L=(575, 0, 880, 440), E=(0, 440, 295, 880), C=(300, 440, 600, 880)),
@@ -30,8 +30,8 @@ ASTROS = {'aurivael': dict(F=(0, 0, 330, 440), D=(330, 0, 880, 270), L=(330, 270
           'nolumei': dict(F=(0, 0, 290, 435), D=(290, 0, 583, 435), L=(583, 0, 880, 435), E=(0, 435, 315, 880), C=(315, 435, 640, 880)),
           'vesperuon': dict(F=(0, 0, 265, 435), D=(265, 0, 545, 435), L=(545, 0, 880, 435), E=(0, 435, 360, 880), C=(360, 435, 640, 880))}
 # desenhos que se encostam na folha: (coluna, de, ate); APAGA: linhas que sobram (de, ate)
-CORTES = {'xufi': [(186, 600, 880), (354, 600, 880), (531, 600, 880), (704, 600, 880)], 'okhu': [(582, 680, 814), (568, 814, 880)] + [(x, 812, 817) for x in range(567, 584, 3)], 'bhorum': [(705, 640, 880)]}
-APAGA = {'glyvu': (671, 880), 'eilhume': (205, 350)}   # eilhume: a folha saiu com quatro linhas; fica sem a segunda
+CORTES = {'xufi': [(186, 600, 880), (354, 600, 880), (531, 600, 880), (704, 600, 880)], 'okhu': [(582, 680, 814), (568, 814, 880)] + [(x, 812, 817) for x in range(567, 584, 3)]}
+APAGA = {'eilhume': [(205, 350)], 'dalquo': [(352, 531)], 'ulvane': [(357, 512)], 'uzhelo': [(364, 592)], 'pimfu': [(359, 506)], 'huomi': [(197, 318), (524, 685)]}   # folhas que saíram com linhas a mais: ficam só três fases
 PRISMA = 0.42   # quanto a roda de cores gira na versao prismatica
 def mascara(a):
     r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = np.minimum(r, b) - g
@@ -44,11 +44,11 @@ def pedacos(nome):
     for y in range(545, 880) if nome == 'zefiko' else []:   # as caudas da terceira fase se encostam na folha
         x = int(np.interp(y, [545, 600, 680, 760, 880], [303, 306, 341, 336, 345])); m[y, x - 1:x + 2] = False; m[y, 549:552] = False
     for x, y0, y1 in CORTES.get(nome, []): m[y0:y1, x - 1:x + 2] = False
-    if nome in APAGA: m[APAGA[nome][0]:APAGA[nome][1]] = False
+    for y0, y1 in APAGA.get(nome, []): m[y0:y1] = False
     if nome == 'eilhume':   # as pontas das caudas da linha que saiu
         lab, q = ndimage.label(m, np.ones((3, 3)))
         for n, z in enumerate(ndimage.find_objects(lab), 1):
-            if z[0].start == APAGA[nome][1] and (lab[z] == n).sum() < 2500 and z[0].stop < 385: m[lab == n] = False
+            if z[0].start == APAGA[nome][0][1] and (lab[z] == n).sum() < 2500 and z[0].stop < 385: m[lab == n] = False
     if nome in LENDA: return a, [{v: (lambda z, c=c: (z.__setitem__((slice(c[1], c[3]), slice(c[0], c[2])), m[c[1]:c[3], c[0]:c[2]]), z)[1])(np.zeros_like(m)) for v, c in LENDA[nome].items()}]
     if nome in ASTROS:
         lab, q = ndimage.label(m, np.ones((3, 3))); d = {v: np.zeros_like(m) for v in V}
@@ -79,7 +79,8 @@ def pedacos(nome):
                 if mel is None or e < mel[0]: mel = (e, z)
         if mel and mel[0] < 26: mel[1][lab == n + 1] = True
     return a, saida
-def corta(a, m, k, espelha):
+TOM = dict(razhi='violeta', plibo='anil', gludo='anil', vorgu='anil', ghunko='anil', caziro='anil', nipro='boreal', zuivo='boreal', qizu='boreal', umolo='boreal', trundi='verdante', glyvu='verdante', trizo='dourada', hesvi='dourada')
+def corta(a, m, k, espelha, tom=None):
     ys, xs = np.where(m); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; k = max(k, (x1 - x0) / N, (y1 - y0) / N); L, A = max(1, round((x1 - x0) / k)), max(1, round((y1 - y0) / k)); fx, fy = (x1 - x0) / L, (y1 - y0) / A; o = np.zeros((A, L, 4), np.uint8)
     for y in range(A):
         for x in range(L):
@@ -87,6 +88,11 @@ def corta(a, m, k, espelha):
             if mm.sum() * 2 < mm.size: continue
             p = a[s][mm]; med = np.sort(p, 0)[len(p) // 2]; c = p[np.argmin(((p - med) ** 2).sum(1))]; o[y, x] = [*np.clip(c, 0, 255), 255]
     q = np.pad(o[..., 3] > 0, 1); borda = (o[..., 3] > 0) & ~(q[:-2, 1:-1] & q[2:, 1:-1] & q[1:-1, :-2] & q[1:-1, 2:]); f = o.astype(int); sobra = np.minimum(f[..., 0], f[..., 2]) - f[..., 1]
+    if tom:   # luz fina (anel, runa, gota) misturada com o fundo: volta para a cor da luz da criatura em vez de virar contorno
+        fina = borda & (sobra > 12) & (f[..., 1] > 92); g = f[..., 1]
+        if tom == 'violeta': o[fina, :3] = [224, 194, 255]
+        else: o[..., 0] = np.where(fina, np.minimum(f[..., 0], g if tom == 'dourada' else g * (0.7 if tom == 'verdante' else 0.8)), o[..., 0]); o[..., 2] = np.where(fina, np.minimum(f[..., 2], g * 0.75), o[..., 2]) if tom in ('dourada', 'verdante') else o[..., 2]
+        borda &= ~fina
     mau = borda & (sobra > 50); o[mau, :3] = [27, 20, 48]   # franja do fundo vira contorno
     return o[:, ::-1] if espelha else o
 def gira(c):   # prismatico: outra cor, a mesma luz
@@ -101,7 +107,7 @@ def assa(nome):
         for v in V:
             w = TROCA.get((nome, i), {}).get(v, v)
             if w not in d: w = {'E': 'C', 'D': 'F', 'L': 'D', 'C': 'E', 'F': 'D'}[w]
-            Q.append(corta(a, d[w], unica or (4.35 if nome in LENDA else 5), w in ESPELHA[nome][i]))
+            Q.append(corta(a, d[w], unica or (4.35 if nome in LENDA else 4 if (nome, i, v) == ('mofru', 0, 'F') else 5), w in ESPELHA[nome][i], TOM.get(nome)))
         T = np.concatenate([q[q[..., 3] > 0][:, :3] for q in Q]); im = Image.fromarray(T[None]).quantize(CORES, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE); pal = np.array(im.getpalette()[:CORES * 3], int).reshape(-1, 3); idx = np.asarray(im)[0] + 1
         sh = np.array([gira(c) for c in pal]); med, bruto, n = [], [], 0
         for q in Q:

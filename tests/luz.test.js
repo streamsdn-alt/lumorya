@@ -20,3 +20,15 @@ test('músicas: cada faixa nova tem prompt em docs, e sem o arquivo o jogo toca 
   }
   assert.equal(faixaPara({ batalha: 'lendario' }).faixa, 'lendario'); assert.equal(faixaPara({ batalha: 'lendario' }, n => n.endsWith('selvagem')).faixa, 'selvagem'); assert.equal(faixaPara({ abertura: true, regiao: 'vila' }).faixa, 'abertura'); assert.equal(faixaPara({ abertura: true }, n => n.endsWith('/vila')).faixa, 'vila'); assert.ok(PARECIDA.vitral.length);
 });
+
+test('0.12.0: toda criatura tem pontos claros em cada vista de frente e de lado, para a luz aparecer à noite', async () => {
+  const { ESPECIES } = await import('../content/especies.js'), { pontosDaVista, pontosDoQuadro } = await import('../client/sprites/criaturas.js'), claro = (r, g, b) => (r * 0.3 + g * 0.59 + b * 0.11) / 255 * 0.8 + Math.max(r, g, b) / 255 * 0.2;
+  for (const [id, e] of Object.entries(ESPECIES)) for (let i = 0; i < e.formas.length; i++) for (const v of 'FDL') {
+    const c = pontosDaVista(id, i, v).cores, n = []; for (const q of pontosDoQuadro(id, i, 0, null, v)) if (q) n.push(claro(c[q * 3 - 3], c[q * 3 - 2], c[q * 3 - 1])); n.sort((a, b) => b - a);
+    assert.ok(n[Math.floor(n.length * 0.01)] >= 0.42, `${id} ${i} ${v}`); }
+});
+test('0.12.0: os textos novos das criaturas não mexem em número, efeito nem identificador', async () => {
+  const D = JSON.parse(fs.readFileSync('docs/origem/lumorya-dados.json', 'utf8')), { CRIATURAS } = await import('../content/dados.js'), { RETOQUES } = await import('../tools/retoques.mjs');
+  for (const nome of Object.keys(RETOQUES)) { const o = D.criaturas.find(c => c.nome === nome), c = CRIATURAS.find(q => q.id === nome.toLowerCase()); assert.ok(o && c, nome); assert.equal(c.fases.length, o.fases.length); assert.equal(c.visual.length, o.fases.length, nome);
+    assert.deepEqual(c.base, Object.values(o.atributos_base_luz_plena).slice(0, 4)); assert.deepEqual(c.golpes.map(g => [g.slot, g.energia, g.nivel, g.efeito, g.codigo]), o.golpes.map(g => [g.slot, g.energia, g.nivel_minimo, g.efeito, g.codigo])); }
+});

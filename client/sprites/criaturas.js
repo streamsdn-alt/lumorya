@@ -76,6 +76,6 @@ export function desenharCriatura(c, m, x, y, tempo, escala = 1, face = 0, passo 
   const d = dir ?? (!face ? 0 : passo != null ? (face > 0 ? 2 : 1) : face > 0 ? 5 : 4), v = vistaDaDirecao(d), esp = espelhaVista(d), X = Math.round(x), Y = Math.round(y);
   const anda = passo == null ? null : Math.floor(passo / 5) & 3, s = spriteDe(m, anda == null ? Math.floor(tempo * 6) & 7 : 0, anda, v), n = TAM * escala;
   c.save(); c.translate(X, Y); if (esp) c.scale(-1, 1); c.drawImage(s, -n / 2, -n + PES * escala, n, n); c.restore();
-  if (vivo && ACENDE.fn && escala === 0.5) ACENDE.fn(m, X, Y, v, esp);
+  if (vivo && ACENDE.fn && escala === 0.5) ACENDE.fn(m, X, Y, v, esp, spriteCriatura(m.sp, m.est, m.shiny, anda == null ? Math.floor(tempo * 6) & 7 : 0, anda, v));
   if (vivo && tempo) efeitoVivo(c, m, X, Y, tempo, escala, esp ? 1 : -1, medidaDaVista(m.sp, m.est, v), v);
 }

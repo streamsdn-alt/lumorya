@@ -23,7 +23,7 @@ export const MISSOES = [
     pedido: 'A mata está avançando para cima da estrada. Vença seis criaturas verdantes para abrir passagem.', lembra: 'A Floresta fica depois do portão norte.', obrigado: 'A estrada está livre. Você tem futuro na roça!' },
   // ---------- Vitral ----------
   { id: 'pufru_da_mia', mapa: 'ilha2', de: 'mia', tipo: 'trazer', sp: 'pufru', premio: 900, titulo: 'Traga um Pufru',
-    pedido: 'O Joca diz que existe um bicho que segura a nevasca na bochecha. Traz um Pufru para eu ver?', lembra: 'O Pufru é um Lampejo do Pico Boreal.', obrigado: 'Ele fez vento no meu cabelo! Joca, você viu isso?' },
+    pedido: 'O Joca diz que existe um bicho que segura a nevasca na barriga. Traz um Pufru para eu ver?', lembra: 'O Pufru é um Lampejo do Pico Boreal.', obrigado: 'Ele fez vento no meu cabelo! Joca, você viu isso?' },
   { id: 'capturas_do_joca', mapa: 'ilha2', de: 'joca', tipo: 'capturar', n: 5, premio: 800, titulo: 'Capture 5 criaturas',
     pedido: 'A Mia não acredita que dá para capturar cinco criaturas daqui. Dá?', lembra: 'Pilha de Prata ajuda bastante nesta ilha.', obrigado: 'Cinco! Agora ela me deve um doce.' },
   { id: 'ambar_do_otto', mapa: 'ilha2', de: 'otto', tipo: 'vencer', el: 'ambar', n: 6, premio: 1100, titulo: 'Vença 6 âmbar',

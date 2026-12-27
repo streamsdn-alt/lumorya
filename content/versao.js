@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.11.1';
+export const VERSAO_JOGO = '0.12.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.12.0', data: '2026-12-27', itens: ['Trinta e três criaturas com desenho novo, nas três formas e nas oito direções', 'À noite, os pontos de luz de todas as criaturas ficam acesos de verdade no mapa', 'O Uzhelo agora é uma tartaruga com um cânion inteiro no casco', 'Dois nomes mais fáceis: Dhoskel virou Dosko e Ioruamel virou Orumel', 'Descrições e alguns golpes com o nome certo para o desenho novo'] },
   { versao: '0.11.1', data: '2026-12-27', itens: ['Portões da cidade novos: um arco largo de pedra, sem portas e com a rua inteira livre', 'O Tobrun, o Nhoko e o Hargo estavam com o desenho trocado: agora cada um tem o seu'] },
   { versao: '0.11.0', data: '2026-12-27', itens: ['Grupo de até quatro: botão embaixo do minimapa, com a vida e o lugar de cada um', 'Caçada em grupo: escolham a região e contem juntos', 'Vigília: às 13h, 16h e 20h, defendam a chama com quem estiver jogando', 'Disputa do Farol: às 19h e 22h, grupo contra grupo', 'O chat tem uma conversa só do grupo', 'Agora cabem cem pessoas jogando ao mesmo tempo'] },
   { versao: '0.10.0', data: '2026-12-27', itens: ['Misturas de luz e jogadas dos mestres: agora vale pensar cada golpe', 'Trazer um chefe de volta virou uma cena inteira, logo depois da vitória', 'Torre Afundada, na Ilha do Vitral: vinte andares, cada um com uma regra', 'Conter: o golpe que nunca derruba quem você quer capturar', 'As ilhas estão abertas, com prismas de energia no caminho no lugar dos portais', 'Nome e nível em cima das criaturas, e muito mais delas no mapa', 'A primeira criatura agora é um presente, entregue na praça', 'Carinho também rende um pouco de experiência'] },

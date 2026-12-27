@@ -2,7 +2,7 @@
 
 // ---------- 1. brilho (bloom) ----------
 // dia e noite: quanto do halo aparece em cada hora. perto e longe: os dois tamanhos do halo, em pixels do mundo.
-export const BRILHO = { dia: 0.3, noite: 0.95, perto: 2, longe: 7, criatura: 0.62, batalha: 0.5 };
+export const BRILHO = { dia: 0.3, noite: 0.95, perto: 2, longe: 7, criatura: 0.85, batalha: 0.5 };
 // O que é aceso no cenário. parte: quanto do desenho brilha (os pontos mais vivos primeiro) · forca: multiplica o halo
 export const ACESOS = {
   cogumelo_luz: { parte: 0.3 }, runa_mata: { parte: 0.12 }, cristal_mata: { parte: 0.4 }, cristal_lago: { parte: 0.4 }, cristal_fogo: { parte: 0.4 }, cristal_ouro: { parte: 0.4 }, cristal_ambar: { parte: 0.4 }, cristal_boreal: { parte: 0.4 }, cristal_violeta: { parte: 0.4 },
@@ -13,6 +13,8 @@ export const ACESOS = {
 };
 // quanto do corpo de uma criatura brilha: só os pontos mais vivos
 export const PARTE_DA_CRIATURA = 0.1;
+// 0.12.0: à noite os pontos de luz da criatura continuam na cor cheia, por cima do escuro. pontos: força disso · queda: até onde um ponto ainda conta como luz (1 = só o mais claro do corpo) · cheia: tão claro que sempre conta, mesmo que seja a asa inteira
+export const LUZ_VIVA = { pontos: 0.95, queda: 0.74, cheia: 0.93 };
 
 // ---------- 2. cor por hora e por região (color grading) ----------
 // Cada linha: [vezes, mais]. A cena é multiplicada por `vezes` (1 = não muda) e depois soma `mais` (0 a 255): um puxa as sombras, o outro as luzes.

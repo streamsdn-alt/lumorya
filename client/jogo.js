@@ -354,7 +354,7 @@ function desenhar(camFixa) {
     if (esc > 0.05) {
       feixeDoFarol(ctx, casas, esc, J.tempo, J.leve, calmo());
     }
-    brilhar(ctx, vw, VH, esc, J.tempo, casas, J.leve, calmo());
+    brilhar(ctx, vw, VH, esc, J.tempo, casas, J.leve, calmo(), [eu, ...O.outros.values()].map(p => ({ x: Math.round(p.x + ox), y: Math.round(p.y + oy) })));
   }   // o brilho dos pontos de luz, por cima do escuro
   if (J.modo === 'editar') pintarEditor(ctx);
   desenharGestos(ctx);
