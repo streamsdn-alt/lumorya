@@ -57,7 +57,7 @@ import { CONQUISTAS } from '../engine/conquistas.js';
 import { HABILIDADES } from '../content/habilidades.js';
 import { ELEMENTOS, INICIAIS, tetoDe } from '../content/regras.js';
 import { criar } from '../engine/criatura.js';
-import { iniciarBatalha, iniciarDesafio, batalhaAtual, pularFala, velBatalha, iniciarTelaDeBatalha, teclaBatalha } from './batalha/fluxo.js';
+import { iniciarBatalha, iniciarDesafio, batalhaAtual, pularFala, iniciarTelaDeBatalha, teclaBatalha } from './batalha/fluxo.js';
 import { desenharCena, ajustarCena, A as cenaA, posicoes, cenario } from './batalha/cena.js';
 import { abrirPintura } from './batalha/pintura.js';
 import { FX, lancar, impacto, estrelas, VISUAIS, carga, batida } from './batalha/efeitos.js';
@@ -87,6 +87,8 @@ import { desenharGestos } from './vitrine.js';
 import { passoVivo, zerarVivo, barraVivo, climaAqui, sinalDaMissao } from './mundo/vivo.js';
 import { R as rastros, pisar, passoRastros, zerarRastros, vidaDoMundo, novoSeguidor, passoSeguidor, moitaEm, mediaDeQuadros, modoLeve } from './mundo/rastros.js';
 import { nuvens } from './mundo/natureza.js';
+import { abrir3D, temTres, preparar, desenhar3, naTela, noMundo, medir, esconder, V3D } from './tres/mundo3.js';
+import { CAMERA } from '../content/cena.js';
 import { C as climaTela, passoClima, desenharClima, zerarClima } from './mundo/clima.js';
 import { config } from './online.js';
 import { iniciarAudio, passoAudio, tocar, grito, estadoAudio, ajustarVolumes, medirSom } from './audio.js';
@@ -218,11 +220,11 @@ function chegou(rota) {
 }
 function tocarNaTela(cx, cy) {
   if (O.portao || J.modo !== 'mundo') return;
-  const r = tela.getBoundingClientRect(), x = (cx - r.left) / r.width * J.vw + Math.round(J.cam.x), y = (cy - r.top) / r.height * J.vh + Math.round(J.cam.y), m = J.mundo;
-  const alvo = [...gente(m), ...naRua()].find(n => Math.abs(x - n.x * T) < 12 && y > n.y * T - 32 && y < n.y * T + 6)
-    || m.usos.find(u => { const [ax, ay, aw = 1, ah = 1] = u.alvo; return x >= ax * T - 2 && x < (ax + aw) * T + 2 && y >= (ay - 1) * T && y < (ay + ah) * T + 2; })
-    || m.portas.find(p => Math.abs(x - p.x * T) < 11 && y > p.y * T - 24 && y < p.y * T + 6)
-    || [...O.outros.values()].filter(o => J.tempo - o.visto < 12 && mesmoLugar(o)).map(o => ({ pessoa: true, x: o.x / T, y: o.y / T, id: o.id, alto: !o.monta ? 33 : o.monta.modo === 'voar' ? 62 : 40 })).find(o => Math.abs(x - o.x * T) < 15 && y > o.y * T - o.alto - 16 && y < o.y * T + 5)   // 1.19: tocar numa pessoa, na cabeça ou no nome dela abre o perfil (com + Amigo)
+  const r = tela.getBoundingClientRect(), { x, y } = J.noMundo((cx - r.left) / r.width * J.vw, (cy - r.top) / r.height * J.vh), m = J.mundo, K = em3D() ? 1.34 : 1;   // K: no 2.5D, tocar na cabeça de alguém cai num ponto do chão mais atrás
+  const alvo = [...gente(m), ...naRua()].find(n => Math.abs(x - n.x * T) < 12 && y > n.y * T - 32 * K && y < n.y * T + 6)
+    || m.usos.find(u => { const [ax, ay, aw = 1, ah = 1] = u.alvo; return x >= ax * T - 2 && x < (ax + aw) * T + 2 && y >= (ay - K) * T && y < (ay + ah) * T + 2; })
+    || m.portas.find(p => Math.abs(x - p.x * T) < 11 && y > p.y * T - 24 * K && y < p.y * T + 6)
+    || [...O.outros.values()].filter(o => J.tempo - o.visto < 12 && mesmoLugar(o)).map(o => ({ pessoa: true, x: o.x / T, y: o.y / T, id: o.id, alto: !o.monta ? 33 : o.monta.modo === 'voar' ? 62 : 40 })).find(o => Math.abs(x - o.x * T) < 15 && y > o.y * T - (o.alto + 16) * K && y < o.y * T + 5)   // 1.19: tocar numa pessoa, na cabeça ou no nome dela abre o perfil (com + Amigo)
     || (m.sala && Math.abs(x - (m.saida[0] + 0.5) * T) < 12 && y > m.saida[1] * T - 6 ? { saida: m.saida } : null);
   if (!alvo) return; if (alvo.pessoa) return abrirPerfil(alvo.id); if (J.monta) return;
   if (J.perto === alvo && !(alvo.sala && !alvo.papel)) return agir();
@@ -307,6 +309,14 @@ function seguidor(ents, andantes, bicho, s, dono) {
 ACENDE.fn = criaturaAcesa;
 const viradoPara = q => q.vira != null && q.virou === q.dir ? q.vira : q.dir;
 const noBanco = (c, visual, b, ox, oy, t) => { const x = Math.round(b.x + ox), y = Math.round(b.pe + oy), q = quadroParado(t, 0, true); c.drawImage(folhaSentada(visualTreinador(visual)), q * PW, 0, PW, PH, x - PW / 4, y - PH / 2 + 2, PW / 2, PH / 2); };   // 0.16.0: sentado
+// 2.5D: quanto a câmera se aproxima agora, em volta do zoom escolhido em Opções. Devagar e só nos momentos que pedem; com "menos movimento", fica parada
+let andaHa = 0;
+function pertoAgora(m, dt) {
+  const Z = CAMERA.jogo; if (calmo()) return 1; if (J.eu.andando) andaHa += dt; else andaHa = 0; if (J.viagem) return Z.viagem; if (J.modo === 'conversa' && J.falando) return Z.conversa; if (dentro(m)) return Z.sala; if (J.tremor > 0) return Z.chefe;
+  if (J.monta) return J.monta.modo === 'voar' ? Z.voando : Z.montado; return andaHa > 1.2 && J.regiao && J.regiao.niveis ? Z.correndo : Z.normal;
+}
+const em3D = () => temTres() && !J.so2D && J.modo !== 'editar';
+let antesDoQuadro = 0;
 function desenhar(camFixa) {
   const eu = J.eu, vw = J.vw, VH = J.vh, m = J.mundo, W = m.w * T, H = m.h * T, tr = J.troca;
   // em pé, o lumeiro fica um pouco acima do meio: os controles cobrem a parte de baixo. Sala menor que a tela fica parada, centrada na parte livre.
@@ -314,10 +324,14 @@ function desenhar(camFixa) {
   J.cam.y = H <= VH ? Math.min(-24, H / 2 - VH * (J.vertical ? 0.5 : 0.4)) : Math.max(0, Math.min(H + (m.marSul || 0) * T - VH, eu.y - VH * (J.vertical ? 0.46 : 0.55)));   // marSul: a tela mostra mar aberto além da borda sul
   if (camFixa) Object.assign(J.cam, camFixa, J.viagem ? { x: Math.max(0, Math.min(W - vw, camFixa.x)), y: Math.max(0, Math.min(H + (m.marSul || 0) * T - VH, camFixa.y)) } : {});
   else if (J.tremor > 0 && !m.sala) { const f = Math.min(1, J.tremor) * 3; J.cam.x += Math.round(Math.sin(J.tempo * 61) * f); J.cam.y += Math.round(Math.cos(J.tempo * 47) * f); }   // um boss apareceu: o chão treme
-  if (m.sala) { ctx.fillStyle = '#140d1f'; ctx.fillRect(0, 0, vw, VH); }
+  const tres = em3D(), hora = J.hora ?? horaDoJogo(), camReal = { ...J.cam }; let vis = null; tela.classList.toggle('vidro', tres); esconder(!tres);
+  if (tres) {   // o motor vê um pouco mais longe que o desenho simples: quem recorta pela câmera usa esta vista maior
+    const dt = Math.min(0.1, Math.max(0, J.tempo - antesDoQuadro)); antesDoQuadro = J.tempo; vis = preparar({ m, S: { constr, movel }, tiles, alvo: { x: J.cam.x + vw / 2, y: J.cam.y + VH * (camFixa ? 0.5 : W <= vw && H <= VH ? 0.52 : J.vertical ? 0.46 : 0.55) }, perto: pertoAgora(m, dt), vw, vh: VH, dt, calmo: calmo() });
+    J.cam.x = vis[0] * T; J.cam.y = vis[1] * T; J.vw = (vis[2] - vis[0]) * T; J.vh = (vis[3] - vis[1]) * T; ctx.clearRect(0, 0, vw, VH);
+  } else if (m.sala) { ctx.fillStyle = '#140d1f'; ctx.fillRect(0, 0, vw, VH); }
   const passo = eu.andando ? quadroAndando(eu.dist) : quadroParado(J.tempo, 0, J.tempo - eu.parou > 5), folha = folhaPessoa(visualTreinador(eu.visual));
   const S = { constr, movel }, semTime = !J.jogador.time.length && !J.jogador.armazem.length, ferido = !m.sala && !O.visita && precisaDeCura(0.5);
-  const ents = entidadesFixas(m, S, J.tempo, { semBarco: !!J.viagem, jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: (semTime || ferido) && !m.sala ? FAROL_DE[J.jogador.mapa] || 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
+  const ents = entidadesFixas(m, S, J.tempo, { semBarco: !!J.viagem, jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: (semTime || ferido) && !m.sala ? FAROL_DE[J.jogador.mapa] || 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: vis ? [vis[0] - 5, vis[1] - 2, vis[2] + 5, vis[3] + 9] : [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
   if (m.galeria) ents.push(...entidadesDaGaleria(J.tempo));
   const andantes = J.monta || J.viagem ? [] : [{ x: eu.x, y: eu.y, pinta: (c, x, y) => desenharPessoa(c, folha, x, y, viradoPara(eu), passo) }], lider = J.viagem ? null : liderAtual();   // quem deixa rastro e aparece refletido na água
   const alto = M => !M ? 33 : M.modo === 'voar' ? 62 : 40;   // onde ficam o nome e o balão de quem está montado
@@ -347,6 +361,13 @@ function desenhar(camFixa) {
     else if (s.alerta > 0) { c.fillStyle = s.jeito === 'persegue' ? '#ff5a4a' : '#ffe066'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('!', Math.round(s.x + ox), Math.round(s.y + oy) - 24); }   // percebeu o lumeiro
     if (s.m.shiny && Math.floor(J.tempo * 6) % 3 === 0) { c.fillStyle = '#fff'; c.fillRect(Math.round(s.x + ox) - 9 + (Math.floor(J.tempo * 6) * 7) % 18, Math.round(s.y + oy) - 22 + (Math.floor(J.tempo * 6) * 5) % 16, 2, 2); }   // brilho de prismático
   } });
+  if (tres) {
+    Object.assign(J.cam, camReal); J.vw = vw; J.vh = VH; const esc = dentro(m) ? 0 : escuridao(hora), tarde = dentro(m) ? 0 : Math.max(0, 1 - Math.abs(hora - 0.73) / 0.032); J.escuro = esc;
+    desenhar3({ m, S, constr, ents, eu, vida: dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), tempo: J.tempo, hora, noite: esc, tarde, calmo: calmo(), leve: J.leve, regiao: J.regiao && J.regiao.id, neva: NATAL.neve.includes(m.id) });
+    for (const q of [eu, ...O.outros.values(), ...J.selvagens]) if (q.tela && q.tela.t === J.tempo) Object.assign(q.tela, naTela(q.x, q.y, q.y - q.tela.y));
+    const c2 = { x: J.cam.x, y: J.cam.y * 0.674 }; if (!dentro(m)) { desenharClima(ctx, vw, VH, c2, J.tempo, J.regiao && J.regiao.id, J.leve); neveDeNatal(ctx, vw, VH, c2, J.tempo, m, J.regiao, J.leve); }
+    porCima(vw, VH, tr); return;
+  }
   if (!J.semLuz) comecarLuz();
   desenharMundo(ctx, m, tiles, J.cam, vw, VH, J.tempo, ents, dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), J.hora ?? horaDoJogo());
   if (!dentro(m) && !J.leve) nuvens(ctx, vw, VH, J.cam, J.tempo, !J.regiao || !J.regiao.niveis ? 0 : 1 - Math.min(1, escuridao(J.hora ?? horaDoJogo()) * 2) - (climaTela.tipo === 'limpo' ? 0 : climaTela.forca));   // 0.18.0: sombra de nuvem, só de dia, com tempo limpo e fora das cidades
@@ -363,6 +384,10 @@ function desenhar(camFixa) {
     if (!dentro(m) && !J.leve) { const h = J.hora ?? horaDoJogo(); luzesNaAgua(ctx, m, J.cam, esc, J.tempo, LUZ.fontes.concat(luzesDosPrismas(m).map(([x, y]) => ({ x: x + ox, y: y + 22 + oy, cor: [140, 232, 255], w: 14, f: 1.1 }))), calmo()); cintilar(ctx, m, J.cam, vw, VH, esc, Math.max(0, 1 - Math.abs(h - 0.73) / 0.035), J.tempo, calmo()); }
   }   // o brilho dos pontos de luz, por cima do escuro
   if (J.modo === 'editar') pintarEditor(ctx);
+  porCima(vw, VH, tr);
+}
+// o que vai por cima de tudo: o facho da lanterna de quem gesticula e os véus de viagem e de porta
+function porCima(vw, VH, tr) {
   desenharGestos(ctx);
   if (J.viagem) { const a = veuDaViagem(); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${Math.min(1, a).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
   if (tr) { const a = veu(tr); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${a.toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
@@ -418,6 +443,10 @@ async function agir() {
   J.falando = null; J.perto = undefined;   // refaz o botão de ação (o baú aberto ou o chefe vencido somem)
 }
 let ultimo = 0;
+const semPalco = () => { tela.classList.remove('vidro'); esconder(true); };
+// 2.5D: um ponto do mundo na tela lógica (alto: pixels acima do chão) e um toque da tela no mundo
+J.naTela = (x, y, alto = 0) => em3D() ? naTela(x, y, alto) : { x: x - Math.round(J.cam.x), y: y - Math.round(J.cam.y) - alto };
+J.noMundo = (lx, ly) => em3D() ? noMundo(lx, ly) : { x: lx + Math.round(J.cam.x), y: ly + Math.round(J.cam.y) };
 // Nomes dos outros jogadores: etiquetas de HTML por cima do mapa. No canvas de 216 px a letra saía borrada quando a tela era ampliada.
 const rotulos = new Map();
 // 0.10.0: nome e nível das criaturas soltas. O nível fica vermelho quando ela é bem mais forte que o seu time. As etiquetas são reaproveitadas.
@@ -435,9 +464,9 @@ function nomesDasCriaturas(cx, mapa, sx, sy) {
 // 0.16.0: o nome de cada morador e de quem tem missão ou loja, em cima da cabeça
 const daGente = [];
 function nomesDaGente(cx, mapa, sx, sy) {
-  let n = 0; const ox = -Math.round(J.cam.x), oy = -Math.round(J.cam.y);
+  let n = 0;
   if (mapa) for (const q of [...gente(J.mundo).map(p => [p.nome, p.x * T, p.y * T]), ...naRua().filter(p => !p.fora).map(p => [p.nome || (p.def && p.def.nome), p.px, p.py])]) {
-    const [nome, wx, wy] = q, x = wx + ox, y = wy + oy - 33; if (!nome || x < -10 || x > J.vw + 10 || y < 0 || y > J.vh + 10) continue;
+    const [nome, wx, wy] = q, { x, y } = J.naTela(wx, wy, 33); if (!nome || x < -10 || x > J.vw + 10 || y < 0 || y > J.vh + 10) continue;
     let e = daGente[n]; if (!e) { e = document.createElement('span'); e.className = 'gente'; cx.prepend(e); daGente.push(e); } n++;
     if (e.textContent !== nome) e.textContent = nome; e.hidden = false; e.style.transform = `translate(${Math.round(x * sx)}px,${Math.round(y * sy)}px) translate(-50%,-100%)`;
   }
@@ -466,7 +495,7 @@ function quadro(agora) {
 function umQuadro(agora) {
   if (J.medida) { J.medida(agora); return; }   // só com ?medir
   if (ultimo && J.modo === 'mundo') {   // aparelho que não dá conta: o mapa fica sem capim, sem reflexo e com metade da chuva (por pelo menos um minuto)
-    J.msQuadro = mediaDeQuadros(J.msQuadro ?? 16, agora - ultimo); const leve = modoLeve(!!J.leve, (agora - (J.leveEm || 0)) / 1000, J.msQuadro);
+    J.msQuadro = mediaDeQuadros(J.msQuadro ?? 16, agora - ultimo); const leve = em3D() && !medir(agora - ultimo) ? false : modoLeve(!!J.leve, (agora - (J.leveEm || 0)) / 1000, J.msQuadro);
     if (leve && !J.leve) J.leveEm = agora; J.leve = leve; EFEITOS.desliga = leve || calmo();
   }
   const dt = J.devPara ? 0 : Math.min(0.05, (agora - ultimo) / 1000 || 0); ultimo = agora; J.tempo += dt;   // devPara: congela o jogo para uma foto (só existe com ?dev)
@@ -478,11 +507,11 @@ function umQuadro(agora) {
   else if (J.modo === 'editar') { desenhar(camDoEditor()); }
   else if (J.modo === 'troca') { passoTroca(dt); passoVida(dt); desenhar(); }
   else if (J.modo === 'conversa' || J.modo === 'menu') { passoVida(dt); desenhar(); passoHud(dt); }
-  else if (J.modo === 'batalha' && batalhaAtual()) desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt * velBatalha());
+  else if (J.modo === 'batalha' && batalhaAtual()) semPalco(), desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt);
   etiquetas();
 }
 function iniciar() {
-  tela = $('#tela'); ctx = tela.getContext('2d');
+  tela = $('#tela'); ctx = tela.getContext('2d'); abrir3D(tela); J.v3 = V3D;
   J.ilha = J.mundo = gerarMundo(); aplicarObstaculos(J.ilha); arvoreNoMapa(J.ilha); abrirArena(J.ilha); J.ilhas = { ilha1: J.ilha }; J.moradores = criarMoradores('ilha1'); tiles = criarTiles(); constr = { ...criarConstrucoes(), ...criarCidade(), ...arteDaRua(), ...criarMarcos() }; movel = criarMoveis(); J.arte = { constr };
   // 1.19: peças que as lojas, o editor da casa e o perfil usam para desenhar
   J.movelDe = e => movel(e, 'casa', J.jogador); J.cabeAqui = () => livre(J.eu.x, J.eu.y, true); J.noFarol = () => { J.chegar(); };   // depois de uma derrota: acorda dentro do farol (ou do Cristal)

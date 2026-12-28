@@ -13,6 +13,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 input{user-select:text;-webkit-user-select:text;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
 #app{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;transform-origin:0 0}
+#palco{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tela.vidro{background:transparent}
 #tela{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #hud{position:absolute;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #hud>*{pointer-events:auto;position:absolute}
@@ -185,7 +187,7 @@ kbd{font:inherit}
 /* ---------- batalha (1.12): cena com os cartões por cima e os comandos fora dela ---------- */
 /* Três arranjos, escolhidos pelo jogo.js: .pe (celular em pé), .deitado (celular deitado) e .pc (computador). */
 #app{--f:1}
-#bat{position:absolute;inset:0;z-index:5;pointer-events:none;--vel:1}
+#bat{position:absolute;inset:0;z-index:5;pointer-events:none}
 #bCena{position:absolute;left:0;top:0;right:0;height:var(--cena);pointer-events:none}
 #bCena>*{position:absolute;pointer-events:auto}
 #bPainel{position:absolute;left:0;right:0;bottom:0;top:var(--cena);pointer-events:auto;display:flex;flex-direction:column;gap:6px;padding:7px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));background:#d9a866;background-image:repeating-linear-gradient(112deg,rgba(255,255,255,.07) 0 14px,transparent 14px 28px);border-top:3px solid var(--borda)}
@@ -197,8 +199,8 @@ kbd{font:inherit}
 .cartao .nv{flex:none;font-size:calc(11px*var(--f));font-weight:900;padding:0 6px;border-radius:6px;background:var(--escuro);color:var(--claro);font-variant-numeric:tabular-nums}
 .cartao .tm{display:flex;gap:2px;flex:none}.cartao .tm i{width:8px;height:8px;border-radius:50%;border:2px solid var(--borda);background:#57c26a}.cartao .tm i.a{background:var(--ouro);color:var(--noite)}.cartao .tm i.x{background:var(--fundo2)}
 .vida{position:relative;height:calc(14px*var(--f));border:2px solid var(--borda);border-radius:8px;background:#3a2f4a;overflow:hidden}
-.vida u{position:absolute;left:0;top:0;bottom:0;background:#54451f;text-decoration:none;transition:width calc(.55s/var(--vel)) ease-in calc(.5s/var(--vel))}
-.vida i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#8be37f 0 45%,#4cc356 45%);transition:width calc(.6s/var(--vel)) cubic-bezier(.3,.6,.4,1)}
+.vida u{position:absolute;left:0;top:0;bottom:0;background:#54451f;text-decoration:none;transition:width .55s ease-in .5s}
+.vida i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#8be37f 0 45%,#4cc356 45%);transition:width .6s cubic-bezier(.3,.6,.4,1)}
 .vida.ja u,.vida.ja i{transition:none}
 .vida .hp{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:calc(10px*var(--f));font-weight:900;line-height:1;color:#fff;font-variant-numeric:tabular-nums;text-shadow:1px 0 0 var(--sombra),-1px 0 0 var(--sombra),0 1px 0 var(--sombra),0 -1px 0 var(--sombra)}
 .cartao .l3{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}

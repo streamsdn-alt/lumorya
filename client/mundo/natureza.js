@@ -36,6 +36,8 @@ function* pintaPedaco(m, cx, cy, cv) {   // o ruído é lido de 8 em 8 pixels e 
   }
   c.putImageData(im, 0, 0);
 }
+// 2.5D: a mancha de um pedaço de 256 pixels, feita aos poucos por quem pede (client/tres/chao.js); devolve a imagem no fim
+export function* manchas(m, cx, cy) { const cv = tela(N, N); yield* pintaPedaco(m, cx, cy, cv); return cv; }
 export function terreno(c, m, cam, vw, vh, tempo) {
   trabalhar();
   const x0 = Math.max(0, Math.floor(cam.x / LADO)), y0 = Math.max(0, Math.floor(cam.y / LADO)), x1 = Math.min(Math.ceil(m.w * T / LADO) - 1, Math.floor((cam.x + vw) / LADO)), y1 = Math.min(Math.ceil(m.h * T / LADO) - 1, Math.floor((cam.y + vh) / LADO));

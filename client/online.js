@@ -328,7 +328,6 @@ export function desenharConfig(L, D, refazer) {
     marca(L, 'cfMudo', 'Sem som', v.mudo, x => { salvarConfig({ ...config(), mudo: x }); ajustarVolumes(); });
   }
   L.append(el('h4', '', 'Batalha'));
-  { const f = chaves([1, 2, 3].map(v => [v, v + 'x']), c.velBatalha || 1, v => { salvarConfig({ ...config(), velBatalha: v }); refazer(); }, 'filtro g3'); f.id = 'cfVel'; L.append(el('p', 'rot', 'Velocidade'), f); }
   { const g = el('div', 'marcas'); marca(g, 'cfCalmo', 'Reduzir animações', calmo(), x => salvarConfig({ ...config(), calmo: x })); marca(g, 'cfVibrar', 'Vibrar ao levar golpe', c.vibrar !== false, x => salvarConfig({ ...config(), vibrar: x })); L.append(g); }
   // Tela e controles (1.12): o que aparece no mapa, o zoom da câmera e o controle de toque. Tudo guardado neste aparelho.
   D.append(el('h4', '', 'Mapa'));

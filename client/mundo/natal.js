@@ -42,7 +42,7 @@ const brilho = (l, tempo, quieto) => quieto ? 0.9 : Math.floor(tempo * 1.6 + l.i
 
 // neve acumulada no alto do telhado, com a borda de baixo irregular
 const neves = new Map();
-function neveDoTelhado(tipo, d) {   // segue o contorno de cima do próprio desenho (dois pontos por pixel do mundo)
+export function neveDoTelhado(tipo, d) {   // segue o contorno de cima do próprio desenho (dois pontos por pixel do mundo)
   if (neves.has(tipo)) return neves.get(tipo); const s = d.q[0], W = s.width, H = s.height, { a, b, B } = d.telhado, px = s.getContext('2d').getImageData(0, 0, W, H).data, cv = Object.assign(document.createElement('canvas'), { width: W, height: H, lw: larg(s), lh: alto(s) }), c = cv.getContext('2d');
   for (let x = a * 2; x < b * 2; x++) {
     let y = 0; while (y < B * 2 && !px[(y * W + x) * 4 + 3]) y++; if (y >= B * 2 - 8) continue;
@@ -55,11 +55,11 @@ function neveDoTelhado(tipo, d) {   // segue o contorno de cima do próprio dese
 // entidades com profundidade: entram na mesma fila das construções. presente: ainda há presente para abrir hoje
 export function entidadesDeNatal(m, constr, tempo, presente) {
   if (m.sala || !natalAgora() || !NATAL.arvore[m.id]) return []; const out = [], comNeve = NATAL.neve.includes(m.id);
-  if (comNeve) for (const e of m.estruturas) { const d = constr[e.tipo]; if (!d || !d.telhado) continue; const [bx, by] = canto(e, d), s = neveDoTelhado(e.tipo, d); out.push({ y: (e.y + e.h) * T - 1.8, s, sx: bx, sy: by }); }
+  if (comNeve) for (const e of m.estruturas) { const d = constr[e.tipo]; if (!d || !d.telhado) continue; const [bx, by] = canto(e, d), s = neveDoTelhado(e.tipo, d); out.push({ y: (e.y + e.h) * T - 1.8, so2d: true, s, sx: bx, sy: by }); }
   const A = NATAL.arvore[m.id], cx = (A.x + A.w / 2) * T, pe = (A.y + A.h) * T;
   out.push({ y: -1e9, desenha: (c, ox, oy) => { c.fillStyle = 'rgba(24,14,48,.22)'; c.fillRect(cx - 22 + ox, pe - 2 + oy, 50, 5); c.fillRect(cx - 14 + ox, pe + 3 + oy, 36, 2); if (comNeve) { c.fillStyle = '#eef6ff'; c.fillRect(cx - 25 + ox, pe - 4 + oy, 50, 5); c.fillRect(cx - 21 + ox, pe + 1 + oy, 42, 2); } } });
   out.push({ y: pe - 2, s: arvore(), sx: Math.round(cx - larg(arvore()) / 2), sy: pe - alto(arvore()) });
-  if (presente) out.push({ y: 1e8 + 1, desenha: (c, ox, oy) => { umPresente(c, 'presente_vermelho', Math.round(cx + ox), Math.round(pe - 12 - Math.abs(Math.sin(tempo * 3)) * 4 + oy), tempo); } });
+  if (presente) out.push({ y: 1e8 + 1, pe: pe + 2, desenha: (c, ox, oy) => { umPresente(c, 'presente_vermelho', Math.round(cx + ox), Math.round(pe - 12 - Math.abs(Math.sin(tempo * 3)) * 4 + oy), tempo); } });
   const [a, b] = NATAL.varal[m.id] || [];
   for (const p of [a, b]) if (p) out.push({ y: (p[1] + 1) * T - 1.7, desenha: (c, ox, oy) => { c.fillStyle = '#23402f'; for (let k = 0; k <= 60; k++) { const [x, y] = cordao(m, p, k / 60); c.fillRect(Math.round(x) + ox, Math.round(y) + oy, 1, 1); } } });
   const porZ = new Map(); for (const l of lampadas(m, constr)) { if (!porZ.has(l.z)) porZ.set(l.z, []); porZ.get(l.z).push(l); }
@@ -69,6 +69,8 @@ export function entidadesDeNatal(m, constr, tempo, presente) {
 }
 function estrelinha(c, x, y) { c.fillStyle = '#ffd24a'; c.fillRect(x - 1, y - 4, 2, 8); c.fillRect(x - 4, y - 1, 8, 2); c.fillRect(x - 2, y - 2, 4, 4); c.fillStyle = '#fff6cf'; c.fillRect(x - 1, y - 1, 2, 2); }
 
+// 2.5D: as mesmas lâmpadas, para o motor acender uma a uma
+export const lampadasAcesas = (m, constr, tempo, quieto) => !natalAgora() || !NATAL.arvore[m.id] ? [] : lampadas(m, constr).map(l => ({ ...l, cor: CORES[l.i % CORES.length].join(), k: brilho(l, tempo, quieto) }));
 // a noite: cada lâmpada acesa brilha e colore o que está em volta; a estrela da árvore ilumina a praça
 export function luzesDeNatal(c, m, constr, cam, noite, tempo, vw, vh, leve, quieto) {
   if (m.sala || noite <= 0.05 || !natalAgora() || !NATAL.arvore[m.id]) return; const ox = -Math.round(cam.x), oy = -Math.round(cam.y);

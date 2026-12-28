@@ -1,0 +1,99 @@
+// O mundo em 2.5D: junta chão, água, volumes, figuras, luzes e câmera em cada quadro. Recebe do jogo a mesma lista de coisas que o desenho simples recebe.
+import { THREE, P, luzes, uLuz, abrirPalco, qualidade, medidas, mostra, ambiente, cor, naTela3, noChao3 } from './base.js';
+import { papel, abrirPapel, comecaFiguras, fechaFiguras } from './papel.js';
+import { trocarMapa, passoDoChao, liquido } from './chao.js';
+import { noite as acesos, feita } from './volumes.js';
+import { formaDe, construcao, solta, paredes } from './pecas.js';
+import { CAMERA, COR_VIVA, QUALIDADE } from '../../content/cena.js';
+import { CHAO, OBJ, hash2 } from '../../engine/mundo.js';
+import { REGIOES } from '../../content/regioes.js';
+import { qualDesenho, DESENHO, EFEITO, FIXOS } from '../mundo/objetos.js';
+import { AMBIENTE } from '../mundo/ambiente.js';
+import { arte, larg, alto } from '../mundo/arte.js';
+import { ACENDE, TAM, PES } from '../sprites/criaturas.js';
+import { corDoHalo, pontosDeLuz } from '../mundo/brilho.js';
+import { fontesDeLuz, pintarArena, naBeira } from '../mundo/render.js';
+import { lampadasAcesas, natalAgora } from '../mundo/natal.js';
+import { sol } from '../mundo/luz.js';
+import { corDaRegiao, corDaHora } from '../mundo/cor.js';
+import { cone } from '../mundo/feixe.js';
+import { FEIXE_DO_FAROL as F } from '../../content/luz.js';
+const T = 16, E = CAMERA.emPe, S = Math.sin(CAMERA.inclina), C = Math.cos(CAMERA.inclina), TAN = Math.tan(CAMERA.fov * Math.PI / 360);
+const V = { mapa: null, x: 0, z: 0, perto: 1, vw: 216, vh: 384, est: new Map(), lotes: new Map(), janela: null, sala: null, feixe: null, casas: null, ms: 16, cont: 0 };
+export const V3D = V;
+export function abrir3D(tela) { if (!abrirPalco(tela)) return false; qualidade(0); abrirPapel(P.cena); return true; }
+export const temTres = () => P.pronto;
+
+// ---------- trocar de mapa ----------
+function troca(m, tiles, st) {
+  for (const g of V.est.values()) if (g) { P.cena.remove(g); solta(g); } V.est.clear(); for (const l of V.lotes.values()) { P.cena.remove(l.im); l.im.dispose(); } V.lotes.clear(); V.janela = null; if (V.sala) P.cena.remove(V.sala); V.sala = null;
+  V.mapa = m; V.natal = natalAgora(); trocarMapa(m, tiles, pintarArena); if (m.sala && !m.rua && !m.pintar) { V.sala = paredes(m, tiles, (x, y) => CHAO[m.chao[y * m.w + x]]); P.cena.add(V.sala); } V.seco = true;
+}
+// ---------- objetos do mapa em lote: refeito quando a vista sai da folga ----------
+const TABUA = /^(ponte|deque)/; let MADEIRA = null;   // a beira de madeira das pontes, onde a água fica mais embaixo
+const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), P0 = new THREE.Vector3(), E0 = new THREE.Vector3();
+function objetos(m, vis, tempo) {
+  const j = V.janela; if (j && vis[0] >= j[0] && vis[1] >= j[1] && vis[2] <= j[2] && vis[3] <= j[3] && tempo - V.quandoObj < 4 && tempo >= V.quandoObj) return;
+  const k = 4, x0 = Math.max(0, Math.floor(vis[0]) - k), y0 = Math.max(0, Math.floor(vis[1]) - k), x1 = Math.min(m.w - 1, Math.ceil(vis[2]) + k), y1 = Math.min(m.h - 1, Math.ceil(vis[3]) + k); V.janela = [vis[0] - k + 1, vis[1] - k + 1, vis[2] + k - 1, vis[3] + k - 1]; V.quandoObj = tempo; const por = new Map(), madeira = []; V.fixos = []; V.lirios = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * m.w + x, chao = CHAO[m.chao[i]]; if (TABUA.test(chao) && y + 1 < m.h && liquido(CHAO[m.chao[i + m.w]])) madeira.push(x + 0.5, -0.3, y + 1 - 0.03, 1); if (chao === 'agua' && !m.obj[i] && x > 2 && y > 2 && hash2(x, y, 81) < 0.09 && naBeira(m, x, y)) V.lirios.push([x, y]);
+    const tapa = m.tapa && m.solido[i] && m.tapa.get(i), o = OBJ[m.obj[i]]; if (!o && !tapa) continue; const nome = tapa || qualDesenho(o, x, y, (REGIOES[m.reg[i]] || {}).id), q = DESENHO(nome), s = q[q.length === 3 ? 1 : 0], f = formaDe(nome, s), jx = FIXOS.has(nome) ? 0 : (Math.floor(hash2(x, y, 5) * 5) - 2) / T;
+    const liq = CHAO[m.chao[i]] === 'mar' || CHAO[m.chao[i]] === 'agua', X = x + 0.5 + jx, Z = y + 1 - (f.raio ? Math.min(0.75, f.raio * 0.7) : 0.08); let l = por.get(nome); if (!l) por.set(nome, l = { f, p: [] }); l.p.push(X, liq ? -0.2 : 0, Z, f.baixo || nome === 'bloco' ? 1 : 0.94 + hash2(x, y, 6) * 0.14); V.fixos.push({ nome, x: X, z: Z, pe: y + 1, f, s, liq, n: x * 7 + y * 13 });
+  }
+  if (madeira.length) por.set('_madeira', { f: MADEIRA ||= { g: new THREE.BoxGeometry(1, 0.3, 0.06).translate(0, 0.14, 0), m: feita('tabuas', 32, 10, '#8a5c34'), baixo: true }, p: madeira });
+  for (const [n, l] of V.lotes) if (!por.has(n)) l.im.visible = false;
+  for (const [nome, { f, p }] of por) { const n = p.length / 4; let l = V.lotes.get(nome); if (!l || l.cap < n) { if (l) { P.cena.remove(l.im); l.im.dispose(); } const cap = Math.ceil(n * 1.5) + 4; l = { cap, im: new THREE.InstancedMesh(f.g, f.m, cap) }; l.im.frustumCulled = false; l.im.castShadow = !f.baixo; l.im.receiveShadow = true; V.lotes.set(nome, l); P.cena.add(l.im); } l.im.visible = true; l.im.count = n; for (let i = 0; i < n; i++) l.im.setMatrixAt(i, M4.compose(P0.set(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]), Q0, E0.setScalar(p[i * 4 + 3]))); l.im.instanceMatrix.needsUpdate = true; }
+}
+// ---------- câmera ----------
+// alvo: { x, y } em pixels do mundo · perto: quanto aproximar agora · vista: [vw, vh] lógicos (já com o zoom das Opções)
+function camera(alvo, perto, vw, vh, dt, parado) {
+  const k = parado ? 1 : 1 - Math.exp(-dt * CAMERA.suave); V.perto += (perto - V.perto) * k; V.vw = vw; V.vh = vh; const dist = vh / T / 2 / TAN / V.perto, x = alvo.x / T, z = alvo.y / T; V.x = x; V.z = z; V.dist = dist;
+  P.cam.position.set(x, S * dist + 0.8, z + C * dist); P.cam.lookAt(x, 0.8, z); P.cam.updateMatrixWorld(); const f = P.cena.fog; f.near = dist + 16; f.far = dist + 46;
+}
+const visivel = () => { const [ax, az] = noChao3(0, 0), [bx] = noChao3(1, 0), [, cz] = noChao3(0, 1); return [ax - 1, Math.max(az, V.z - 40) - 1, bx + 1, cz + 3]; };
+export const vistaDaqui = visivel;
+// posição na tela lógica de um ponto do mundo (x, y em pixels, alto: pixels acima do chão) e o caminho de volta
+export function naTela(x, y, alto = 0) { const [u, v] = naTela3(x / T, alto / T * E, y / T); return { x: u * V.vw, y: v * V.vh }; }
+export function noMundo(lx, ly) { const [x, z] = noChao3(lx / V.vw, ly / V.vh); return { x: x * T, y: z * T }; }
+
+const corDe = t => (Array.isArray(t) ? t : t.split(',').map(Number)).map(v => (v / 255) ** 1.6);
+// ---------- o quadro ----------
+// q: { m, S, tiles, ents, vida, tempo, dt, hora, noite, alvo, perto, vw, vh, calmo, leve, regiao, constr, viagem }
+export function preparar(q) { if (V.mapa !== q.m || (!q.m.sala && V.natal !== natalAgora())) troca(q.m, q.tiles, q.S); medidas(); camera(q.alvo, V.seco ? q.perto : q.perto, q.vw, q.vh, q.dt, V.seco || q.calmo); V.seco = false; return visivel(); }
+export function desenhar3(q) {
+  const { m, tempo, noite, tarde } = q, vis = visivel(), lugar = m.sala && !m.rua ? (m.galeria ? 'caverna' : 'sala') : null, piscar = k => q.calmo ? 1 : 0.93 + 0.07 * Math.sin(tempo * 2.6 + k); P.tempo.value = q.calmo ? 0 : tempo;
+  // sol: anda com a hora; a noite, o luar vem sempre do mesmo lado
+  const dx = lugar ? 0.35 : sol(q.hora).dx, g = 34 / (P.q.sombra || 1024) * 4, r = Math.max(15, (vis[2] - vis[0]) * 0.62), sx = Math.round(V.x / g) * g, sz = Math.round((V.z - 2) / g) * g; P.sol.position.set(sx - dx * 17 - 1.5, 22, sz + 10); P.sol.target.position.set(sx, 0, sz); const sc = P.sol.shadow.camera; if (sc.right !== r) { Object.assign(sc, { left: -r, right: r, top: r * 1.25, bottom: -r * 1.1, near: 1, far: 70 }); sc.updateProjectionMatrix(); }
+  ambiente(noite, tarde, lugar); uLuz.foco.value.set(q.eu.x / T, q.eu.y / T, COR_VIVA.raio, lugar ? COR_VIVA.sala : COR_VIVA.dia + (COR_VIVA.noite - COR_VIVA.dia) * noite); uLuz.luzForca.value = lugar ? 0.8 : 0.1 + 1.05 * noite;
+  for (const mt of acesos) mt.emissiveIntensity = (mt.userData.base || 0) + (lugar ? 0.5 : noite) * (mt.userData.forca || 1.15);
+  const [vr, mr] = lugar ? [[1, 1, 1], [0, 0, 0]] : corDaRegiao(q.regiao, m.id, tempo), [hv] = lugar ? [[1, 1, 1]] : corDaHora(q.hora), quente = tarde * 0.3; cor.mult(vr.map((v, i) => 1 - (1 - v) * 0.8 - (1 - Math.min(1, hv[i] / Math.max(...hv))) * quente)); cor.soma(mr.map(v => v / 255 * 0.8));
+  passoDoChao(vis, tempo); objetos(m, vis, tempo); comecaFiguras(); luzes.limpa(); papel.novoQuadro();
+  const luz = (x, y, raio, c, f) => { x /= T; y /= T; if (x > vis[0] - 6 && x < vis[2] + 6 && y > vis[1] - 6 && y < vis[3] + 6) luzes.poe(x, y, raio / T, c, f); };
+  // as criaturas: o clarão delas no chão e os pontos de luz do corpo, na cor cheia
+  const antes = ACENDE.fn; ACENDE.fn = (b, X, Y, v, esp, s) => { const c = corDoHalo(b, v); if (c) luz(X, papel.pe, 34, corDe(c), 0.34 * (0.25 + noite)); if (noite > 0.05 && s && s.width === TAM) { const p = pontosDeLuz(b, v, s), n = s.width / 2; papel.save(); papel.globalCompositeOperation = 'lighter'; papel.globalAlpha = 0.75 * noite; papel.translate(X, Y); if (esp) papel.scale(-1, 1); papel.drawImage(p, -n / 2, -n + PES / 2, n, n); papel.restore(); } };
+  // objetos do mapa: contato com o chão, luz e efeito solto
+  for (const o of V.fixos) { if (o.x < vis[0] || o.x > vis[2] || o.z < vis[1] || o.z > vis[3] + 2) continue; if (!o.f.baixo && !o.liq) luzes.contato(o.x, o.z, o.f.larg * 0.62, Math.min(0.5, o.f.larg * 0.5), 0.34); if (o.f.aceso) { if (o.f.cor === undefined) o.f.cor = corDoHalo(o.nome, o.s) || undefined; if (o.f.cor) luzes.poe(o.x, o.z, 2.6, corDe(o.f.cor), 0.5 * (o.f.aceso.forca || 1) * piscar(o.n)); }
+    const fx = !q.leve && AMBIENTE[EFEITO[o.nome]]; if (fx) { papel.comeca(o.pe * T + 3); fx(papel, o.x * T, o.pe * T, larg(o.s), alto(o.s), tempo, o.n); } }
+  if (q.vida) { const L = [], x0 = Math.max(0, Math.floor(vis[0])), y0 = Math.max(0, Math.floor(vis[1])), x1 = Math.min(m.w - 1, Math.ceil(vis[2])), y1 = Math.min(m.h - 1, Math.ceil(vis[3])); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!m.obj[y * m.w + x]) q.vida.tile(x, y, CHAO[m.chao[y * m.w + x]], L); for (const e of L) { papel.comeca(e.y + 1); papel.drawImage(e.s, e.fx, e.fy, e.fw, e.fh, e.sx, e.sy, e.fw, e.fh); } papel.comeca(0, true); q.vida.chao(papel, 0, 0); }
+  if (V.lirios.length) { const v = arte('vitoria')[0]; papel.comeca(0, true, -3.4); for (const [x, y] of V.lirios) papel.drawImage(v, x * T + 8 - larg(v) / 2, y * T + 13 - alto(v) + Math.sin(tempo * 1.2 + x), larg(v), alto(v)); }
+  // construções
+  V.vez = (V.vez || 0) + 1; for (const e of q.ents) {
+    if (e.est) {
+      const { e: st, d } = e.est; let v = V.est.get(st); if (v === undefined || (v && v.userData.d !== d.q[0])) { if (v) { P.cena.remove(v); solta(v); } v = construcao(st, d, V.natal && !m.sala && q.neva); if (v) { v.userData.d = d.q[0]; P.cena.add(v); } V.est.set(st, v); } if (v) { v.userData.vez = V.vez; v.visible = true; }
+      if (!d.chao && !e.est.parede && !d.fundo) luzes.contato(st.x + st.w / 2, st.y + st.h - st.h / 2, st.w / 2 + 0.05, st.h / 2 + 0.1, 0.42); if (d.luz) luz(e.est.bx + d.luz[0], e.est.pe, d.luz[2] * 1.7, corDe('255,190,96'), 0.8);
+      papel.comeca(d.chao ? 0 : e.est.pe + (v ? 9 : 0), !!d.chao, v ? 7 : 0); papel.pula = v ? d.q : null; e.desenha(papel, 0, 0); papel.pula = null; continue;
+    }
+    if (e.so2d) continue; const chao = e.y <= -1e7; papel.comeca(chao ? 0 : e.pe ?? (e.y >= 1e8 ? q.eu.y + 12 : e.y), chao, 0); if (e.fw) papel.drawImage(e.s, e.fx, e.fy, e.fw, e.fh, e.sx, e.sy, e.fw, e.fh); else if (e.s) papel.drawImage(e.s, e.sx, e.sy, larg(e.s), alto(e.s)); else e.desenha(papel, 0, 0);
+  }
+  for (const v of V.est.values()) if (v) v.visible = v.userData.vez === V.vez; ACENDE.fn = antes;
+  if (noite > 0.03 || lugar) { for (const [x, y, raio, c, pe] of fontesDeLuz(m, q.S, tempo, vis)) luz(x, pe ?? y, raio * 1.75, corDe(c), 0.85 * piscar(x)); if (!m.sala) for (const l of lampadasAcesas(m, q.constr, tempo, q.calmo)) { if (l.x / T < vis[0] || l.x / T > vis[2] || l.z / T < vis[1] || l.z / T > vis[3] + 3) continue; papel.comeca(l.z + 7, false, 5); papel.globalCompositeOperation = 'lighter'; papel.fillStyle = `rgba(${l.cor},${(noite * l.k).toFixed(2)})`; papel.fillRect(l.x, l.y, 2, 2); papel.fillStyle = `rgba(${l.cor},${(noite * l.k * 0.28).toFixed(2)})`; papel.fillRect(l.x - 1, l.y - 1, 4, 4); if (l.i % 3 === 0) luz(l.x, l.z + 6, 22, corDe(l.cor), 0.3 * l.k); } }
+  farol(m, q, noite, tempo); fechaFiguras(); luzes.pinta(V.x, V.z - 3); mostra();
+}
+// o feixe do farol: duas lâminas de luz que giram na altura da lanterna, e o clarão que passa no chão
+function farol(m, q, noite, tempo) {
+  let f = V.feixe; if (!f) { const g = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0).rotateX(-Math.PI / 2), t = new THREE.CanvasTexture(cone(F.cor, 0.1, 0)); t.colorSpace = THREE.SRGBColorSpace; const mt = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }); f = V.feixe = new THREE.Group(); for (let k = 0; k < 2; k++) { const o = new THREE.Mesh(g, mt); o.rotation.y = k * Math.PI; f.add(o); } f.mt = mt; P.cena.add(f); }
+  const e = !m.sala && noite > 0.05 && m.estruturas.find(k => k.tipo === 'farol'); f.visible = !!e; if (!e) return; const a = q.calmo ? 0.5 : tempo / F.volta * Math.PI * 2, x = e.x + e.w / 2, z = e.y + e.h - 1.9, L = F.longe / T * 1.5; f.position.set(x, 8.1, z); f.rotation.y = -a; f.children.forEach(o => o.scale.set(L, 1, F.largo / T * 1.3)); f.mt.opacity = 0.5 * noite; for (const s of [0, Math.PI]) for (const [d, r, k] of [[5, 3, 0.35], [9, 4.4, 0.5], [13, 5.4, 0.35]]) luzes.poe(x + Math.cos(a + s) * d, z + Math.sin(a + s) * d, r, corDe(F.cor), k);
+}
+// o aparelho não dá conta: desce um degrau de qualidade. Devolve true quando já está no mais leve
+export function medir(ms) { if (ms > 250) return P.nivel === QUALIDADE.length - 1; V.ms = V.ms * 0.96 + Math.min(80, ms) * 0.04; if (++V.cont > 110 && V.ms > 21 && P.nivel < QUALIDADE.length - 1) { qualidade(P.nivel + 1); V.cont = 0; V.ms = 16; } return P.nivel === QUALIDADE.length - 1; }
+export const esconder = v => { if (P.cv) P.cv.style.visibility = v ? 'hidden' : 'visible'; };

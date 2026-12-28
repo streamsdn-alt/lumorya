@@ -46,7 +46,7 @@ export function criaturaAcesa(m, x, y, v, espelho, s) { if (LUZ.coleta) LUZ.list
 const haloDaCriatura = (m, v) => halo(`c:${m.sp}:${m.est}:${m.shiny ? 1 : 0}:${v}`, () => fazHalo(spriteCriatura(m.sp, m.est, m.shiny, 0, null, v), 1, PARTE_DA_CRIATURA, null, true));
 // 0.12.0: só os pontos de luz de um quadro, para desenhar de novo na cor cheia depois do escuro. O corte vem do quadro parado, para não piscar ao andar.
 const CORTES = new Map(), PONTOS = new WeakMap();
-function pontosDeLuz(m, v, s) {
+export function pontosDeLuz(m, v, s) {
   if (PONTOS.has(s)) return PONTOS.get(s); const chave = `${m.sp}:${m.est}:${m.shiny ? 1 : 0}:${v}`, le = q => { const p = pontos(q), n = new Float32Array(q.width * q.height); for (let i = 0; i < n.length; i++) if (p[i * 4 + 3] >= 128) n[i] = claro(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]); return n; };
   if (!CORTES.has(chave)) CORTES.set(chave, corteDaLuz(le(spriteCriatura(m.sp, m.est, m.shiny, 0, null, v)).filter(x => x > 0)));
   const n = le(s), corte = CORTES.get(chave), cv = recorte(s, pontos(s), n, corte); PONTOS.set(s, cv); return cv;
@@ -76,6 +76,9 @@ function pontosDaPeca(s, parte) {
   const p = pontos(s), n = new Float32Array(s.width * s.height), l = []; for (let i = 0; i < n.length; i++) if (p[i * 4 + 3] >= 128) l.push(n[i] = vivo(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]));
   const corte = Math.max(0.42, l.sort((a, b) => b - a)[Math.min(l.length - 1, Math.floor(l.length * parte))] ?? 9), cv = recorte(s, p, n, corte); PECAS.set(s, cv); return cv;
 }
+// 2.5D: os pontos acesos de uma peça, sem esperar, e a cor do clarão de uma criatura (m, v) ou de um desenho do cenário (nome, s)
+export function pontosAcesos(s, parte) { const p = pontos(s), n = new Float32Array(s.width * s.height), l = []; for (let i = 0; i < n.length; i++) if (p[i * 4 + 3] >= 128) l.push(n[i] = vivo(p[i * 4], p[i * 4 + 1], p[i * 4 + 2])); return recorte(s, p, n, Math.max(0.42, l.sort((a, b) => b - a)[Math.min(l.length - 1, Math.floor(l.length * parte))] ?? 9)); }
+export function corDoHalo(m, v) { const h = typeof m === 'string' ? ACESOS[m] && halo('a:' + m, () => fazHalo(v, 2, ACESOS[m].parte)) : haloDaCriatura(m, v); return h ? h.cor : null; }
 function acenderPeca(c, q, forca, gente) {
   const h = pontosDaPeca(q.s, q.A.parte); if (!h) return; const L = larg(q.s), A = alto(q.s), x = Math.round(q.x - L / 2), y = q.y - A, frente = gente.filter(p => p.y >= q.y && p.y - 30 < q.y && Math.abs(p.x - q.x) < L / 2 + 10);
   if (!frente.length) { c.globalAlpha = forca; c.drawImage(h, x, y, L, A); return; }

@@ -1,5 +1,5 @@
 // Batalha no cliente: lê a escolha do jogador, pede o turno ao motor (engine/combate.js) e anima os eventos que voltam.
-// 1.12: cartões com barras, energia e condições; golpes com ícone, força, energia, efeito e vantagem; histórico; velocidade 1x/2x/3x;
+// 1.12: cartões com barras, energia e condições; golpes com ícone, força, energia, efeito e vantagem; histórico;
 // entradas animadas, golpe supremo com faixa própria e tela de resultados (client/batalha/resultado.js).
 import { J, $, faixa } from '../jogo.js';
 import { ativo, podeUsar, multElemento, vidaAntes, criarBatalha } from '../../engine/combate.js';
@@ -37,18 +37,13 @@ import { iconeDoGolpe, ehSupremo, ICONE_DA_CONDICAO, ICONE_DA_CATEGORIA } from '
 const CONF = 'lumorya-config';
 const lerConf = () => { try { return JSON.parse(localStorage.getItem(CONF) || '{}'); } catch (e) { return {}; } };
 const vibrar = ms => { try { if (lerConf().vibrar !== false && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* sem vibração neste aparelho */ } };
-// ---------- velocidade da batalha: 1x, 2x ou 3x (guardada neste aparelho) ----------
-let VEL = 1;
-export const velBatalha = () => (B ? VEL : 1);
-function porVel(v) { VEL = v === 2 || v === 3 ? v : 1; const b = $('#bVel'); if (b) { b.textContent = VEL + 'x'; b.title = `Velocidade da batalha: ${VEL}x (tecla V)`; } $('#bat').style.setProperty('--vel', VEL); }
-function trocarVel() { porVel(VEL % 3 + 1); try { localStorage.setItem(CONF, JSON.stringify({ ...lerConf(), velBatalha: VEL })); } catch (e) { /* sem armazenamento */ } tocar('clique'); }
-const dorme = ms => new Promise(r => setTimeout(r, ms / VEL));
+const dorme = ms => new Promise(r => setTimeout(r, ms));
 // anima de 0 a 1 em ms. Enquanto a cena está congelada no acerto (FX.pare), o tempo da animação também não anda.
-const anima = (ms, fn) => new Promise(res => { let t = 0, antes = performance.now(); const p = agora => { if (!(FX.pare > 0 && B)) t += (agora - antes) * VEL; antes = agora; const k = Math.min(1, t / ms); fn(k); if (k < 1) requestAnimationFrame(p); else res(); }; requestAnimationFrame(p); });
+const anima = (ms, fn) => new Promise(res => { let t = 0, antes = performance.now(); const p = agora => { if (!(FX.pare > 0 && B)) t += agora - antes; antes = agora; const k = Math.min(1, t / ms); fn(k); if (k < 1) requestAnimationFrame(p); else res(); }; requestAnimationFrame(p); });
 const vai = (o, k, para, ms) => { const de = o[k]; return anima(ms, p => { o[k] = de + (para - de) * p * (2 - p); }); };
 let pular = null;
 // mostra uma frase na pilha de fala (e guarda no histórico); um toque na tela ou Enter passa adiante
-function dizer(txt, ms = 800) { $('#bLog').textContent = txt; if (B) lembrar(txt); return new Promise(res => { const fim = () => { clearTimeout(t); pular = null; res(); }, t = setTimeout(fim, ms / VEL); pular = fim; }); }
+function dizer(txt, ms = 800) { $('#bLog').textContent = txt; if (B) lembrar(txt); return new Promise(res => { const fim = () => { clearTimeout(t); pular = null; res(); }, t = setTimeout(fim, ms); pular = fim; }); }
 export const pularFala = () => { if (pular) pular(); };
 
 let B = null;
@@ -249,12 +244,12 @@ async function surgirLenda(m) {
 }
 // a faixa com o nome de quem chegou (bosses e lendários)
 async function faixaDoNome(titulo, nome, m, cor) {
-  const c = $('#bCorte'), dur = (FX.calmo ? 800 : 1300) / VEL; c.textContent = ''; c.className = FX.calmo ? 'calmo' : ''; c.style.setProperty('--cor', cor); c.style.setProperty('--dur', dur + 'ms');
+  const c = $('#bCorte'), dur = FX.calmo ? 800 : 1300; c.textContent = ''; c.className = FX.calmo ? 'calmo' : ''; c.style.setProperty('--cor', cor); c.style.setProperty('--dur', dur + 'ms');
   const fx = el('div', 'fx'), tx = el('div', 'tx'); tx.append(el('span', '', titulo), el('b', '', nome)); fx.append(retrato(m, 64), tx); c.append(fx); c.hidden = false; await new Promise(r => setTimeout(r, dur)); c.hidden = true; c.textContent = '';
 }
 // faixa do golpe supremo: a cena escurece e o nome do golpe atravessa a tela
 async function corteSupremo(m, h, id) {
-  const ic = iconeDoGolpe(id), c = $('#bCorte'), dur = (FX.calmo ? 700 : 1150) / VEL; c.textContent = ''; c.className = FX.calmo ? 'calmo' : '';
+  const ic = iconeDoGolpe(id), c = $('#bCorte'), dur = FX.calmo ? 700 : 1150; c.textContent = ''; c.className = FX.calmo ? 'calmo' : '';
   c.style.setProperty('--cor', ic.cor); c.style.setProperty('--dur', dur + 'ms');
   const fx = el('div', 'fx'), tx = el('div', 'tx'); tx.append(el('span', '', 'Golpe supremo'), el('b', '', h.nome)); fx.append(retrato(m, 64, { espelha: true }), tx, elIcone(ic.nome, '#fff4dc', '', 2)); c.append(fx); c.hidden = false;
   FX.escuroAlvo = 0.55; tocar('rugido', { vol: 0.8 }); tocar('conquista', { em: 0.15, vol: 0.7 }); grito(m.sp, m.est, { tom: 0.7 });
@@ -358,7 +353,7 @@ async function animar(ev) {
 const pedir = async (metodo, args) => { const r = await J.pedir(metodo, args); if (B && J.ses.b) B.s = J.ses.b.s; else if (B && r.fim && r.fim.s) B.s = r.fim.s; return r; };
 function montar(o) {
   B = { ocupado: true, n: ++batalhas, hist: [], turnoN: 0, dica: 0, hora: J.hora ?? horaDoJogo(), ...o };   // hora: a luz da cena é a do mapa quando a batalha começou
-  resetCena(); cenario(B.regiao || 'campo'); porVel(lerConf().velBatalha); J.modo = 'batalha'; $('#bat').hidden = false; if (J.ajustar) J.ajustar(); $('#hud').hidden = true; $('#faixa').hidden = true; J.faixaT = 0; fecharHistorico(); $('#bCorte').hidden = true;
+  resetCena(); cenario(B.regiao || 'campo'); J.modo = 'batalha'; $('#bat').hidden = false; if (J.ajustar) J.ajustar(); $('#hud').hidden = true; $('#faixa').hidden = true; J.faixaT = 0; fecharHistorico(); $('#bCorte').hidden = true;
   $('#bLog').textContent = ''; dica(); sinais(); telas(); menu(false);
 }
 const abrirCena = async r => { await abrirPintura(r.b.regiao); return cortina(() => { const b = r.b; montar({ s: J.ses.b ? J.ses.b.s : b.s, nome: b.nome, chefeSelvagem: b.chefeSelvagem, lendario: b.lendario || null, regiao: b.regiao, tutorial: b.tutorial || null }); }); };
@@ -391,7 +386,7 @@ export async function iniciarDesafio(metodo, args = [], quem = null) {
   const r = await pedir(metodo, args); if (!r.ok) { await painel('Agora não', [r.motivo]); return null; }
   if (r.b && r.b.s && r.b.s.tipo === 'selvagem') return iniciarBatalha(null, r);   // o tutorial da captura abre um selvagem
   tocar('encontro'); await abrirCena(r); B.fica = metodo === 'desafiarFarol'; B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : metodo === 'enfrentarCelestial' ? 'lendario' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
-  if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500 / VEL); if (!B) return null; }
+  if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500); if (!B) return null; }
   const astro = metodo === 'enfrentarCelestial';
   await dizer(astro ? `${B.nome} abre os olhos.` : B.chefeSelvagem ? `${B.nome} bloqueia o caminho!` : `${B.nome} quer batalhar!`, 800);
   if (B.chefeSelvagem) { await surgir(true); await faixaDoNome(astro ? 'Celestial' : 'Chefe', B.nome, ativo(B.s, 1), astro ? '#8a5cc0' : '#e2553d'); if (!B) return null; grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
@@ -450,7 +445,7 @@ async function turno(a) {
     $('#bLog').textContent = `Você aponta a Lumbra com a ${CAIXAS[tipo].nome}...`; lembrar($('#bLog').textContent); FX.escuroAlvo = 0.3; await apontar(k, P, anima, A, camera, tocar);
     // a tensão: a cada puxão o som fica mais agudo, ela chega mais perto e a cena escurece um pouco mais
     // a primeira captura de cada espécie passa no tempo certo, sem acelerar; nas repetidas a espera é menor e um toque na fala pula
-    const pausa = ms => repetida ? new Promise(res => { const fim = () => { clearTimeout(t); pular = null; res(); }, t = setTimeout(fim, ms * 0.6 / VEL); pular = fim; }) : new Promise(res => setTimeout(res, ms));
+    const pausa = ms => repetida ? new Promise(res => { const fim = () => { clearTimeout(t); pular = null; res(); }, t = setTimeout(fim, ms * 0.6); pular = fim; }) : new Promise(res => setTimeout(res, ms));
     for (let i = 0; i < Math.max(1, r.captura.tremidas); i++) { const ten = tensaoDaCaixa(i); FX.escuroAlvo = ten.escuro; tocar('lanterna_puxa', { tom: ten.tom, fixo: true }); camera(0.1 + 0.05 * (i + 1), P.ini.x, P.ini.y - 18); await puxao(k, P, anima, A, i); estouro(P.ini.x, P.ini.y - 24, cor[1], 4 + i * 3, 34); await pausa(150 + i * 50); }
     camera(0);
     if (r.captura.ok) {
@@ -477,7 +472,7 @@ async function fim(f) {
   // a evolução não acelera com a velocidade da batalha: é um momento do jogo
   const evos = f.resumo && f.resumo.evolucoes && f.resumo.evolucoes.length ? f.resumo.evolucoes : null;
   if (evos) for (const e of evos) { await cenaDeEvolucao(e); if (!B) return; }   // silhueta, partículas do elemento, clarão, comparação de atributos e registro na coleção
-  else for (const e of f.xp) if (e.t === 'evoluiu') { A.evo = { sp: e.sp, de: e.est - 1, para: e.est, shiny: e.shiny, t: 0 }; tocar('evolucao', { fixo: true }); await dizer(`O quê? ${e.de} está evoluindo!`, 2500 * VEL); await dizer(`${e.de} evoluiu para ${e.para}!`, 1800 * VEL); grito(e.sp, e.est); A.evo = null; if (!B) return; }
+  else for (const e of f.xp) if (e.t === 'evoluiu') { A.evo = { sp: e.sp, de: e.est - 1, para: e.est, shiny: e.shiny, t: 0 }; tocar('evolucao', { fixo: true }); await dizer(`O quê? ${e.de} está evoluindo!`, 2500); await dizer(`${e.de} evoluiu para ${e.para}!`, 1800); grito(e.sp, e.est); A.evo = null; if (!B) return; }
   const tipo = f.tipo;
   if (tipo === 'vitoria') { tocar('vitoria', { fixo: true }); B.musica = 'vitoria'; } else if (tipo === 'derrota') tocar('derrota', { fixo: true });
   const quer = (tipo !== 'fuga') && (tipo !== 'desistiu' || f.amistoso) ? await mostrarResultado(f) : null;
@@ -560,7 +555,7 @@ export async function cenaDaCaca(c, segue = false) {
 }
 
 // ---------- teclado ----------
-// Na batalha: 1 a 4 = golpes · C Lumbra · G conter · I item · T trocar · F fugir · H histórico · V velocidade · Enter ou Espaço passa a fala.
+// Na batalha: 1 a 4 = golpes · C Lumbra · G conter · I item · T trocar · F fugir · H histórico · Enter ou Espaço passa a fala.
 // Com uma lista aberta: 1 a 9 escolhe, Esc volta, Enter confirma. Devolve true se a tecla foi usada.
 export function teclaBatalha(e) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, P = $('#painel');
@@ -573,7 +568,6 @@ export function teclaBatalha(e) {
   if (!B) return false;
   if (!$('#bHist').hidden) { if (k === 'Escape' || k === 'h' || k === 'Enter') { fecharHistorico(); return true; } return false; }
   if (k === 'h') { abrirHistorico(); return true; }
-  if (k === 'v') { trocarVel(); return true; }
   if (k === 'Enter' || k === ' ') { pularFala(); return true; }
   if (B.ocupado) return false;
   const M = $('#bMenu'), b = /^[1-4]$/.test(k) ? M.querySelectorAll('.hab')[k - 1] : M.querySelector(`.acao[data-tecla="${k}"]`);
@@ -581,6 +575,6 @@ export function teclaBatalha(e) {
   return false;
 }
 export function iniciarTelaDeBatalha() {
-  $('#bVel').onclick = trocarVel; $('#bHistBt').onclick = abrirHistorico; $('#bHist').onclick = e => { if (e.target.id === 'bHist' || e.target.closest('button')) fecharHistorico(); };
-  porVel(lerConf().velBatalha);
+  $('#bHistBt').onclick = abrirHistorico; $('#bHist').onclick = e => { if (e.target.id === 'bHist' || e.target.closest('button')) fecharHistorico(); };
+ 
 }

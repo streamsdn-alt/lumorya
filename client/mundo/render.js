@@ -13,7 +13,7 @@ import { REGIOES } from '../../content/regioes.js';
 import { estaLa } from '../../content/desafios.js';
 import { ARENAS } from '../pinturas-dados.js';
 // água doce com terra a um ou dois tiles, mas não encostada
-const naBeira = (m, x, y) => { let perto = false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const n = CHAO[m.chao[(y + b) * m.w + x + a]]; if (n === 'agua') continue; if (Math.abs(a) < 2 && Math.abs(b) < 2 || n === 'mar' || n === 'ponte') return false; perto = true; } return perto; };
+export const naBeira = (m, x, y) => { let perto = false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const n = CHAO[m.chao[(y + b) * m.w + x + a]]; if (n === 'agua') continue; if (Math.abs(a) < 2 && Math.abs(b) < 2 || n === 'mar' || n === 'ponte') return false; perto = true; } return perto; };
 // cam: { x, y } canto superior esquerdo em pixels do mundo · vw, vh: tamanho lógico da vista · ents: [{ x, y, desenha(ctx) }]
 // vida (opcional, client/mundo/rastros.js): moitas que entram na fila de profundidade, pegadas e reflexos logo acima do chão
 export function desenharMundo(c, m, tiles, cam, vw, vh, tempo, ents = [], vida = null, hora = 0.5) {
@@ -56,7 +56,7 @@ export function desenharMundo(c, m, tiles, cam, vw, vh, tempo, ents = [], vida =
 
 // 2.0: a arena do campeão é uma pintura no chão (client/pinturas-dados.js), com as beiras desfeitas no terreno em volta
 const PINTURA = {};
-function pintarArena(c, m, ox, oy, vw, vh) {
+export function pintarArena(c, m, ox, oy, vw, vh) {
   const A = m.arena, L = A.lado * 16, x = A.x * 16 + ox, y = A.y * 16 + oy; if (x > vw || y > vh || x + L < 0 || y + L < 0) return;
   const p = abrirArena(m); if (p.cv) c.drawImage(p.cv, x, y, L, L);
   for (const [X, Y, a, b] of A.pontes) for (let v = Y; v < Y + b; v++) for (let u = X; u < X + a; u++) if (u * 16 + ox > -16 && u * 16 + ox < vw) c.drawImage(TILES.cv, 0, TILES.pos.ponte * 16, 16, 16, u * 16 + ox, v * 16 + oy, 16, 16);
@@ -86,14 +86,14 @@ export function entidadesFixas(m, S, tempo, o = {}) {
     if (V && (e.x + e.w < V[0] || e.x > V[2] || e.y + e.h < V[1] || e.y > V[3])) continue;
     if (e.tipo === 'vagalume' && o.semBarco) continue; const d = desenhoDe(m, S, e, o); if (!d) continue;
     const { s, bx, by } = lugar(e, d, tempo), pe = (e.y + e.h) * T;
-    if (d.sombra) out.push({ y: -1e9, desenha: (c, ox, oy) => {   // sombra no chão: a luz vem de cima e da esquerda
+    if (d.sombra) out.push({ y: -1e9, so2d: true, desenha: (c, ox, oy) => {   // sombra no chão: a luz vem de cima e da esquerda
       const L = sol(o.hora ?? 0.5), n = Math.round(Math.abs(L.dx) * 20) + 4, sobra = Math.min(34, alto(s) * 0.42), W = Math.round(larg(s)); c.fillStyle = `rgba(24,14,48,${L.forca})`; c.fillRect(bx + ox + 3, pe + oy - 1, W - 6, 5);
       for (let k = 0; k < n; k++) { const x = L.dx >= 0 ? bx + ox + W - 4 + k : bx + ox + 3 - k, a = Math.round(sobra * (1 - k / n)); c.fillRect(x, pe + oy + 3 - a - Math.round(k * 0.25), 1, a); }
     } });
-    if (d.luz) out.push({ y: 1e8, desenha: (c, ox, oy) => { const [lx, ly, r] = d.luz, x = bx + ox + lx, y = by + oy + ly, b = c.createRadialGradient(x, y, 1, x, y, r); b.addColorStop(0, 'rgba(255,214,130,.30)'); b.addColorStop(1, 'rgba(255,190,90,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = b; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); } });   // abajur, lareira: um clarão morno
-    out.push({ y: d.chao ? -1e8 + pe : d.fundo ? e.y * T : pe - 2, desenha: (c, ox, oy) => {
+    if (d.luz) out.push({ y: 1e8, so2d: true, desenha: (c, ox, oy) => { const [lx, ly, r] = d.luz, x = bx + ox + lx, y = by + oy + ly, b = c.createRadialGradient(x, y, 1, x, y, r); b.addColorStop(0, 'rgba(255,214,130,.30)'); b.addColorStop(1, 'rgba(255,190,90,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = b; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); } });   // abajur, lareira: um clarão morno
+    out.push({ y: d.chao ? -1e8 + pe : d.fundo ? e.y * T : pe - 2, est: { e, d, bx, by, pe: d.fundo ? e.y * T + 2 : pe, parede: e.parede }, desenha: (c, ox, oy) => {
       // atrás de um marco grande, ele fica meio transparente: ninguém some lá atrás
-      const some = e.marco && o.eu && o.eu.x > bx + 6 && o.eu.x < bx + larg(s) - 6 && o.eu.y > by + 14 && o.eu.y < pe - 2; if (some) c.globalAlpha = 0.5; if (d.atras) d.atras(c, bx + ox, by + oy, tempo); pinta(c, s, bx + ox, by + oy); if (some) c.globalAlpha = 1;
+      const some = e.marco && o.eu && o.eu.x > bx + 6 && o.eu.x < bx + larg(s) - 6 && o.eu.y > by + 14 && o.eu.y < pe - 2; if (some && !c.pe) c.globalAlpha = 0.5; if (d.atras) d.atras(c, bx + ox, by + oy, tempo); pinta(c, s, bx + ox, by + oy); if (some) c.globalAlpha = 1;
       if (d.ambiente && !o.leve) AMBIENTE[d.ambiente](c, bx + ox + (d.eixo ?? larg(s) / 2), pe + oy - (d.sobe || 0), larg(s), alto(s), tempo, e.x);
       if (d.porta && !d.semVao && o.aberta === e.id) { const [px, py, pw, ph] = d.porta; c.fillStyle = '#1b1226'; c.fillRect(bx + ox + px, by + oy + py, pw, ph); c.fillStyle = '#7a5236'; c.fillRect(bx + ox + px, by + oy + py, 2, ph); }   // porta aberta: o vão escuro e a folha de lado
       if (d.fumaca) for (let k = 0; k < 4; k++) {   // fumaça da chaminé: bolinhas que sobem, abrem e somem
@@ -126,6 +126,17 @@ export function casasNaTela(m, S, cam, vw, vh, tempo) {
 // Janelas e lampiões acesos à noite: desenhados depois do escuro, somando luz (quem passa na frente fica iluminado, não tapado).
 const DIR_ACAO = { prateleira: 3, cuida: 2, anota: 0 };
 const acesoDe = (S, e) => { const d = e.fora ? (e.acesa ? casaPintada(e.fora) : null) : S.constr[e.tipo]; return d && d.janelas ? d : null; };   // 1.22: na rua, a casa só fica de luz acesa com o dono jogando
+// tudo que acende: [x, y, raio, cor, pé]. O pé (a linha do chão) é o que o 2.5D usa para pôr a luz no lugar · vis: [x0, y0, x1, y1] em tiles
+export function fontesDeLuz(m, S, tempo, vis) {
+  const L = luzesDosPrismas(m).map(p => [...p, p[1] + 22]);
+  for (const e of m.estruturas) {
+    const d = acesoDe(S, e), k = S.constr[e.tipo], pe = (e.y + e.h) * T; if (!d && !(k && k.clarao)) continue; const { bx, by } = lugar(e, d || k, tempo);
+    if (d) { d.janelas.forEach(([x, y, w, h]) => L.push([bx + x + w / 2, by + y + h / 2 + 3, e.tipo.startsWith('poste') ? 44 : 18, e.tipo.startsWith('poste_violeta') ? '200,150,255' : '255,186,92', pe + 8])); if (d.porta && !d.janelas.some(q => q[4])) L.push([bx + d.porta[0] + d.porta[2] / 2, by + d.porta[1] + d.porta[3], 24, '255,186,92', pe + 8]); }
+    if (k && k.clarao) { const [x, y, r, cor] = k.clarao; L.push([bx + x, by + y, r, cor, pe]); }   // 1.25: a lava ilumina a noite
+  }
+  if (!m.sala) for (let y = Math.max(0, Math.floor(vis[1])); y <= Math.min(m.h - 1, vis[3]); y++) for (let x = Math.max(0, Math.floor(vis[0])); x <= Math.min(m.w - 1, vis[2]); x++) if ((x + y * 2) % 4 === 0 && CHAO[m.chao[y * m.w + x]] === 'lava') L.push([x * T + 8, y * T + 8, 26, '255,120,50', y * T + 8]);
+  return L;
+}
 export function luzes(c, m, S, cam, noite, tempo) {
   if (noite <= 0.05) return; const ox = -Math.round(cam.x), oy = -Math.round(cam.y);
   c.save(); c.globalCompositeOperation = 'lighter';
@@ -134,8 +145,5 @@ export function luzes(c, m, S, cam, noite, tempo) {
     for (const [x, y, w, h] of d.janelas) { c.fillStyle = `rgba(255,196,96,${(0.62 * noite * pisca).toFixed(3)})`; c.fillRect(bx + ox + x, by + oy + y, w, h); }
   }
   c.restore();
-  const L = luzesDosPrismas(m).slice(); for (const e of m.estruturas) { const d = acesoDe(S, e); if (!d) continue; const { bx, by } = lugar(e, d, tempo); d.janelas.forEach(([x, y, w, h], k) => L.push([bx + x + w / 2, by + y + h / 2 + 3, e.tipo.startsWith('poste') ? 44 : 18, e.tipo.startsWith('poste_violeta') ? '200,150,255' : '255,186,92'])); if (d.porta && d.janelas && !d.janelas.some(q => q[4])) L.push([bx + d.porta[0] + d.porta[2] / 2, by + d.porta[1] + d.porta[3], 24, '255,186,92']); }
-  for (const e of m.estruturas) { const d = S.constr[e.tipo]; if (d && d.clarao) { const { bx, by } = lugar(e, d, tempo), [x, y, r, cor] = d.clarao; L.push([bx + x, by + y, r, cor]); } }   // 1.25: a lava ilumina a noite
-  if (!m.sala) for (let y = Math.max(0, Math.floor(cam.y / T)); y <= Math.min(m.h - 1, Math.floor(cam.y / T) + 40); y++) for (let x = Math.max(0, Math.floor(cam.x / T)); x <= Math.min(m.w - 1, Math.floor(cam.x / T) + 40); x++) if ((x + y * 2) % 4 === 0 && CHAO[m.chao[y * m.w + x]] === 'lava') L.push([x * T + 8, y * T + 8, 26, '255,120,50']);
-  acender(c, L, cam, noite * 0.8);
+  const X = cam.x / T, Y = cam.y / T; acender(c, fontesDeLuz(m, S, tempo, [X, Y, X + 40, Y + 40]), cam, noite * 0.8);
 }

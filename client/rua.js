@@ -57,7 +57,7 @@ function placas() {
   for (const [id, s] of nomes) if (!casas.some(c => c.id === id)) { s.remove(); nomes.delete(id); }
   const px = innerWidth / J.vw, py = innerHeight / J.vh;
   for (const c of casas) {
-    let s = nomes.get(c.id); if (!s) { s = el('span', 'placa'); s.append(el('i'), el('b')); cx.append(s); nomes.set(c.id, s); } const e = J.mundo.estruturas.find(q => q.dono === c.id), x = (e.x + e.w / 2) * T - J.cam.x, y = (e.y + e.h) * T - alto(casaPintada(c.fora).q[0]) - J.cam.y, nome = c.eu ? 'Minha casa' : c.nome;
+    let s = nomes.get(c.id); if (!s) { s = el('span', 'placa'); s.append(el('i'), el('b')); cx.append(s); nomes.set(c.id, s); } const e = J.mundo.estruturas.find(q => q.dono === c.id), { x, y } = J.naTela((e.x + e.w / 2) * T, (e.y + e.h) * T, alto(casaPintada(c.fora).q[0]) + 4), nome = c.eu ? 'Minha casa' : c.nome;
     if (s.lastChild.textContent !== nome) s.lastChild.textContent = nome; s.classList.toggle('on', !!c.online); s.hidden = x < -60 || x > J.vw + 60 || y < 0 || y > J.vh; s.style.transform = `translate(${Math.round(x * px)}px,${Math.round(y * py)}px) translate(-50%,-100%)`;
   }
 }

@@ -46,7 +46,7 @@ export async function abrirJogo({ largura = 390, altura = 844, porta = 8799, env
     async toque(x, y) { await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(x), y: Math.round(y) }] }); await dorme(40); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); },
     async tecla(key, baixo) { await cdp('Input.dispatchKeyEvent', { type: baixo ? 'keyDown' : 'keyUp', key, code: key, windowsVirtualKeyCode: { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 }[key] || 0 }); },
     // onde um ponto do mapa (em pixels do jogo) aparece na tela
-    async naTela(wx, wy) { return J.avaliar(`const r = document.querySelector('#tela').getBoundingClientRect(); return [r.left + (${wx} - Math.round(__BW.cam.x)) / __BW.vw * r.width, r.top + (${wy} - Math.round(__BW.cam.y)) / __BW.vh * r.height];`); },
+    async naTela(wx, wy) { return J.avaliar(`const r = document.querySelector('#tela').getBoundingClientRect(), p = __BW.naTela(${wx}, ${wy}); return [r.left + p.x / __BW.vw * r.width, r.top + p.y / __BW.vh * r.height];`); },
     // toca num morador, num móvel ou numa porta do mapa atual, pelo id
     async tocarEm(id) {
       const [wx, wy] = await J.avaliar(`const m = __BW.mundo, n = m.npcs.find(q => q.id === '${id}'), u = m.usos.find(q => q.id === '${id}'), p = m.portas.find(q => q.sala === '${id}'); if ('${id}' === 'saida') return [(m.saida[0] + 0.5) * 16, m.saida[1] * 16 + 8]; if (n) return [n.x * 16, n.y * 16 - 12]; if (u) return [(u.alvo[0] + (u.alvo[2] || 1) / 2) * 16, u.alvo[1] * 16 + 4]; return [p.x * 16, p.y * 16 - 9];`);

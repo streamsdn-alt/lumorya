@@ -1,0 +1,65 @@
+// Quem é quem no cenário: para cada construção, móvel e objeto do mapa, a forma 3D que ele ganha.
+import { THREE, tex, veste } from './base.js';
+import { corta, mat, cheio, acesa, casa, CASAS3, redondo, grosso, folha, painel, sombras, bloco, feita, noite } from './volumes.js';
+import { ACESOS } from '../../content/luz.js';
+import { CAMERA } from '../../content/cena.js';
+import { pontosAcesos } from '../mundo/brilho.js';
+import { larg } from '../mundo/arte.js';
+import { neveDoTelhado } from '../mundo/natal.js';
+const U = 32, E = CAMERA.emPe, dens = s => s.lw ? s.width / s.lw : 1;
+// o que gira em volta do próprio eixo; o resto que é alto e aberto (palmeira, bambu, galho seco) vira folhas cruzadas
+const FINO = /coqueir|bambu|_seca|carvao|queimada|galhos|mangue$|manguinho|arvore_breu|costelas|canoa|tabuas|vagonete|gato|boneco|ancora|cacto|engrenagem|estatua|lanterna|telesc|trono|arco|placa|cristal|gelinhos|sucata|pneus|b_sucata|taboa|coluna_caida|tronco/;
+const COPA = /arvore|arvoreta|macieira|carvalho|cipreste|salgueiro|pinheir|chorao|moita|arbusto|b_musgo|vaso_bola/, PEDRA = /pedra|rocha|pico|basalto|obsidiana|toco|tronco|coluna|obelisco|minerio|b_|vulcaozinho|estalagmite|arenito|paredao|blocos|tijolos|recife|monte|barril|runa/;
+const VENTO = { copa: 0.0035, fino: 0.004, baixo: 0.05 };
+function materialDe(nome, s, vento) {
+  const A = ACESOS[nome], o = {}; if (A) { const h = pontosAcesos(s, A.parte); if (h) { o.emissiveMap = tex(h); o.emissive = '#ffffff'; o.emissiveIntensity = 0.2; } }
+  return [o, mt => { if (A && o.emissiveMap) { mt.userData.forca = 1.5 * (A.forca || 1); mt.userData.base = 0.25; noite.push(mt); } return mt; }, vento];
+}
+// ---------- objetos do mapa: uma forma por desenho, repetida em lote ----------
+const FORMAS = new Map();
+export function formaDe(nome, s) {
+  let f = FORMAS.get(nome); if (f) return f; const W = s.width, H = s.height, d = dens(s), copa = COPA.test(nome) && !FINO.test(nome), pedra = !copa && PEDRA.test(nome) && !FINO.test(nome), alto = H / d >= 18;
+  if (nome === 'bloco') f = { g: new THREE.BoxGeometry(2.02, 1.5, 1).translate(0, 0.75, 0), m: feita('pedras', 128, 58, '#9aa0b4') };
+  else if (copa || pedra) {
+    const [o, fim] = materialDe(nome, s), pele = cheio(s); const largo = W / H, g = redondo(s, { dens: d * 16, base: copa ? 0 : 0.14, folha: copa ? (/moita|arbusto|b_musgo|bola/.test(nome) ? 1 : 0.74) : 0, passo: Math.max(2, Math.round(H / 18)), anel: 14, chato: largo > 1.25 ? 0.62 : 0.86 });
+    f = { g, m: fim(veste(new THREE.MeshLambertMaterial({ map: tex(pele), ...o }), { pe: true, vento: copa ? VENTO.copa : 0 })), raio: W / d / 32 };
+  } else {
+    const [o, fim] = materialDe(nome, s), g = folha(s, d * 16); f = { g, m: fim(veste(new THREE.MeshLambertMaterial({ map: tex(s), alphaTest: 0.5, side: THREE.DoubleSide, ...o }), { vento: alto ? VENTO.fino * 0.7 : VENTO.baixo })), baixo: !alto };
+    if (alto) { const k = g.clone(); f.g = juntar(g, k.translate(0, 0, -0.07), g.clone().translate(0, 0, -0.14)); }
+  }
+  f.alto = H / d / 16 * E; f.larg = W / d / 32; f.aceso = ACESOS[nome]; FORMAS.set(nome, f); return f;
+}
+function juntar(...gs) { const pos = [], uv = [], no = [], idx = []; let n = 0; for (const g of gs) { pos.push(...g.attributes.position.array); uv.push(...g.attributes.uv.array); no.push(...g.attributes.normal.array); idx.push(...Array.from(g.index.array, i => i + n)); n += g.attributes.position.count; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setIndex(idx); return g; }
+
+// ---------- construções ----------
+const malha = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
+const REDONDAS = { farol: 1.9, torre_azul: 0.8, torre_vermelha: 0.8 };
+export function construcao(e, d, natal) {
+  let s = d.q[0]; const tipo = e.tipo, D = dens(s); if (natal && d.telhado) { const n = neveDoTelhado(tipo, d), c = corta(s, 0, 0, s.width, s.height); c.getContext('2d').drawImage(n, 0, 0); s = Object.assign(c, { lw: s.lw, lh: s.lh }); }
+  const g = new THREE.Group(), dx = d.eixo != null ? (s.width / D / 2 - d.eixo) / 16 : 0;
+  if (CASAS3[tipo]) g.add(casa(tipo, { ...d, q: [s] }));
+  else if (e.fora) g.add(casa(e.fora.tam ? 'casona' : 'casinha', { ...d, q: [s] }));
+  else if (REDONDAS[tipo]) {
+    const jan = tipo === 'farol' ? [[20, 20, 25, 18]] : [[13, 17, 5, 7]], pele = cheio(s), mt = veste(new THREE.MeshLambertMaterial({ map: tex(pele), emissiveMap: acesa(pele, jan), emissive: '#ffffff', emissiveIntensity: 0 }), { pe: true }); noite.push(mt); if (tipo === 'farol') mt.userData.forca = 2.4;
+    const o = malha(redondo(s, { frontal: true, base: 0.1, passo: 2, anel: 28, eixo: tipo === 'farol' ? 64 : undefined }), mt); o.position.z = -REDONDAS[tipo]; g.add(o);
+  } else if (/^(poste|lanterna$|jardim_lanterna)/.test(tipo)) {
+    const mt = mat(s, { emissiveMap: acesa(s, d.janelas || [], 0, 0, s.width, s.height, D), emissive: '#ffffff', emissiveIntensity: 0 }); mt.userData.forca = 2.2; noite.push(mt); const w = s.width / D / 16, h = s.height / D / 16 * E; for (let k = 0; k < 4; k++) { const p = painel([[-w / 2, h, 0], [w / 2, h, 0], [w / 2, 0, 0], [-w / 2, 0, 0]], mt); p.position.set(dx, 0, -0.2 - k * 0.05); g.add(p); }
+  } else if (tipo === 'banco' && D === 2 && s.width > 40) {
+    const w = s.width / U, H = s.height, k = E / U, q = (a, b) => mat(corta(s, 0, Math.round(H * a), s.width, Math.round(H * b))), y = 0.5, z = -0.35; g.add(painel([[-w / 2, y + 15 * k, z - 0.05], [w / 2, y + 15 * k, z - 0.05], [w / 2, y, z], [-w / 2, y, z]], q(0, 0.4)), painel([[-w / 2, y, z], [w / 2, y, z], [w / 2, y - 0.04, z + 0.5], [-w / 2, y - 0.04, z + 0.5]], q(0.34, 0.26)), painel([[-w / 2, y, z + 0.5], [w / 2, y, z + 0.5], [w / 2, 0, z + 0.5], [-w / 2, 0, z + 0.5]], q(0.58, 0.42)));
+  } else if (d.q.length > 1 || d.fundo || d.chao || d.atras || d.frente) return null;                 // o que se mexe continua desenhado quadro a quadro
+  else if ((COPA.test(tipo) || /^(vaso|pote|barril|coluna_b|obelisco|poco|estalagmite|braseiro|moita)/.test(tipo)) && !FINO.test(tipo)) { const f = formaDe(tipo, s), o = malha(f.g, f.m); o.position.set(dx, 0, -Math.min(0.9, f.larg * 0.7)); g.add(o); }
+  else {
+    const L = s.width / D / 16, fundo = tipo.startsWith('g_') ? 0.9 : /^vitral|cristal_vitral/.test(tipo) ? 1.4 : Math.min(0.55, 0.14 + L * 0.08), A = ACESOS[tipo], o = grosso(s, fundo, D * 16); o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o);
+    if (A || (d.janelas || []).length) { const h = A ? pontosAcesos(s, A.parte) : null, m = o.children[0].material; m.emissiveMap = h ? tex(h) : acesa(s, d.janelas, 0, 0, s.width, s.height, D); m.emissive.set('#fff'); m.emissiveIntensity = 0; m.userData.forca = A ? 1.6 : 1.1; m.userData.base = A ? 0.3 : 0; noite.push(m); }
+  }
+  g.position.set(e.x + e.w / 2, 0, e.y + e.h + (e.parede ? 0.62 : 0)); sombras(g); g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); return g;
+}
+export function solta(g) { g.traverse(o => { if (!o.isMesh) return; const m = o.material; for (const q of Array.isArray(m) ? m : [m]) { const i = noite.indexOf(q); if (i >= 0 && !q.userData.fica) noite.splice(i, 1); } }); }
+// ---------- as paredes de uma sala ----------
+export function paredes(m, tiles, nomeDe) {
+  const g = new THREE.Group(), T = 16, faixa = (y0, n, x0, x1) => { const c = document.createElement('canvas'); c.width = (x1 - x0) * T; c.height = n * T; const k = c.getContext('2d'); for (let y = 0; y < n; y++) for (let x = x0; x < x1; x++) k.drawImage(tiles.cv, 0, tiles.pos[nomeDe(x, y0 + y)] * T, T, T, (x - x0) * T, y * T, T, T); return c; };
+  const alto = 2 * E, w = m.w - 2; g.add(painel([[1, alto, 2], [1 + w, alto, 2], [1 + w, 0, 2], [1, 0, 2]], mat(faixa(0, 2, 1, m.w - 1), {}, { pe: true })));
+  const muro = feita('tabuas', 64, 32, '#5d4436'), tampa = new THREE.MeshLambertMaterial({ color: '#3b2740' }), cx = (x, z, a, b, h) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, h, b), [muro, muro, tampa, tampa, muro, muro]); o.position.set(x + a / 2, h / 2, z + b / 2); g.add(o); };
+  cx(0.7, 1.7, m.w - 1.4, 0.3, alto + 0.12); cx(0.7, 2, 0.3, m.h - 3, 1.1); cx(m.w - 1, 2, 0.3, m.h - 3, 1.1); const p = m.saida ? m.saida[0] : -1; if (p > 0) { cx(0.7, m.h - 1, p - 0.7, 0.3, 0.32); cx(p + 1, m.h - 1, m.w - 1.7 - p, 0.3, 0.32); } else cx(0.7, m.h - 1, m.w - 1.4, 0.3, 0.32);
+  return sombras(g);
+}
