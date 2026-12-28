@@ -10,8 +10,13 @@ export const tex = (cv, o = {}) => { const t = new THREE.CanvasTexture(cv); t.ma
 // Uma imagem pequena, vista de cima, com toda a luz dos lampiões, janelas, cristais e criaturas (cor) e a sombra de contato no pé das coisas (alfa).
 // Todo material do mundo lê essa imagem, então o número de luzes não pesa.
 const LM = { lado: 512, tam: 56, alvo: null, cena: null, cam: null, malha: null, n: 0, max: 700 };
-export const uLuz = { luzMapa: { value: null }, luzCanto: { value: new THREE.Vector2() }, luzTam: { value: LM.tam }, luzForca: { value: 1 }, relogio: P.tempo, foco: { value: new THREE.Vector4(0, 0, 7, 0.2) } };
+export const uLuz = { luzMapa: { value: null }, luzCanto: { value: new THREE.Vector2() }, luzTam: { value: LM.tam }, luzForca: { value: 1 }, relogio: P.tempo, foco: { value: new THREE.Vector4(0, 0, 7, 0.2) }, nuvemMapa: { value: null }, nuvem: { value: 0 } };
+function mapaDeNuvens() {   // manchas suaves que se repetem sem emenda
+  const n = 64, d = new Uint8Array(n * n), g = 8, r = Array.from({ length: g * g * 2 }, (_, i) => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5; return s - Math.floor(s); }), v = (x, y, e, o) => { const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, u = a * a * (3 - 2 * a), w = b * b * (3 - 2 * b), q = (i, j) => r[((Y + j) % e + e) % e * g + ((X + i) % e + e) % e + o]; return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - w) + (q(0, 1) * (1 - u) + q(1, 1) * u) * w; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = Math.round(255 * (0.68 * v(x / 16, y / 16, 4, 0) + 0.32 * v(x / 8, y / 8, 8, g * g))); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; uLuz.nuvemMapa.value = t;
+}
 function abrirMapaDeLuz() {
+  mapaDeNuvens();
   LM.alvo = new THREE.WebGLRenderTarget(LM.lado, LM.lado, { type: THREE.HalfFloatType, depthBuffer: false }); uLuz.luzMapa.value = LM.alvo.texture; LM.cena = new THREE.Scene(); LM.cam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   LM.lugar = new THREE.InstancedBufferAttribute(new Float32Array(LM.max * 4), 4); LM.cor = new THREE.InstancedBufferAttribute(new Float32Array(LM.max * 4), 4); LM.lugar.setUsage(THREE.DynamicDrawUsage); LM.cor.setUsage(THREE.DynamicDrawUsage); g.setAttribute('lugar', LM.lugar); g.setAttribute('tinta', LM.cor);
@@ -33,10 +38,10 @@ export function veste(mt, o = {}) {
     Object.assign(s.uniforms, uLuz, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform float relogio;' + (o.vCabeca || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vCorpo || '') + (o.vento ? `{ vec3 pe=vec3(0.); \n#ifdef USE_INSTANCING\n pe=instanceMatrix[3].xyz;\n#endif\n float ha=max(0.,position.y); transformed.x+=sin(relogio*1.7+pe.x*.9+pe.z*.6)*${o.vento.toFixed(4)}*ha*ha; }` : ''))
       .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q=instanceMatrix*q;\n#endif\n vMundo=(modelMatrix*q).xyz; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform sampler2D luzMapa; uniform vec2 luzCanto; uniform float luzTam; uniform float luzForca; uniform float relogio; uniform vec4 foco;' + (o.fCabeca || ''));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform sampler2D luzMapa; uniform vec2 luzCanto; uniform float luzTam; uniform float luzForca; uniform float relogio; uniform vec4 foco; uniform sampler2D nuvemMapa; uniform float nuvem;' + (o.fCabeca || ''));
     if (o.fMapa) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', o.fMapa);
-    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec2 uvL=(vMundo.xz-luzCanto)/luzTam; vec4 L=texture2D(luzMapa,uvL); float dentro=step(0.,uvL.x)*step(uvL.x,1.)*step(0.,uvL.y)*step(uvL.y,1.); float sobe=exp(-max(0.,vMundo.y-1.2)*.55);
-      outgoingLight+=diffuseColor.rgb*L.rgb*luzForca*sobe*dentro; ${o.chao ? 'outgoingLight*=1.-min(.62,L.a)*dentro;' : o.pe ? 'outgoingLight*=1.-.34*dentro*(1.-smoothstep(0.,.55,vMundo.y));' : ''} ${o.fFim || ''}
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec2 uvL=(vMundo.xz-luzCanto)/luzTam; vec4 L=texture2D(luzMapa,uvL); outgoingLight*=mix(vec3(1.),vec3(.66,.68,.9),nuvem*2.2*smoothstep(.5,.66,texture2D(nuvemMapa,vMundo.xz*.018+vec2(relogio*.006,relogio*.0023)).r)); float dentro=step(0.,uvL.x)*step(uvL.x,1.)*step(0.,uvL.y)*step(uvL.y,1.); float sobe=exp(-max(0.,vMundo.y-1.2)*.55);
+      L.rgb/=1.+.4*max(L.r,max(L.g,L.b)); outgoingLight+=diffuseColor.rgb*L.rgb*luzForca*sobe*dentro; ${o.chao ? 'outgoingLight*=1.-min(.62,L.a)*dentro;' : o.pe ? 'outgoingLight*=1.-.34*dentro*(1.-smoothstep(0.,.55,vMundo.y));' : ''} ${o.fFim || ''}
       { float d=distance(vMundo.xz,foco.xy), viva=max(1.-smoothstep(foco.z,foco.z*2.3,d),min(1.,max(L.r,max(L.g,L.b))*2.2*dentro)), c=foco.w*(1.-viva), cinza=dot(outgoingLight,vec3(.3,.59,.11)); outgoingLight=mix(outgoingLight,cinza*vec3(.93,.88,1.22),c); } }\n#include <opaque_fragment>`);
   };
   mt.customProgramCacheKey = () => JSON.stringify([o.chao, o.pe, o.vento, o.fMapa, o.fFim, o.vCorpo]); return mt;

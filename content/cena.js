@@ -5,7 +5,7 @@ export const CAMERA = {
   jogo: { normal: 1, conversa: 1.16, correndo: 0.95, montado: 0.9, voando: 0.84, chefe: 0.9, viagem: 0.86, porta: 1.32, sala: 1.12 },   // multiplica o zoom escolhido em Opções; acima de 1 aproxima
 };
 export const LUZ3 = {
-  dia: { ceu: ['#dcefff', '#8a9a6a', 1.5], sol: ['#fff1d6', 2.6] }, noite: { ceu: ['#b9c4ff', '#8a8ec0', 2.05], sol: ['#a9bcff', 1.0] }, tarde: { ceu: ['#ffd9b8', '#8a7a6a', 1.4], sol: ['#ffb070', 2.5] },
+  dia: { ceu: ['#dcefff', '#8a9a6a', 1.5], sol: ['#fff1d6', 2.6] }, noite: { ceu: ['#bcc6ff', '#9094c8', 2.3], sol: ['#a9bcff', 1.0] }, tarde: { ceu: ['#ffd9b8', '#8a7a6a', 1.4], sol: ['#ffb070', 2.5] },
   sala: { ceu: ['#fff3e2', '#a8927c', 2.1], sol: ['#ffe9c8', 1.5] }, caverna: { ceu: ['#c4c8ff', '#5a5480', 1.7], sol: ['#d8d4ff', 1.1] },
   fundo: { dia: '#9ccfe8', noite: '#2a3a78', sala: '#140d1f' },
 };
@@ -18,3 +18,23 @@ export const AGUA3 = { fundo: 0.24, onda: 0.055 };        // fundo: a água fica
 // A batalha em 2.5D. horizonte e pe: onde o chão some e onde o fundo fica de pé (em distâncias entre as duas criaturas) · lados: quanto as beiradas vêm para a frente
 // lado, alto, perto: até onde a câmera anda · passeio: o balanço quando ninguém ataca · sombra: para onde a sombra cai
 export const ARENA3 = { horizonte: 2.6, pe: 0.62, lados: 0.16, lado: 0.16, alto: 0.1, perto: 0.16, suave: 3.2, passeio: 0.3, sombra: [0.42, 0.34] };
+// A cor de cada lugar conta o que se sente ali. luz: tinge o que está claro · sombra: tinge o que está escuro (0 a 255) · ar: a cor da poeira de luz que passa perto da câmera · sobe: ela sobe (+) ou cai (−) · nuvem: sombra das nuvens no chão
+// dourado: esperança e casa · verde: cuidado · azul: memória · vermelho: coragem · rosa: vínculo · violeta: perda. A cor nunca avisa nada sozinha: todo aviso continua tendo texto ou desenho.
+export const SENTIMENTO = {
+  vila: { nome: 'casa', luz: [1, 0.985, 0.95], sombra: [10, 5, 16], ar: '#ffd98a', sobe: 0.12, nuvem: 0.16 },
+  campo: { nome: 'esperança', luz: [1, 0.98, 0.9], sombra: [14, 6, 12], ar: '#ffcf5a', sobe: 0.15, nuvem: 0.22 },
+  bosque: { nome: 'cuidado', luz: [0.94, 1, 0.93], sombra: [2, 12, 14], ar: '#b8f27a', sobe: 0.2, nuvem: 0.3 },
+  lago: { nome: 'memória', luz: [0.93, 0.98, 1], sombra: [4, 8, 24], ar: '#a8dcff', sobe: 0.1, nuvem: 0.2 },
+  vulcao: { nome: 'coragem', luz: [1, 0.94, 0.9], sombra: [22, 4, 10], ar: '#ff8a4c', sobe: 0.9, nuvem: 0 },
+  vitral: { nome: 'vínculo', luz: [1, 0.96, 0.98], sombra: [14, 4, 20], ar: '#ffb0d8', sobe: 0.12, nuvem: 0.16 },
+  canion: { nome: 'esperança', luz: [1, 0.96, 0.88], sombra: [18, 6, 14], ar: '#ffc46b', sobe: 0.25, nuvem: 0.18 },
+  pico: { nome: 'memória', luz: [0.95, 0.98, 1], sombra: [6, 8, 26], ar: '#eaffff', sobe: -0.3, nuvem: 0.2 },
+  ruinas: { nome: 'perda', luz: [0.97, 0.94, 1], sombra: [14, 4, 30], ar: '#dcb8ff', sobe: 0.14, nuvem: 0.24 },
+  ruinas2: { nome: 'perda', luz: [0.95, 0.92, 1], sombra: [16, 4, 34], ar: '#c79aff', sobe: 0.14, nuvem: 0.28 },
+  cais: { nome: 'casa', luz: [1, 0.985, 0.95], sombra: [8, 6, 18], ar: '#ffe6b0', sobe: 0.1, nuvem: 0.18 },
+  altar: { nome: 'vínculo', luz: [1, 0.97, 0.99], sombra: [12, 6, 24], ar: '#ffe9ff', sobe: 0.3, nuvem: 0.1 },
+  fenda: { nome: 'perda', luz: [0.93, 0.9, 1], sombra: [20, 4, 40], ar: '#b98cff', sobe: 0.5, nuvem: 0 },
+};
+// A região que ainda não recebeu a Fagulha de volta fica com a cor adormecida ao longe; quando recebe, a cor se espalha a partir de você. calma: quanto ela perde · onda: segundos até cobrir tudo
+export const ADORMECIDA = { calma: 0.2, onda: 4.5, alcance: 46 };
+export const AR3 = { pontos: 34, brilho: 0.5 };

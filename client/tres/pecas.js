@@ -49,7 +49,7 @@ export function construcao(e, d, natal) {
   } else if (d.q.length > 1 || d.fundo || d.chao || d.atras || d.frente) return null;                 // o que se mexe continua desenhado quadro a quadro
   else if ((COPA.test(tipo) || /^(vaso|pote|barril|coluna_b|obelisco|poco|estalagmite|braseiro|moita)/.test(tipo)) && !FINO.test(tipo)) { const f = formaDe(tipo, s), o = malha(f.g, f.m); o.position.set(dx, 0, -Math.min(0.9, f.larg * 0.7)); g.add(o); }
   else {
-    const L = s.width / D / 16, fundo = tipo.startsWith('g_') ? 0.9 : /^vitral|cristal_vitral/.test(tipo) ? 1.4 : Math.min(0.55, 0.14 + L * 0.08), A = ACESOS[tipo], o = grosso(s, fundo, D * 16); o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o);
+    const L = s.width / D / 16, fundo = tipo.startsWith('g_') ? 0.9 : tipo === 'cristal_vitral' ? 0.5 : /^vitral/.test(tipo) ? 1.3 : Math.min(0.55, 0.14 + L * 0.08), A = ACESOS[tipo], o = grosso(s, fundo, D * 16); o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o);
     if (A || (d.janelas || []).length) { const h = A ? pontosAcesos(s, A.parte) : null, m = o.children[0].material; m.emissiveMap = h ? tex(h) : acesa(s, d.janelas, 0, 0, s.width, s.height, D); m.emissive.set('#fff'); m.emissiveIntensity = 0; m.userData.forca = A ? 1.6 : 1.1; m.userData.base = A ? 0.3 : 0; noite.push(m); }
   }
   if (d.porta && !d.semVao && !e.parede) {   // a folha gira para fora em torno da dobradiça; atrás dela, a luz quente de dentro

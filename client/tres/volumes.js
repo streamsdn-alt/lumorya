@@ -84,7 +84,16 @@ export function redondo(s, o = {}) {
 }
 // uma folha de desenho em pé, para capim e flor · grosso: a mesma silhueta em camadas, para placa, ponte e portão
 export function folha(s, dens = U) { const g = new THREE.PlaneGeometry(s.width / dens, s.height / dens * E); g.translate(0, s.height / dens * E / 2, 0); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0.78, 0.62); return g; }
+// a lateral de uma peça com espessura: o contorno escuro some e a cor de dentro (a madeira, a pedra, a telha) vai até a beira
+const MIOLO = new WeakMap();
+function miolo(s) {
+  let m = MIOLO.get(s); if (m) return m; const w = s.width, h = s.height, c = nova(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(s, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data, n = w * h, dist = new Uint8Array(n).fill(255), R = Math.max(2, Math.round(Math.min(w, h) / 22)); let fila = [];
+  for (let i = 0; i < n; i++) { const X = i % w; if (d[i * 4 + 3] < 128) continue; if (X === 0 || X === w - 1 || i < w || i >= n - w || d[i * 4 - 1] < 128 || d[i * 4 + 7] < 128 || d[(i - w) * 4 + 3] < 128 || d[(i + w) * 4 + 3] < 128) { dist[i] = 0; fila.push(i); } }
+  const camadas = [fila]; for (let k = 1; k <= R; k++) { const q = []; for (const i of fila) for (const v of [i - 1, i + 1, i - w, i + w]) if (v >= 0 && v < n && d[v * 4 + 3] >= 128 && dist[v] === 255) { dist[v] = k; q.push(v); } camadas.push(q); fila = q; }
+  for (let k = R - 1; k >= 0; k--) for (const i of camadas[k]) { let b = -1, L = -1; for (const v of [i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1]) if (v >= 0 && v < n && dist[v] === k + 1) { const l = d[v * 4] + d[v * 4 + 1] + d[v * 4 + 2]; if (l > L) { L = l; b = v; } } if (b >= 0) { d[i * 4] = d[b * 4]; d[i * 4 + 1] = d[b * 4 + 1]; d[i * 4 + 2] = d[b * 4 + 2]; } }
+  x.putImageData(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(52,34,74,.26)'; x.fillRect(0, 0, w, h); MIOLO.set(s, c); return c;
+}
 export function grosso(s, fundo = 0.2, dens = U) {
-  const g = new THREE.Group(), w = s.width / dens, h = s.height / dens * E, m = mat(s), c = nova(s.width, s.height), x = c.getContext('2d'); x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(52,34,74,.38)'; x.fillRect(0, 0, c.width, c.height); const lado = mat(c), n = Math.max(2, Math.round(fundo / 0.05));
+  const g = new THREE.Group(), w = s.width / dens, h = s.height / dens * E, m = mat(s), lado = mat(miolo(s)), n = Math.max(2, Math.round(fundo / 0.05));
   for (let k = 0; k <= n; k++) { const p = painel([[-w / 2, h, 0], [w / 2, h, 0], [w / 2, 0, 0], [-w / 2, 0, 0]], k ? lado : m); p.position.z = -k * fundo / n; g.add(p); } return sombras(g);
 }

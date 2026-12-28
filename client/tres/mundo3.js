@@ -4,7 +4,7 @@ import { papel, abrirPapel, comecaFiguras, fechaFiguras } from './papel.js';
 import { trocarMapa, passoDoChao, liquido } from './chao.js';
 import { noite as acesos, feita } from './volumes.js';
 import { formaDe, construcao, solta, paredes } from './pecas.js';
-import { CAMERA, COR_VIVA, QUALIDADE } from '../../content/cena.js';
+import { CAMERA, SENTIMENTO, ADORMECIDA, AR3, COR_VIVA, QUALIDADE } from '../../content/cena.js';
 import { CHAO, OBJ, hash2 } from '../../engine/mundo.js';
 import { REGIOES } from '../../content/regioes.js';
 import { qualDesenho, DESENHO, EFEITO, FIXOS } from '../mundo/objetos.js';
@@ -67,7 +67,7 @@ export function desenhar3(q) {
   const dx = lugar ? 0.35 : sol(q.hora).dx, g = 34 / (P.q.sombra || 1024) * 4, r = Math.max(15, (vis[2] - vis[0]) * 0.62), sx = Math.round(V.x / g) * g, sz = Math.round((V.z - 2) / g) * g; P.sol.position.set(sx - dx * 17 - 1.5, 22, sz + 10); P.sol.target.position.set(sx, 0, sz); const sc = P.sol.shadow.camera; if (sc.right !== r) { Object.assign(sc, { left: -r, right: r, top: r * 1.25, bottom: -r * 1.1, near: 1, far: 70 }); sc.updateProjectionMatrix(); }
   ambiente(noite, tarde, lugar); uLuz.foco.value.set(q.eu.x / T, q.eu.y / T, COR_VIVA.raio, lugar ? COR_VIVA.sala : COR_VIVA.dia + (COR_VIVA.noite - COR_VIVA.dia) * noite); uLuz.luzForca.value = lugar ? 0.8 : 0.1 + 1.05 * noite;
   for (const mt of acesos) mt.emissiveIntensity = (mt.userData.base || 0) + (lugar ? 0.5 : noite) * (mt.userData.forca || 1.15);
-  const [vr, mr] = lugar ? [[1, 1, 1], [0, 0, 0]] : corDaRegiao(q.regiao, m.id, tempo), [hv] = lugar ? [[1, 1, 1]] : corDaHora(q.hora), quente = tarde * 0.3; cor.mult(vr.map((v, i) => 1 - (1 - v) * 0.8 - (1 - Math.min(1, hv[i] / Math.max(...hv))) * quente)); cor.soma(mr.map(v => v / 255 * 0.8));
+  const [vr, mr] = lugar ? [[1, 1, 1], [0, 0, 0]] : corDaRegiao(q.regiao, m.id, tempo), [hv] = lugar ? [[1, 1, 1]] : corDaHora(q.hora), quente = tarde * 0.3; lugarDaCor(q, lugar, noite); cor.mult(vr.map((v, i) => (1 - (1 - v) * 0.5 - (1 - Math.min(1, hv[i] / Math.max(...hv))) * quente) * V.sente.luz[i])); cor.soma(mr.map((v, i) => (v * 0.5 + V.sente.sombra[i]) / 255 * 0.8));
   passoDoChao(vis, tempo); objetos(m, vis, tempo); comecaFiguras(); luzes.limpa(); papel.novoQuadro();
   const luz = (x, y, raio, c, f) => { x /= T; y /= T; if (x > vis[0] - 6 && x < vis[2] + 6 && y > vis[1] - 6 && y < vis[3] + 6) luzes.poe(x, y, raio / T, c, f); };
   // as criaturas: o clarão delas no chão e os pontos de luz do corpo, na cor cheia
@@ -88,7 +88,22 @@ export function desenhar3(q) {
   }
   for (const v of V.est.values()) if (v) v.visible = v.userData.vez === V.vez; ACENDE.fn = antes;
   if (noite > 0.03 || lugar) { for (const [x, y, raio, c, pe] of fontesDeLuz(m, q.S, tempo, vis)) luz(x, pe ?? y, raio * 1.75, corDe(c), 0.85 * piscar(x)); if (!m.sala) for (const l of lampadasAcesas(m, q.constr, tempo, q.calmo)) { if (l.x / T < vis[0] || l.x / T > vis[2] || l.z / T < vis[1] || l.z / T > vis[3] + 3) continue; papel.comeca(l.z + 7, false, 5); papel.globalCompositeOperation = 'lighter'; papel.fillStyle = `rgba(${l.cor},${(noite * l.k).toFixed(2)})`; papel.fillRect(l.x, l.y, 2, 2); papel.fillStyle = `rgba(${l.cor},${(noite * l.k * 0.28).toFixed(2)})`; papel.fillRect(l.x - 1, l.y - 1, 4, 4); if (l.i % 3 === 0) luz(l.x, l.z + 6, 22, corDe(l.cor), 0.3 * l.k); } }
-  farol(m, q, noite, tempo); fechaFiguras(); luzes.pinta(V.x, V.z - 3); mostra();
+  farol(m, q, noite, tempo); ar(q, vis, lugar, noite); fechaFiguras(); luzes.pinta(V.x, V.z - 3); mostra();
+}
+// a cor do lugar: passa de uma região para a outra aos poucos; onde a Fagulha ainda não voltou, a cor dorme ao longe
+const NEUTRO = { luz: [1, 1, 1], sombra: [0, 0, 0], ar: '#ffe9c0', sobe: 0.1, nuvem: 0 };
+function lugarDaCor(q, lugar, noite) {
+  const id = q.regiao && q.regiao.id || q.regiao, s = lugar ? NEUTRO : SENTIMENTO[id] || NEUTRO, k = V.sente && V.sente.m === q.m ? Math.min(1, q.dt * 1.2) : 1, c = new THREE.Color(s.ar), alvo = [...s.luz, ...s.sombra, c.r, c.g, c.b, s.sobe, s.nuvem], a = V.sente ? V.sente.v : alvo.slice(); for (let i = 0; i < alvo.length; i++) a[i] += (alvo[i] - a[i]) * k;
+  V.sente = { m: q.m, v: a, luz: a.slice(0, 3), sombra: a.slice(3, 6), ar: a.slice(6, 9), sobe: a[9] }; uLuz.nuvem.value = a[10] * (1 - 0.7 * noite);
+  if (lugar || !q.dorme) { V.onda = { id: null, t: 9 }; return; } const f = uLuz.foco.value, dorme = q.dorme(id); if (V.onda && V.onda.id === id && V.onda.dorme && !dorme) V.onda = { id, t: 0, dorme: false }; else if (!V.onda || V.onda.id !== id) V.onda = { id, t: 9, dorme }; V.onda.dorme = dorme; V.onda.t += q.dt / ADORMECIDA.onda;
+  V.dorme = (V.dorme ?? (dorme ? 1 : 0)) + ((dorme || V.onda.t < 1 ? 1 : 0) - (V.dorme ?? 0)) * (dorme || V.onda.t < 1 || V.onda.t > 8 ? Math.min(1, q.dt * 1.2) : 1); f.w += ADORMECIDA.calma * V.dorme; if (V.onda.t < 1) { const o = V.onda.t; f.z += (ADORMECIDA.alcance - f.z) * o * o; f.w = Math.min(0.9, f.w + 0.35 * Math.sin(Math.min(1, o * 4) * Math.PI / 2)); }
+}
+// o ar: poucos pontos de luz fora de foco entre a câmera e o chão. Os de cima passam mais depressa que o mapa, e é isso que dá a distância
+function ar(q, vis, lugar, noite) {
+  let p = V.ar; if (!p) { const n = AR3.pontos, g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('n', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => i), 1));
+    p = V.ar = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { t: P.tempo, cor: { value: new THREE.Color() }, f: { value: 0 }, px: { value: 1 } }, vertexShader: 'attribute float n; uniform float t, px; varying float a, b; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; b=smoothstep(3.,8.,position.y); a=(.35+.65*abs(sin(t*(.5+fract(n*.37))+n*2.1)))*mix(1.,.3,b)*smoothstep(0.,.7,position.y)*(1.-smoothstep(8.,9.5,position.y)); gl_PointSize=px*mix(3.,17.,b); }', fragmentShader: 'uniform vec3 cor; uniform float f; varying float a, b; void main(){ float d=length(gl_PointCoord-.5)*2.; float k=mix(exp(-d*d*4.),1.-smoothstep(.72,1.,d),b*.8); if(k<.02) discard; gl_FragColor=vec4(cor*a*f*k,1.); }' })); p.frustumCulled = false; p.renderOrder = 9; P.cena.add(p); }
+  p.visible = !lugar && !q.calmo && !q.leve && P.nivel < 3; if (!p.visible) return; const a = p.geometry.attributes.position, L = 22, F = 34, x0 = V.x - L / 2, z0 = V.z - F / 2 - 2, volta = (v, n) => ((v % n) + n) % n, t = q.tempo; for (let i = 0; i < a.count; i++) { const h = k => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5; return s - Math.floor(s); }; a.setXYZ(i, x0 + volta(h(1) * L + t * (0.18 + 0.3 * h(4)) + Math.sin(t * 0.5 + i) * 0.4 - x0, L), volta(h(2) * 9.5 + t * V.sente.sobe * (0.5 + h(5)), 9.5), z0 + volta(h(3) * F + Math.sin(t * 0.3 + i * 2) * 0.4 - z0, F)); }
+  a.needsUpdate = true; const u = p.material.uniforms; u.cor.value.setRGB(...V.sente.ar); u.f.value = AR3.brilho * (0.55 + 0.75 * noite); u.px.value = P.h * P.d / 844 * 1.6;
 }
 // o feixe do farol: duas lâminas de luz que giram na altura da lanterna, e o clarão que passa no chão
 function farol(m, q, noite, tempo) {
