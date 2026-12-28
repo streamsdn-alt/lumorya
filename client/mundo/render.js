@@ -8,6 +8,7 @@ import { arte, larg, alto, pinta, temArte } from './arte.js';
 import { acesoNoChao } from './brilho.js';
 import { qualDesenho, quadroDe, EFEITO, FIXOS } from './objetos.js';
 import { AMBIENTE } from './ambiente.js';
+import { terreno } from './natureza.js';
 import { REGIOES } from '../../content/regioes.js';
 import { estaLa } from '../../content/desafios.js';
 import { ARENAS } from '../pinturas-dados.js';
@@ -45,6 +46,7 @@ export function desenharMundo(c, m, tiles, cam, vw, vh, tempo, ents = [], vida =
     }
   }
   if (!m.sala || m.rua) adiantar(m, tiles, x0, y0, x1, y1);
+  if (!m.sala && !m.pintar) terreno(c, m, cam, vw, vh, tempo);   // 0.18.0: manchas largas de tom
   if (m.arena) pintarArena(c, m, ox, oy, vw, vh);
   if (sombras.length) { c.globalAlpha = S.forca; for (let k = 0; k < sombras.length; k += 3) { const q = sombraDe(Math.round(sombras[k + 2] * 0.8), S.dx); c.drawImage(q.cv, sombras[k] + ox + q.ox, sombras[k + 1] + oy - (q.h >> 1)); } c.globalAlpha = 1; }   // 1.20: a sombra acompanha a hora
   if (vida) vida.chao(c, ox, oy);

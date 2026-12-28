@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.17.2';
+export const VERSAO_JOGO = '0.18.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.18.0', data: '2026-12-28', itens: ['A grama, a areia e a água ganharam variações suaves de tom', 'A névoa agora anda e se desfaz como névoa de verdade', 'De dia, sombras de nuvem passam devagar pelos campos'] },
   { versao: '0.17.2', data: '2026-12-27', itens: ['Prismas com desenho novo: cada luz tem o seu formato, e o lendário tem coroa', 'Loja, mercado e oficina com as linhas arrumadas e as setas de página sempre no lugar', 'No computador, o botão Voltar aparece em todas as janelas'] },
   { versao: '0.17.1', data: '2026-12-27', itens: ['Dentro das casas dá para falar com as pessoas de qualquer lado, não só pela frente do balcão'] },
   { versao: '0.17.0', data: '2026-12-27', itens: ['Clãs: fale com a Magna, ao lado do Farol, para fundar o seu por 1000 de ouro', 'Líder, até dois vice-líderes e 20 pessoas por clã', 'O Cássio mostra o ranking dos clãs, da semana e geral', '/clan no chat fala só com o clã'] },

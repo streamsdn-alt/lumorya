@@ -1,7 +1,8 @@
 // Clima na tela (fase 8): chuva, neve e névoa por cima do mapa. Qual é o clima vem da Sessao (pedido `mundoVivo`; no online, do servidor);
-// aqui só se desenha. Sem imagens: tudo em retângulos, para não pesar em celular simples.
+// aqui só se desenha. Chuva e neve em retângulos, para não pesar em celular simples.
+import { nevoa } from './natureza.js';
 export const C = { tipo: 'limpo', forca: 0 };   // forca: 0 a 1 (o clima entra e sai aos poucos)
-export const GOTAS = 56, FLOCOS = 56, FAIXAS = 5;
+export const GOTAS = 56, FLOCOS = 56;
 // troca de clima: o de agora some em 0,8 s e o novo entra em 1,5 s
 export function passoClima(dt, tipo) {
   if (tipo !== C.tipo) { C.forca -= dt / 0.8; if (C.forca <= 0) { C.forca = 0; C.tipo = tipo; } }
@@ -12,7 +13,7 @@ export function zerarClima() { C.tipo = 'limpo'; C.forca = 0; }
 const h = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 const volta = (v, n) => ((v % n) + n) % n;
 
-// leve: aparelho lento (metade das gotas e dos flocos, três faixas de névoa)
+// leve: aparelho lento (metade das gotas e dos flocos, uma camada de névoa)
 export function desenharClima(c, vw, vh, cam, tempo, regiao, leve = false) {
   const f = C.forca; if (f <= 0 || C.tipo === 'limpo') return; const corte = leve ? 2 : 1;
   if (C.tipo === 'chuva') {
@@ -34,12 +35,8 @@ export function desenharClima(c, vw, vh, cam, tempo, regiao, leve = false) {
       c.fillStyle = `rgba(112,140,196,${(0.45 * f).toFixed(3)})`; c.fillRect(Math.round(x), Math.round(y) + t, t, 1);   // a sombra do floco: sem ela ele some em cima da neve
       c.fillStyle = `rgba(255,255,255,${((t === 2 ? 0.95 : 0.8) * f).toFixed(3)})`; c.fillRect(Math.round(x), Math.round(y), t, t);
     }
-  } else {   // névoa: um véu claro (cinzento no Vulcão) e faixas largas que passam devagar
+  } else {   // névoa: um véu claro (cinzento no Vulcão) e nuvens baixas que passam devagar
     const cor = regiao === 'vulcao' ? '112,96,92' : regiao === 'ruinas' ? '176,170,214' : '222,230,238';
-    c.fillStyle = `rgba(${cor},${(0.2 * f).toFixed(3)})`; c.fillRect(0, 0, vw, vh);
-    for (let i = 0; i < (leve ? 3 : FAIXAS); i++) {
-      const w = Math.round(vw * (0.7 + h(i, 1) * 0.5)), alt = 16 + Math.round(h(i, 2) * 14), x = Math.round(volta(tempo * (5 + i * 2.2) + h(i, 3) * 4096 - cam.x * 0.5, vw + w) - w), y = Math.round(volta(h(i, 4) * 4096 - cam.y * 0.5, vh + alt) - alt + Math.sin(tempo * 0.4 + i) * 4);
-      c.fillStyle = `rgba(${cor},${(0.1 * f).toFixed(3)})`; c.fillRect(x, y, w, alt); c.fillRect(x + 10, y + 4, w - 20, alt - 8); c.fillRect(x + 22, y + 7, w - 44, Math.max(1, alt - 14));
-    }
+    nevoa(c, vw, vh, cam, tempo, cor, f, leve);   // 0.18.0: névoa de verdade, em duas camadas que andam em sentidos opostos
   }
 }

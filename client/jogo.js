@@ -86,6 +86,7 @@ const J = {   // estado do jogo em andamento
 import { desenharGestos } from './vitrine.js';
 import { passoVivo, zerarVivo, barraVivo, climaAqui, sinalDaMissao } from './mundo/vivo.js';
 import { R as rastros, pisar, passoRastros, zerarRastros, vidaDoMundo, novoSeguidor, passoSeguidor, moitaEm, mediaDeQuadros, modoLeve } from './mundo/rastros.js';
+import { nuvens } from './mundo/natureza.js';
 import { C as climaTela, passoClima, desenharClima, zerarClima } from './mundo/clima.js';
 import { config } from './online.js';
 import { iniciarAudio, passoAudio, tocar, grito, estadoAudio, ajustarVolumes, medirSom } from './audio.js';
@@ -348,6 +349,7 @@ function desenhar(camFixa) {
   } });
   if (!J.semLuz) comecarLuz();
   desenharMundo(ctx, m, tiles, J.cam, vw, VH, J.tempo, ents, dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), J.hora ?? horaDoJogo());
+  if (!dentro(m) && !J.leve) nuvens(ctx, vw, VH, J.cam, J.tempo, !J.regiao || !J.regiao.niveis ? 0 : 1 - Math.min(1, escuridao(J.hora ?? horaDoJogo()) * 2) - (climaTela.tipo === 'limpo' ? 0 : climaTela.forca));   // 0.18.0: sombra de nuvem, só de dia, com tempo limpo e fora das cidades
   if (!dentro(m)) desenharClima(ctx, vw, VH, J.cam, J.tempo, J.regiao && J.regiao.id, J.leve);   // chuva, neve ou névoa por cima do mapa e por baixo do escuro da noite
   neveDeNatal(ctx, vw, VH, J.cam, J.tempo, m, J.regiao, J.leve);
   const esc = dentro(m) ? 0 : escuridao(J.hora ?? horaDoJogo()); J.escuro = esc; if (!dentro(m)) graduar(ctx, vw, VH, J.hora ?? horaDoJogo(), J.regiao && J.regiao.id, m.id, J.tempo);   // a cor da hora e da região
@@ -509,6 +511,7 @@ function iniciar() {
     J.devCenario = async (id, hora) => { await abrirPintura(id); const b = batalhaAtual(); b.regiao = id; b.hora = hora; cenario(id); };   // troca o cenário da batalha aberta (fotos)
     J.devNatal = v => { J_NATAL.forca = v; if (v !== false) arvoreNoMapa(J.ilha); };
     J.devFesta = id => { J_NATAL.forca = id ? false : null; J_FESTA.forca = id; for (const u of J.ilha.usos.filter(q => q.acao === 'natal' || q.acao === 'festa')) J.ilha.usos.splice(J.ilha.usos.indexOf(u), 1); arvoreNoMapa(J.ilha); };
+    J.devClima = t => { climaTela.tipo = t; climaTela.forca = t === 'limpo' ? 0 : 1; };
     J.devConstr = constr;   // os desenhos das construções (para contar as cores de um conjunto)
     // foto de um pedaço do mapa atual, maior que a tela: devolve um PNG em data URL (x, y, w, h em pixels do jogo)
     J.devFoto = (x, y, w, h, hora, zoom) => { const g = [ctx, J.vw, J.vh, J.hora], cv = Object.assign(document.createElement('canvas'), { width: w * DENSO, height: h * DENSO }); ctx = cv.getContext('2d'); ctx.setTransform(DENSO, 0, 0, DENSO, 0, 0); ctx.imageSmoothingEnabled = false; J.vw = w; J.vh = h; if (hora != null) J.hora = hora; desenhar({ x, y }); [ctx, J.vw, J.vh, J.hora] = g; const z = zoom || 1, gr = Object.assign(document.createElement('canvas'), { width: w * z, height: h * z }), c2 = gr.getContext('2d'); c2.imageSmoothingEnabled = false; c2.drawImage(cv, 0, 0, w * z, h * z); return gr.toDataURL(); };
