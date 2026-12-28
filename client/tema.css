@@ -55,9 +55,9 @@ input,select,textarea{color:var(--tinta)}
 /* diário: a lista toma a tela; o detalhe abre por cima */
 #app.vertical #menu[data-aba=diario]:is([data-sub=missoes],[data-sub=guia]) .mcorpo{grid-template-rows:minmax(0,1fr)}
 #app.vertical #menu[data-aba=diario]:is([data-sub=missoes],[data-sub=guia]):not([data-folha]) #mDet,#app.vertical #menu[data-aba=diario][data-folha] #mLista{display:none}
-#app:not(.vertical) .volta{display:none}
+#app:not(.vertical) #menu .volta{display:none}
 #app.vertical #menu[data-aba=diario][data-sub=conq] .mcorpo{display:grid;grid-template-rows:auto minmax(0,1fr)}
-#app .volta{align-self:flex-start;min-height:34px!important}
+#app #menu .volta{align-self:flex-start;min-height:34px!important}
 /* perfil e opções */
 #app.vertical #menu[data-aba=perf][data-sub=perfil] .mcorpo{display:grid;grid-template-rows:auto minmax(0,1fr)}
 #app.vertical #menu[data-aba=perf] .mcorpo>div,#app.vertical #menu[data-aba=conf] .mcorpo>div{margin:0!important}

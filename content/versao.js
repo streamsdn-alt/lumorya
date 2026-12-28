@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.17.1';
+export const VERSAO_JOGO = '0.17.2';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.17.2', data: '2026-12-27', itens: ['Prismas com desenho novo: cada luz tem o seu formato, e o lendário tem coroa', 'Loja, mercado e oficina com as linhas arrumadas e as setas de página sempre no lugar', 'No computador, o botão Voltar aparece em todas as janelas'] },
   { versao: '0.17.1', data: '2026-12-27', itens: ['Dentro das casas dá para falar com as pessoas de qualquer lado, não só pela frente do balcão'] },
   { versao: '0.17.0', data: '2026-12-27', itens: ['Clãs: fale com a Magna, ao lado do Farol, para fundar o seu por 1000 de ouro', 'Líder, até dois vice-líderes e 20 pessoas por clã', 'O Cássio mostra o ranking dos clãs, da semana e geral', '/clan no chat fala só com o clã'] },
   { versao: '0.16.0', data: '2026-12-27', itens: ['Presentes do mapa com desenho novo: cinco embrulhos, e a tampa salta quando você abre', 'Flores, conchas, pedrinhas, capim e cristais de gelo redesenhados', 'Níveis misturados: em cada região há criaturas fracas e fortes por toda parte', 'Atalhos no chat: /:nick fala só com a pessoa, /todos com todo mundo, /grupo com o grupo, e //grupo nick convida', 'Sente nos bancos da praça, sozinho ou ao lado de um amigo', 'O nome dos moradores aparece em cima deles', 'Postes no lugar certo, com a lanterna sempre virada para a rua'] },

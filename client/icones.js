@@ -114,7 +114,7 @@ export const ICONE_DO_ITEM = {
   pocao: ['i_pocao', '#57c26a'], pocao_grande: ['i_pocao_grande', '#4aa3ff'], elixir: ['i_elixir', '#ffb52e'], remedio: ['i_tonico', '#f4f4f8'], reanimador: ['i_reanimador', '#ff5a7a'],
   petisco: ['petisco', '#d9a05a'], caixa_comum: ['i_pilha_cobre', '#ff9147'], caixa_arcana: ['i_pilha_prata', '#c4dcff'], caixa_soberana: ['i_pilha_ouro', '#ffd23e'], fragmento: ['i_fragmento', '#cfe4ff'], selo: ['escudo', '#b98cff'],
 };
-for (const [l, L] of Object.entries(ELEMENTOS)) { ICONE_DO_ITEM[`prisma_${l}`] = ['i_prisma', L.cor]; ICONE_DO_ITEM[`prisma_lendario_${l}`] = ['i_prisma', L.brilho]; }   // um Prisma de cada cor; o lendário é o mais claro
+for (const [l, L] of Object.entries(ELEMENTOS)) { ICONE_DO_ITEM[`prisma_${l}`] = ['i_prisma_' + l, L.cor]; ICONE_DO_ITEM[`prisma_lendario_${l}`] = ['i_prisma_lendario', L.cor]; }   // 0.17.2: cada Prisma tem o seu formato; o lendário tem coroa e o vidro na cor da luz
 for (const k of Object.keys(ICONE_DO_ITEM)) if (!ITENS[k]) delete ICONE_DO_ITEM[k];
 export const NEUTRO = '#b8a98c';
 // Golpes de luz plena (custo 7 ou mais): ganham moldura dourada e a entrada especial na batalha.
@@ -141,12 +141,12 @@ const PINTADO_COM_COR = { 'pocao#e2553d': 'i_pocao' };
 const LADO = 40, pintados = new Map(), rgb = c => { const h = c.slice(1), q = h.length === 3 ? [...h].map(x => x + x).join('') : h; return [0, 2, 4].map(i => parseInt(q.substr(i, 2), 16)); };
 // devolve a tela do ícone pintado, ou null se o pedido é de um desenho que precisa seguir a cor pedida (branco ou escuro, sobre botão colorido)
 export function iconePintado(nome, cor = '#ffc93c') {
-  const [r, g, b] = rgb(cor), so = PINTADO_COM_COR[nome + cor], base = so || (nome.startsWith('i_') ? nome : PINTADO[nome]), luz = Math.max(r, g, b), cinza = nome !== 'engrenagem' && nome !== 'i_prisma' && luz - Math.min(r, g, b) < 44; if (!base || (cinza && (luz > 230 || luz < 80))) return null;
-  const k = base + (cinza ? 'x' : base === 'i_prisma' ? cor : ''); let cv = pintados.get(k); if (cv) return cv;
-  const s = base === 'i_prisma' ? tinta(base, cor, () => true, 190) : base.startsWith('i_lumbra') ? tinta(base, '#ff9147', p => p[2] > 150 && p[0] < 130, 180) : arte(base)[0], e = Math.min(1, LADO / s.width, LADO / s.height), w = Math.round(s.width * e), h = Math.round(s.height * e);
+  const [r, g, b] = rgb(cor), so = PINTADO_COM_COR[nome + cor], base = so || (nome.startsWith('i_') ? nome : PINTADO[nome]), luz = Math.max(r, g, b), cinza = nome !== 'engrenagem' && nome !== 'i_prisma_lendario' && luz - Math.min(r, g, b) < 44; if (!base || (cinza && (luz > 230 || luz < 80))) return null;
+  const k = base + (cinza ? 'x' : base === 'i_prisma_lendario' ? cor : ''); let cv = pintados.get(k); if (cv) return cv;
+  const s = base === 'i_prisma_lendario' ? tinta(base, cor, p => p[0] + p[1] + p[2] > 200 && p[0] - p[2] < 70, 215) : base.startsWith('i_lumbra') ? tinta(base, '#ff9147', p => p[2] > 150 && p[0] < 130, 180) : arte(base)[0], e = Math.min(1, LADO / s.width, LADO / s.height), w = Math.round(s.width * e), h = Math.round(s.height * e);
   cv = Object.assign(document.createElement('canvas'), { width: LADO, height: LADO }); const c = cv.getContext('2d'); c.imageSmoothingEnabled = e < 1; if (cinza) c.globalAlpha = 0.55; c.drawImage(s, Math.round((LADO - w) / 2), Math.round((LADO - h) / 2), w, h);
   if (cinza) { const im = c.getImageData(0, 0, LADO, LADO), d = im.data; for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]); c.putImageData(im, 0, 0); }   // apagado: em cinza
   pintados.set(k, cv); return cv;
 }
 // um <canvas class="ico"> novo, para pôr na página (o tamanho na tela vem do CSS). Quem passa `marca` (os golpes) quer o desenho na cor do elemento.
-export function elIcone(nome, cor, cls = '', marca = -1) { const p = marca < 0 || nome.startsWith('i_') ? iconePintado(nome, nome.startsWith('i_') && nome !== 'i_prisma' && !nome.startsWith('i_lumbra') ? '#ffc93c' : cor) : null, n = p ? LADO : T, cv = Object.assign(document.createElement('canvas'), { width: n, height: n, className: 'ico' + (p ? ' pint' : '') + (cls ? ' ' + cls : '') }); cv.getContext('2d').drawImage(p || icone(nome, cor, Math.max(0, marca)), 0, 0); cv.setAttribute('aria-hidden', 'true'); return cv; }
+export function elIcone(nome, cor, cls = '', marca = -1) { const p = marca < 0 || nome.startsWith('i_') ? iconePintado(nome, nome.startsWith('i_') && nome !== 'i_prisma_lendario' && !nome.startsWith('i_lumbra') ? '#ffc93c' : cor) : null, n = p ? LADO : T, cv = Object.assign(document.createElement('canvas'), { width: n, height: n, className: 'ico' + (p ? ' pint' : '') + (cls ? ' ' + cls : '') }); cv.getContext('2d').drawImage(p || icone(nome, cor, Math.max(0, marca)), 0, 0); cv.setAttribute('aria-hidden', 'true'); return cv; }

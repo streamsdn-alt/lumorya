@@ -290,7 +290,7 @@ kbd{font:inherit}
 #veu i:nth-child(odd){transform-origin:0 50%}#veu i:nth-child(even){transform-origin:100% 50%}
 #veu.on i{transform:scaleX(1)}
 /* listas ricas no painel (trocar, usar item) */
-#painel button.linha.rica{padding:5px 9px}
+#painel button.linha.rica{padding:5px 9px;height:auto;min-height:max-content;overflow:visible}#painel #pC:has(>.linha.rica){grid-auto-rows:max-content}
 .lc{display:flex;align-items:center;gap:9px;min-width:0}
 .lc .bicho{width:40px;height:40px}.lc .qi{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#2a1f45;border:2px solid var(--borda)}.lc .qi .ico{width:24px;height:24px}
 .lc .t{flex:1;min-width:0;display:grid;gap:3px}.lc .l1{display:flex;align-items:center;gap:6px}.lc .l1 b{font-size:15px}.lc em{font-style:normal;font-size:12px;font-weight:900;color:var(--apoio)}
@@ -649,7 +649,7 @@ p.pers{margin:0;font-size:13px;line-height:1.35}
 
 /* ---------- 1.15: loja com ícones e mercado com retratos ---------- */
 .lc.lj{width:100%;text-align:left}.lc.lj .t{gap:2px}.lc.lj .l1{flex-wrap:wrap;row-gap:0}.lc.lj .l2{flex-wrap:wrap;gap:5px}.lc.lj .d{font-weight:600;font-size:12px}
-.lc.lj .iti{flex:none;width:38px;height:38px}.lc.lj .iti .ico{width:26px;height:26px}.lc.lj .bicho{flex:none;width:44px;height:44px}
+.lc.lj .iti{flex:none;width:44px;height:44px}.lc.lj .iti .ico{width:36px;height:36px}.lc.lj .bicho{flex:none;width:44px;height:44px}
 .lc.lj .pr{flex:none;font-weight:900;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:3px 8px;border-radius:8px;background:var(--ouro);color:var(--noite);border:2px solid var(--borda)}
 .lc.lj .pr.foi{background:var(--fundo2);color:#aeb4cc}
 .lc.lj .el{font-size:10.5px}

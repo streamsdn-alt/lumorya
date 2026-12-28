@@ -152,10 +152,12 @@ function tabItens(L, D) {
 }
 // no Diário, o detalhe abre por cima da lista (toque numa linha) e fecha no Voltar
 const fechaFolha = () => { delete $('#menu').dataset.folha; };
+// 0.17.2: as janelas (loja, mercado, oficina) têm páginas desde a entrada no jogo; antes só depois de abrir o menu uma vez, e o fim da lista ficava fora de alcance
+export function ligarJanelas() { vigiar($('#pC'), () => 'p' + $('#pT').textContent); vigiar($('#pB'), () => 'b' + $('#pT').textContent); }
 let ligadas = false;
 function ligarPaginas(L, D) {
   if (ligadas) return; ligadas = true; const k = q => () => [q, M.aba, M.sub[M.aba], M.cat, M.filtro, q === 'D' ? M.sel || M.item : ''].join(); vigiar(L, k('L')); vigiar(D, k('D'));
-  L.addEventListener('click', e => { if (M.aba === 'diario' && e.target.closest('button.linha')) $('#menu').dataset.folha = '1'; }); vigiar($('#pC'), () => 'p' + $('#pT').textContent); vigiar($('#pB'), () => 'b' + $('#pT').textContent);
+  L.addEventListener('click', e => { if (M.aba === 'diario' && e.target.closest('button.linha')) $('#menu').dataset.folha = '1'; });
 }
 function desenhar() {
   const menu = $('#menu'), L = $('#mLista'), D = $('#mDet'); ligarPaginas(L, D); const a = ABAS.find(x => x[0] === M.aba) || ABAS[0]; L.textContent = ''; D.textContent = ''; menu.dataset.aba = M.aba;
@@ -189,7 +191,7 @@ export function abrirMenu(aba = 'time', sel, so = false) {
   if (sub) M.sub[a] = sub; M.aba = a; M.aviso = ''; J.modo = 'menu'; $('#menu').classList.toggle('so', !!so); $('#menu').hidden = false; desenhar(); subir(); ajustarBarra();
 }
 export function fecharMenu() { $('#menu').hidden = true; if (J.modo === 'menu') J.modo = 'mundo'; if (J.aoFecharMenu) { const f = J.aoFecharMenu; J.aoFecharMenu = null; f(); } }   // só devolve o mapa se era o menu que estava aberto (nunca tira o jogo de uma batalha ou conversa)
-export function iniciarMenu() {
+export function iniciarMenu() { ligarJanelas();
   $('#btMenu').onclick = () => abrirMenu();
   $('#mFechar').onclick = fecharMenu;
   document.querySelectorAll('#menu .mbar [data-aba]').forEach((b, i) => {

@@ -1,0 +1,4 @@
+// 0.17.2: um desenho para cada Prisma, e o Voltar das janelas nunca escondido
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { CENARIO } from '../client/mundo/cenario-dados.js'; import { ITENS } from '../content/itens.js'; import { ICONE_DO_ITEM } from '../client/icones.js';
+test('cada Prisma comum tem o seu desenho e ele existe', () => { const l = Object.keys(ITENS).filter(k => ITENS[k].cat === 'prisma'), nomes = l.filter(k => !k.includes('lendario')).map(k => ICONE_DO_ITEM[k][0]); assert.equal(new Set(nomes).size, 7); for (const k of l) assert.ok(CENARIO[ICONE_DO_ITEM[k][0]], k); });
+test('esconder o Voltar no computador vale só para o menu', () => { for (const m of readFileSync(new URL('../client/tema.css', import.meta.url), 'utf8').matchAll(/([^{}]*\.volta)\{display:none/g)) assert.match(m[1], /#menu \.volta/); });
