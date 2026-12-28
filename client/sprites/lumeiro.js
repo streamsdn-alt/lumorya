@@ -10,7 +10,7 @@ const NO_BRACO = [(x, y) => x > 16 || (x > 13 && y < 28), (x, y) => x > 17 || y 
 const LADO = [21, 19, 18, 20], CINTURA = [35, 36, 34, 34];   // acima do ombro só vale o que está ao lado da cabeça; abaixo da cintura são as pernas
 const VISOR = [[[22, 18], [23, 17], [24, 16], [25, 15]], [[26, 10], [27, 9], [28, 8], [29, 7]], [[25, 16], [25, 15], [26, 14], [27, 13]], [[25, 7], [25, 6], [25, 5], [25, 4]]];
 const LENTE = [[29, 12], [32, 6], [30, 11], [25.5, 1]];
-const COMPRIDAS = new Set(['vestido', 'capa', 'jaleco', 'quimono', 'avental', 'casaco']);   // com estas (e com saia ou asas) as pernas ficam as da figura parada
+const COMPRIDAS = new Set(['manto', 'vestido', 'capa', 'jaleco', 'quimono', 'avental', 'casaco']);   // com estas (e com saia ou asas) as pernas ficam as da figura parada
 // o meio da lente, em pontos a partir do meio dos pés
 export const lenteDaPose = (pose, corpo) => [LENTE[pose][0] + DX[pose] + 0.5 - PW / 2, LENTE[pose][1] + DY[pose] + 0.5 + (corpo === 'pequeno' ? 6 : 0) - 62];
 

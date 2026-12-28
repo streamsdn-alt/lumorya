@@ -37,7 +37,7 @@ export const SALAS = {
   laboratorio: {
     nome: 'Farol', mapa: 'ilha1', servico: 'enfermaria', piso: 'assoalho', parede: 'parede', tapete: [4, 8, 3, 3],
     moveis: [['porta_galerias', 1, 1], ['quadro_serra', 4, 1], ['estante', 8, 1], ['mesa_iniciais', 4, 5], ['telescopio', 9, 3], ['atril', 1, 6], ['terminal', 9, 9], ['maquina_cura', 8, 6, 2], ['planta', 1, 13], ['planta', 9, 13]],
-    npcs: [{ id: 'jean', nome: 'Anselma', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 6], visual: v('#f0c8a8', '#f4f4f8', '#ffc93c', '#5b6470', { cabeloTipo: 'franja', roupaTipo: 'casaco', detalhe: '#e0a020', olho: '#9aa8b4', sapato: '#3b5a8c', acao: 'anota' }), fala: 'Anselma: Encoste numa criatura para batalhar. Quanto menos vida ela tiver, mais fácil a Lumbra segura.' }],
+    npcs: [{ id: 'jean', nome: 'Anselma', papel: 'mentor', x: 5.5, y: 3.9, dir: 0, conversa: [5, 6], visual: v('#f0c8a8', '#f4f4f8', '#ffc93c', '#5b6470', { cabeloTipo: 'franja', roupaTipo: 'manto', detalhe: '#e0a020', olho: '#9aa8b4', sapato: '#3b5a8c', acao: 'anota' }), fala: 'Anselma: Encoste numa criatura para batalhar. Quanto menos vida ela tiver, mais fácil a Lumbra segura.' }],
     usos: [{ id: 'galerias', rotulo: 'Galerias', x: 2, y: 2, alvo: [1, 1, 3, 2], acao: 'galerias' }, { id: 'atril', rotulo: 'Coleção', x: 2, y: 6, alvo: [1, 6], acao: 'bestiario' }, { id: 'luz', rotulo: 'Descansar', x: 8, y: 7, alvo: [8, 6, 2, 1], acao: 'curar' }, { id: 'terminal', rotulo: 'Armazém', x: 8, y: 9, alvo: [9, 9], acao: 'armazem' }],
   },
   oficina: {
@@ -49,7 +49,7 @@ export const SALAS = {
   atelie: {
     nome: 'Ateliê da Mirela', mapa: 'ilha1', servico: 'roupas', balcao: 'no Ateliê da Mirela', piso: 'assoalho', parede: 'parede_rosa', tapete: [4, 6, 3, 5],
     moveis: [['espelho', 1, 1], ['prateleira', 4, 1], ['espelho', 9, 1], ['balcao', 1, 3, 9], ['vaso_flor', 1, 5], ['planta', 9, 5], ['arara', 1, 7], ['arara', 8, 7], ['manequim', 1, 9], ['manequim', 9, 9], ['arara', 1, 12], ['arara', 8, 12]],
-    npcs: [{ id: 'lila', nome: 'Mirela', papel: 'roupas', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#e9b48a', '#c8607a', '#e2a05a', '#3a3340', { cabeloTipo: 'franja', roupaTipo: 'colete', detalhe: '#4fa3b8', cachecol: true, laco: '#ffe07a' }), fala: 'Mirela: Volte quando tiver uma criatura. Aí a gente combina a roupa com ela!' }],
+    npcs: [{ id: 'lila', nome: 'Mirela', papel: 'roupas', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#e9b48a', '#c8607a', '#e2a05a', '#3a3340', { cabeloTipo: 'franja', roupaTipo: 'manto', detalhe: '#4fa3b8', cachecol: true, laco: '#ffe07a' }), fala: 'Mirela: Volte quando tiver uma criatura. Aí a gente combina a roupa com ela!' }],
   },
   moveis: {
     nome: 'Germano Móveis', mapa: 'ilha1', servico: 'moveis', balcao: 'na Germano Móveis', piso: 'assoalho_escuro', parede: 'parede_verde', tapete: [4, 6, 3, 5],
@@ -67,7 +67,7 @@ export const SALAS = {
   loja_vitral: {
     nome: 'Loja do Péricles', mapa: 'ilha2', servico: 'loja', balcao: 'no balcão do Péricles', piso: 'assoalho_escuro', parede: 'parede_rosa', tapete: [4, 6, 3, 6],
     moveis: [['estante', 1, 1], ['prateleira', 4, 1], ['estante', 8, 1], ['balcao', 2, 3, 7], ['caixas', 1, 3], ['barril', 9, 3], ['vitrine', 8, 7], ['atril', 1, 7], ['caixas', 9, 10], ['saco', 1, 10], ['vaso_flor', 1, 13], ['planta', 9, 13]],
-    npcs: [{ id: 'pericles', nome: 'Péricles', papel: 'loja', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#e9b48a', '#d8dae2', '#8a8f99', '#5b6070', { cabeloTipo: 'careca', barba: true, roupaTipo: 'casaco', detalhe: '#c9a86a', acao: 'prateleira' }), fala: 'Péricles: Onde foi que eu deixei... Ah, você precisa de uma criatura primeiro.' }],
+    npcs: [{ id: 'pericles', nome: 'Péricles', papel: 'loja', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#e9b48a', '#d8dae2', '#8a8f99', '#5b6070', { cabeloTipo: 'careca', barba: true, roupaTipo: 'manto', detalhe: '#c9a86a', acao: 'prateleira' }), fala: 'Péricles: Onde foi que eu deixei... Ah, você precisa de uma criatura primeiro.' }],
   },
   refinaria: {
     nome: 'Refinaria da Zoraide', mapa: 'ilha2', servico: 'oficina', balcao: 'no balcão da Zoraide', piso: 'assoalho_escuro', parede: 'parede_verde', tapete: [4, 6, 3, 5],
@@ -78,7 +78,7 @@ export const SALAS = {
   mercadao: {
     nome: 'Mercado de Vitral', mapa: 'ilha2', servico: 'mercadao', balcao: 'no balcão do Lázaro', piso: 'ladrilho', parede: 'parede_azul', tapete: [4, 5, 3, 8],
     moveis: [['quadro_serra', 4, 1], ['prateleira', 1, 1], ['prateleira', 7, 1], ['balcao', 2, 3, 7], ['vitrine', 1, 6], ['vitrine', 8, 6], ['vitrine', 1, 9], ['vitrine', 8, 9], ['mural', 1, 12], ['mural', 8, 12]],
-    npcs: [{ id: 'lazaro', nome: 'Lázaro', papel: 'banca', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#d79a6c', '#2a1c33', '#c84fa0', '#2f3f7a', { corpo: 'fino', cabeloTipo: 'curto', barba: true, roupaTipo: 'casaco', detalhe: '#4fd0e8', laco: '#ffd24a' }), fala: 'Lázaro: Aqui se vende de tudo, menos conversa. Volte com alguma coisa.' }],
+    npcs: [{ id: 'lazaro', nome: 'Lázaro', papel: 'banca', x: 5.5, y: 2.9, dir: 0, conversa: [5, 4], visual: v('#d79a6c', '#2a1c33', '#c84fa0', '#2f3f7a', { corpo: 'fino', cabeloTipo: 'curto', barba: true, roupaTipo: 'manto', detalhe: '#4fd0e8', laco: '#ffd24a' }), fala: 'Lázaro: Aqui se vende de tudo, menos conversa. Volte com alguma coisa.' }],
   },
   atelie_vitral: {
     nome: 'Ateliê da Nara', mapa: 'ilha2', servico: 'roupas', balcao: 'no Ateliê da Nara', piso: 'assoalho', parede: 'parede_verde', tapete: [4, 6, 3, 5],

@@ -31,7 +31,7 @@ import { tocar, grito } from '../audio.js';
 import { FX, lancar, impacto, estrelas, tensaoDaCaixa, zerarEfeitos, carga, batida, duracaoDoGolpe, poeira, pulsoDaCondicao, sinalDeAtributo, sinalDeCura, sinalDeEscudo } from './efeitos.js';
 import { entrada } from './entrada.js';
 import { mostrarResultado } from './resultado.js';
-import { el, chipElemento, chipsDeTipos, retrato, barra, corDaVida, elIcone, quadroDoItem } from '../ui.js';
+import { quemFecha, el, chipElemento, chipsDeTipos, retrato, barra, corDaVida, elIcone, quadroDoItem } from '../ui.js';
 import { iconeDoGolpe, ehSupremo, ICONE_DA_CONDICAO, ICONE_DA_CATEGORIA } from '../icones.js';
 
 const CONF = 'lumorya-config';
@@ -561,7 +561,7 @@ export function teclaBatalha(e) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, P = $('#painel');
   if (!P.hidden) {
     if (/^[1-9]$/.test(k)) { const b = $('#pC').querySelectorAll('button')[k - 1]; if (b && !b.disabled) { b.click(); return true; } return false; }
-    if (k === 'Escape') { const b = $('#pB .volta') || ($('#pB').children.length > 1 ? $('#pB').lastElementChild : null); if (b) { b.click(); return true; } return false; }
+    if (k === 'Escape') { const b = quemFecha($('#pB').querySelectorAll('button').length ? $('#pB').querySelectorAll('button') : $('#pC').querySelectorAll('.botoes button')); if (b) { b.click(); return true; } return false; }
     if (k === 'Enter' || k === ' ') { const b = $('#pB .pri'); if (b && !b.disabled) { b.click(); return true; } }
     return false;
   }

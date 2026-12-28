@@ -1,5 +1,6 @@
 // HUD do mapa (1.12): vida do líder, região, objetivo, atalhos de time e mochila, minimapa, avisos, zoom e ajustes do controle.
 // Tudo o que é opcional pode ser escondido em Opções > Jogo > Mapa. Nada aqui muda progresso: só mostra o que a Sessao já decidiu.
+import { minhaLoja } from './tenda.js';
 import { J, $ } from './jogo.js';
 import { passoRua } from './rua.js';
 import { O, config, salvarConfig } from './online.js';
@@ -171,7 +172,7 @@ export function teclaMundo(e) {
 }
 export function iniciarHud() {
   $('#hLider').onclick = () => abrirCompanheiro(id => abrirMenu('time', id)); $('#hTime').onclick = () => abrirMenu('time'); $('#hItens').onclick = () => abrirMenu('inv');   // 1.13: o cartão do líder abre o painel do companheiro (a ficha fica a um toque)
-  $('#hLum').onclick = () => abrirMenu('perf:perfil'); $('#hRelogio').onclick = verRelogio; $('#hMissoes').onclick = verMissoes; $('#hGrupo').onclick = abrirGrupo;
+  $('#hLum').onclick = () => abrirMenu('perf:perfil'); $('#hRelogio').onclick = verRelogio; $('#hMissoes').onclick = verMissoes; $('#hGrupo').onclick = abrirGrupo; $('#hLoja').onclick = minhaLoja;
   $('#hObj').onclick = () => abrirMenu('diario:missoes'); $('#hMini').onclick = () => abrirMenu('mapa');
   $('#hTime').append(elIcone('time', '#22b8a6')); $('#hItens').append(elIcone('mochila', '#d9a05a'));
   let ultima = 0; addEventListener('wheel', e => { if (J.modo !== 'mundo' || O.portao || performance.now() - ultima < 220 || !e.deltaY) return; ultima = performance.now(); mudarZoom(e.deltaY < 0 ? 1 : -1); }, { passive: true });

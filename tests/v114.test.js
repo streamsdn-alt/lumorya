@@ -40,7 +40,7 @@ test('personagem: cada formato de cada peça muda o desenho, nas quatro direçõ
   for (const k of ORDEM_DAS_PECAS) {
     const p = PECAS[k]; if (!p.tipo) continue; const desenhos = [];
     for (const [id] of p.tipos) {
-      const v = visualTreinador({ [p.tipo]: id }), q4 = [0, 1, 2, 3].map(d => quadroPessoa(v, d, Q.PARADO));
+      const v = visualTreinador({ ...(k === 'cabelo' ? { chapeuTipo: 'nenhum' } : {}), [p.tipo]: id }), q4 = [0, 1, 2, 3].map(d => quadroPessoa(v, d, Q.PARADO));
       for (const q of q4) { assert.equal(q.length, PW * PH * 4); const n = pintados(q); assert.ok(n > 200 && n < PW * PH, `${k}/${id}: ${n} pixels pintados`); }
       for (let c = 0; c < 8; c++) assert.ok(pintados(quadroPessoa(v, 1, c)) > 200, `${k}/${id}: quadro ${c} da caminhada`);
       desenhos.push([id, q4]);
@@ -58,12 +58,13 @@ test('personagem: cada cor de cada peça muda o boneco', () => {
   }
 });
 
-test('personagem: quem vem de antes da 1.14 continua igual (só cores, boné e mochila de fábrica)', () => {
+test('personagem: conta antiga guarda as cores e ganha a capa de vitral; quem escolheu boné e camisa continua com eles', () => {
   const antigo = { pele: '#c68642', cabelo: '#222222', roupa: '#3a7bd5', calca: '#333344', chapeu: '#cc3344' }, v = visualTreinador(antigo);
   assert.deepEqual(limparAparencia(antigo), antigo);
-  assert.equal(roupaDe(v), 'camisa'); assert.equal(chapeuDe(v), 'bone'); assert.ok(v.mochila);
+  assert.equal(roupaDe(v), 'manto'); assert.equal(chapeuDe(v), 'capuz'); assert.ok(v.mochila); const escolheu = visualTreinador({ ...antigo, chapeuTipo: 'bone', roupaTipo: 'camisa' });
   for (const k of Object.keys(antigo)) assert.equal(v[k], antigo[k]);
-  assert.ok(igual(quadroPessoa(v, 0, Q.PARADO), quadroPessoa({ ...TREINADOR_PADRAO, ...antigo, chapeuTipo: 'bone', mochila: v.mochila }, 0, Q.PARADO)), 'o desenho de quem não escolheu formato é o de sempre');
+  assert.equal(roupaDe(escolheu), 'camisa'); assert.equal(chapeuDe(escolheu), 'bone');
+  assert.ok(igual(quadroPessoa(escolheu, 0, Q.PARADO), quadroPessoa({ ...TREINADOR_PADRAO, ...antigo, chapeuTipo: 'bone', mochila: v.mochila }, 0, Q.PARADO)), 'o desenho de quem escolheu é o de sempre');
   assert.equal(chapeuDe(visualTreinador({ chapeuTipo: 'nenhum' })), null); assert.equal(roupaDe(visualTreinador({ roupaTipo: 'camiseta' })), 'camisa');
 });
 

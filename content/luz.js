@@ -9,7 +9,6 @@ export const ACESOS = {
   cristal_pedestal: { parte: 0.22 }, cristalzinho: { parte: 0.4 }, cristal_gelo: { parte: 0.25 }, cristal_roxo: { parte: 0.35 }, pedra_simbolo: { parte: 0.12 }, cristal_vitral: { parte: 0.25 }, disco_aceso: { parte: 0.2 },
   lirio_azul: { parte: 0.14, forca: 0.8 }, flor_violeta: { parte: 0.22, forca: 0.8 }, flor_neve: { parte: 0.12, forca: 0.4, curto: true }, cacto_flor: { parte: 0.08, forca: 0.7 }, flores_ouro: { parte: 0.2, forca: 0.5 },   // 0.15.0: flores que acendem, uma por região
   flor_brasa: { parte: 0.3 }, capim_brasa: { parte: 0.2, forca: 0.6, curto: true }, monte_brasa: { parte: 0.2, curto: true }, arvore_fogo: { parte: 0.2, forca: 0.6, curto: true }, rocha_lava: { parte: 0.16 }, poca_lava: { parte: 0.45 }, vulcaozinho: { parte: 0.18 }, brasas: { parte: 0.3 }, flor_fogo: { parte: 0.3 },
-  ...Object.fromEntries(['norte', 'sul', 'leste', 'oeste'].map(l => ['portao_' + l, { parte: 0.05 }])),
   braseiro: { parte: 0.25 }, fogueira: { parte: 0.4 }, fogueirinha: { parte: 0.4 }, forja: { parte: 0.06 }, poste_lago: { parte: 0.12 }, lanterna_pedra: { parte: 0.12 }, g_vulcao: { parte: 0.12 }, g_lava: { parte: 0.3 },
 };
 // quanto do corpo de uma criatura brilha: só os pontos mais vivos

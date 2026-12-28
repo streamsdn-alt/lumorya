@@ -94,6 +94,8 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   const estruturas = [], npcs = [...M.npcs], pontos = [], usos = (M.usos || []).map(u => ({ ...u })), ocupa = new Uint8Array(n);
   const por = (e, bloqueia = true) => { for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) { const i = y * w + x; obj[i] = 0; ocupa[i] = 1; if (bloqueia && !(e.vao && x >= e.vao[0] && x <= e.vao[1])) solido[i] = 1; } estruturas.push(e); return e; };
   for (const e of M.estruturas) { por(e); for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) trilha[y * w + x] = 0; }
+  // 0.20.0: estas casas são desenhadas mais largas do que a base (o telhado e as paredes passam quase um quadro de cada lado): a trava acompanha o desenho
+  for (const e of M.estruturas) if (CASAS_LARGAS.has(e.tipo)) for (let y = e.y; y < e.y + e.h; y++) for (const x of [e.x - 1, e.x + e.w]) { const i = y * w + x; if (ocupa[i]) continue; obj[i] = 0; ocupa[i] = solido[i] = 1; trilha[i] = 0; }
   const portas = M.estruturas.filter(e => e.sala).map(e => ({ id: e.id, sala: e.sala, nome: e.nome, x: e.x + (e.px ?? e.w / 2), y: e.y + e.h }));   // o meio da base, na linha de baixo
   const porto = opcoes.porto === false ? null : M.porto;
   if (porto) {
@@ -232,6 +234,7 @@ function gerarGaleria(id) {
   if (G.fonte) solido[G.fonte.y * w + G.fonte.x] = 1; if (G.guardiao) for (const dx of [-1, 0, 1]) solido[Math.floor(G.guardiao[1] - 0.5) * w + Math.floor(G.guardiao[0]) + dx] = 1;
   return { id, sala: id, galeria: G.n, nome: D.nome, w, h, chao, reg, obj: new Uint8Array(n), solido, trilha: new Uint8Array(n), estruturas: [], npcs: [], pontos: [], portas: [], usos: [], cercados: [], mascote: null, saida: porta, entrada: TAMANHO.entrada };
 }
+export const CASAS_LARGAS = new Set(['loja', 'oficina', 'mercado', 'atelie', 'moveis']);
 export const ehSolido = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h || m.solido[ty * m.w + tx] === 1;
 export const regiaoEm = (m, tx, ty) => REGIOES[m.reg[ty * m.w + tx]] || null;
 export { SOLIDO_OBJ };

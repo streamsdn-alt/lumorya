@@ -1,11 +1,12 @@
 // Mundo vivo na tela (fase 8): grama que mexe quando alguém passa, pegadas na neve, reflexo na água e o líder que segue o lumeiro.
 // Só enfeite: nada aqui muda o progresso. As contas não usam a tela, então rodam também nos testes.
+import { PASSEIO } from '../../content/caminhos.js';
 import { CHAO, hash2 } from '../../engine/mundo.js';
 import { rampa } from '../sprites/pixel.js';
 import { virar } from '../sprites/andar.js';
 
 const T = 16;
-export const RASTRO = { moita: 0.36, mexeDura: 0.9, pegadaDura: 9, pegadaNaNeve: 4, passo: 9, passoLeve: 6, maxPegadas: 80, distLider: 18, salto: 40 };
+export const RASTRO = { moita: 0.36, mexeDura: 0.9, pegadaDura: 9, pegadaNaNeve: 4, passo: 9, passoLeve: 6, maxPegadas: 80, distLider: PASSEIO.longe, salto: 40 };
 export const R = { mexidas: new Map(), pegadas: [] };   // mexidas: tile → quando a moita foi tocada · pegadas: [{ x, y, t, leve, deitada }]
 export function zerarRastros() { R.mexidas.clear(); R.pegadas.length = 0; }
 
@@ -60,9 +61,21 @@ export function temReflexo(m, x, y) {
 // ---------- o líder que segue ----------
 // O seguidor anda exatamente por onde o dono passou, uns 15 pixels atrás: nunca atravessa parede nem água.
 export const novoSeguidor = () => ({ x: 0, y: 0, face: 1, dist: 0, anda: false, trilha: [], leve: true });
-export function passoSeguidor(s, dono) {
+// dt e podeIr(x, y) (0.20.0): com o dono parado, o companheiro passeia em volta, para, olha e muda de lugar; quando o dono anda, ele corre de volta para a trilha
+const linhaLivre = (x0, y0, x1, y1, podeIr) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 5); for (let i = 1; i <= n; i++) if (!podeIr(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; };
+function passear(s, dono, dt, podeIr, jeito) {
+  const [pressa, calma] = PASSEIO.jeito[jeito] || [1, 1]; if (s.pausa > 0) { s.pausa -= dt; s.anda = false; return true; }
+  if (!s.alvo) {
+    for (let i = 0; i < 6 && !s.alvo; i++) { const a = (Math.random() - 0.5) * 1.7 + (Math.random() < 0.5 ? 0 : Math.PI), r = PASSEIO.raio[0] + Math.random() * (PASSEIO.raio[1] - PASSEIO.raio[0]), x = dono.x + Math.cos(a) * r, y = dono.y + Math.sin(a) * r * 0.75; if (Math.hypot(x - s.x, y - s.y) > 8 && linhaLivre(s.x, s.y, x, y, podeIr) && podeIr(x + 5, y) && podeIr(x - 5, y)) s.alvo = [x, y]; }
+    if (!s.alvo) { s.pausa = 1; s.anda = false; return true; }
+  }
+  const dx = s.alvo[0] - s.x, dy = s.alvo[1] - s.y, d = Math.hypot(dx, dy), v = PASSEIO.vel * pressa * dt; s.anda = true;
+  if (d <= v) { s.x = s.alvo[0]; s.y = s.alvo[1]; s.dist += d; s.alvo = null; s.pausa = (PASSEIO.pausa[0] + Math.random() * (PASSEIO.pausa[1] - PASSEIO.pausa[0])) * calma; return true; }
+  s.x += dx / d * v; s.y += dy / d * v; s.dist += v; if (Math.abs(dx) > 1) s.face = dx < 0 ? -1 : 1; virar(s, dx, dy); return true;
+}
+export function passoSeguidor(s, dono, dt = 0, podeIr = null, jeito = null, dorme = false) {
   const tr = s.trilha, u = tr[tr.length - 1];
-  if (!u || Math.hypot(dono.x - u[0], dono.y - u[1]) > RASTRO.salto) { tr.length = 0; tr.push([dono.x, dono.y]); s.x = dono.x; s.y = dono.y; s.anda = false; return s; }   // porta, viagem ou começo: aparece junto
+  if (!u || Math.hypot(dono.x - u[0], dono.y - u[1]) > RASTRO.salto) { tr.length = 0; tr.push([dono.x, dono.y]); s.alvo = null; s.solto = false; s.quieto = 0; s.x = dono.x; s.y = dono.y; s.anda = false; return s; }   // porta, viagem ou começo: aparece junto
   if (Math.hypot(dono.x - u[0], dono.y - u[1]) >= 2) tr.push([dono.x, dono.y]);
   // volta pela trilha, a partir do dono, até somar a distância
   let resta = RASTRO.distLider, px = dono.x, py = dono.y, ax = tr[0][0], ay = tr[0][1], corte = 0;
@@ -72,6 +85,13 @@ export function passoSeguidor(s, dono) {
     resta -= d; px = qx; py = qy;
   }
   if (corte > 0) tr.splice(0, corte);   // o que ficou para trás não serve mais
+  if (dt) {
+    const andou = Math.hypot(dono.x - (s.dx ?? dono.x), dono.y - (s.dy ?? dono.y)) > 0.05; s.dx = dono.x; s.dy = dono.y; s.quieto = andou ? 0 : (s.quieto || 0) + dt;
+    if (dorme) { s.anda = false; s.solto = true; return s; }
+    if (podeIr && s.quieto > PASSEIO.espera) { s.solto = true; passear(s, dono, dt, podeIr, jeito); return s; }
+    s.alvo = null; s.pausa = 0;
+    if (s.solto) { const x = ax - s.x, y = ay - s.y, l = Math.hypot(x, y), v = PASSEIO.volta * dt; if (l > v) { s.x += x / l * v; s.y += y / l * v; s.dist += v; s.anda = true; if (Math.abs(x) > 0.2) s.face = x < 0 ? -1 : 1; virar(s, x, y); return s; } s.solto = false; }
+  }
   const dx = ax - s.x, dy = ay - s.y, d = Math.hypot(dx, dy);
   s.anda = d > 0.05; s.dist += d; if (Math.abs(dx) > 0.2) s.face = dx < 0 ? -1 : 1; if (s.anda) virar(s, dx, dy); s.x = ax; s.y = ay;
   return s;

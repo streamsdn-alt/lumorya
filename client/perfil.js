@@ -1,5 +1,7 @@
 // Perfil (1.19): o cartão de cada pessoa. O meu fica no menu; o dos outros abre com um toque na pessoa, no mapa ou na lista de amigos.
 // Os números vêm prontos de engine/perfil.js (no online, do servidor): aqui é só tela, a imagem para compartilhar e os ajustes.
+import { verLoja } from './tenda.js';
+import { cartaoBicho } from './previa.js';
 import { J, $ } from './jogo.js';
 import { O, pede } from './online.js';
 import { el, botao, retrato, elIcone } from './ui.js';
@@ -39,7 +41,7 @@ export function desenharPerfil(L, D, refazer) {
 export function escolherBicho(titulo, { tirar, trava } = {}) {
   const antes = J.modo, j = J.jogador, todos = [...j.time, ...j.armazem].sort((a, b) => b.lv - a.lv);
   return janela(titulo, 'bichos', (c, b, fecha) => {
-    const g = el('div', 'grade'); for (const m of todos) { const fora = trava && trava(m), x = botao('', () => fecha(m), 'gi', !!fora); x.dataset.id = m.id; x.append(retrato(m, 52), el('b', '', nomeCompleto(m) + (m.shiny ? ' ✦' : '')), el('span', 'pv n', fora || 'Nv ' + m.lv)); g.append(x); } c.append(g);
+    const g = el('div', 'grade'); for (const m of todos) { const fora = trava && trava(m), x = cartaoBicho(m, () => fecha(m), { fora }); g.append(x); } c.append(g);
     if (tirar) b.append(botao('Tirar daqui', () => fecha(null))); b.append(botao('Voltar', () => fecha(undefined), 'pri'));
   }).then(v => { J.modo = antes; return v; });
 }
@@ -47,15 +49,16 @@ export function escolherBicho(titulo, { tirar, trava } = {}) {
 export async function abrirPerfil(id, modo = 'conversa') {
   const antes = J.modo; J.modo = modo; const r = await pede('perfil', { id }); if (!r.ok) { avisar(r.motivo); J.modo = antes; return; }
   const p = r.pessoa, on = O.mundo && O.mundo.presentes.includes(p.id), faz = async (fecha, t, msg, ic) => { fecha(); const q = await pede(t, { id: p.id }); avisar(q.ok ? msg : q.motivo, q.ok ? ic : 'exclama', q.ok ? '#4cc356' : '#ffc93c'); };
-  await janela('Perfil', 'perfil', (c, b, fecha) => {
+  const vai = await janela('Perfil', 'perfil', (c, b, fecha) => {
     if (r.fechado) { const t = el('div', 'pfTopo'), d = el('div'); d.append(el('b', '', p.nome.split('#')[0]), el('span', '', 'Só os amigos veem o perfil.')); t.append(boneco(p.aparencia), d); c.append(t); }
     else cartao(c, { nome: p.nome, visual: p.aparencia, p: r.perfil, tempo: r.tempo });
     const o = el('div', 'ops'); if (!r.eu && on) o.append(botao('Duelar', () => faz(fecha, 'pvp.convidar', 'Desafio enviado', 'espada'), 'pri'), botao('Trocar', () => faz(fecha, 'troca.convidar', 'Convite de troca enviado', 'troca')));
     if (!r.eu && on && !doGrupo(p.id)) o.append(botao('+ Grupo', () => { fecha(); convidar(p.id, p.nome); }));
     if (!r.eu && !r.amigo && !r.pedido) o.append(botao('+ Amigo', () => faz(fecha, 'amigo.pedir', 'Pedido de amizade enviado', 'pessoas'))); if (r.amigo && on && J.jogador.sala === 'casa') o.append(botao('Convidar', () => faz(fecha, 'visita.convidar', 'Convite enviado', 'casa')));
+    if (r.loja) o.append(botao(`Loja · ${r.loja}`, () => fecha('loja')));
     if (o.children.length) b.append(o); b.append(botao('Fechar', () => fecha()));
   });
-  J.modo = antes;
+  J.modo = antes; if (vai === 'loja') await verLoja(id, true);
 }
 // ---------- a imagem para compartilhar ----------
 function imagemDoPerfil({ nome, visual, p, tempo }) {

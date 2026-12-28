@@ -189,3 +189,94 @@ input,select,textarea{color:var(--tinta)}
 #app.curto #menu .vaga{min-height:74px;padding:3px}#app.curto #menu .socorro h4{margin:0 0 4px}#app.curto #menu .vaga .bicho{width:36px!important;height:36px!important}#app.curto #menu .socorro .vagas{gap:6px}#app.vertical.curto #menu[data-aba=inv] .nota.esp{position:absolute;top:18px;right:122px;font-size:12px;z-index:1}
 /* 0.9.0: o botão do grupo, nas Galerias do Farol */
 #galGrupo.on{background:var(--ouro);color:var(--noite)}
+/* 0.20.0: as amostras de cor voltam a mostrar a cor (a moldura dos botões cobria), e a aba escolhida fica dourada */
+#app .pCores button,#app .pCores label,#app #painel .pCores button,#app #portao .pCores button:not(.liga){border:3px solid var(--borda)!important;border-image:none!important;border-radius:50%!important}
+#app #painel .pers [data-peca].on,#app #portao .pers [data-peca].on,#app #painel .pers [data-tipo].on,#app #portao .pers [data-tipo].on{border-image-source:var(--m-ouro)!important;color:var(--noite)}
+/* 0.20.0: o X das janelas e das conversas, no canto; some quando a janela pede uma escolha de verdade */
+#app .xis,#app #painel .xis{position:absolute;top:0;right:0;z-index:3;width:42px;height:42px;min-width:0;min-height:0;margin:0;padding:0;border:0!important;border-image:none!important;border-radius:9px!important;background:none!important;box-shadow:none;transform:none;cursor:pointer}
+#app .xis::before,#app .xis::after{content:'';position:absolute;left:12px;top:20px;width:18px;height:3px;background:var(--titulo);transform:rotate(45deg)}#app .xis::after{transform:rotate(-45deg)}
+#app .xis:hover::before,#app .xis:hover::after{background:#fff}#app .xis[hidden]{display:none}
+#painel .caixa{position:relative}#painel #pT{padding-right:34px}#fala #fNome{padding-right:30px}
+/* Personagem no computador: o boneco de um lado, as escolhas do outro */
+#app.pc #painel .caixa:has(.pers),#app.pc #portao[data-e=personagem] .caixa{width:min(100%,720px)}
+#app.pc .pers{grid-template-columns:236px minmax(0,1fr);align-items:start;column-gap:16px}#app.pc .pers .pPalco{grid-row:1/span 4;gap:4px;height:100%;min-height:236px;align-content:center}
+@media (max-height:760px){#app.vertical .pBoneco{width:90px;height:120px}#app.vertical .pers{gap:6px}#app.vertical .pTipos canvas{width:34px}#app.vertical .pAbas button{min-height:32px}}
+/* 0.20.0: a loja de rua */
+#hLoja .ico{width:22px;height:22px;flex:none}#hLoja.on{background:var(--ouro);color:var(--noite)}
+.tdG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:7px}
+#painel .tdG .tdL{display:grid;justify-items:center;align-content:center;gap:1px;min-height:96px;padding:4px;text-align:center;font-size:12px}
+.tdG .tdL b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#painel .tdG .vazio{border-style:dashed;box-shadow:none;opacity:.75}.tdG .vazio i{font-style:normal;font-size:30px;line-height:1}
+#painel .caixa.tendaM #pC{grid-template-columns:minmax(0,1fr)!important}
+#nomes span.loja{background:var(--ouro);color:var(--noite)}
+@media (max-height:620px){#painel .tdG .tdL{min-height:72px}}
+#app #menu .barcoM button{min-height:32px;margin-top:3px;padding:2px 10px;border:2px solid #fff0b8!important;border-radius:10px!important;background:linear-gradient(#ffe89a,#f3b03a)!important;color:#2a1a48!important;font-size:12.5px;box-shadow:none!important;justify-self:start}
+.tdR{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;padding:7px;border:2px solid var(--borda);border-radius:10px;background:rgba(255,255,255,.05)}.tdR.novo{border-color:var(--ouro)}
+.tdR .t{display:grid;grid-template-columns:1fr auto;gap:0 6px}.tdR .t:only-child,.tdR .t:first-child{grid-column:1/-1}.tdR .t i{font-style:normal;font-size:11px;opacity:.75}.tdR .t p{grid-column:1/-1;margin:0;font-size:13px;overflow-wrap:anywhere}.tdR .ops{grid-column:1/-1;display:flex;gap:6px}.tdR .ops button{flex:1;min-height:36px}
+#painel .tendaM #pB{flex-wrap:wrap}#painel .tendaM #pB button.novo{border-color:var(--ouro);color:var(--ouro)}#painel .tendaM #pB button:not(.pri){flex:1 1 40%}#painel .tendaM #pB button.pri{flex:1 1 100%}
+#hLoja.pronta em{background:var(--carimbo)}
+/* 0.20.0: a tela de antes de jogar: sem caixa, a cidade viva por trás e o lumeiro no centro das sete luzes */
+#app.nolobby #painel{z-index:50}
+#app #portao[data-e=lobby],#app #portao[data-e=personagem]{image-rendering:pixelated;background:linear-gradient(transparent 58%,rgba(16,12,50,.72) 76%,#100c32 88%),var(--w-lobby-celular) 50% -13vh/auto 102% no-repeat,#100c32!important}
+#app:not(.vertical) #portao[data-e=lobby],#app:not(.vertical) #portao[data-e=personagem]{background:linear-gradient(transparent 52%,rgba(16,12,50,.66) 72%,#100c32 92%),var(--w-lobby-pc) 50% -30vh/max(224vh,100vw) auto no-repeat,#100c32!important}
+#app #portao[data-e=personagem]{box-shadow:inset 0 0 0 200vmax rgba(16,12,50,.45)}
+@media (max-height:720px){#app.vertical #portao[data-e=lobby]{background:linear-gradient(transparent 54%,rgba(16,12,50,.72) 72%,#100c32 86%),var(--w-lobby-celular) 50% -21vh/max(63vh,100vw) auto no-repeat,#100c32!important}}
+/* as estrelas piscam e a aurora respira */
+#portao[data-e=lobby]::before,#portao[data-e=lobby]::after{content:"";position:absolute;inset:0 0 58% 0;pointer-events:none}
+#portao[data-e=lobby]::before{background:radial-gradient(circle,#fff 0 1px,transparent 1.5px) 12px 20px/137px 113px,radial-gradient(circle,#cfe6ff 0 1px,transparent 1.5px) 70px 64px/181px 149px;animation:lbEstrela 3.4s ease-in-out infinite alternate;-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
+#portao[data-e=lobby]::after{background:radial-gradient(60% 34% at 62% 62%,rgba(80,220,210,.34),transparent),radial-gradient(50% 30% at 30% 74%,rgba(170,110,255,.34),transparent);animation:lbAurora 7s ease-in-out infinite alternate}
+@keyframes lbEstrela{from{opacity:.15}to{opacity:.85}}@keyframes lbAurora{from{opacity:.25;transform:translateX(-4%)}to{opacity:1;transform:translateX(4%)}}
+#portao[data-e=lobby] .caixa{position:relative;z-index:1}
+#portao[data-e=lobby] .caixa{width:min(100%,390px);height:100%;max-height:none;display:flex;flex-direction:column;padding:0;border:0!important;border-image:none!important;overflow:visible}
+#app.vertical #portao[data-e=lobby]{align-items:stretch;padding-top:calc(3vh + env(safe-area-inset-top))}
+#portao:not([data-e=personagem]) h1{margin:0 0 8px;font-size:42px!important;line-height:1.1;letter-spacing:.1em;text-align:center;color:transparent!important;text-shadow:none!important;background:linear-gradient(#fff6d8 18%,#ffd76a 55%,#e59a3a 88%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 0 #1a1440) drop-shadow(0 0 16px rgba(255,205,110,.45))}
+#portao:not([data-e=personagem]) h1::after{content:"";display:block;width:172px;height:4px;margin:6px auto 0;border-radius:3px;background:linear-gradient(90deg,#ff5a5f 0 14.28%,#ff9a3c 0 28.57%,#ffd24a 0 42.85%,#4cc97a 0 57.14%,#3ecfd6 0 71.42%,#4f7dff 0 85.71%,#a066f2 0)}
+#portao[data-e=lobby] #gC{flex:1;min-height:0;display:flex}
+.lb{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.lbCena{position:relative;flex:1;min-height:150px;display:grid;place-items:end center}
+.lbCena canvas{position:relative;width:min(100%,352px);aspect-ratio:176/118;image-rendering:pixelated;image-rendering:crisp-edges}
+.lbLuz{position:absolute;left:50%;bottom:12%;width:300px;height:300px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,226,160,.26),rgba(150,120,255,.14) 55%,transparent);animation:lbLuz 4s ease-in-out infinite alternate}
+@keyframes lbLuz{to{opacity:.6}}
+.lbQuem{display:grid;justify-items:center;gap:3px;text-align:center;text-shadow:0 2px 0 rgba(10,8,34,.9)}
+.lbQuem b{font-size:25px;line-height:1.1;color:#fff}.lbQuem span{display:flex;align-items:center;gap:6px;font-size:14.5px;color:#dfe3ff}.lbQuem .ico{width:20px;height:20px}
+.lbQuem .lbOn{font-size:12.5px;color:#b9c0ea}.lbOn::before{content:"";width:8px;height:8px;border-radius:50%;background:#7fd8ff;box-shadow:0 0 8px #7fd8ff}.lbOn.tem::before{background:#5fe08a;box-shadow:0 0 8px #5fe08a}
+#portao button.lbJogar{position:relative;overflow:hidden;min-height:66px;font-size:25px;letter-spacing:.08em;text-align:center;border:3px solid #fff0b8!important;border-image:none!important;border-radius:16px!important;color:#2a1a48!important;background:linear-gradient(#ffe89a,#ffc845 52%,#f0a02e)!important;box-shadow:0 5px 0 #8a4a1c,0 0 26px rgba(255,196,80,.5)!important;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+#portao button.lbJogar::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:26%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:lbBrilho 4.2s ease-in-out infinite}
+@keyframes lbBrilho{0%,55%{left:-40%}85%,100%{left:120%}}
+#portao button.lbJogar:active{transform:translateY(4px);box-shadow:0 1px 0 #8a4a1c!important}
+.lbMais{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}
+#portao .lbMais button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:66px;margin:0;padding:5px 2px;font-size:12px;border:2px solid rgba(190,180,255,.4)!important;border-image:none!important;border-radius:14px!important;background:rgba(30,24,78,.82)!important;color:#eef0ff}
+#portao .lbMais .traco{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges}#portao .lbMais button:hover{border-color:#ffd76a!important}
+#portao p.lbVer{margin:0;text-align:center;font-size:11px;opacity:.6}
+#app:not(.vertical) #portao[data-e=lobby]{padding-top:10px;padding-bottom:8px}
+#app:not(.vertical):not(.pc) #portao[data-e=lobby] .caixa{width:min(100%,680px)}
+#app:not(.vertical):not(.pc) #portao[data-e=lobby] h1{font-size:28px!important}
+#app:not(.vertical):not(.pc) .lb{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;align-content:center;column-gap:18px}#app:not(.vertical):not(.pc) .lbCena{grid-row:1/span 4}
+@media (prefers-reduced-motion:reduce){#portao[data-e=lobby]::before,#portao[data-e=lobby]::after,.lbLuz,#portao button.lbJogar::after{animation:none}}
+/* o cartão de criatura: a cor da luz dela no fundo, a raridade na borda de baixo, o preço num selo */
+#painel button.cbi{position:relative;display:grid;grid-template-rows:auto 1fr auto auto;justify-items:center;align-content:stretch;gap:1px;min-width:0;min-height:116px;margin:0;padding:22px 5px 6px;text-align:center;border:2px solid color-mix(in srgb,var(--luz) 60%,#1b1740)!important;border-image:none!important;border-radius:14px!important;overflow:hidden;background:radial-gradient(120% 70% at 50% 34%,color-mix(in srgb,var(--luz) 46%,#231c58),#231c58 78%)!important;box-shadow:inset 0 -4px 0 var(--rar)!important}
+#painel button.cbi:hover:not(:disabled),#painel button.cbi:focus-visible{border-color:#ffe08a!important;filter:brightness(1.12)}
+#painel button.cbi:disabled{opacity:.5;filter:saturate(.4)}
+#painel .cbi .bicho{width:56px;height:56px;border:0;background:none;filter:drop-shadow(0 3px 0 rgba(10,6,34,.45))}
+.cbi>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:1.2;color:#fff;text-shadow:0 1px 0 rgba(10,6,34,.8)}
+.cbL{position:absolute;left:6px;right:6px;top:5px;display:flex;justify-content:space-between;align-items:center;font-size:11px}.cbL .ico{width:16px;height:16px}.cbL i{font-style:normal;padding:0 6px;border-radius:7px;background:rgba(14,10,44,.7);color:#fff}
+.cbP{display:flex;align-items:center;gap:4px;margin:2px 0 3px;padding:1px 8px;border-radius:8px;font-size:12.5px;font-weight:900;background:rgba(14,10,44,.78);color:#ffd76a}.cbP .moeda{width:14px;height:14px;image-rendering:pixelated}.cbP.sem{font-size:11px;font-weight:400;color:var(--rar);filter:brightness(1.25)}
+#painel button.cbi.prisma{border-color:#ffe9a8!important;background:radial-gradient(120% 70% at 50% 34%,color-mix(in srgb,var(--luz) 40%,#fff2c4),#33256e 80%)!important}
+#painel button.cbi.vazio{display:grid;grid-template-rows:1fr;place-items:center;align-content:center;padding:0;border:2px dashed rgba(190,180,255,.4)!important;background:rgba(30,24,78,.45)!important;box-shadow:none!important}.cbi.vazio i{font-style:normal;font-size:30px;line-height:1;color:#ffd76a}
+/* a prévia */
+.pvC{display:grid;gap:8px}.pvC .palco{min-height:0;border-radius:12px}.pvC .palco .nv{right:12px}.pvC .palco .quem{right:70px}
+.pvC .palco>.chips{position:absolute;left:10px;right:10px;bottom:8px;z-index:2;margin:0;display:flex;gap:5px;justify-content:center}.tdOuro{margin:-4px 0 2px;color:var(--titulo)}
+.pvP{justify-self:start;padding:2px 10px;border-radius:9px;background:#ffe9a8;color:#2a1a48;font-weight:900;font-size:13px}
+.pvF{display:grid;grid-template-columns:20px auto minmax(0,1fr) auto;align-items:center;gap:6px 8px;padding:9px 11px;border-radius:12px;background:rgba(14,10,44,.5);font-size:13.5px}.pvF .ico{width:20px;height:20px}.pvF .barra{height:9px}.pvF b{min-width:38px;text-align:right;color:var(--titulo)}
+.pvG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pvG>span{--luz:#b8a98c;display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:6px;align-items:center;padding:5px 8px;border-radius:10px;border-left:4px solid var(--luz);background:rgba(14,10,44,.5)}.pvG .ico{grid-row:span 2;width:22px;height:22px}.pvG b{font-size:12.5px;line-height:1.15;overflow-wrap:anywhere}.pvG i{font-style:normal;font-size:11px;opacity:.8}
+.pvN{margin:0;text-align:center}
+#painel .pvM button.certeza{filter:brightness(1.3);animation:pvCerto .7s ease-in-out infinite alternate}@keyframes pvCerto{to{filter:brightness(1.05)}}
+.pvSolta{position:fixed;z-index:60;width:320px;padding:12px;border:2px solid #cdb26a;border-radius:16px;background:#1f1950;box-shadow:0 12px 34px rgba(6,4,24,.6);color:var(--tinta);pointer-events:none}
+@media (max-height:620px){#painel button.cbi{min-height:92px;padding-top:20px}#painel .cbi .bicho{width:44px;height:44px}}
+/* entrar e criar conta: a mesma cara da tela de jogar */
+#portao:not([data-e=lobby]):not([data-e=personagem]) .caixa{padding:18px 18px 14px;border:2px solid rgba(205,178,106,.75)!important;border-image:none!important;border-radius:20px!important;background:rgba(24,18,66,.9)!important;box-shadow:0 14px 40px rgba(6,4,24,.5)!important}
+#portao:not([data-e=lobby]):not([data-e=personagem]) input{border:2px solid rgba(190,180,255,.45);border-radius:12px;background:rgba(12,9,44,.65)}
+#portao:not([data-e=lobby]):not([data-e=personagem]) input:focus{border-color:#ffd76a;outline:none}
+#portao:not([data-e=lobby]):not([data-e=personagem]) button.pri{min-height:56px;font-size:18px;border:3px solid #fff0b8!important;border-image:none!important;border-radius:15px!important;color:#2a1a48!important;background:linear-gradient(#ffe89a,#ffc845 52%,#f0a02e)!important;box-shadow:0 4px 0 #8a4a1c!important}
+#app .pers .pPalco{border:2px solid rgba(190,180,255,.45);border-radius:14px;background:radial-gradient(46% 16% at 50% 88%,rgba(255,226,160,.5),transparent),radial-gradient(70% 60% at 50% 55%,#5a4bb0,#231c58)}
+#app:not(.vertical) #painel .caixa.pvM{width:min(100%,740px)}#app:not(.vertical) .pvM .pvC{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:8px 12px}#app:not(.vertical) .pvM .pvC>.palco{grid-row:1/span 2;height:100%!important;min-height:190px}#app:not(.vertical) .pvM .pvN{grid-column:1/-1}

@@ -39,9 +39,16 @@ FOLHAS = {
   'marcos2': (2, [('arco_ambar', 184), ('observatorio', 172), ('relogio_sol', 124), ('torre_afundada', 216)]),
   'presentes.jpg': (3, [('presente_vermelho', 34), ('presente_azul', 34), ('presente_roxo', 36), ('presente_verde', 36), ('presente_aberto', 46), ('presente_saco', 38), ('conchas', 26), ('perola', 30), ('estrela_concha', 26)]),
   'miudos.jpg': (3, [('flor_rosa', 27), ('flor_azul', 27), ('capim', 24), ('gelinhos', 28), ('seixos', 20), ('pedrinhas', 26), ('tufo_seco', 30), ('blocos', 46), ('vitoria', 24)]),
+  # a cidade da luz (0.20.0): pedra clara, telhado índigo, latão e um vidro aceso em cada casa
+  'luz-tenda.png': (1, [('tenda', 112)]), 'luz-tenda-icone.png': (1, [('i_tenda', 32)]),   # a loja de rua dos jogadores (0.20.0)
+  'luz-lojas.jpg': (2, [('loja', 91), ('mercado', 92), ('oficina', 91), ('atelie', 91)]),
+  'luz-casas.jpg': (2, [('moveis', 92), ('casinha', 75), ('casona', 87), ('torre_azul', 102)]),
+  'luz-farol-cheio.jpg': (1, [('farol', 193)]),
+  'luz-portao.jpg': (2, [('portao_arco', 160), ('portao_pilar', 128), ('moinho', 176), ('moinho_pas', 176)]),
+  'luz-pecas.jpg': (3, [('poste', 84), ('mural', 72), ('fonte', 53), ('banco', 72), ('banco_costas', 60), ('mesa_redonda', 58), ('banquinho_redondo', 28), ('jardineira', 40), ('vaso_bola', 64)]),
   'torre': (2, [('bacia_torre', 56), ('vigia_pedra', 104), None, None]),
 }
-ILHA2 = {'canion', 'pico', 'ruinas', 'ilhotas', 'vitral', 'vitral-pecas', 'cristal', 'barco', 'presentes.jpg', 'miudos.jpg', 'prismas.jpg'}   # nestas o roxo e o rosa fazem parte do desenho: so o magenta puro e fundo
+ILHA2 = {'canion', 'pico', 'ruinas', 'ilhotas', 'vitral', 'vitral-pecas', 'cristal', 'barco', 'presentes.jpg', 'miudos.jpg', 'prismas.jpg', 'luz-lojas.jpg', 'luz-casas.jpg', 'luz-farol-cheio.jpg', 'luz-portao.jpg', 'luz-pecas.jpg', 'luz-tenda.png', 'luz-tenda-icone.png'}   # nestas o roxo e o rosa fazem parte do desenho: so o magenta puro e fundo
 HALO = {'poste_violeta', 'estatua', 'coluna_branca', 'cristal_pedestal', 'flor_altar'}
 VIDRO = {'i_pocao', 'i_pocao_grande', 'i_elixir', 'i_tonico', 'i_reanimador'}
 def peca(a, m, nome, alto):
@@ -59,6 +66,11 @@ def peca(a, m, nome, alto):
     c = np.where(q[..., None], c, 0); suave = np.stack([ndimage.gaussian_filter(c[..., k], .8) for k in range(3)], -1); c = np.clip(c + (c - suave) * .55 * ndimage.binary_erosion(q)[..., None], 0, 255).astype(np.uint8)   # devolve o corte do ponto
     im = Image.fromarray(c[q][None]).quantize(56, method=Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE); idx = np.asarray(im)[0]; pal = np.array(im.getpalette()[:168]).reshape(-1, 3)[:int(idx.max()) + 1]
     z = np.zeros(q.shape, np.uint8); z[q] = idx + 1; return z, pal
+def sem_listra(z, pal):   # o farol na paleta das casas: as listras vermelhas viram o azul-índigo dos telhados. Só os vidros do friso continuam coloridos (são manchas pequenas)
+    P = np.vstack([[0, 0, 0], pal]).astype(int); c = P[z]; quente = (c[..., 0] > c[..., 1] + 38) & (c[..., 0] > c[..., 2] + 14) & (z > 0) & (c[..., 1] < c[..., 2] + 34); y, _ = np.mgrid[0:z.shape[0], 0:z.shape[1]]; quente &= (y > 66) & (y < 156)
+    lab, q = ndimage.label(quente); t = ndimage.sum(quente, lab, range(1, q + 1)); m = np.isin(lab, [i + 1 for i, v in enumerate(t) if v > 60]); m |= ndimage.binary_dilation(m, iterations=1) & (c[..., 0] > c[..., 1] + 16) & (c[..., 0] > c[..., 2]) & (y > 66) & (y < 156) & (c.sum(-1) < 560)
+    luz = c @ np.array([.3, .59, .11]); r = np.array([[34, 32, 74], [58, 56, 118], [82, 80, 158], [118, 116, 198]], float); k = np.clip((luz - 56) / 150, 0, 1) * 3; i = np.minimum(k.astype(int), 2); novo = (r[i] * (1 - (k - i))[..., None] + r[i + 1] * (k - i)[..., None]).astype(int) // 8 * 8 + 4
+    c = np.where(m[..., None], novo, c); cores, idx = np.unique(c[z > 0], axis=0, return_inverse=True); s = np.zeros_like(z); s[z > 0] = idx.reshape(-1) + 1; return s, cores
 def ler():
     t = open(SAIDA, encoding='utf8').read(); L = [(n, int(w), int(h), p) for n, w, h, p in re.findall(r"^  (\w+): \[(\d+),(\d+),'([0-9a-f]*)'\]", t, re.M)]; b = zlib.decompress(base64.b64decode(re.search(r"PONTOS = '([^']+)'", t)[1]), -15); o, i = {}, 0
     for n, w, h, p in L: o[n] = np.frombuffer(b[i:i + w * h], np.uint8).reshape(h, w), np.array([[int(p[k + j:k + j + 2], 16) for j in (0, 2, 4)] for k in range(0, len(p), 6)]); i += w * h
@@ -68,31 +80,26 @@ for fl, (k, casas) in FOLHAS.items():
     a = np.asarray(Image.open(os.path.join(ENT, fl if '.' in fl else fl + '.png')).convert('RGB')).astype(int); a = a[:min(a.shape[:2]), :min(a.shape[:2])]; r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = ~((np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)); N = a.shape[0] / k
     if fl in ILHA2: m = ~((np.minimum(r, b) - g > 150) & (abs(r - b) < 60))
     if fl == 'cristal': vao = ~m & (r < 205); a = a.copy(); a[vao] = [22, 18, 40]; m = m | vao; r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    if fl.startswith('luz-'):   # o vidro roxo parecido com o fundo volta a ser vidro; a franja rosada da beira sai
+        fu, qf = ndimage.label(~m); tf = ndimage.sum(~m, fu, range(1, qf + 1)); m = m | np.isin(fu, [i + 1 for i, v in enumerate(tf) if v < (160 if fl == 'luz-lojas.jpg' or fl == 'luz-portao.jpg' else 12)])
+        for _ in range(4): m = m & ~(ndimage.binary_dilation(~m) & (np.minimum(r, b) - g > 55) & (abs(r - b) < 70))
     lab, q = ndimage.label(m, np.ones((3, 3))); cel = {}
     for n, (sy, sx) in enumerate(ndimage.find_objects(lab), 1): j = min(k - 1, int((sy.start + sy.stop) / 2 / N)) * k + min(k - 1, int((sx.start + sx.stop) / 2 / N)); cel.setdefault(j, []).append(n)
     for j, d in enumerate(casas):
         if d: tudo[d[0]] = peca(a, np.isin(lab, cel[j]), *d); novas.append(d[0])
+        if d and d[0] == 'farol': tudo['farol'] = sem_listra(*tudo['farol'])
 # ---------- a Lumbra: lanterna de mão com visor. O ciano do visor e da lente vira a cor da pilha no jogo ----------
 def magenta(a): r, g, b = a[..., 0], a[..., 1], a[..., 2]; return (np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)
 a = np.asarray(Image.open(os.path.join(ENT, 'lanterna.png')).convert('RGB')).astype(int)
 for k, n in enumerate(['', '5', '10']):
     y = slice(int(k * 293), int((k + 1) * 293)); c = a[y]; m = ~magenta(c); tudo['lumbra' + n] = peca(c, m, 'lumbra', 30); novas.append('lumbra' + n)
     im = Image.fromarray(np.dstack([np.where(m[..., None], c, [255, 0, 255]).astype(np.uint8)])).rotate(32, Image.NEAREST, expand=True, fillcolor=(255, 0, 255)); q = np.asarray(im).astype(int); tudo['i_lumbra' + n] = peca(q, ~magenta(q), 'i_lumbra', 36); novas.append('i_lumbra' + n)
-# ---------- os portões: sem folhas, a passagem fica sempre livre. Um arco (norte e sul) e um pilar (dois em cada lado); o cristal tem a cor da luz da região ----------
-for velha in [n for n in tudo if n.startswith('portao_')]: tudo.pop(velha)
-c = np.asarray(Image.open(os.path.join(ENT, 'portoes.png')).convert('RGB')).astype(int); M = ~magenta(c)
-def tinta(img, m, cor):   # só o cristal troca de cor: o maior pedaço amarelo no alto, no meio da peça. O friso dourado fica
-    r, g, b = img[..., 0], img[..., 1], img[..., 2]; ys, xs = np.where(m); meio = (xs.min() + xs.max()) / 2; am = m & (r - b > 40) & (g - b > 20) & (r > 150) & (abs(np.arange(img.shape[1])[None] - meio) < 30) & (np.arange(img.shape[0])[:, None] < ys.min() + 76)
-    lab, q = ndimage.label(am); am = lab == 1 + np.argmax(ndimage.sum(am, lab, range(1, q + 1))); l = (0.3 * r + 0.59 * g + 0.11 * b) / 190; o = img.copy()
-    o[am] = np.clip(np.array(cor)[None] * l[am][:, None] + np.clip(l[am] - 1, 0, 1)[:, None] * 255, 0, 255); return o
-CRISTAL = {'norte': (86, 200, 96), 'sul': (70, 150, 240), 'leste': None, 'oeste': (236, 72, 62)}
-for lado, cor in CRISTAL.items():
-    m = M.copy(); m[365:] = False
-    if lado in ('leste', 'oeste'): m = M & ~m
-    n = 'portao_' + lado; tudo[n] = peca(tinta(c, m, cor) if cor else c, m, n, 106 if lado in ('leste', 'oeste') else 117); novas.append(n)
+for velha in ('portao_norte', 'portao_sul', 'portao_leste', 'portao_oeste'): tudo.pop(velha, None)   # os portões de antes da 0.20.0
 tx = np.asarray(Image.open(os.path.join(ENT, 'torre.png')).convert('RGB')).astype(int)   # as texturas da Torre Afundada: a folha tem 4 pontos por ponto
 for n, x in (('piso_torre', 0), ('parede_torre', 512)): o = tx[514:1022, x + 2:x + 510]; tudo[n] = peca(o, np.ones(o.shape[:2], bool), n, 128); novas.append(n)
 tudo.pop('portao', None)
+tx = np.asarray(Image.open(os.path.join(ENT, 'luz-texturas.jpg')).convert('RGB')).astype(int)   # o muro (com um vidro de cada luz), o passeio de cima dele, a pedra da rua e a laje
+for n, (y0, y1, x1, alto) in {'tx_muro': (1, 148, 714, 40), 'tx_passeio': (224, 308, 448, 26), 'tx_pedra': (359, 535, 357, 106), 'tx_laje': (536, 714, 357, 108)}.items(): o = tx[y0:y1, 0:x1]; tudo[n] = peca(o, np.ones(o.shape[:2], bool), n, alto); novas.append(n)
 px = base64.b64encode(zlib.compress(b''.join(z.tobytes() for z, _ in tudo.values()), 9)[2:-4]).decode()
 with open(SAIDA, 'w', encoding='utf-8', newline='\n') as f:
     f.write('// Objetos do cenário, casas, móveis e ícones. As peças novas entram por tools/arte/cenario.py. Não editar à mão.\n// nome: [largura, altura, cores]; os pontos vêm em seguida, um objeto depois do outro (0 = vazio).\nexport const CENARIO = {\n')

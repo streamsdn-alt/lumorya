@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.19.0, de 28/12/2026. Atualizar a cada versão nova.
+Versão 0.20.0, de 28/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -19,7 +19,7 @@ RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em
 
 O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). São 33 criaturas de dia e 30 de noite; as 7 da raridade Fulgor andam a qualquer hora. A noite é clara, com um luar azulado, e os menus ficam roxos com borda prateada. Cristais, cogumelos, brasas e flores ficam acesos com um halo suave, e as luzes da margem ondulam na água. Os níveis são misturados dentro de cada região, os moradores têm o nome em cima da cabeça e dá para sentar nos bancos. No chat, `/:nick` manda mensagem só para a pessoa, `/todos` fala com o servidor, `/grupo` com o grupo e `//grupo nick` convida. Há clãs de até 20 pessoas: a Magna, na praça, funda por 1000 de ouro e cuida de vice-líderes e membros; o Cássio mostra o ranking (duelos, Vigília, caçada em grupo e Disputa do Farol); `/clan` fala só com o clã.
 
-As cidades têm ruas com calçada, um caminho até cada porta e a praça das sete luzes. As portas se abrem quando alguém entra.
+As cidades têm ruas com calçada, um caminho até cada porta e a praça das sete luzes. As portas se abrem quando alguém entra. O farol, as casas, a muralha e os bancos seguem a mesma paleta: índigo, creme, latão e vitral. Para ir à outra ilha, fale com o Seu Quirino, ao sul da praça do farol, ou toque em Ir ao barco na aba Mapa.
 
 Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde é cuidado, azul é memória, vermelho é coragem, rosa é vínculo e violeta é perda. Longe do jogador a cor fica adormecida; quando a Fagulha da região volta, ela desperta.
 
@@ -51,6 +51,8 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 
 ## Com outras pessoas
 
+- Loja de rua: até nove criaturas à venda, numa das vagas marcadas ao redor da rua (24 na Cidade do Farol, 18 em Vitral). Quem compra vê força, golpes, jeito e se é Prismático antes de confirmar. Ofertas e recados ficam guardados para quem está fora.
+- Quem fica parado mais de 75 segundos aparece cochilando, com três Zs.
 - Até 100 pessoas ao mesmo tempo e grupos de até quatro.
 - Caçada em grupo, Vigília (13h, 16h e 20h) e Disputa do Farol (19h e 22h).
 - Chat, amigos, trocas, mercado entre jogadores e casa própria. Visita só se o dono abrir.

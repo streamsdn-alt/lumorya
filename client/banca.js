@@ -14,15 +14,15 @@ import { MOEDA, BANCA } from '../content/regras.js';
 import { valorDeVenda } from '../engine/comercio.js';
 
 const nomeDe = o => o.tipo === 'item' ? ITENS[o.que].nome : o.m ? o.m.nome + (o.m.shiny ? ' ✦' : '') : 'Criatura';
-function linha(o, dir, sub) {
+export function linha(o, dir, sub) {
   const no = el('span', 'lc lj'), t = el('span', 't'), l1 = el('span', 'l1'), l2 = el('span', 'l2'); l1.append(el('b', '', nomeDe(o)), el('em', '', o.tipo === 'item' ? '×' + o.q : 'Nv ' + o.m.lv));
   if (o.m) { const E = ESPECIES[o.m.sp], r = el('i', 'el', RARO[E.raridade]); r.style.background = COR_RARO[E.raridade]; l2.append(chipsDeTipos(E, true), r); } if (sub) l2.append(el('i', 'd', sub)); t.append(l1, l2); no.append(o.m ? retrato(o.m, 44) : quadroDoItem(o.que), t); if (dir) no.append(el('span', 'pr', dir)); return no;
 }
 // escolher o preço: um campo de número com atalhos
-function pedirPreco(o, base) {
-  return janela('Qual é o preço?', 'quantos', (c, b, fecha) => {
-    const i = Object.assign(el('input', 'preco'), { type: 'number', min: 1, max: BANCA.precoMax, step: 1, inputMode: 'numeric', value: base }), nota = el('p', 'nota'), v = () => Math.floor(Number(i.value)), ok = botao('Pôr na banca', () => fecha(v()), 'pri');
-    const muda = () => { const n = v(), vale = n >= 1 && n <= BANCA.precoMax; ok.disabled = !vale; nota.textContent = vale ? `Você recebe ${MOEDA.texto(n - Math.ceil(n * BANCA.taxa))}. A taxa de ${Math.round(BANCA.taxa * 100)}% fica com o mercado.` : `De 1 até ${MOEDA.curto(BANCA.precoMax)}.`; }; i.oninput = muda; i.setAttribute('aria-label', 'Preço em ouro');
+export function pedirPreco(o, base, verbo = 'Pôr na banca', compra = false) {
+  return janela(compra ? 'Quanto você oferece?' : 'Qual é o preço?', 'quantos', (c, b, fecha) => {
+    const i = Object.assign(el('input', 'preco'), { type: 'number', min: 1, max: BANCA.precoMax, step: 1, inputMode: 'numeric', value: base }), nota = el('p', 'nota'), v = () => Math.floor(Number(i.value)), ok = botao(verbo, () => fecha(v()), 'pri');
+    const muda = () => { const n = v(), vale = n >= 1 && n <= BANCA.precoMax; ok.disabled = !vale; nota.textContent = vale && compra ? 'Você só paga se a pessoa aceitar.' : vale ? `Você recebe ${MOEDA.texto(n - Math.ceil(n * BANCA.taxa))}. A taxa de ${Math.round(BANCA.taxa * 100)}% fica com o mercado.` : `De 1 até ${MOEDA.curto(BANCA.precoMax)}.`; }; i.oninput = muda; i.setAttribute('aria-label', 'Preço em ouro');
     c.append(linha(o, ''), i, nota); b.append(ok, botao('Voltar', () => fecha(null))); muda();
   });
 }

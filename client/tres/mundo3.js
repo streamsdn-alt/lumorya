@@ -4,6 +4,7 @@ import { papel, abrirPapel, comecaFiguras, fechaFiguras } from './papel.js';
 import { trocarMapa, passoDoChao, liquido } from './chao.js';
 import { noite as acesos, feita } from './volumes.js';
 import { formaDe, construcao, solta, paredes } from './pecas.js';
+import { muro } from './cidade3.js';
 import { CAMERA, SENTIMENTO, ADORMECIDA, AR3, COR_VIVA, QUALIDADE } from '../../content/cena.js';
 import { CHAO, OBJ, hash2 } from '../../engine/mundo.js';
 import { REGIOES } from '../../content/regioes.js';
@@ -26,7 +27,7 @@ export const temTres = () => P.pronto;
 
 // ---------- trocar de mapa ----------
 function troca(m, tiles, st) {
-  for (const g of V.est.values()) if (g) { P.cena.remove(g); solta(g); } V.est.clear(); for (const l of V.lotes.values()) { P.cena.remove(l.im); l.im.dispose(); } V.lotes.clear(); V.janela = null; if (V.sala) P.cena.remove(V.sala); V.sala = null;
+  for (const g of V.est.values()) if (g) { P.cena.remove(g); solta(g); } V.est.clear(); for (const l of V.lotes.values()) { P.cena.remove(l.im); l.im.dispose(); } V.lotes.clear(); V.janela = null; if (V.sala) P.cena.remove(V.sala); V.sala = null; if (V.muro) P.cena.remove(V.muro); V.muro = muro(m); if (V.muro) P.cena.add(V.muro);
   V.mapa = m; V.natal = natalAgora(); trocarMapa(m, tiles, pintarArena); if (m.sala && !m.rua && !m.pintar) { V.sala = paredes(m, tiles, (x, y) => CHAO[m.chao[y * m.w + x]]); P.cena.add(V.sala); } V.seco = true;
 }
 // ---------- objetos do mapa em lote: refeito quando a vista sai da folga ----------
@@ -37,8 +38,8 @@ function objetos(m, vis, tempo) {
   const k = 4, x0 = Math.max(0, Math.floor(vis[0]) - k), y0 = Math.max(0, Math.floor(vis[1]) - k), x1 = Math.min(m.w - 1, Math.ceil(vis[2]) + k), y1 = Math.min(m.h - 1, Math.ceil(vis[3]) + k); V.janela = [vis[0] - k + 1, vis[1] - k + 1, vis[2] + k - 1, vis[3] + k - 1]; V.quandoObj = tempo; const por = new Map(), madeira = []; V.fixos = []; V.lirios = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = y * m.w + x, chao = CHAO[m.chao[i]]; if (TABUA.test(chao) && y + 1 < m.h && liquido(CHAO[m.chao[i + m.w]])) madeira.push(x + 0.5, -0.3, y + 1 - 0.03, 1); if (chao === 'agua' && !m.obj[i] && x > 2 && y > 2 && hash2(x, y, 81) < 0.09 && naBeira(m, x, y)) V.lirios.push([x, y]);
-    const tapa = m.tapa && m.solido[i] && m.tapa.get(i), o = OBJ[m.obj[i]]; if (!o && !tapa) continue; const nome = tapa || qualDesenho(o, x, y, (REGIOES[m.reg[i]] || {}).id), q = DESENHO(nome), s = q[q.length === 3 ? 1 : 0], f = formaDe(nome, s), jx = FIXOS.has(nome) ? 0 : (Math.floor(hash2(x, y, 5) * 5) - 2) / T;
-    const liq = CHAO[m.chao[i]] === 'mar' || CHAO[m.chao[i]] === 'agua', X = x + 0.5 + jx, Z = y + 1 - (f.raio ? Math.min(0.75, f.raio * 0.7) : 0.08); let l = por.get(nome); if (!l) por.set(nome, l = { f, p: [] }); l.p.push(X, liq ? -0.2 : 0, Z, f.baixo || nome === 'bloco' ? 1 : 0.94 + hash2(x, y, 6) * 0.14); V.fixos.push({ nome, x: X, z: Z, pe: y + 1, f, s, liq, n: x * 7 + y * 13 });
+    const tapa = m.tapa && m.solido[i] && m.tapa.get(i), o = OBJ[m.obj[i]]; if ((!o && !tapa) || (V.muro && o === 'muralha')) continue; const nome = tapa || qualDesenho(o, x, y, (REGIOES[m.reg[i]] || {}).id), q = DESENHO(nome), s = q[q.length === 3 ? 1 : 0], f = formaDe(nome, s), jx = FIXOS.has(nome) ? 0 : (Math.floor(hash2(x, y, 5) * 5) - 2) / T;
+    const liq = CHAO[m.chao[i]] === 'mar' || CHAO[m.chao[i]] === 'agua', X = x + 0.5 + jx, Z = y + 1 - (f.recuo || 0.08); let l = por.get(nome); if (!l) por.set(nome, l = { f, p: [] }); l.p.push(X, liq ? -0.2 : 0, Z, f.baixo || nome === 'bloco' ? 1 : 0.94 + hash2(x, y, 6) * 0.14); V.fixos.push({ nome, x: X, z: Z, pe: y + 1, f, s, liq, n: x * 7 + y * 13 });
   }
   if (madeira.length) por.set('_madeira', { f: MADEIRA ||= { g: new THREE.BoxGeometry(1, 0.3, 0.06).translate(0, 0.14, 0), m: feita('tabuas', 32, 10, '#8a5c34'), baixo: true }, p: madeira });
   for (const [n, l] of V.lotes) if (!por.has(n)) l.im.visible = false;
@@ -77,10 +78,11 @@ export function desenhar3(q) {
     const fx = !q.leve && AMBIENTE[EFEITO[o.nome]]; if (fx) { papel.comeca(o.pe * T + 3); fx(papel, o.x * T, o.pe * T, larg(o.s), alto(o.s), tempo, o.n); } }
   if (q.vida) { const L = [], x0 = Math.max(0, Math.floor(vis[0])), y0 = Math.max(0, Math.floor(vis[1])), x1 = Math.min(m.w - 1, Math.ceil(vis[2])), y1 = Math.min(m.h - 1, Math.ceil(vis[3])); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!m.obj[y * m.w + x]) q.vida.tile(x, y, CHAO[m.chao[y * m.w + x]], L); for (const e of L) { papel.comeca(e.y + 1); papel.drawImage(e.s, e.fx, e.fy, e.fw, e.fh, e.sx, e.sy, e.fw, e.fh); } papel.comeca(0, true); q.vida.chao(papel, 0, 0); }
   if (V.lirios.length) { const v = arte('vitoria')[0]; papel.comeca(0, true, -3.4); for (const [x, y] of V.lirios) papel.drawImage(v, x * T + 8 - larg(v) / 2, y * T + 13 - alto(v) + Math.sin(tempo * 1.2 + x), larg(v), alto(v)); }
+  if (V.muro && noite > 0.03) for (const l of V.muro.userData.luzes) luz(l.x * T, l.z * T, 24, corDe(l.cor), 0.26 * noite);
   // construções
   V.vez = (V.vez || 0) + 1; for (const e of q.ents) {
     if (e.est) {
-      const { e: st, d } = e.est; let v = V.est.get(st); if (v === undefined || (v && v.userData.d !== d.q[0])) { if (v) { P.cena.remove(v); solta(v); } v = construcao(st, d, V.natal && !m.sala && q.neva); if (v) { v.userData.d = d.q[0]; P.cena.add(v); } V.est.set(st, v); } if (v) { v.userData.vez = V.vez; v.visible = true; const p = v.userData.porta; if (p) { const abre = q.aberta === st.id; p.a += ((abre ? 1 : 0) - p.a) * Math.min(1, q.dt * 11); if (p.a < 0.01) p.a = 0; p.vao.visible = p.a > 0; p.dob.rotation.y = -p.a * 1.9; if (p.a) luz((st.x + (st.px ?? st.w / 2)) * T, (st.y + st.h) * T + 12, 46, corDe('255,190,96'), p.a * (0.5 + noite)); } }
+      const { e: st, d } = e.est; let v = V.est.get(st); if (v === undefined || (v && v.userData.d !== d.q[0])) { if (v) { P.cena.remove(v); solta(v); } v = construcao(st, d, V.natal && !m.sala && q.neva); if (v) { v.userData.d = d.q[0]; P.cena.add(v); } V.est.set(st, v); } if (v) { v.userData.vez = V.vez; v.visible = true; if (v.userData.gira) v.userData.gira.rotation.z = q.calmo ? 0.3 : -tempo * 0.55; const p = v.userData.porta; if (p) { const abre = q.aberta === st.id; p.a += ((abre ? 1 : 0) - p.a) * Math.min(1, q.dt * 11); if (p.a < 0.01) p.a = 0; p.vao.visible = p.a > 0; p.dob.rotation.y = -p.a * 1.9; if (p.a) luz((st.x + (st.px ?? st.w / 2)) * T, (st.y + st.h) * T + 12, 46, corDe('255,190,96'), p.a * (0.5 + noite)); } }
       if (!d.chao && !e.est.parede && !d.fundo) luzes.contato(st.x + st.w / 2, st.y + st.h - st.h / 2, st.w / 2 + 0.05, st.h / 2 + 0.1, 0.42); if (d.luz) luz(e.est.bx + d.luz[0], e.est.pe, d.luz[2] * 1.7, corDe('255,190,96'), 0.8);
       papel.comeca(d.chao ? 0 : e.est.pe + (v ? 9 : 0), !!d.chao, v ? 7 : 0); papel.pula = v ? d.q : null; papel.volume = !!v; e.desenha(papel, 0, 0); papel.pula = null; papel.volume = false; continue;
     }

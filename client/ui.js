@@ -8,6 +8,9 @@ import { ESPECIES } from '../content/especies.js';
 
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 export const botao = (txt, fn, cls, off) => { const b = el('button', cls, txt); b.type = 'button'; b.disabled = !!off; b.onclick = fn; return b; };
+// 0.20.0: por onde se sai de uma janela sem escolher nada. O X do canto e o Esc usam a mesma resposta: a que desiste. Se nenhuma desiste e há mais de uma escolha, não há X
+const SAI = /^(voltar|sair|fechar|cancelar|deixar|agora não|depois|continuar|entendi|ok|pronto|oba!|jogar|vamos juntos)( |$)/i, NAO_SAI = /^(sair d|voltar ao|continuar lutando$)/i;
+export const quemFecha = botoes => { const L = [...botoes].filter(b => !b.disabled && !b.hidden); return L.find(b => b.classList.contains('volta')) || L.find(b => /^(voltar|fechar|cancelar|deixar|agora não|depois)/i.test(b.textContent) && !NAO_SAI.test(b.textContent)) || L.find(b => SAI.test(b.textContent) && !NAO_SAI.test(b.textContent)) || L.find(b => /^continuar lutando$/i.test(b.textContent)) || null; };
 export const RARO = { comum: 'Centelha', incomum: 'Lampejo', raro: 'Brilho', epico: 'Fulgor', lendario: 'Esplendor', celestial: 'Astro' };
 export const COR_RARO = { comum: '#9aa3ad', incomum: '#57c26a', raro: '#4aa3ff', epico: '#b06cf0', lendario: '#ffb52e', celestial: '#ff8ad4' };
 const DESENHO_DO_ELEMENTO = Object.fromEntries(Object.keys(ELEMENTOS).map(l => [l, 'i_luz_' + l]));

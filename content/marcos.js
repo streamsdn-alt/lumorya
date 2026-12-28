@@ -4,7 +4,7 @@ export const BASE = {
   casa_copa: [4, 2], casa_palafita: [4, 2], barraca_pesca: [4, 2], forja: [4, 3], bigorna: [2, 1], braseiro: [1, 1], varal_peixe: [2, 1], rede_pesca: [2, 1], canoa_azul: [2, 1], escada_corda: [2, 1], tear: [2, 1], cristal_mata: [1, 1], cristal_lago: [1, 1], cristal_fogo: [1, 1], poste_lago: [1, 1],
   casona: [5, 3], cristal_ambar: [1, 1], cristal_boreal: [1, 1], cristal_violeta: [1, 1], cristal_apagado: [1, 1], arco_ruina: [3, 1], altar: [5, 3], cristal_pedestal: [2, 1], estatua: [2, 1], estante_livro: [2, 1], trono: [2, 1], obelisco: [1, 1], costelas: [2, 1], caveira: [3, 1], coluna_branca: [1, 1], barraca_vitral: [4, 2], parede_vitral: [3, 1], pote: [1, 1],
   moinho: [4, 2], arvore_oca: [4, 2], barco_abrigo: [4, 2], chamine: [4, 3], arco_ambar: [6, 2], observatorio: [4, 2], relogio_sol: [4, 3], torre_afundada: [5, 2],
-  casinha: [4, 2], palafita: [3, 2], tenda: [2, 1], tenda_vermelha: [2, 1], banca: [3, 1], mesinha: [2, 1], carroca: [2, 1], canoa: [2, 1], x_maquina: [2, 1], coluna_caida: [2, 1],
+  casinha: [4, 2], banco: [3, 1], palafita: [3, 2], tenda: [2, 1], tenda_vermelha: [2, 1], banca: [3, 1], mesinha: [2, 1], carroca: [2, 1], canoa: [2, 1], x_maquina: [2, 1], coluna_caida: [2, 1],
 };
 // As vilas fora da cidade (0.5.0): cada casa tem uma função, usada na porta. Na planta aprovada elas eram só um desenho no lugar.
 // serviço: 'loja' vende e compra, 'oficina' melhora a Lumbra

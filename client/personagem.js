@@ -30,6 +30,8 @@ export function montarPersonagem(c, pronto) {
   const relogio = setInterval(() => { if (!cv.isConnected) return clearInterval(relogio); pinta(); }, 150);   // o boneco respira e pisca; o relógio para sozinho quando a tela fecha
   const guardar = () => { clearTimeout(grava); grava = setTimeout(() => salvarAparencia({}), 500); };
   const muda = v => { J.eu.visual = { ...atual(), ...v }; guardar(); pinta(); opcoes(); };
+  // no computador, as setas do teclado viram o boneco; os números e o Enter não mexem em nada aqui
+  const tecla = e => { if (!cv.isConnected) return removeEventListener('keydown', tecla, true); const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); girar(d); } else if (/^[1-9]$/.test(e.key)) e.stopPropagation(); }; addEventListener('keydown', tecla, true);
   const girar = d => { lado = (lado + d + 4) % 4; pinta(); };
   // miniatura: o boneco com aquele formato, de frente, só na parte que interessa
   const miniatura = (v, [y, h]) => { const m = Object.assign(el('canvas'), { width: 34, height: h }); m.getContext('2d').drawImage(figuraPessoa(visualTreinador(v)), 7, y, 34, h, 0, 0, 34, h); return m; };
@@ -38,14 +40,14 @@ export function montarPersonagem(c, pronto) {
     for (const b of abas.children) b.classList.toggle('on', b.dataset.peca === peca);
     tipos.hidden = !p.tipo;
     if (p.tipo) for (const [id, nome] of [...p.tipos, ...compradas(peca), ...(peca === 'chapeu' && (J.jogador.natal || {}).gorro ? [[GORRO_DE_NATAL, 'Natal']] : [])]) {
-      const b = botao('', () => muda({ [p.tipo]: id, ...(id === GORRO_DE_NATAL ? { chapeu: NATAL.gorro, bone: '' } : {}) }), tipoDe(p) === id ? 'on' : ''); b.dataset.tipo = id; b.title = nome; b.setAttribute('aria-label', nome); b.setAttribute('aria-pressed', tipoDe(p) === id);
+      const b = botao('', () => muda({ [p.tipo]: id, ...(peca === 'cabelo' && tipoDe(PECAS.chapeu) === 'capuz' ? { chapeuTipo: 'nenhum' } : {}), ...(id === GORRO_DE_NATAL ? { chapeu: NATAL.gorro, bone: '' } : {}) }), tipoDe(p) === id ? 'on' : ''); b.dataset.tipo = id; b.title = nome; b.setAttribute('aria-label', nome); b.setAttribute('aria-pressed', tipoDe(p) === id);
       b.append(miniatura({ ...atual(), [p.tipo]: id, ...(id === GORRO_DE_NATAL ? { chapeu: NATAL.gorro, bone: '' } : {}), ...(peca === 'chapeu' ? {} : { chapeuTipo: peca === 'cabelo' || peca === 'olho' ? 'nenhum' : atual().chapeuTipo }) }, CORTE[peca] || [0, PH]), el('span', '', nome)); tipos.append(b);
     }
     const emblema = peca === 'chapeu' && atual().bone === 'emblemas', cor = corDe(p);
-    for (const k of p.cores) { const b = botao('', () => muda({ [p.cor]: k, ...(peca === 'chapeu' ? { bone: '' } : {}) }), !emblema && cor === k ? 'on' : ''); b.dataset.cor = k; b.style.background = k; b.setAttribute('aria-label', 'Cor ' + k); cores.append(b); }
+    for (const k of p.cores) { const b = botao('', () => muda({ [p.cor]: k, ...(peca === 'chapeu' ? { bone: '' } : {}) }), !emblema && cor === k ? 'on' : ''); b.dataset.cor = k; b.style.setProperty('background', k, 'important'); b.setAttribute('aria-label', 'Cor ' + k); cores.append(b); }
     {   // qualquer outra cor: quem já tinha uma cor fora da lista continua com ela, e dá para escolher uma nova
       const fora = !p.cores.includes(cor), l = el('label', 'pOutra' + (fora && !emblema ? ' on' : '')), i = Object.assign(el('input'), { type: 'color', value: cor }); l.title = 'Outra cor'; i.setAttribute('aria-label', 'Outra cor');
-      if (fora) l.style.background = cor; i.oninput = () => { J.eu.visual = { ...atual(), [p.cor]: i.value, ...(peca === 'chapeu' ? { bone: '' } : {}) }; guardar(); pinta(); }; i.onchange = () => opcoes(); l.append(i); cores.append(l);
+      if (fora) l.style.setProperty('background', cor, 'important'); i.oninput = () => { J.eu.visual = { ...atual(), [p.cor]: i.value, ...(peca === 'chapeu' ? { bone: '' } : {}) }; guardar(); pinta(); }; i.onchange = () => opcoes(); l.append(i); cores.append(l);
     }
     if (peca === 'chapeu' && temOsSete(J.jogador)) { const b = botao('★', () => muda({ bone: 'emblemas', chapeuTipo: 'bone' }), 'pEmb' + (emblema ? ' on' : '')); b.title = 'Boné dos Sete Emblemas'; b.setAttribute('aria-label', 'Boné dos Sete Emblemas'); cores.append(b); }
   }

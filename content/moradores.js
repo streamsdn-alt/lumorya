@@ -5,7 +5,7 @@
 //   se: { noite, semTime, venceu, falta, especies (mínimo), campeao }. Uma regra sem `se` vale sempre (toda lista termina com uma).
 export const MORADORES = [
   { id: 'aurelia', nome: 'Aurélia', vel: 20,   // 0.10.0: a acendedora de lampiões, quem entrega a primeira criatura
-    visual: { pele: '#c98a5e', cabelo: '#e8ecf6', cabeloTipo: 'longo', roupa: '#3b4a8c', calca: '#2a3160', roupaTipo: 'capa', detalhe: '#ffd24a', chapeuTipo: 'faixa', chapeu: '#ffc93c', laco: '#ffc93c', olho: '#ffb03a' },
+    visual: { pele: '#c98a5e', cabelo: '#e8ecf6', cabeloTipo: 'longo', roupa: '#3b4a8c', calca: '#2a3160', roupaTipo: 'manto', detalhe: '#ffd24a', chapeuTipo: 'faixa', chapeu: '#ffc93c', laco: '#ffc93c', olho: '#ffb03a' },
     rotina: [{ de: 0, ate: 24, em: [162.5, 156.4], anda: 0 }],
     falas: [
       { se: { semTime: true }, txt: ['Espere um pouco. Tenho uma coisa que é sua.'] },
@@ -15,11 +15,11 @@ export const MORADORES = [
     ] },
   // 0.17.0: ao lado do Farol, a hora que for. A Magna funda e cuida dos clãs; o Cássio mostra o ranking
   { id: 'magna', nome: 'Magna', papel: 'cla', vel: 20,
-    visual: { pele: '#8a5a3a', cabelo: '#2a1c33', cabeloTipo: 'coque', roupa: '#8a2b4a', calca: '#4a1f33', roupaTipo: 'capa', detalhe: '#ffc93c', laco: '#ffc93c' },
+    visual: { pele: '#8a5a3a', cabelo: '#2a1c33', cabeloTipo: 'coque', roupa: '#8a2b4a', calca: '#4a1f33', roupaTipo: 'manto', detalhe: '#ffc93c', laco: '#ffc93c' },
     rotina: [{ de: 0, ate: 24, em: [152.5, 149.6], anda: 0 }],
     falas: [{ se: { semTime: true }, txt: ['Eu guardo o livro dos clãs. Primeiro ache a sua luz: fale com a Aurélia.'] }, { txt: ['Eu guardo o livro dos clãs.'] }] },
   { id: 'cassio', nome: 'Cássio', papel: 'rankcla', vel: 20,
-    visual: { pele: '#e9b48a', cabelo: '#6a5a50', cabeloTipo: 'curto', roupa: '#2f6fb0', calca: '#2a3160', corpo: 'fino', roupaTipo: 'colete', detalhe: '#ffd24a', oculos: true, barba: true },
+    visual: { pele: '#e9b48a', cabelo: '#6a5a50', cabeloTipo: 'curto', roupa: '#2f6fb0', calca: '#2a3160', corpo: 'fino', roupaTipo: 'manto', detalhe: '#ffd24a', oculos: true, barba: true },
     rotina: [{ de: 0, ate: 24, em: [155.5, 149.6], anda: 0 }],
     falas: [{ txt: ['Eu anoto as vitórias de cada clã. Volte quando tiver a sua primeira criatura.'] }] },
   { id: 'zefa', nome: 'Dona Alzira', vel: 20,
@@ -59,7 +59,7 @@ export const MORADORES = [
       { txt: ['Quando o céu dos Campos fica dourado, é o Sorvhael! Juro que eu vi!', 'A Iolanda deixa a sua Lumbra mais forte. É só levar Fragmentos.'] },
     ] },
   { id: 'bento', nome: 'Raul', vel: 26,
-    visual: { pele: '#e9b48a', cabelo: '#3a2a2a', roupa: '#4b6ab0', calca: '#2a2a4a', corpo: 'largo', chapeuTipo: 'bone', chapeu: '#2a3a7a', roupaTipo: 'colete', detalhe: '#2a3a7a', laco: '#ffd24a' },
+    visual: { pele: '#e9b48a', cabelo: '#3a2a2a', roupa: '#4b6ab0', calca: '#2a2a4a', corpo: 'largo', chapeuTipo: 'bone', chapeu: '#2a3a7a', roupaTipo: 'manto', detalhe: '#2a3a7a', laco: '#ffd24a' },
     rotina: [{ de: 6, ate: 18, em: [188.5, 152.6], anda: 0 }, { de: 18, ate: 6, em: [166.5, 150.5], anda: 3 }],
     falas: [
       { se: { semTime: true }, txt: ['Para os Campos você não passa sem criatura. Fale com a Aurélia, na praça.'], cara: 'bravo' },
@@ -77,7 +77,7 @@ export const MORADORES = [
       { txt: ['Cada espécie que você registra vem parar nas minhas anotações.', 'Um prismático tem outra cor e uma aura em volta: um em cada dois mil. Se vir um, não deixe escapar.'] },
     ] },
   { id: 'miguel', nome: 'Ivo', vel: 28,
-    visual: { pele: '#f2c19a', cabelo: '#a8572e', roupa: '#3f9e6b', calca: '#5a4630', cabeloTipo: 'cacheado', mochila: '#7a5a3a', cachecol: true, laco: '#e23d4b' },
+    visual: { pele: '#f2c19a', cabelo: '#a8572e', roupa: '#3f9e6b', calca: '#5a4630', cabeloTipo: 'cacheado', mochila: '#7a5a3a', cachecol: true, laco: '#e23d4b', roupaTipo: 'manto' },
     rotina: [{ de: 10, ate: 22, em: [168.5, 146], anda: 1 }],
     falas: [
       { se: { semTime: true }, txt: ['Viajar sem criatura? Nem pensar. Eu começaria pela Aurélia.'] },
@@ -98,7 +98,7 @@ export const MORADORES = [
       { txt: ['Rego as flores da cidade duas vezes por dia.', 'Cada portão tem um cristal da cor da região dele.'] },
     ] },
   { id: 'otavio', nome: 'Abel', figurante: true, vel: 18,
-    visual: { pele: '#e9b48a', cabelo: '#8a8f99', roupa: '#7a5fc0', calca: '#3a3340', corpo: 'fino', roupaTipo: 'colete', detalhe: '#ffd24a', oculos: true, barba: true },
+    visual: { pele: '#e9b48a', cabelo: '#8a8f99', roupa: '#7a5fc0', calca: '#3a3340', corpo: 'fino', roupaTipo: 'manto', detalhe: '#ffd24a', oculos: true, barba: true },
     rotina: [{ de: 9, ate: 16, em: [153.8, 144.4], anda: 0 }, { de: 16, ate: 23, em: [166, 144.4], anda: 0 }],
     falas: [
       { txt: ['Sente aqui um pouco. A luz do farol descansa a gente.', 'De noite, com os lampiões, a praça fica ainda mais bonita.'] },
@@ -117,7 +117,7 @@ export const MORADORES = [
     ] },
   { id: 'quirino', nome: 'Seu Quirino', vel: 22, barco: true,
     visual: { pele: '#c98a5e', cabelo: '#a8adb5', roupa: '#f4f0e6', calca: '#3b5a8c', corpo: 'largo', barba: true, chapeuTipo: 'bone', chapeu: '#2f6fb0', roupaTipo: 'listrada', detalhe: '#2f6fb0', sapato: '#c98a5e', manga: 'curta' },
-    rotina: [{ de: 6, ate: 19, em: [157.4, 166.5], anda: 1 }, { de: 19, ate: 23, em: [157.4, 163.5], anda: 0 }],
+    rotina: [{ de: 6, ate: 19, em: [157.4, 166.5], anda: 1 }, { de: 19, ate: 6, em: [157.4, 163.5], anda: 0 }],
     falas: [
       { se: { semTime: true }, txt: ['O Vaga-lume leva até a outra ilha. Mas sem criatura eu não levo ninguém: fale com a Aurélia.'] },
       { txt: ['Conheço este mar há quarenta anos. E ele ainda me surpreende.'] },
@@ -125,15 +125,15 @@ export const MORADORES = [
   // ---------- Vitral ----------
   { id: 'mia', mapa: 'ilha2', nome: 'Mia', vel: 44, visual: { pele: '#f2c19a', cabelo: '#c8502e', roupa: '#8f6fd6', calca: '#3a3a6a', corpo: 'pequeno', cabeloTipo: 'rabo', roupaTipo: 'vestido', laco: '#4fd0e8' },
     rotina: [{ de: 8, ate: 18, em: [105.5, 206.5], anda: 2 }], falas: [{ se: { noite: true }, txt: ['Só mais uma volta na praça e eu entro. Prometo!'] }, { se: { venceu: 'damiao' }, txt: ['Você tem a luz do Cânion! Dá para sentir daqui.'], cara: 'feliz' }, { txt: ['Se pisar na rachadura, brilha! Mas não pode, a Odila briga.', 'O chão da praça tem sete cores. Eu contei.'], cara: 'feliz' }] },
-  { id: 'joca', mapa: 'ilha2', nome: 'Joca', vel: 44, visual: { pele: '#8a5a3a', cabelo: '#2a1c33', roupa: '#22b8a6', calca: '#4a3a6a', corpo: 'pequeno', cabeloTipo: 'cacheado', roupaTipo: 'colete', detalhe: '#ffd24a' },
+  { id: 'joca', mapa: 'ilha2', nome: 'Joca', vel: 44, visual: { pele: '#8a5a3a', cabelo: '#2a1c33', roupa: '#22b8a6', calca: '#4a3a6a', corpo: 'pequeno', cabeloTipo: 'cacheado', roupaTipo: 'manto', detalhe: '#ffd24a' },
     rotina: [{ de: 8, ate: 19, em: [107.5, 208], anda: 2 }], falas: [{ se: { noite: true }, txt: ['De noite a cidade inteira acende por baixo. É a melhor hora.'] }, { txt: ['A Mia sempre ganha no pique. Eu deixo.', 'O telhado da torre muda de cor quando chove. Juro!'], cara: 'feliz' }] },
   { id: 'otto', mapa: 'ilha2', nome: 'Otto', vel: 22, visual: { pele: '#c98a5e', cabelo: '#6a5a50', roupa: '#d9a05a', calca: '#5a4630', corpo: 'largo', cabeloTipo: 'curto', barba: true, roupaTipo: 'avental', avental: '#8a5230', manga: 'curta' },
     rotina: [{ de: 6, ate: 13, em: [96.5, 192.5], anda: 1 }, { de: 13, ate: 20, em: [89.5, 197], anda: 2 }], falas: [{ se: { venceu: 'damiao' }, txt: ['O Damião perdeu? Aquele homem não perde nem a paciência!'], cara: 'feliz' }, { txt: ['A ponte oeste vai para o Cânion. Leve água, e não leve pressa.', 'Pote bom é o que canta quando a gente bate com o dedo.'] }] },
   { id: 'celina', mapa: 'ilha2', nome: 'Celina', vel: 24, visual: { pele: '#fbe0c8', cabelo: '#f4f0e6', roupa: '#4fb8d8', calca: '#4a5a8a', cabeloTipo: 'coque', roupaTipo: 'vestido', oculos: true, cachecol: true, laco: '#ff9ad8' },
     rotina: [{ de: 9, ate: 19, em: [121.5, 209.5], anda: 1 }], falas: [{ se: { noite: true }, txt: ['Vidro velho brilha mais no escuro. Gente também.'] }, { se: { venceu: 'neusa' }, txt: ['Você venceu a Neusa? Então já sabe: frio bom é o que a gente escolhe.'], cara: 'feliz' }, { txt: ['A cidade foi montada com cacos de outra. Por isso nenhuma parede é igual.', 'O Lázaro só vende o que é dos outros. Se ninguém está vendendo, a banca fica vazia.'] }] },
-  { id: 'ravi', mapa: 'ilha2', nome: 'Ravi', vel: 26, visual: { pele: '#9a6238', cabelo: '#1f1a24', roupa: '#f4f0e6', calca: '#7a4fb8', corpo: 'fino', cabeloTipo: 'curto', roupaTipo: 'colete', detalhe: '#7a4fb8', oculos: true, mochila: '#6b4428' },
+  { id: 'ravi', mapa: 'ilha2', nome: 'Ravi', vel: 26, visual: { pele: '#9a6238', cabelo: '#1f1a24', roupa: '#f4f0e6', calca: '#7a4fb8', corpo: 'fino', cabeloTipo: 'curto', roupaTipo: 'manto', detalhe: '#7a4fb8', oculos: true, mochila: '#6b4428' },
     rotina: [{ de: 7, ate: 21, em: [128.5, 196.8], anda: 2 }], falas: [{ se: { venceu: 'selene' }, txt: ['Guardião do Vitral! Posso fazer umas perguntas? São só quarenta.'], cara: 'feliz' }, { se: { noite: true }, txt: ['As rachaduras seguem as ruas da cidade antiga. Eu fiz o mapa.'] }, { txt: ['A Ponte Violeta só acende por dentro das Ruínas Fundas. Depois disso, é atalho para sempre.', 'No norte é igual: a Ponte de Gelo abre do lado do Pico.'] }] },
-  { id: 'tomas', mapa: 'ilha2', nome: 'Tomás', figurante: true, vel: 24, visual: { pele: '#e0a878', cabelo: '#3a2a2a', roupa: '#5a6fc0', calca: '#2a2a4a', corpo: 'largo', chapeuTipo: 'bone', chapeu: '#3a2660', roupaTipo: 'casaco', laco: '#ffd24a' },
+  { id: 'tomas', mapa: 'ilha2', nome: 'Tomás', figurante: true, vel: 24, visual: { pele: '#e0a878', cabelo: '#3a2a2a', roupa: '#5a6fc0', calca: '#2a2a4a', corpo: 'largo', chapeuTipo: 'bone', chapeu: '#3a2660', roupaTipo: 'manto', laco: '#ffd24a' },
     rotina: [{ de: 5, ate: 20, em: [115.5, 217.5], anda: 1 }, { de: 20, ate: 5, em: [115.5, 212], anda: 2 }], falas: [{ se: { noite: true }, txt: ['Ronda da noite. Com tanta luz no chão, é até fácil.'] }, { txt: ['Ao sul fica o cais. A Inês leva para a outra ilha e tem jangada para a Fenda.', 'A Fenda Sombria não é passeio. Só depois da Selene, se me ouvir.'] }] },
   { id: 'lis', mapa: 'ilha2', nome: 'Lis', figurante: true, vel: 30, visual: { pele: '#c68a5a', cabelo: '#8f6fd6', roupa: '#ff9ad8', calca: '#f4f0e6', cabeloTipo: 'longo', roupaTipo: 'vestido', laco: '#4fd0e8' },
     rotina: [{ de: 8, ate: 21, em: [99.5, 199.5], anda: 3 }], falas: [{ txt: ['Vim só ver o Cristal. Faz três anos.', 'A Nara costura com fio de luz. Dá para ver no escuro.'], cara: 'feliz' }] },

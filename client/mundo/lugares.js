@@ -1,5 +1,6 @@
 // Os lugares das plantas na tela (2.0): porteiras, túnel, jangadas, sinos, o monstrinho desmaiado, achados, maré e esteiras.
 // O que dá prêmio ou abre caminho é decidido pela Sessao; aqui só se desenha, se pede e se mexe o chão (maré e esteira).
+import { bancosDe } from './assentos.js';
 import { porteiraInteira } from './cercado.js';
 import { J, faixa, livreAPe } from '../jogo.js';
 import { tocar, grito } from '../audio.js';
@@ -74,12 +75,9 @@ export function lugarPerto(m, eu) {
   const s = m.sinos.find(s => perto(s, eu, 24)); if (s) return s.ref ||= { tipo: 'sino', lugar: 'sino', s };
   const dm = caido(m); if (dm && perto(dm, eu, 28)) return dm.ref ||= { tipo: 'desmaiado', lugar: 'desmaiado', d: dm };
   const a = m.achados.find(p => !pego(p.id) && perto(p, eu, 20)); if (a) return a.ref ||= { tipo: a.tipo, lugar: 'achado', a };
-  if (J.sentado || J.monta) return null; const b = bancosDe(m).find(q => Math.hypot(q.x - eu.x, q.y - eu.y) < 18 && !ocupado(q)); return b || null;
+  if (J.sentado || J.monta) return null; const b = bancosDe(m).filter(q => Math.hypot(q.x - eu.x, q.y - eu.y) < 18 && !ocupado(q)).sort((a, b2) => Math.hypot(a.x - eu.x, a.y - eu.y) - Math.hypot(b2.x - eu.x, b2.y - eu.y))[0]; return b || null;
 }
 // ---------- sentar nos bancos (0.16.0) ----------
-// Cada banco tem dois lugares. Quem senta continua, para o jogo, em pé na frente do banco: só o desenho muda. Andar levanta.
-const ASSENTOS = new WeakMap(), ehBanco = e => e.tipo === 'banco' || e.tipo === 'banquinho';
-export function bancosDe(m) { let L = ASSENTOS.get(m); if (!L) ASSENTOS.set(m, L = (m.estruturas || []).filter(ehBanco).flatMap(e => (e.w > 1 ? [0.5, 1.5] : [0.5]).map(k => ({ tipo: 'banco', lugar: 'banco', x: (e.x + k) * T, y: (e.y + e.h) * T + 7, pe: (e.y + e.h) * T })))); return L; }
 export const assentoDe = (m, p) => bancosDe(m).find(q => Math.abs(q.x - p.x) < 6 && Math.abs(q.y - p.y) < 8) || null;
 const ocupado = q => [...O.outros.values()].some(o => o.sen && Math.abs(o.x - q.x) < 6 && Math.abs(o.y - q.y) < 8);
 export const rotuloDoLugar = p => !p.lugar ? null : p.lugar === 'passagem' ? `${p.t.verbo}: ${destino(p.t)}` : { porteira: 'Abrir', sino: 'Tocar', achado: 'Abrir', banco: 'Sentar', desmaiado: 'Socorrer' }[p.lugar];
@@ -93,7 +91,7 @@ export async function usarLugar(p) {
     J.troca = { t: 0, porta: null, ok: true, feita: false, aplicar: () => { J.chegar(...saida(r.x * T, r.y * T + 12)); J.carencia = 1.5; mudou(); } }; return;
   }
   if (p.lugar === 'porteira') { const r = await J.pedir('abrirAtalho', [p.q.id]); if (!r.ok) return painel(p.q.nome, [r.motivo]); tocar('porta'); abrirPorteiras(J.ilha); faixa('Atalho aberto', r.nome); J.perto = undefined; return mudou(); }
-  if (p.lugar === 'banco') { if (!livreAPe(p.x, p.y, true)) return; Object.assign(J.eu, { x: p.x, y: p.y, dir: 0, vira: 0, andando: false }); J.sentado = p; J.perto = undefined; return; }
+  if (p.lugar === 'banco') { if (!livreAPe(p.x, p.y, true)) return; Object.assign(J.eu, { x: p.x, y: p.y, dir: p.dir, vira: 0, andando: false }); J.sentado = p; J.perto = undefined; return; }
   if (p.lugar === 'sino') {
     const k = SINOS.sinos.findIndex(s => s.id === p.s.id); p.s.bate = J.tempo; tocar('aviso', { tom: [1.5, 1, 1.25][k], vol: 0.8 }); soltar('ar', p.s.x * T, p.s.y * T - 14, 6); toques = [...toques, p.s.id].slice(-3); if (toques.length < 3) return;
     const r = await J.pedir('tocarSinos', [toques]); if (!r.ok) return faixa('Sinos', r.motivo); if (!r.certo) return; toques = []; tocar('conquista'); mudou(); return r.linhas.length ? painel('Os três sinos cantam juntos', r.linhas) : faixa('Os três sinos cantam juntos');

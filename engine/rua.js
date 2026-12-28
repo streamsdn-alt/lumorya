@@ -38,7 +38,7 @@ export function gerarRua(casas, online = false) {
     constroi('poste', X, 16, 1, 1, { id: 'poste' + k });
     for (let y = 13; y < RUA.calcada; y++) { chao[i(X + 5, y)] = C('trilha'); obj[i(X + 5, y)] = 0; }
     if (!c) { constroi('terreno', X + 5, 13, 1, 1, { vago: true }); usos.push({ id: 'terreno' + k, acao: 'terreno', rotulo: 'Ler', x: X + 5, y: 14, alvo: [X + 5, 13] }); continue; }
-    constroi('casa_rua', X + q.x, q.y, q.w, q.h, { id: 'casa' + c.id, dono: c.id, fora: c.fora, acesa: !!c.online });
+    constroi('casa_rua', X + q.x, q.y, q.w, q.h, { id: 'casa' + c.id, dono: c.id, fora: c.fora, acesa: !!c.online }); for (let y = q.y; y < q.y + q.h; y++) for (const x of [X + q.x - 1, X + q.x + q.w]) { solido[i(x, y)] = 1; obj[i(x, y)] = 0; }   // 0.20.0: a trava vai até onde a casa é desenhada
     if (c.eu) portas.push({ id: 'casa' + c.id, sala: 'casa', nome: 'Sua casa', x: X + RUA.porta[0], y: RUA.porta[1] });
     else usos.push({ id: 'bater' + c.id, acao: 'bater', rotulo: 'Bater', dono: c.id, nome: c.nome, x: X + 5, y: 13, alvo: [X + q.x, q.y, q.w, q.h] });
     c.fora.jardim.forEach((g, z) => { if (g) { const [a, b] = CANTEIROS[z]; constroi('jardim_' + g, X + a, b, 1, 1, { id: 'j' + c.id + '_' + z, jardim: g }); } });

@@ -1,7 +1,7 @@
 // 0.16.0: níveis misturados, postes virados para a rua e bancos com lugar para sentar
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { gerarMundo } from '../engine/mundo.js'; import { Aparicoes } from '../engine/aparicoes.js'; import { criarRng } from '../engine/rng.js';
-import { REGIAO } from '../content/regioes.js'; import { JEITO_DE } from '../content/encontros.js'; import { APARICOES } from '../content/regras.js'; import { CENARIO } from '../client/mundo/cenario-dados.js'; import { NATAL } from '../content/natal.js';
+import { REGIAO } from '../content/regioes.js'; import { JEITO_DE } from '../content/encontros.js'; import { APARICOES } from '../content/regras.js'; import { CENARIO } from '../client/mundo/cenario-dados.js'; import { NATAL } from '../content/natal.js'; import { CIDADES } from '../content/cidade.js'; import { bancosDe } from '../client/mundo/assentos.js';
 const M = { ilha1: gerarMundo('ilha1'), ilha2: gerarMundo('ilha2') }, REG = { campo: 'ilha1', bosque: 'ilha1', lago: 'ilha1', vulcao: 'ilha1', canion: 'ilha2', pico: 'ilha2', ruinas: 'ilha2', ruinas2: 'ilha2' };
 test('níveis misturados, sempre dentro da faixa da região', () => {
   for (const [r, id] of Object.entries(REG)) { const [a, b] = REGIAO[r].niveis, L = new Aparicoes(M[id], criarRng(9), () => 1e12).passo(r); assert.ok(L.every(q => q.bicho.lv >= a && q.bicho.lv <= b), r);
@@ -13,7 +13,12 @@ test('postes: em pares, espelhados do outro lado, e o cordão de Natal sai de um
   for (const [id, c] of [['ilha1', 319], ['ilha2', 223]]) { const P = M[id].estruturas.filter(e => /^poste(_violeta)?(_e)?$/.test(e.tipo)); assert.ok(P.length >= 16); for (const e of P) { const meio = c / 2; assert.equal(e.tipo.endsWith('_e'), e.x > meio); assert.ok(P.some(q => q.x === c - e.x && q.y === e.y), `${id} ${e.x},${e.y}`); }
     for (const [x, y] of NATAL.varal[id]) assert.ok(P.some(q => q.x === x && q.y === y)); }
 });
-test('bancos: há lugar livre na frente de cada um', () => { for (const id in M) { const m = M[id], B = m.estruturas.filter(e => e.tipo === 'banco'); assert.ok(B.length >= 4); for (const e of B) assert.ok([0, 1].some(k => !m.solido[(e.y + e.h) * m.w + e.x + k]), `${id} ${e.x},${e.y}`); } });
+test('bancos e mesas: todo lugar de sentar tem chão livre onde a pessoa fica, e cada um olha para o lado certo', () => {
+  for (const id in M) { const m = M[id], B = m.estruturas.filter(e => /^banco/.test(e.tipo)); assert.ok(B.length >= 4, id); assert.equal(bancosDe(m).filter(q => q.dir === 3 || q.dir === 0).length >= 12, true, 'três lugares por banco');
+    for (const q of bancosDe(m)) assert.ok(!m.solido[Math.floor(q.y / 16) * m.w + Math.floor(q.x / 16)], `${id} ${q.x / 16},${q.y / 16}`); }
+  const mesas = M.ilha1.estruturas.filter(e => e.tipo === 'mesa_redonda'); assert.equal(mesas.length, 2); for (const t of mesas) { const L = bancosDe(M.ilha1).filter(q => Math.hypot(q.ax / 16 - t.x - 1, q.pe / 16 - t.y - 1) < 2.2 && !(q.pe / 16 > t.y + 2.2)); assert.deepEqual(L.map(q => q.dir).sort(), [0, 1, 2, 3]); }
+  for (const id in M) { const ids = new Set(M[id].estruturas.map(e => e.id)); if (id === 'ilha1') for (const [t, x, y] of CIDADES[id].enfeites) assert.ok(ids.has(t + x + '_' + y), `${t} ${x},${y} não coube`); }
+});
 test('os desenhos novos existem', () => { for (const n of ['presente_vermelho', 'presente_azul', 'presente_roxo', 'presente_verde', 'presente_saco', 'presente_aberto', 'conchas', 'flor_rosa']) assert.ok(CENARIO[n], n); });
 import { subir } from './_servidor.js'; import { lerAtalho } from '../content/chat.js';
 test('atalhos: cada barra vai para o lugar certo e a desconhecida não vira fala', () => {

@@ -18,7 +18,7 @@ import { desenharLoja } from './vitrine.js';
 import { vigiar } from './paginas.js';
 import { palco } from './palco.js';
 import { janela } from './lojas.js';
-import { el, botao, barra, corDaVida, retrato, chipsDeTipos, iconeDoElemento, elIcone, chaves, RARO, COR_RARO, quadroDoItem } from './ui.js';
+import { quemFecha, el, botao, barra, corDaVida, retrato, chipsDeTipos, iconeDoElemento, elIcone, chaves, RARO, COR_RARO, quadroDoItem } from './ui.js';
 import { iconeDoGolpe, ICONE_DA_CATEGORIA } from './icones.js';
 import { blocoIdentidade, nomeCompleto, nomeProprio, abrirCompanheiro, pedirApelido } from './companheiro.js';
 import { cenaDeEvolucao } from './cinema.js';
@@ -153,7 +153,9 @@ function tabItens(L, D) {
 // no Diário, o detalhe abre por cima da lista (toque numa linha) e fecha no Voltar
 const fechaFolha = () => { delete $('#menu').dataset.folha; };
 // 0.17.2: as janelas (loja, mercado, oficina) têm páginas desde a entrada no jogo; antes só depois de abrir o menu uma vez, e o fim da lista ficava fora de alcance
-export function ligarJanelas() { vigiar($('#pC'), () => 'p' + $('#pT').textContent); vigiar($('#pB'), () => 'b' + $('#pT').textContent); }
+export function ligarJanelas() {
+  const X = $('#pX'), botoes = () => { const b = $('#pB').querySelectorAll('button'); return b.length ? b : $('#pC').querySelectorAll('.botoes button'); }, ve = () => { X.hidden = !quemFecha(botoes()); }; X.onclick = e => { e.stopPropagation(); const b = quemFecha(botoes()); if (b) b.click(); }; new MutationObserver(ve).observe($('#painel'), { childList: true, subtree: true }); ve();
+  vigiar($('#pC'), () => 'p' + $('#pT').textContent); vigiar($('#pB'), () => 'b' + $('#pT').textContent); }
 let ligadas = false;
 function ligarPaginas(L, D) {
   if (ligadas) return; ligadas = true; const k = q => () => [q, M.aba, M.sub[M.aba], M.cat, M.filtro, q === 'D' ? M.sel || M.item : ''].join(); vigiar(L, k('L')); vigiar(D, k('D'));

@@ -3,6 +3,7 @@
 // Fora do servidor (o arquivo aberto direto, ou uma cópia da página em outro lugar) não há como ter conta e o jogo segue no modo solo.
 import { chegouJunto, conviteDeGrupo, doGrupo } from './grupo.js';
 import { chegouCla, conviteDeCla } from './cla.js';
+import { desenharLobby } from './lobby.js';
 import { J, rng, $, faixa } from './jogo.js';
 import { PortaLocal, PortaRemota } from './porta.js';
 import { painel, escolher, iniciarPvp, abortarBatalha } from './batalha/fluxo.js';
@@ -14,6 +15,8 @@ import { VERSAO_JOGO, PROTOCOLO, NOVIDADES } from '../content/versao.js';
 import { chegouFala, buscarFalas } from './chat.js';
 import { TREINADOR_PADRAO, folhaPessoa, visualTreinador, PW, PH, Q } from './sprites/pessoas.js';
 import { montarPersonagem } from './personagem.js';
+import { ausente } from './mundo/ausente.js';
+import { lojaFechou, vendeuNaLoja, chegouRecado } from './tenda.js';
 import { telaTroca, fimDaTroca } from './troca.js';
 import { abrirPerfil } from './perfil.js';
 import { entrarNaVisita, fimDaVisita, casaMudou, salaAtual, fecharEditor } from './casa.js';
@@ -101,7 +104,7 @@ export function conectar(token) {
 function aviso(m) {
   if (m.t === 'bemvindo') {
     fimDaManutencao(); versaoDoServidor(m.versao); if (m.agora) acertarRelogio(m.agora - Date.now());
-    zerarLoja(); O.conta = m.conta; O.tentativas = 0; O.aviso = ''; guarda.set(CHAVE, O.token); if (!config().temConta) salvarConfig({ ...config(), temConta: true }); abortarBatalha();
+    J.tenda = null; zerarLoja(); O.conta = m.conta; O.tentativas = 0; O.aviso = ''; guarda.set(CHAVE, O.token); if (!config().temConta) salvarConfig({ ...config(), temConta: true }); abortarBatalha();
     J.usarPorta(new PortaRemota(enviar, m.estado)); const onde = J.jogador.onde, noPonto = J.voltar(onde), parado = J.eu.x; J.eu.visual = { ...TREINADOR_PADRAO, ...m.conta.aparencia }; J.tempoJogo = m.tempoJogo || 0;   // quem saiu do jogo dentro de uma casa volta na porta dela, do lado de dentro
     // 1.14: quem acabou de abrir o jogo cai no lobby (Jogar, Personagem, Opções, Sair); quem só reconectou no meio do jogo volta direto para onde estava
     if (J.aoMudar) J.aoMudar(); atualizarListas(); buscarFalas(); buscarRua().then(() => { if (!noPonto && onde && onde.sala === 'rua' && J.eu.x === parado) J.voltar(onde); avisarCorreio(); });   // na rua, a casa do vizinho só existe depois que a lista chega
@@ -112,7 +115,7 @@ function aviso(m) {
   else if (m.t === 'manutencao') avisarManutencao(m.seg);
   else if (m.t === 'amigo.entrou') { if (O.jogando && J.modo !== 'batalha') { avisar(`${m.nome.split('#')[0]} entrou no jogo`, 'pessoas', '#22b8a6'); tocar('aviso', { vol: 0.6 }); } }
   else if (m.t === 'estado') { J.ses.jogador = m.estado.jogador; J.sincronizar(); if (J.aoMudar) J.aoMudar(); }
-  else if (m.t === 'pos') { const rua = m.sala === 'rua', px = rua ? daOutraRua(m.lote, m.x) : m.x, x = px ?? m.x, o = O.outros.get(m.id) || { x, y: m.y }; if (rua && o.lote !== m.lote) { o.x = o.px = x; o.y = o.py = m.y; } O.outros.set(m.id, { ...o, lote: rua ? m.lote : null, longe: px == null, id: m.id, tx: x, ty: m.y, dir: m.dir, and: m.and, sen: m.sen === true, nome: m.nome || o.nome || '', aparencia: m.aparencia || o.aparencia, lider: m.lider !== undefined ? m.lider : o.lider || null, monta: m.monta !== undefined ? m.monta : o.monta || null, reg: m.reg, sala: m.sala !== undefined ? m.sala : o.sala || null, mapa: m.mapa || o.mapa || 'ilha1', visto: J.tempo }); }
+  else if (m.t === 'pos') { const rua = m.sala === 'rua', px = rua ? daOutraRua(m.lote, m.x) : m.x, x = px ?? m.x, o = O.outros.get(m.id) || { x, y: m.y }; if (rua && o.lote !== m.lote) { o.x = o.px = x; o.y = o.py = m.y; } O.outros.set(m.id, { ...o, lote: rua ? m.lote : null, longe: px == null, id: m.id, tx: x, ty: m.y, dir: m.dir, and: m.and, sen: m.sen === true, aw: m.aw === true, tenda: m.tenda !== undefined ? m.tenda : o.tenda, alvoLoja: null, nome: m.nome || o.nome || '', aparencia: m.aparencia || o.aparencia, lider: m.lider !== undefined ? m.lider : o.lider || null, monta: m.monta !== undefined ? m.monta : o.monta || null, reg: m.reg, sala: m.sala !== undefined ? m.sala : o.sala || null, mapa: m.mapa || o.mapa || 'ilha1', visto: J.tempo }); }
   else if (m.t === 'saiu') { O.outros.delete(m.id); if (O.mundo) O.mundo.presentes = O.mundo.presentes.filter(id => id !== m.id); redesenhar(); }
   else if (m.t === 'vivo') J.vivoJa = true;   // algo mudou no mundo (um boss caiu): pergunta de novo
   else if (m.t === 'mundo') { if (!O.mundo || O.mundo.id !== (m.mundo && m.mundo.id)) J.vivoJa = true; O.mundo = m.mundo; for (const id of [...O.outros.keys()]) if (!m.mundo.presentes.includes(id)) O.outros.delete(id); redesenhar(); }
@@ -138,7 +141,9 @@ function aviso(m) {
   else if (m.t === 'pvp.inicio') duelo(m);
   else if (m.t === 'pvp.turno') { if (O.pvp) O.pvp.chegou(m); }
   else if (m.t === 'troca.convite') pergunta(`${m.de.nome} quer trocar uma criatura com você.`, 'Aceitar', async () => { const r = await pede('troca.responder', { de: m.de.id, aceitar: true }); if (r.ok) { O.troca = r.troca; telaTroca(); } else faixa('Troca', r.motivo); }, () => pede('troca.responder', { de: m.de.id, aceitar: false }));
-  else if (m.t === 'banca.vendeu') { avisar(`${m.nome} vendido: +${MOEDA.curto(m.valor)}`, 'certo', '#4cc356'); tocar('moeda'); }
+  else if (m.t === 'banca.vendeu') { avisar(`${m.nome} vendido: +${MOEDA.curto(m.valor)}`, 'certo', '#4cc356'); tocar('moeda'); if (m.tenda) vendeuNaLoja(); }
+  else if (m.t === 'tenda.fechou') lojaFechou();
+  else if (m.t === 'tenda.recado') chegouRecado(m);
   else if (m.t === 'troca.estado') { O.troca = m.troca; telaTroca(); }
   else if (m.t === 'troca.fim') { if (m.estado) { J.ses.jogador = m.estado.jogador; J.sincronizar(); } fimDaTroca(m); if (J.aoMudar) J.aoMudar(); redesenhar(); }
 }
@@ -167,7 +172,7 @@ export function passoOnline(dt) {
   atenderFila();
   for (const o of O.outros.values()) { o.x += (o.tx - o.x) * Math.min(1, dt * 10); o.y += (o.ty - o.y) * Math.min(1, dt * 10); }
   if (!O.ws || !O.mundo || O.ws.readyState !== 1 || J.tempo - ultimoEnvio < 0.16) return; ultimoEnvio = J.tempo;
-  const p = { x: Math.round(J.eu.x), y: Math.round(J.eu.y), dir: J.eu.dir, and: J.eu.andando, ...(J.sentado ? { sen: true } : {}), reg: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: salaAtual(), ...(naRuaDasCasas() ? posicaoNaRua(J.eu.x) : {}) }, k = JSON.stringify(p);
+  const p = { x: Math.round(J.eu.x), y: Math.round(J.eu.y), dir: J.eu.dir, and: J.eu.andando, ...(J.sentado ? { sen: true } : {}), ...(ausente() ? { aw: true } : {}), reg: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: salaAtual(), ...(naRuaDasCasas() ? posicaoNaRua(J.eu.x) : {}) }, k = JSON.stringify(p);
   if (k !== O.ultimaPos || J.tempo - (O.ultimaPosT || 0) > 2) { O.ultimaPos = k; O.ultimaPosT = J.tempo; O.ws.send(JSON.stringify({ t: 'pos', ...p })); }
 }
 
@@ -192,24 +197,18 @@ function formulario(titulo, campos, rotulo, enviarForm, ligacoes) {
 }
 async function sairDaConta() { await api('/api/sair', {}); guarda.set(CHAVE, null); O.token = null; O.tela = 'inicio'; O.jogando = false; if (O.ws) O.ws.close(); }
 // ---------- lobby (1.14): a primeira tela depois de entrar na conta, com o jogo parado na Cidade por trás ----------
-function desenharLobby(c) {
-  const lider = J.jogador.time[0], outros = O.mundo ? O.mundo.membros.filter(p => p.id !== O.conta.id && O.mundo.presentes.includes(p.id)) : [];
-  const quem = el('div', 'lbQuem'), cv = Object.assign(el('canvas'), { width: PW, height: PH }), txt = el('div');
-  cv.getContext('2d').drawImage(folhaPessoa(visualTreinador(J.eu.visual)), Q.PARADO * PW, 0, PW, PH, 0, 0, PW, PH);
-  txt.append(el('b', '', O.conta.apelido), el('span', '', lider ? `${nomeDoRegistro(lider)} · nível ${lider.lv}` : 'Aventura nova'));
-  const on = el('span', 'lbOn' + (outros.length ? ' tem' : ''), !outros.length ? 'Ninguém mais jogando agora' : outros.length === 1 ? `${outros[0].apelido} está jogando` : `${outros.length} jogando agora`); on.id = 'lbOn'; txt.append(on);
-  quem.append(cv, txt);
-  const jogar = botao('Jogar', () => { O.jogando = true; abrirPortao(null); faixa('Bem-vindo', O.conta.nome); oQueMudou(); }, 'pri lbJogar'); jogar.id = 'lbJogar';
-  const pers = botao('Personagem', () => abrirPortao('personagem')); pers.id = 'lbPers';
-  const ops = botao('Opções', () => { abrirPortao(null); J.aoFecharMenu = () => { if (O.conta && !O.jogando) abrirPortao('lobby'); }; abrirMenu('conf', null, true); }); ops.id = 'lbOps';
-  const sair = botao('Sair', sairDaConta, 'liga'); sair.id = 'lbSair';
-  c.append(quem, jogar, pers, ops, sair, el('p', 'lbVer', 'Versão ' + VERSAO_JOGO));
-}
+const entrarNoLobby = c => desenharLobby(c, {
+  jogar: () => { O.jogando = true; abrirPortao(null); faixa('Bem-vindo', O.conta.nome); oQueMudou(); },
+  personagem: () => abrirPortao('personagem'),
+  novidades: async () => { const n = NOVIDADES[0]; await painel('Novidades ' + n.versao, n.itens, ['Fechar']); if (J.modo === 'conversa') J.modo = 'mundo'; },
+  opcoes: () => { abrirPortao(null); J.aoFecharMenu = () => { if (O.conta && !O.jogando) abrirPortao('lobby'); }; abrirMenu('conf', null, true); },
+  sair: sairDaConta
+});
 function desenharPortao() {
   const c = $('#gC'), e = O.portao, msg = t => c.append(el('p', '', t)); if (!e) return;
   if (e === 'personagem' && c.querySelector('.pers')) return;   // a tela do Personagem não é refeita a cada aviso do servidor: ela guarda a peça aberta
   c.textContent = '';
-  if (e === 'lobby') return desenharLobby(c);
+  if (e === 'lobby') return entrarNoLobby(c);
   if (e === 'personagem') return montarPersonagem(c, () => abrirPortao(O.conta ? 'lobby' : null));
   const denovo = () => { O.tentativas = 0; O.aviso = ''; abrirPortao('entrando'); conectar(O.token); }, outraConta = () => { guarda.set(CHAVE, null); O.token = null; O.conta = null; O.aviso = ''; O.tela = 'inicio'; abrirPortao('conta'); };
   if (O.aviso && e !== 'entrando' && e !== 'procurando') c.append(el('p', 'aviso', O.aviso));
@@ -221,7 +220,7 @@ function desenharPortao() {
   else if (e === 'outro') { msg('Sua conta entrou em outro aparelho. Só dá para jogar em um de cada vez.'); c.append(botao('Jogar neste aparelho', denovo, 'pri'), botao('Entrar com outra conta', outraConta, 'liga')); }
   else if (e === 'desatualizado') { msg('Há uma versão nova do jogo e esta não entra mais no servidor. Atualize para continuar; seu progresso está guardado na conta.'); c.append(botao('Atualizar agora', () => location.reload(), 'pri')); }
   else if (O.tela === 'criar') {
-    msg('Para jogar você precisa de uma conta. É nela que ficam guardados o seu progresso, os seus amigos e os convites para jogar junto.');
+    msg('Seu progresso fica guardado na conta.');
     c.append(formulario('Criar conta', [['login', 'ID de login (privado, só você usa)', 'text', { autocomplete: 'username' }], ['senha', 'Senha (8 caracteres ou mais)', 'password', { autocomplete: 'new-password' }], ['apelido', 'Apelido (aparece para os outros)', 'text', { autocomplete: 'nickname' }]], 'Criar conta e jogar',
       () => api('/api/conta', { login: F.login || '', senha: F.senha || '', apelido: F.apelido || '', aparencia: J.eu.visual }, null), [['Já tenho conta', 'inicio']]));
   } else if (O.tela === 'recuperar') {

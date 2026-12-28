@@ -3,11 +3,12 @@
 import os, io, base64
 import numpy as np
 from PIL import Image
+from farol_azul import farol_azul
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); ENT = os.path.join(RAIZ, 'arte/entrada/interface')
 url = lambda im, fmt, **k: (lambda b: im.save(b, fmt, **k) or f"url(data:image/{fmt.lower()};base64,{base64.b64encode(b.getvalue()).decode()})")(io.BytesIO())
 saida = []
 for n in ('time', 'mochila', 'mapa', 'diario', 'colecao', 'perfil', 'opcoes', 'entrada'):
-    im = Image.open(os.path.join(ENT, 'entrada-celular.png')).convert('RGB') if n == 'entrada' else Image.open(os.path.join(ENT, n + '.jpg')).convert('RGB').crop((0, 0, 529, 949))   # a entrada em 4K vai à parte (entrada.py); esta é a miniatura
+    im = farol_azul(Image.open(os.path.join(ENT, 'entrada-celular.png')), 'entrada-celular') if n == 'entrada' else Image.open(os.path.join(ENT, n + '.jpg')).convert('RGB').crop((0, 0, 529, 949))   # a entrada em 4K vai à parte (entrada.py); esta é a miniatura
     im = im.resize((286, 512), Image.LANCZOS); saida.append(f'--w-{n}:{url(im, "WEBP", quality=74, method=6)}')
 PX = 889 / 104   # um ponto da folha de molduras, em pixels da captura
 a = np.asarray(Image.open(os.path.join(ENT, 'molduras.jpg')).convert('RGB')).astype(int)[:889]
