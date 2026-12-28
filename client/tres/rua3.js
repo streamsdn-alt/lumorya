@@ -14,6 +14,7 @@ const SEM = new WeakMap();
 export function semRuas(m) {
   if (m.sala || !CIDADES[m.id]) return m; let q = SEM.get(m); if (q) return q; const g = CHAO.indexOf('grama'), chao = m.chao.slice(), Z = CIDADES[m.id];
   for (const [k, X, Y, a, b] of Z.chao) if (FEITO.test(k)) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * m.w + x; if (FEITO.test(CHAO[chao[i]])) chao[i] = g; }
+  if (Z.fora) { const n = CHAO.indexOf(Z.fora.base); for (const [, X, Y, a, b] of Z.fora.chao) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * m.w + x; if (FEITO.test(CHAO[chao[i]])) chao[i] = n; } }
   SEM.set(m, q = { w: m.w, h: m.h, sala: m.sala, rua: m.rua, chao }); return q;
 }
 const dentro = (x, y, [, X, Y, a, b, o]) => o ? Math.hypot((x - X - a / 2) / (a / 2), (y - Y - b / 2) / (b / 2)) <= 1 : x >= X && x < X + a && y >= Y && y < Y + b;
@@ -22,11 +23,11 @@ function borra(a, n, r) {   // média corrida, duas vezes em cada direção; for
   for (let v = 0; v < 2; v++) { for (let y = 0; y < n; y++) linha(a, o, y * n, 1); for (let x = 0; x < n; x++) linha(o, a, x, n); } return a;
 }
 export function* pintarRuas(c, m, X0, Y0) {
-  const Z = !m.sala && CIDADES[m.id]; if (!Z) return; const faixas = Z.chao.filter(f => f[1] < X0 + Q + 2 && f[1] + f[3] > X0 - 2 && f[2] < Y0 + Q + 2 && f[2] + f[4] > Y0 - 2); if (!faixas.some(f => FEITO.test(f[0]))) return;
+  const Z = !m.sala && CIDADES[m.id]; if (!Z) return; const faixas = [...Z.chao, ...(Z.fora ? Z.fora.chao : [])].filter(f => f[1] < X0 + Q + 2 && f[1] + f[3] > X0 - 2 && f[2] < Y0 + Q + 2 && f[2] + f[4] > Y0 - 2); if (!faixas.some(f => FEITO.test(f[0]))) return;
   const n = Q * D + FOLGA * 2, P = new Float32Array(n * n), R = new Float32Array(n * n), L = new Float32Array(n * n); let ha = 0;
   for (let j = 0; j < n; j++) { const y = Y0 + (j - FOLGA + 0.5) / D; for (let i = 0; i < n; i++) { const x = X0 + (i - FOLGA + 0.5) / D; let k = ''; for (let q = faixas.length - 1; q >= 0; q--) if (dentro(x, y, faixas[q])) { k = faixas[q][0]; break; } if (!FEITO.test(k)) continue; const u = j * n + i; P[u] = 1; ha++; if (k[0] === 'r') R[u] = 1; else if (k[0] === 'l') L[u] = 1; } if (j % 24 === 23) yield; }
   if (!ha) return; borra(P, n, 5); yield; borra(R, n, 4); yield; borra(L, n, 4); yield;
-  const vit = m.id === 'ilha2' ? '_vitral' : '', N = Q * 32, im = new ImageData(N, N), d = im.data, C = COR['calcada' + vit], U = COR['rua' + vit], J = COR['laje' + vit], ro = ROSACEA[m.id];
+  const vit = m.id === 'ilha2' ? '_vitral' : '', N = Q * 32, im = new ImageData(N, N), d = im.data, C = COR['calcada' + vit], U = COR['rua' + vit], J = COR['laje' + vit], ro = ROSACEA[m.id].altar && X0 < 60 ? ROSACEA[m.id].altar : ROSACEA[m.id];
   const le = (a, i, j) => { const fx = i / 2 + FOLGA - 0.25, fy = j / 2 + FOLGA - 0.25, x = fx | 0, y = fy | 0, p = fx - x, q = fy - y, k = y * n + x; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + n] * (1 - p) + a[k + n + 1] * p) * q; };
   const pedra = (cor, u, v, a, b, junta, s) => { const l = Math.floor(v / b), w = u + (l & 1) * a / 2, g = Math.floor(w / a), fu = w - g * a, fv = v - l * b; if (fu < junta || fv < junta) return cor[1]; if (fv < junta + 1) return cor[2]; const t = 1 + (hash2(g, l, s) - 0.5) * 0.07; return [cor[0][0] * t, cor[0][1] * t, cor[0][2] * t]; };
   for (let j = 0; j < N; j++) {

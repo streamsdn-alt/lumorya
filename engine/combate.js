@@ -1,7 +1,7 @@
 // Combate por turnos. Puro e determinístico: recebe um gerador aleatório (rng) e devolve eventos para a tela animar.
 // O servidor usa este mesmo arquivo para validar batalhas online.
 import { HABILIDADES } from '../content/habilidades.js';
-import { ELEMENTOS, MULT, COMBATE as C, STATUS, INICIANTE } from '../content/regras.js';
+import { ELEMENTOS, MULT, COMBATE as C, STATUS, INICIANTE, FORMAS_DA_LUZ, ACESA_TURNOS, formaDaLuz } from '../content/regras.js';
 import { MISTURA, mistura } from '../content/misturas.js';
 import { JOGADA } from '../content/jogadas.js';
 const MANSO = INICIANTE.manso;
@@ -13,7 +13,7 @@ const mult1 = (atq, def) => !atq ? 1 : ELEMENTOS[atq].vence.includes(def) ? MULT
 export const multElemento = (atq, def) => !Array.isArray(def) ? mult1(atq, def) : !def.length ? 1 : Math.round(def.reduce((a, d) => a + mult1(atq, d), 0) / def.length * 1000) / 1000;
 // o quanto os tipos de A ameaçam B (o melhor dos tipos de A)
 export const ameaca = (a, b) => Math.max(...tipos(a).map(t => multElemento(t, tipos(b))));
-const novoB = () => ({ en: C.energiaInicial, status: null, imune: 0, protege: 0, buffs: {}, desvia: false, devolve: false, reforco: false, regen: 0, preso: 0, cor: null });
+const novoB = () => ({ en: C.energiaInicial, status: null, imune: 0, protege: 0, buffs: {}, desvia: false, devolve: false, reforco: false, regen: 0, preso: 0, cor: null, acesa: null });
 const entre = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 
 export function criarBatalha(tipo, timeA, timeB) {
@@ -21,7 +21,9 @@ export function criarBatalha(tipo, timeA, timeB) {
   return { tipo, lados: [lado(timeA), lado(timeB)], turno: 0, fim: null, pendente: [] };
 }
 export const ativo = (s, l) => s.lados[l].time[s.lados[l].ativo];
-export function attr(m, k) { const b = m.b.buffs[k], st = m.b.status; return atributos(m)[k] * (1 + (b ? b.n : 0) * C.estagioBuff) * (k === 'spd' && st && STATUS[st.id].spd || 1); }
+export function attr(m, k) { const b = m.b.buffs[k], st = m.b.status; return atributos(m)[k] * (1 + (b ? b.n : 0) * C.estagioBuff) * (k === 'spd' && st && STATUS[st.id].spd || 1) * (m.b.acesa && k !== 'spd' && k !== 'hp' ? FORMAS_DA_LUZ[m.b.acesa.n].forca : 1); }
+// dá para acender agora? devolve o número da forma, ou -1
+export const podeAcender = (s, l) => s.fim || (s.acendeu || [])[l] || ativo(s, l).hp <= 0 || ativo(s, l).b.acesa ? -1 : formaDaLuz(ativo(s, l).lv);
 export const podeUsar = (m, id) => m.hab.includes(id) && HABILIDADES[id].custo <= m.b.en;
 
 function aplicarStatus(alvo, id, rng, ev, l) {
@@ -104,6 +106,7 @@ function curar(m, l, q, ev, s) { if (!q || m.hp <= 0 || (s && s.regra && s.regra
 function trocar(s, l, i, ev) {
   const L = s.lados[l], m = L.time[i];
   if (!m || m.hp <= 0 || i === L.ativo) return false;
+  L.time[L.ativo].b.acesa = null;   // quem sai de campo apaga
   L.ativo = i; L.participou.add(m.id); ev.push({ t: 'troca', lado: l, i });
   return true;
 }
@@ -137,6 +140,7 @@ export function resolverTurno(s, acoes, rng) {
       ev.push({ t: 'fuga', lado: l, ok }); if (ok) { s.fim = { fugiu: l }; return ev; }
     }
   }
+  for (const l of [0, 1]) if (acoes[l].t === 'hab' && acoes[l].acende && podeAcender(s, l) >= 0) { const n = podeAcender(s, l); (s.acendeu ||= [])[l] = true; ativo(s, l).b.acesa = { n, t: ACESA_TURNOS }; ev.push({ t: 'acendeu', lado: l, n }); }   // antes dos golpes: já vale neste turno
   const inv = s.regra && s.regra.id === 'correnteza' ? -1 : 1, depois = l => +!!(HABILIDADES[acoes[l].id] || {}).jogada;   // a jogada do mestre sai sempre por último: dá tempo de responder
   const ordem = [0, 1].filter(l => acoes[l].t === 'hab').sort((x, y) => depois(x) - depois(y) || inv * (attr(ativo(s, y), 'spd') - attr(ativo(s, x), 'spd')) || (rng() < 0.5 ? -1 : 1));
   for (const l of ordem) if (ativo(s, l).hp > 0 && ativo(s, 1 - l).hp > 0) usar(s, l, acoes[l].id, rng, ev);
@@ -153,6 +157,7 @@ export function resolverTurno(s, acoes, rng) {
     if (b.protege > 0) b.protege--;
     for (const k in b.buffs) if (--b.buffs[k].t <= 0) delete b.buffs[k];
     if (b.cor && --b.cor.t <= 0) b.cor = null;
+    if (b.acesa && --b.acesa.t <= 0) { b.acesa = null; ev.push({ t: 'apagou_luz', lado: l }); }
     b.en = Math.min(C.energiaMax, b.en + C.energiaPorTurno + (s.regra && s.regra.id === 'fartura' ? 1 : 0));
   }
   checarFim(s, ev);

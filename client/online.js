@@ -1,6 +1,7 @@
 // Modo online: conta, conexão com o servidor, amigos, mundo cooperativo, duelo, troca e atualizações.
 // Pelo endereço do servidor a conta é obrigatória: o jogo só abre depois de entrar (o "portão"), e o progresso, os amigos e os convites são da conta.
 // Fora do servidor (o arquivo aberto direto, ou uma cópia da página em outro lugar) não há como ter conta e o jogo segue no modo solo.
+import { MOTIVOS } from '../content/palavras.js';
 import { chegouJunto, conviteDeGrupo, doGrupo } from './grupo.js';
 import { chegouCla, conviteDeCla } from './cla.js';
 import { desenharLobby } from './lobby.js';
@@ -222,7 +223,7 @@ function desenharPortao() {
   else if (O.tela === 'criar') {
     msg('Seu progresso fica guardado na conta.');
     c.append(formulario('Criar conta', [['login', 'ID de login (privado, só você usa)', 'text', { autocomplete: 'username' }], ['senha', 'Senha (8 caracteres ou mais)', 'password', { autocomplete: 'new-password' }], ['apelido', 'Apelido (aparece para os outros)', 'text', { autocomplete: 'nickname' }]], 'Criar conta e jogar',
-      () => api('/api/conta', { login: F.login || '', senha: F.senha || '', apelido: F.apelido || '', aparencia: J.eu.visual }, null), [['Já tenho conta', 'inicio']]));
+      () => api('/api/conta', { login: F.login || '', senha: F.senha || '', apelido: F.apelido || '', aparencia: J.eu.visual }, null), [['Já tenho conta', 'inicio']])); c.append(linkRegras());
   } else if (O.tela === 'recuperar') {
     msg('Use o código de recuperação que apareceu quando a conta foi criada.');
     c.append(formulario('Recuperar a conta', [['login', 'ID de login', 'text', { autocomplete: 'username' }], ['codigo', 'Código de recuperação (XXXX-XXXX-XXXX)', 'text', { autocomplete: 'off' }], ['nova', 'Senha nova', 'password', { autocomplete: 'new-password' }]], 'Trocar a senha e entrar',
@@ -231,12 +232,18 @@ function desenharPortao() {
     msg('Entre na sua conta para continuar de onde parou.');
     c.append(formulario('Entrar', [['login', 'ID de login', 'text', { autocomplete: 'username' }], ['senha', 'Senha', 'password', { autocomplete: 'current-password' }]], 'Entrar',
       () => api('/api/entrar', { login: F.login || '', senha: F.senha || '' }, null), [['Criar conta', 'criar'], ['Esqueci a senha', 'recuperar']]));
+    c.append(linkRegras());
   }
 }
 // o código de recuperação aparece uma vez só, logo depois de criar a conta ou de recuperar a senha
 async function mostrarCodigo() {
   J.modo = 'conversa'; const p = painel('Guarde este código', [`Seu apelido é ${O.conta.nome}. É por ele que os amigos acham você.`, O.recuperacao, 'Anote o código agora: ele é a única forma de voltar se você esquecer a senha, e não aparece de novo.'], ['Já anotei']);
   $('#pC').children[1].className = 'codigo'; await p; O.recuperacao = null; if (J.modo === 'conversa') J.modo = 'mundo'; redesenhar();
+}
+const linkRegras = () => { const a = el('a', 'regras', 'Regras e privacidade'); a.href = '/regras'; a.target = '_blank'; a.rel = 'noopener'; return a; };
+async function denunciar(p) {
+  $('#mFechar').click(); J.modo = 'conversa'; const i = await painel('Denunciar', [`O que ${p.nome.split('#')[0]} fez?`], [...MOTIVOS.map(m => m[1]), 'Voltar']), m = MOTIVOS[i], r = m ? await pede('denunciar', { id: p.id, motivo: m[0] }) : null;
+  if (r) await painel('Denunciar', [r.ok ? 'Denúncia enviada. Obrigado por avisar.' : r.motivo]); J.modo = 'mundo'; return { ok: true };
 }
 // uma pessoa na lista: nome, se está online e as ações principais; o que é raro ou sem volta (remover, bloquear) fica em "Mais"
 function pessoa(p, acoes, raras = []) {
@@ -257,8 +264,8 @@ function telaAmigos(L, D) {
   L.append(el('h4', '', 'Adicionar amigo'));
   const busca = campo('Apelido completo (Nome#0000)'); L.append(busca, botao('Pedir amizade', async () => { const r = await pede('amigo.buscar', { nome: busca.valor() }); if (!r.ok) O.aviso = r.motivo; else { const p = await pede('amigo.pedir', { id: r.achado.id }); O.aviso = p.ok ? `Pedido enviado para ${r.achado.nome}.` : p.motivo; } atualizarListas(); }, 'pri'));
   D.append(el('h4', '', A.amigos.length ? `Amigos · ${A.amigos.length}` : 'Amigos'));
-  for (const p of A.recebidos) D.append(pessoa({ ...p, online: null, estado: 'quer ser seu amigo' }, [['Aceitar', () => pede('amigo.responder', { id: p.id, aceitar: true }), false, 'pri'], ['Recusar', () => pede('amigo.responder', { id: p.id, aceitar: false })]], [['Bloquear', () => pede('amigo.bloquear', { id: p.id })]]));
-  for (const p of A.amigos) D.append(pessoa(p, [['Duelar', () => pede('pvp.convidar', { id: p.id }), !p.online], ['Trocar', () => pede('troca.convidar', { id: p.id }), !p.online]], [['Remover', () => pede('amigo.remover', { id: p.id })], ['Bloquear', () => pede('amigo.bloquear', { id: p.id })]]));
+  for (const p of A.recebidos) D.append(pessoa({ ...p, online: null, estado: 'quer ser seu amigo' }, [['Aceitar', () => pede('amigo.responder', { id: p.id, aceitar: true }), false, 'pri'], ['Recusar', () => pede('amigo.responder', { id: p.id, aceitar: false })]], [['Bloquear', () => pede('amigo.bloquear', { id: p.id })], ['Denunciar', () => denunciar(p)]]));
+  for (const p of A.amigos) D.append(pessoa(p, [['Duelar', () => pede('pvp.convidar', { id: p.id }), !p.online], ['Trocar', () => pede('troca.convidar', { id: p.id }), !p.online]], [['Remover', () => pede('amigo.remover', { id: p.id })], ['Bloquear', () => pede('amigo.bloquear', { id: p.id })], ['Denunciar', () => denunciar(p)]]));
   for (const p of A.enviados) D.append(pessoa({ ...p, online: null, estado: 'pedido enviado' }, [['Cancelar pedido', () => pede('amigo.remover', { id: p.id })]]));
   for (const p of A.bloqueados) D.append(pessoa({ ...p, online: null, estado: 'bloqueado' }, [['Desbloquear', () => pede('amigo.desbloquear', { id: p.id })]]));
   if (!A.amigos.length && !A.recebidos.length && !A.enviados.length) D.append(el('p', 'nota', 'Nenhum amigo ainda.'));
@@ -275,6 +282,7 @@ function telaConta(L, D, refazer) {
     ops.append(botao('Trocar senha', async () => { const r = await api('/api/senha', { atual: a.valor(), nova: n.valor() }); if (r.ok) { O.tela = 'inicio'; O.aviso = 'Senha trocada.'; O.token = r.token; guarda.set(CHAVE, r.token); if (!O.ws) conectar(r.token); } else O.aviso = r.motivo; refazer(); }, 'pri'), botao('Voltar', () => { O.tela = 'inicio'; O.aviso = ''; refazer(); }));
     L.append(a, n, ops);
   } else { const ops = el('div', 'ops'); ops.append(botao('Trocar senha', () => { O.tela = 'senha'; O.aviso = ''; refazer(); }), botao('Sair da conta', sairDaConta)); L.append(el('p', 'versao', eu.nome), ops); }
+  if (O.disponivel) L.append(linkRegras());
   if (!O.disponivel) L.append(el('h4', '', 'Dados deste aparelho'), botao('Apagar o progresso do modo solo', apagarSolo));
   atualizacoes(D, refazer);
 }

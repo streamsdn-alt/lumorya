@@ -181,7 +181,7 @@ async function trocarSala(sala, pedido = null) {
   const r = await J.pedir(...(pedido || [sala ? 'entrarSala' : 'sairSala', sala ? [sala] : []]));
   if (!r.ok) { J.troca = null; J.modo = 'mundo'; J.eu.y += sala ? 3 : -4; faixa('Porta fechada', r.motivo); return; }
   if (r.sala === 'rua') await Promise.race([buscarRua(), new Promise(f => setTimeout(f, 900))]);   // 1.22: as casas dos amigos, antes de a rua aparecer
-  if (noBonde) { tr.bonde = { volta: !sala }; ESCURO = calmo() ? ESCURO0 : VIAGEM_DO_BONDE; }
+  if (noBonde) { tr.bonde = { volta: !sala }; ESCURO = calmo() ? ESCURO0 : VIAGEM_DO_BONDE; if (!calmo()) tocar('bonde', { fixo: true }); }
   tr.ok = true; tocar('porta'); tr.aplicar = () => { usarMapa(); const m = J.mundo, casa = m.rua && de === 'casa' ? m.portas[0] : null, veio = (SALAS[de] || {}).galeria || 0, volta = veio && m.sala === 'laboratorio' ? [2.5, 3.6] : veio > (m.galeria || 9) ? GAL.volta : null; [J.eu.x, J.eu.y] = volta ? volta.map(q => q * T) : casa ? [casa.x * T, casa.y * T + 6] : m.sala ? naEntrada(m) : naFrenteDe(de); J.eu.dir = m.sala && !casa && !volta ? 3 : 0; const cid = REGIAO[J.ilha.cidade].nome; const avisa = () => faixa(m.sala ? m.nome : cid, m.galeria ? CORREDORES[m.sala].dica : m.sala ? cid : 'Zona segura'); if (ESCURO > 1) { tr.chegou = avisa; $('#app').classList.add('nobonde'); } else avisa(); if (J.aoMudar) J.aoMudar(); };
 }
 function passoTroca(dt) {
@@ -508,7 +508,7 @@ function umQuadro(agora) {
   }
   const dt = J.devPara ? 0 : Math.min(0.05, (agora - ultimo) / 1000 || 0); ultimo = agora; J.tempo += dt;   // devPara: congela o jogo para uma foto (só existe com ?dev)
   passoOnline(dt); passoMoeda(J.tempo); passoGaleria();
-  passoAudio({ abertura: !!O.portao, batalha: J.modo === 'batalha' && batalhaAtual() ? batalhaAtual().musica : null, regiao: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: J.mundo.galeria ? null : J.jogador.sala || null, ...(J.mundo.galeria ? { regiao: 'fenda' } : null) });   // a música acompanha onde o lumeiro está
+  passoAudio({ abertura: !!O.portao, batalha: J.modo === 'batalha' && batalhaAtual() ? batalhaAtual().musica : null, regiao: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: J.mundo.galeria ? null : J.jogador.sala || null, ...(J.mundo.galeria ? { regiao: 'fenda' } : null), noite: escuridao(J.hora ?? horaDoJogo()) > 0.5 });   // a música acompanha onde o lumeiro está
   if (O.portao) desenhar();   // sem conta o jogo fica parado atrás da tela de entrada
   else if (J.modo === 'mundo') { atualizarMundo(dt); passoVida(dt); desenhar(); passoHud(dt); }
   else if (J.modo === 'viagem') { const cam = passoViagem(dt); passoVida(0); desenhar(cam); }

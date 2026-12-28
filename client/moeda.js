@@ -1,5 +1,6 @@
 // A moeda na tela: o ícone que gira no contador do mapa e as moedas que voam até ele quando o jogador ganha ouro.
 // Aqui só se desenha. Quanto o jogador tem é decidido pela Sessao; este arquivo mostra o número que recebe.
+import { comPonto } from '../content/regras.js';
 import { tocar } from './audio.js';
 const COR = { o: '#1b1430', l: '#fff3b0', g: '#ffc93c', d: '#e09b10', s: '#9c5d08' };
 // A caixinha em relevo no meio da face (grade de 16×16): tampa clara, corpo com a fita no meio. s = sulco, l = luz, d = sombra.
@@ -33,7 +34,7 @@ export function quadroMoeda(q) { q &= 3; return folha[q] ||= desenhar(q); }
 const $ = s => document.querySelector(s);
 const S = { mostrado: null, alvo: 0, de: 0, t0: 0, dur: 0, quadro: -1, voando: new Set(), relogio: 0 };
 const calmo = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-const escreve = () => { const e = $('#hCx'); if (e) e.textContent = S.mostrado; };
+const escreve = () => { const e = $('#hCx'); if (e) e.textContent = comPonto(S.mostrado); };
 
 // O contador recebe o saldo novo. Se subiu, as moedas voam e o número sobe contando; se desceu (uma compra), muda na hora.
 export function moedaNoHud(valor) {

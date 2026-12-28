@@ -1,4 +1,5 @@
 // Contas: ID de login privado, senha com hash (scrypt + sal), apelido público com #0000, sessão por token, código de recuperação e limite de tentativas.
+import { nomeLimpo } from '../content/palavras.js';
 import { EMBLEMAS } from '../content/segredos.js';
 import { GORRO_DE_NATAL, limparAparencia } from '../content/aparencia.js';
 import { vestirCompradas } from '../content/roupas.js';
@@ -34,6 +35,7 @@ export function criarContas(db, agora = () => Date.now()) {
       if (senha.toLowerCase().includes(login)) return nao('A senha não pode conter o ID de login.');
       if (!RE_APELIDO.test(apelido)) return nao('O apelido precisa ter de 3 a 16 letras, números, espaço, hífen ou sublinhado.');
       if (db.um('SELECT 1 x FROM contas WHERE login = ?', login)) return nao('Esse ID de login já está em uso.');
+      if (!nomeLimpo(apelido)) return nao('Escolha outro apelido.');
       let tag; for (let i = 0; i < 40 && !tag; i++) { const t = String(Math.floor(Math.random() * 10000)).padStart(4, '0'); if (!db.um('SELECT 1 x FROM contas WHERE apelido = ? AND tag = ?', apelido, t)) tag = t; }
       if (!tag) return nao('Esse apelido está lotado. Escolha outro.');
       const sal = randomBytes(16).toString('hex'), codigo = novoCodigo();

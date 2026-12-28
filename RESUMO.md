@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.21.0, de 28/12/2026. Atualizar a cada versão nova.
+Versão 0.22.0, de 28/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -34,6 +34,7 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 
 - Por turnos, num ritmo só, com energia e 21 misturas de luz. O cenário tem relevo e a luz dos golpes cai nele. Os mestres avisam a grande jogada um turno antes.
 - Conter: golpe que nunca derruba a criatura solta.
+- Formas da Luz: com energia guardada, a criatura acende por 3 turnos e cresce. Brasa (nível 6, +12%), Chama (18, +18%) e Clarão (36, +25%). Não vale em duelo.
 - Captura mais fácil com pouca vida: com 5% ou menos, chance 25% maior; com 1% ou menos, 50% maior.
 - Pilhas de Cobre, Prata e Ouro alimentam a Lumbra.
 
@@ -56,12 +57,14 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 - Até 100 pessoas ao mesmo tempo e grupos de até quatro.
 - Caçada em grupo, Vigília (13h, 16h e 20h) e Disputa do Farol (19h e 22h).
 - Chat, amigos, trocas, mercado entre jogadores e casa própria. Visita só se o dono abrir.
+- Conversa segura: palavrão, telefone, e-mail e site viram "•••". No chat, tocar no nome mostra Bloquear e Denunciar. As denúncias ficam no banco com as últimas falas da pessoa e são lidas com `node tools/denuncias.mjs <banco>`. Regras e privacidade em `/regras`.
 
 ## Por dentro
 
 - Motor próprio em JavaScript. O mundo e as batalhas são desenhados em 2.5D com three.js 0.188 (licença MIT); a casa em edição e os aparelhos sem WebGL usam Canvas 2D. Servidor em Node.js, com SQLite e WebSocket.
 - O servidor decide captura, batalha, ouro e prêmios. O navegador só mostra.
 - Projeto separado do Box World.
+- Sons feitos na hora, sem arquivo: uma melodia curta por criatura, um golpe por luz e um som de fundo por região, de dia e de noite. Só a música é gravada.
 
 ## Ainda falta
 

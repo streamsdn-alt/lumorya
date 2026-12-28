@@ -1,5 +1,6 @@
 // Menu do mundo (1.16): seis abas (Time, Mochila, Mapa, Diário, Coleção, Perfil) e a engrenagem das Opções. Aqui moram a barra, as chaves de dentro das abas, o Time e a Mochila.
 // As outras telas moram em menu2.js (Mapa, Conquistas), bestiario.js, diario.js (Missões, Guia) e online.js (Jogo, Amigos, Conta).
+import { tocar } from './audio.js';
 import { SALAS } from '../content/interiores.js';
 import { J, $ } from './jogo.js';
 import { atributos, forma, elemento, podeEvoluir, ultimaForma } from '../engine/criatura.js';
@@ -190,9 +191,9 @@ export function abrirMenu(aba = 'time', sel, so = false) {
   if (J.modo !== 'mundo') return; let [a, sub] = ANTIGA[aba] || String(aba).split(':'); if (!ABAS.some(x => x[0] === a)) a = 'time';
   const jog = J.jogador; if (sel) M.sel = sel;
   if (a === 'time' && !sub) sub = sel ? (jog.armazem.some(m => m.id === sel) ? 'arm' : 'time') : naLuz(jog.sala) && jog.armazem.length ? 'arm' : 'time';   // no farol, o terminal abre direto no armazém
-  if (sub) M.sub[a] = sub; M.aba = a; M.aviso = ''; J.modo = 'menu'; $('#menu').classList.toggle('so', !!so); $('#menu').hidden = false; desenhar(); subir(); ajustarBarra();
+  if (sub) M.sub[a] = sub; M.aba = a; M.aviso = ''; J.modo = 'menu'; tocar('abre'); $('#menu').classList.toggle('so', !!so); $('#menu').hidden = false; desenhar(); subir(); ajustarBarra();
 }
-export function fecharMenu() { $('#menu').hidden = true; if (J.modo === 'menu') J.modo = 'mundo'; if (J.aoFecharMenu) { const f = J.aoFecharMenu; J.aoFecharMenu = null; f(); } }   // só devolve o mapa se era o menu que estava aberto (nunca tira o jogo de uma batalha ou conversa)
+export function fecharMenu() { if (!$('#menu').hidden) tocar('fecha'); $('#menu').hidden = true; if (J.modo === 'menu') J.modo = 'mundo'; if (J.aoFecharMenu) { const f = J.aoFecharMenu; J.aoFecharMenu = null; f(); } }   // só devolve o mapa se era o menu que estava aberto (nunca tira o jogo de uma batalha ou conversa)
 export function iniciarMenu() { ligarJanelas();
   $('#btMenu').onclick = () => abrirMenu();
   $('#mFechar').onclick = fecharMenu;

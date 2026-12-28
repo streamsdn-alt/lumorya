@@ -14,6 +14,7 @@ import { diaReal } from '../engine/jogador.js';
 import { REGIOES } from '../content/regioes.js';
 import { noNivel } from '../content/desafios.js';
 import { CHAT, limparFala } from '../content/chat.js';
+import { suavizar, MOTIVOS, DENUNCIA } from '../content/palavras.js';
 import { perfilDe, resumoDe } from '../engine/perfil.js';
 import { ajudou } from '../engine/caca.js';
 import { criarRua } from './rua.js';
@@ -383,7 +384,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
   // ---------- chat do mundo (1.15) ----------
   // Uma conversa só, para quem está online no mundo. O servidor limpa o texto, segura o ritmo e lembra as últimas falas só na memória
   // (nada vai para o banco: reiniciar o servidor apaga a conversa). Quem bloqueou alguém não recebe as falas dessa pessoa, nem ela as suas.
-  const falas = new Map(), ritmo = new Map(); let nFala = 0;
+  const falas = new Map(), ritmo = new Map(), ditas = new Map(); let nFala = 0;   // ditas: as últimas falas de cada pessoa como foram escritas, só na memória, para acompanhar uma denúncia
   // de quem é o nick no começo do texto: vale o mais comprido (nick pode ter espaço), com ou sem o número. Só acha quem está jogando agora e não tem bloqueio.
   function acharNick(eu, mid, t) {
     const min = t.toLowerCase(); let l = [], n = 0;
@@ -396,17 +397,23 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
       const t = limparFala(texto); if (!t) return nao('Escreva alguma coisa.');
       const h = agora(), r = (ritmo.get(eu) || []).filter(q => h - q < CHAT.janela);
       if (r.length && h - r[r.length - 1] < CHAT.intervalo || r.length >= CHAT.porJanela) { ritmo.set(eu, r); return nao('Devagar: espere um instante.'); }
-      r.push(h); ritmo.set(eu, r);
+      r.push(h); ritmo.set(eu, r); if (canal !== 'convite') { const l = ditas.get(eu) || []; l.push({ q: h, c: canal || 'todos', t }); ditas.set(eu, l.slice(-DENUNCIA.provas)); }
       if (canal === 'convite') { const q = acharNick(eu, mid, t); if (!q.p || q.resto) return nao(q.motivo || 'Ninguém com esse nick está jogando agora.'); const v = G.convidar(eu, q.p.id); return v.ok ? { ok: true, convite: q.p.apelido } : v; }
       if (canal === 'pessoal') {
         const q = acharNick(eu, mid, t); if (!q.p) return nao(q.motivo); if (!q.resto) return nao('Escreva a mensagem depois do nick.');
-        const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: q.resto, quando: h, pessoal: true, para: q.p.id, paraNome: q.p.nome }; hub.avisar(q.p.id, { t: 'chat', fala: f }); return { ok: true, fala: f };   // fica só entre os dois: não entra nas últimas falas
+        const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: suavizar(q.resto), quando: h, pessoal: true, para: q.p.id, paraNome: q.p.nome }; hub.avisar(q.p.id, { t: 'chat', fala: f }); return { ok: true, fala: f };   // fica só entre os dois: não entra nas últimas falas
       }
-      const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: t, quando: h }; if (canal === 'grupo') { f.grupo = true; return G.papo(eu, f) ? { ok: true, fala: f } : nao('Você não está em um grupo.'); }
+      const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: suavizar(t), quando: h }; if (canal === 'grupo') { f.grupo = true; return G.papo(eu, f) ? { ok: true, fala: f } : nao('Você não está em um grupo.'); }
       if (canal === 'cla') { f.cla = true; return Cl.papo(eu, f) ? { ok: true, fala: f } : nao('Você ainda não tem um clã. Fale com a Magna, ao lado do Farol.'); }
       const l = falas.get(mid) || []; l.push(f); if (l.length > CHAT.guarda) l.splice(0, l.length - CHAT.guarda); falas.set(mid, l);
       for (const c of hub.noMundo(mid)) if (c !== eu && !bloqueio(eu, c)) hub.avisar(c, { t: 'chat', fala: f });
       return { ok: true, fala: f };
+    },
+    // denúncia: fica no banco com as últimas falas da pessoa, para o dono do jogo ler (node tools/denuncias.mjs). Quem foi denunciado não é avisado.
+    denunciar(eu, id, motivo) {
+      id = Number(id); if (!pub(id) || id === eu) return nao('Jogador não encontrado.'); if (!MOTIVOS.some(m => m[0] === motivo)) return nao('Escolha um motivo.');
+      const h = agora(), dia = h - 864e5; if (db.um('SELECT COUNT(*) n FROM denuncias WHERE de = ? AND quando > ?', eu, dia).n >= DENUNCIA.porDia) return nao('Você já fez muitas denúncias hoje.'); if (db.um('SELECT 1 x FROM denuncias WHERE de = ? AND contra = ? AND motivo = ? AND quando > ?', eu, id, motivo, dia)) return nao('Você já denunciou essa pessoa por isso hoje.');
+      db.faz('INSERT INTO denuncias (de, contra, motivo, provas, quando) VALUES (?, ?, ?, ?, ?)', eu, id, motivo, JSON.stringify(ditas.get(id) || []), h); return { ok: true };
     },
     recentes(eu) { const mid = hub.mundoDe(eu); return { ok: true, lista: mid ? (falas.get(mid) || []).filter(f => f.de === eu || !bloqueio(eu, f.de)) : [] }; },
   };

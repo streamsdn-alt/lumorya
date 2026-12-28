@@ -1,4 +1,5 @@
 // Clãs (0.17.0): fundar, convidar, cargos, papo e ranking. Quem decide é daqui; a tela só pede e mostra.
+import { nomeLimpo } from '../content/palavras.js';
 import { CLA, PONTOS, DUELO, PAPEL } from '../content/cla.js';
 import { MOEDA } from '../content/regras.js';
 import { semanaDe } from '../content/casa.js';
@@ -18,7 +19,7 @@ export function criarClas({ db, hub, agora, pub, bloqueio, achar }) {
   const R = {
     ver: tudo, avisar: id => avisar(id),
     criar(eu, nome) {
-      nome = String(nome || '').replace(/\s+/g, ' ').trim(); if (!RE_NOME.test(nome)) return nao('O nome precisa ter de 3 a 16 letras, números, espaço ou hífen.');
+      nome = String(nome || '').replace(/\s+/g, ' ').trim(); if (!RE_NOME.test(nome)) return nao('O nome precisa ter de 3 a 16 letras, números, espaço ou hífen.'); if (!nomeLimpo(nome)) return nao('Escolha outro nome.');
       const s = hub.sessao(eu); if (!s) return nao('Entre no jogo primeiro.'); if (meu(eu)) return nao('Você já está em um clã.'); if (db.um('SELECT 1 x FROM clas WHERE chave = ?', chaveDe(nome))) return nao('Já existe um clã com esse nome.');
       if (!((s.j.caixotas || 0) >= CLA.preco)) return nao(`Fundar um clã custa ${MOEDA.texto(CLA.preco)}.`);
       db.transacao(() => { const id = Number(db.faz('INSERT INTO clas (nome, chave, lider, criado) VALUES (?, ?, ?, ?)', nome, chaveDe(nome), eu, agora()).lastInsertRowid); db.faz("INSERT INTO cla_membros (conta, cla, papel, desde) VALUES (?, ?, 'lider', ?)", eu, id, agora()); hub.creditar(eu, j => { j.caixotas -= CLA.preco; }); });

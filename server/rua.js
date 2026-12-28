@@ -6,6 +6,7 @@ import { semanaDe } from '../content/casa.js';
 import { diaReal } from '../engine/jogador.js';
 import { RUA, CORREIO } from '../content/rua.js';
 import { ITENS } from '../content/itens.js';
+import { suavizar } from '../content/palavras.js';
 import { limparFala } from '../content/chat.js';
 
 const nao = motivo => ({ ok: false, motivo }), BATE = 45000, ESPERA = 8000, CACHE = 60000;
@@ -50,7 +51,7 @@ export function criarRua({ db, contas, hub, agora, rng, pub, amigos, bloqueio, V
     },
     pode(eu, id) { id = Number(id); return !amigos(eu, id) ? nao('Só entre amigos.') : { ok: true, presente: !deHoje(eu, id, 'presente'), recados: Math.max(0, CORREIO.porDia - deHoje(eu, id, 'recado')) }; },
     mandar(eu, id, texto) {
-      const p = K.pode(eu, id); if (!p.ok) return p; if (!p.recados) return nao('Você já deixou bastante recado hoje.'); const t = [...limparFala(texto)].slice(0, CORREIO.letras).join('').trim(); if (!t) return nao('Escreva alguma coisa.');
+      const p = K.pode(eu, id); if (!p.ok) return p; if (!p.recados) return nao('Você já deixou bastante recado hoje.'); const t = [...suavizar(limparFala(texto))].slice(0, CORREIO.letras).join('').trim(); if (!t) return nao('Escreva alguma coisa.');
       db.transacao(() => { anotar(eu, Number(id), 'recado'); guardar(Number(id), eu, 'recado', t); }); return { ok: true };
     },
     presentear(eu, id) { const p = K.pode(eu, id); if (!p.ok) return p; if (!p.presente) return nao('O presente de hoje já foi. Amanhã tem outro!'); db.transacao(() => { anotar(eu, Number(id), 'presente'); guardar(Number(id), eu, 'presente', JSON.stringify(CORREIO.presentes[Math.floor(rng() * CORREIO.presentes.length)])); }); return { ok: true }; },

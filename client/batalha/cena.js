@@ -16,7 +16,7 @@ import { FX, CORES, passoEfeitos, desenharEfeitos, tremorAgora, zerarEfeitos, CO
 // A: estado das animações. dx/dy = deslocamento, s = escala (0 some), sx/sy = estica e achata, pisca = tempo piscando, branco = tempo pintada de branco (o acerto)
 // 1.16: rot = inclinação em radianos, em torno dos pés (o tranco do acerto, o tombo do desmaio) · alfa = opacidade · vulto = segundos deixando vultos para trás (o bote)
 // cond = a condição que o corpo mostra (id de STATUS, ou nada) · escudo = protegido · fraca = vida baixa. Quem liga e desliga é o fluxo, evento por evento.
-const novo = () => ({ dx: 0, dy: 0, s: 1, sx: 1, sy: 1, rot: 0, alfa: 1, pisca: 0, branco: 0, vulto: 0, rastro: [], luz: 0, cond: null, escudo: false, fraca: false });
+const novo = () => ({ dx: 0, dy: 0, s: 1, sx: 1, sy: 1, rot: 0, alfa: 1, pisca: 0, branco: 0, vulto: 0, rastro: [], luz: 0, cond: null, escudo: false, fraca: false, forma: 0, tam: 1, corForma: '#ffe07a' });
 export const A = { meu: novo(), ini: novo(), luz: null, bola: null, sombra: 0, nucleo: 0, corNucleo: '#ffe07a', anel: null,   // luz: a captura em cena (captura.js) · bola: a luz de quem está entrando { x, y, cor }
   parts: [], nums: [], clarao: 0, evo: null, t: 0, cam: { z: 0, alvo: 0, x: 0, y: 0 } };   // cam (1.18): aproximação da câmera e para onde ela olha · luz = vira uma silhueta clara (entrada de lendário, captura) · evo: { sp, de, para, prismático, t } = evolução em cena · t = relógio da cena (para no acerto)
 let evoTela = null;
@@ -80,9 +80,16 @@ function corpoNaTela(s, x, alto, w, h, espelha, chao) {
   const a = T([k.x0, k.y0])[0], b = T([k.x1, k.y1 + 1]);
   return { x: Math.round((a + b[0]) / 2), y0: T([k.x0, k.y0])[1], y1: b[1], esq: Math.min(a, b[0]), dir: Math.max(a, b[0]), topo: k.topo.map(T), lados: k.lados.map(T), chao, lado: espelha ? -1 : 1 };
 }
+// a forma acesa: um clarão da cor da luz atrás do corpo, o contorno aceso e brasas que sobem. a.forma vai de 0 (apagada) a 1
+function auraAcesa(c, s, a, x, y, alto, w, h, espelha) {
+  const f = a.forma, t = A.t, pulsa = FX.calmo ? 1 : 0.9 + 0.1 * Math.sin(t * 5), cy = y + alto + h * 0.55, r = Math.max(w, h) * 0.62 * (0.7 + 0.3 * f);
+  c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, cy, r * 0.15, x, cy, r); g.addColorStop(0, a.corForma + 'b0'); g.addColorStop(0.55, a.corForma + '48'); g.addColorStop(1, a.corForma + '00'); c.globalAlpha = f * pulsa; c.fillStyle = g; c.fillRect(x - r, cy - r, r * 2, r * 2); c.restore();
+  const o = tingida(s, a.corForma); c.save(); c.translate(x, y); if (a.rot) c.rotate(a.rot); if (espelha) c.scale(-1, 1); c.globalAlpha = f * 0.9 * a.alfa; for (const [i, j] of [[-2, 0], [2, 0], [0, -2], [-1, -1], [1, -1]]) c.drawImage(o, -w / 2 + i, alto + j, w, h); c.restore();
+  if (FX.calmo) return; c.save(); for (let i = 0; i < 9; i++) { const v = (t * (0.5 + i % 3 * 0.14) + i * 0.37) % 1, px = x + Math.sin(i * 2.4 + t * 1.3) * w * 0.42, py = y - v * h * 1.05, k = v < 0.7 ? 2 : 1; c.globalAlpha = f * Math.min(1, v * 6) * (1 - v); c.fillStyle = i % 3 ? a.corForma : '#fff6d8'; c.fillRect(Math.round(px), Math.round(py), k, k); } c.restore();
+}
 // desenha a criatura com os pés no tablado, esticada ou achatada a partir dos pés, com o sinal da condição que ela tem
 function criatura(c, m, p, a, espelha, dt, real) {
-  const lado = espelha ? 'meu' : 'ini', vis = VISTA[lado], esc = tamanhoNaCena(m, lado) * (p.k || 1);
+  const lado = espelha ? 'meu' : 'ini', vis = VISTA[lado], esc = tamanhoNaCena(m, lado) * (p.k || 1) * a.tam;
   const some = a.pisca > 0 && !FX.calmo && Math.floor(a.pisca * 16) % 2, acesa = a.branco > 0 && Math.ceil(a.branco / 0.09) % 2 === 1;   // 0,09 s = uma piscada; 0,27 s (crítico) = branco, normal, branco
   if (a.s > 0.05) { const lg = Math.round(15 * esc * a.s * Math.max(0.45, 1 + a.dy / 60)); c.fillStyle = `rgba(27,20,48,${(0.26 * a.alfa).toFixed(3)})`; for (let i = -4; i <= 4; i++) { const l = Math.round(lg * 1.12 * Math.sqrt(1 - (i / 4.6) ** 2)); c.fillRect(Math.round(p.x + a.dx) - l, p.y + i, l * 2, 1); } }   // a sombra no tablado encolhe quando a criatura pula
   if (a.vulto > 0) { a.vulto = Math.max(0, a.vulto - dt); if (dt > 0) { a.rastro.push([a.dx, a.dy]); if (a.rastro.length > 7) a.rastro.shift(); } } else if (a.rastro.length) a.rastro.length = 0;
@@ -100,6 +107,7 @@ function criatura(c, m, p, a, espelha, dt, real) {
     if (b && C) desenharCondicao(c, a.cond, b, A.t, false);
     for (let i = a.rastro.length - 3, n = 0; i >= 0 && n < 2; i -= 2, n++) { c.save(); c.globalAlpha = n ? 0.16 : 0.32; c.translate(Math.round(p.x + a.rastro[i][0]), Math.round(p.y + a.rastro[i][1])); if (espelha) c.scale(-1, 1); c.drawImage(s, -w / 2, alto, w, h); c.restore(); }   // os vultos do bote
     if (relevo && real) sombraDaArena(espelha ? 0 : 1, s, p.x0 + a.dx, p.y0 + Math.min(0, a.dy) * 0.15, w / (p.k || 1), h / (p.k || 1), 0.55 * a.alfa * Math.max(0, 1 - Math.abs(a.rot)) * (1 - 0.45 * escuridao(A.hora ?? 0.5)), espelha);
+    if (a.forma > 0.02) auraAcesa(c, s, a, x, y, alto, w, h, espelha);
     c.save(); c.translate(x, y); if (a.rot) c.rotate(a.rot); if (espelha) c.scale(-1, 1); if (a.alfa < 1) c.globalAlpha = Math.max(0, a.alfa);
     c.drawImage(img, -w / 2, alto, w, h); c.restore();
     if (a.s === 1 && a.alfa === 1 && !a.rot && !(a.luz > 0) && !acesa && !ehEspecial(m.sp)) haloVivo(c, m, x, y, esc, vis, espelha, BRILHO.batalha * (BRILHO.dia + (BRILHO.noite - BRILHO.dia) * escuridao(A.hora ?? 0.5)));

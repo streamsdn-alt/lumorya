@@ -2,7 +2,7 @@
 // O áudio só começa no primeiro toque (os celulares bloqueiam antes disso). Os arquivos ficam em /audio e são buscados quando
 // fazem falta; enquanto um efeito não tem arquivo, ele é feito na hora pela receita de content/sons.js. Música sem arquivo é silêncio.
 // Nada aqui muda o jogo: é só o que se ouve.
-import { volumes, variarTom, faixaPara, ambientePara, receita, gritoDe, TOM_DA_FORMA, TROCA, FORMATOS } from '../content/sons.js';
+import { volumes, variarTom, faixaPara, ambientePara, receita, gritoDe, TOM_DA_FORMA, TROCA, FORMATOS, fundoDe, SOLTOS } from '../content/sons.js';
 
 const CONF = 'lumorya-config';
 const S = {
@@ -124,17 +124,32 @@ export function passoAudio(s) {
     else if (S.pedida !== nome) { S.pedida = nome; buffer(nome); }   // a anterior segue tocando até a nova chegar
   } else if (M.ganho && M.alvo !== m.ganho) { M.alvo = m.ganho; rampa(M.ganho.gain, m.ganho, TROCA); }
   const corte = m.abafada ? 750 : 20000; if (S.corte !== corte) { S.corte = corte; const t = S.ctx.currentTime, f = S.abafa.frequency; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(corte, t + TROCA); }
-  const a = ambientePara(s, n => tem(n) && !calado && S.vol.ambiente > 0), fundo = a && 'ambiente/' + a, F = S.fundo;
+  vivoDeFundo(s, calado); const a = ambientePara(s, n => tem(n) && !calado && S.vol.ambiente > 0), fundo = a && 'ambiente/' + a, F = S.fundo;
   if (fundo !== F.nome) {
     if (!fundo) trocar(F, null);
     else if (S.buffers.has(fundo)) { trocar(F, fundo, S.bus.ambiente, 1); for (const k of [...S.buffers.keys()]) if (k.startsWith('ambiente/') && k !== fundo) S.buffers.delete(k); }
     else if (S.pedidoFundo !== fundo) { S.pedidoFundo = fundo; buffer(fundo); }
   }
 }
+// ---------- som de fundo feito na hora (0.22.0) ----------
+// o leito é ruído macio num laço, com o volume indo e vindo como vento; os sons soltos (pássaro, grilo, gota) caem em cima, um pouco à esquerda ou à direita
+const V = { de: null, no: null, ganho: null, onda: null, prox: 0 };
+function vivoDeFundo(s, calado) {
+  const quer = s.batalha || s.sala || s.abertura || calado || !S.vol.ambiente || S.fundo.nome || !s.regiao ? null : s.regiao, ctx = S.ctx;
+  if (quer !== V.de) {
+    if (V.no) { const { no, onda, ganho } = V; rampa(ganho.gain, 0, 0.8); setTimeout(() => { try { no.stop(); onda.stop(); ganho.disconnect(); } catch (e) { /* já parou */ } }, 950); } V.no = null; V.de = quer; V.prox = ctx.currentTime + 1.5; if (!quer) return;
+    const [tipo, hz, q, vol, dura] = fundoDe(quer).leito, no = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), sopra = ctx.createGain(), onda = ctx.createOscillator(), quanto = ctx.createGain();
+    no.buffer = chiadoLongo(); no.loop = true; f.type = tipo; f.frequency.value = hz; f.Q.value = q; sopra.gain.value = 0.7; onda.frequency.value = 1 / dura; quanto.gain.value = 0.3; onda.connect(quanto); quanto.connect(sopra.gain); g.gain.value = 0;
+    no.connect(f); f.connect(sopra); sopra.connect(g); g.connect(S.bus.ambiente); no.start(); onda.start(); rampa(g.gain, vol * 1.6, 1.6); Object.assign(V, { no, ganho: g, onda });
+  }
+  if (!quer || ctx.currentTime < V.prox) return; const F = fundoDe(quer), [nome, cada] = s.noite ? F.noite : F.dia, n = Math.random(); V.prox = ctx.currentTime + cada * (0.5 + Math.random());
+  let saida = S.bus.ambiente; if (ctx.createStereoPanner) { saida = ctx.createStereoPanner(); saida.pan.value = Math.random() * 1.4 - 0.7; saida.connect(S.bus.ambiente); setTimeout(() => saida.disconnect(), 4000); } sintetizar(SOLTOS[nome](n), 1, 1 + Math.random() * 0.6, saida, ctx.currentTime + 0.02);
+}
+let longo = null; function chiadoLongo() { if (longo) return longo; const r = S.ctx.sampleRate, b = longo = S.ctx.createBuffer(1, r * 5, r), d = b.getChannelData(0), n = d.length, m = Math.floor(r * 0.4); let a = 0; for (let i = 0; i < n; i++) { a = a * 0.97 + (Math.random() * 2 - 1) * 0.2; d[i] = a; } for (let i = 0; i < m; i++) { const k = i / m; d[n - m + i] = d[n - m + i] * (1 - k) + d[i] * k; } return longo; }   // cinco segundos, com a emenda disfarçada
 // para conferir sem ouvir (só com ?dev): o estado do áudio, o que tocou e quanto sinal está saindo agora
 export function estadoAudio() {
   let pico = 0; if (S.medidor) { const d = new Float32Array(S.medidor.fftSize); S.medidor.getFloatTimeDomainData(d); for (const x of d) pico = Math.max(pico, Math.abs(x)); }
-  return { estado: S.ctx ? S.ctx.state : 'sem', vol: S.vol || volumes(lerConf()), geral: S.geral ? +S.geral.gain.value.toFixed(3) : null, musica: S.musica.nome, ganhoMusica: S.musica.ganho ? +S.musica.ganho.gain.value.toFixed(3) : null, corte: S.abafa ? Math.round(S.abafa.frequency.value) : null, fundo: S.fundo.nome, arquivos: [...S.tem].sort(), naMemoria: [...S.buffers.keys()].sort(), tocados: S.tocados.slice(), pico: +pico.toFixed(4) };
+  return { estado: S.ctx ? S.ctx.state : 'sem', vol: S.vol || volumes(lerConf()), geral: S.geral ? +S.geral.gain.value.toFixed(3) : null, musica: S.musica.nome, ganhoMusica: S.musica.ganho ? +S.musica.ganho.gain.value.toFixed(3) : null, corte: S.abafa ? Math.round(S.abafa.frequency.value) : null, fundo: S.fundo.nome, feito: V.de, arquivos: [...S.tem].sort(), naMemoria: [...S.buffers.keys()].sort(), tocados: S.tocados.slice(), pico: +pico.toFixed(4) };
 }
 // para conferir sem ouvir (só com ?dev): faz o som fora do tempo e mede o resultado. nome = efeito ou linha de criatura
 export async function medirSom(nome, pontos = 96) {

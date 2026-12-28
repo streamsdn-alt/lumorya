@@ -25,6 +25,7 @@ export const GUIA = [
     'Quem entra por escolha sua chega com 2 de energia a mais.',
     'Os mestres avisam a grande jogada um turno antes. Proteja, troque ou quebre: um golpe muito forte ou uma mistura faz o mestre perder a vez.'] },
   { id: 'captura', titulo: 'Captura', linhas: [
+    'Toque em Acender, uma vez por batalha: a criatura cresce e fica mais forte por 3 turnos. A partir do nível 6 é a Brasa; do 18, a Chama; do 36, o Clarão.',
     'Ligue Conter para bater com a força contida: o golpe causa menos dano e nunca derruba a criatura solta.',
     'Toque em Lumbra, escolha a pilha e aponte. A chance aparece antes de você gastar.',
     'Com 20% de vida ou menos a chance é a maior. Com a vida cheia, é um quarto disso.',
@@ -89,7 +90,7 @@ export const GUIA = [
   { id: 'controles', titulo: 'Controles', linhas: [
     'Toque: arraste o dedo no lado esquerdo para andar; toque num morador, numa porta ou num baú para ir até lá.',
     'Teclado: setas ou WASD para andar, Espaço ou Enter para agir, Esc ou M para o menu, + e - para o zoom.',
-    'Na batalha: teclas 1 a 4 para os golpes, C para a Lumbra, G para conter, I para item, T para trocar e F para fugir.'] },
+    'Na batalha: teclas 1 a 4 para os golpes, C para a Lumbra, G para conter, L para acender, I para item, T para trocar e F para fugir.'] },
 ];
 // As falas da Anselma no tutorial (curtas: o tutorial não pode cansar)
 export const TUTORIAL = {

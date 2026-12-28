@@ -5,7 +5,7 @@ export const ESTRUTURAS = [
   { id: 'loja', tipo: 'loja', x: 145, y: 143, w: 4, h: 3, sala: 'loja', nome: 'Loja' },
   { id: 'oficina', tipo: 'oficina', x: 171, y: 143, w: 4, h: 3, sala: 'oficina', nome: 'Oficina' },
   { id: 'mercado', tipo: 'mercado', x: 145, y: 157, w: 4, h: 3, sala: 'mercado', nome: 'Casa da Berga' },
-  { id: 'cercado', tipo: 'cercado_fora', x: 142, y: 158, w: 2, h: 2 },
+  { id: 'cercado', tipo: 'cercado_fora', x: 136, y: 160, w: 2, h: 2 },
   { id: 'atelie', tipo: 'atelie', x: 171, y: 157, w: 4, h: 3, sala: 'atelie', nome: 'Ateliê' },
   { id: 'rua', tipo: 'bonde', x: 145, y: 129, w: 5, h: 3, sala: 'rua', nome: 'Bonde de Luz' },
   { id: 'moveis', tipo: 'moveis', x: 170, y: 129, w: 4, h: 3, sala: 'moveis', nome: 'Móveis' },

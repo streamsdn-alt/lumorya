@@ -27,3 +27,7 @@ test('todo móvel das salas e da casa tem desenho, e todo desenho pedido existe'
   for (const k of new Set([...Object.keys(MOBILIA), ...Object.keys(MOVEIS)])) assert.match(des, new RegExp(`(^|[ ,{])${k}[:(]`, 'm'), k + ' sem desenho');
   for (const [, n] of s.matchAll(/(?:so|pinte|tinta|A|dados|alarga|comFogo)\('(\w+)'/g)) assert.ok(temArte(n), n + ' não está em cenario-dados.js');
 });
+test('0.22.0: nenhuma planta nasce em rua, calçada, laje ou ponte (só em vaso ou canteiro)', async () => {
+  const { mundoPadrao } = await import('../engine/sessao.js'), { CHAO, OBJ } = await import('../engine/mundo.js'), FEITO = /^(calcada|rua|laje|ladrilho|ponte|deque)/, PLANTA = /^(arvore|flor|pinheiro|cogumelo|junco)/;
+  for (const id of ['ilha1', 'ilha2']) { const m = mundoPadrao(id), ruins = []; m.obj.forEach((o, i) => { if (PLANTA.test(OBJ[o] || '') && FEITO.test(CHAO[m.chao[i]])) ruins.push(OBJ[o] + ' em ' + i % m.w + ',' + Math.floor(i / m.w)); }); assert.deepEqual(ruins, [], id); }
+});

@@ -10,6 +10,7 @@ import { meuCla } from './cla.js';
 import { filaDeGestos } from './vitrine.js';
 import { abrirMenu } from './menu.js';
 import { CHAT, ATALHOS, limparFala, lerAtalho } from '../content/chat.js';
+import { MOTIVOS } from '../content/palavras.js';
 
 export const C = { falas: [], canal: 'todos', novas: 0, aberto: false, baloes: new Map() };   // baloes: conta → { texto, ate, no }
 const GUARDA = 60, curto = nome => String(nome || '').split('#')[0];
@@ -22,8 +23,16 @@ function escrever(t) { const i = $('#chTxt'); i.value = t; i.focus({ preventScro
 function dicas() { const d = $('#chDicas'), v = $('#chTxt').value; d.hidden = !(v[0] === '/' && ATALHOS.some(([a]) => a.startsWith(v))); }
 function linha(f) {
   const p = el('p', (f.de === (O.conta && O.conta.id) ? 'eu' : '') + (f.grupo ? ' gr' : f.cla ? ' cl' : '') + (f.pessoal ? ' pe' : '')), b = el('b', '', quemFala(f)), id = f.de === (O.conta && O.conta.id) ? f.para : f.de;
-  if (id) b.onclick = () => escrever(`/:${f.de === id ? f.nome : f.paraNome} `);   // tocar no nome começa uma mensagem só para a pessoa
+  if (id) b.onclick = () => { const nome = f.de === id ? f.nome : f.paraNome; escrever(`/:${nome} `); sobrePessoa(id, nome); };   // tocar no nome começa uma mensagem só para a pessoa
   p.append(b, ' ', f.texto); return p;
+}
+// 0.22.0: ao tocar no nome, além da mensagem particular, dá para bloquear ou denunciar
+let pessoaT = 0;
+function sobrePessoa(id, nome) {
+  const d = $('#chPessoa'), q = curto(nome), b = (t, f, cls) => { const x = el('button', cls || '', t); x.type = 'button'; x.onclick = f; return x; }, fim = t => { d.hidden = true; $('#chTxt').value = ''; const a = $('#chAviso'); a.textContent = t; a.hidden = false; clearTimeout(pessoaT); pessoaT = setTimeout(() => { a.hidden = true; }, 3200); };
+  d.textContent = ''; d.hidden = false; d.append(el('span', '', q), b('Bloquear', async () => { const r = await pede('amigo.bloquear', { id }); if (r.ok) { C.falas = C.falas.filter(f => f.de !== id && f.para !== id); desenharLista(); } fim(r.ok ? `${q} não fala mais com você.` : r.motivo); }), b('Denunciar', () => {
+    d.textContent = ''; d.append(el('span', 'larga', `O que ${q} fez?`), ...MOTIVOS.map(([m, t]) => b(t, async () => { const r = await pede('denunciar', { id, motivo: m }); fim(r.ok ? 'Denúncia enviada. Se quiser, bloqueie também.' : r.motivo); })), b('Voltar', () => sobrePessoa(id, nome)));
+  }));
 }
 function desenharLista() {
   const L = $('#chLista'); L.textContent = '';
@@ -59,10 +68,10 @@ export function abrirChat(texto) {
   C.aberto = true; C.novas = 0; $('#chat').hidden = false; $('#chAviso').hidden = true; desenharLista(); botao(); filaDeGestos($('#chGestos'), fecharChat, () => abrirMenu('perf:loja')); for (const a of document.querySelectorAll('#hAvisos .fala')) a.remove();   // com a lista aberta o aviso seria repetição
   const i = $('#chTxt'); i.maxLength = CHAT.max; if (typeof texto === 'string') escrever(texto); else { i.focus({ preventScroll: true }); dicas(); } return true;
 }
-export function fecharChat() { C.aberto = false; $('#chTxt').blur(); $('#chat').hidden = true; }
+export function fecharChat() { C.aberto = false; $('#chPessoa').hidden = true; $('#chTxt').blur(); $('#chat').hidden = true; }
 let avisoT = 0;
 async function enviar() {
-  const i = $('#chTxt'), t = limparFala(i.value); if (!t) return; const q = lerAtalho(t); i.value = ''; dicas();
+  const i = $('#chTxt'), t = limparFala(i.value); $('#chPessoa').hidden = true; if (!t) return; const q = lerAtalho(t); i.value = ''; dicas();
   if (!q.erro && !q.texto && canais().includes(q.canal)) { C.canal = q.canal; return botao(); }   // só o atalho, sem texto: troca para onde o chat fala
   const canal = q.canal || (canais().includes(C.canal) ? C.canal : 'todos'), r = q.erro ? { motivo: q.erro } : await pede('chat.dizer', { texto: q.texto, canal: canal === 'todos' ? undefined : canal });
   if (r.ok && r.convite) avisar(`Convite enviado para ${r.convite}`, 'pessoas', '#4cc356'); else if (r.ok) chegouFala(r.fala);

@@ -2,7 +2,7 @@
 // 1.12: cartões com barras, energia e condições; golpes com ícone, força, energia, efeito e vantagem; histórico;
 // entradas animadas, golpe supremo com faixa própria e tela de resultados (client/batalha/resultado.js).
 import { J, $, faixa } from '../jogo.js';
-import { ativo, podeUsar, multElemento, vidaAntes, criarBatalha } from '../../engine/combate.js';
+import { podeAcender, ativo, podeUsar, multElemento, vidaAntes, criarBatalha } from '../../engine/combate.js';
 import { mistura, MISTURA } from '../../content/misturas.js';
 import { JOGADA } from '../../content/jogadas.js';
 import { CACA } from '../../content/segredos.js';
@@ -14,7 +14,7 @@ import { novaLuz, apontar, puxao, voltou, soltouSe, guardar, lenteDe, telaDaLumb
 import { visualTreinador } from '../sprites/pessoas.js';
 import { chanceCaptura, seguraNivel, bonusDaVida } from '../../engine/captura.js';
 import { HABILIDADES } from '../../content/habilidades.js';
-import { ELEMENTOS, STATUS, COMBATE, CAIXAS, XP } from '../../content/regras.js';
+import { FORMAS_DA_LUZ, ACESA_TURNOS, ELEMENTOS, STATUS, COMBATE, CAIXAS, XP } from '../../content/regras.js';
 import { somDoGolpe } from '../../content/sons.js';
 import { ITENS } from '../../content/itens.js';
 import { TUTORIAL } from '../../content/guia.js';
@@ -74,11 +74,12 @@ function cartao(c, m, lado, quem, hp) {
   const q = s => c.querySelector(s), vida = q('.vida'), fita = vida.querySelector('i'), rastro = vida.querySelector('u'), outra = c.dataset.quem !== quem; c.dataset.quem = quem;
   q('.nm').textContent = meu ? nomeProprio(m) : forma(m).nome; q('.nv').textContent = 'Nv ' + m.lv;
   // etiquetas: elemento, prismático, condição, proteção e atributos alterados (só refaz quando algo muda)
-  const etq = q('.etq'), cond = q('.cond'), chave = [elemento(m), !!m.shiny, st && st.id, b.protege > 0, b.desvia, b.devolve, b.reforco, b.regen > 0, b.preso > 0, b.cor && b.cor.el, !meu && B.s.jogada && B.s.jogada.nome, ...Object.entries(b.buffs || {}).map(([k, v]) => k + v.n)].join();
+  const etq = q('.etq'), cond = q('.cond'), chave = [elemento(m), !!m.shiny, st && st.id, b.protege > 0, b.desvia, b.devolve, b.reforco, b.regen > 0, b.preso > 0, b.cor && b.cor.el, b.acesa && b.acesa.n + ':' + b.acesa.t, !meu && B.s.jogada && B.s.jogada.nome, ...Object.entries(b.buffs || {}).map(([k, v]) => k + v.n)].join();
   if (etq.dataset.k !== chave) {
     etq.dataset.k = chave; etq.textContent = ''; cond.textContent = ''; etq.append(chipsDeTipos(ESPECIES[m.sp]));
     if (m.shiny) { const s = el('i', 'el sh'); s.append(elIcone('brilho', '#fff4dc'), 'Prismático'); etq.append(s); }
     if (st) { const [ic, cor] = ICONE_DA_CONDICAO[st.id], s = el('i', 'el st'); s.append(elIcone(ic, cor), STATUS[st.id].nome); s.title = 'Condição: ' + STATUS[st.id].nome; cond.append(s); }
+    if (b.acesa) { const s = el('i', 'el cor'), L = ELEMENTOS[elemento(m)]; s.style.setProperty('--cor', L.cor); s.append(elIcone('i_luz_' + elemento(m), L.cor), `${FORMAS_DA_LUZ[b.acesa.n].nome} · ${b.acesa.t}`); s.title = 'Turnos que faltam para a luz acabar'; cond.append(s); }
     if (b.protege > 0) { const s = el('i', 'el bom'); s.append(elIcone('escudo', '#22b8a6'), 'Protegido'); cond.append(s); }
     for (const [k, ic, cor, t] of PRONTOS) if (b[k] === true || b[k] > 0) { const s = el('i', 'el ' + (k === 'preso' ? 'ruim' : 'bom')); s.append(elIcone(ic, cor), t); cond.append(s); }
     if (b.cor) { const s = el('i', 'el cor'), L = ELEMENTOS[b.cor.el]; s.style.setProperty('--cor', L.cor); s.append(elIcone('i_luz_' + b.cor.el, L.cor), 'Luz ' + L.nome); s.title = `Um golpe de outra luz faz uma mistura`; cond.append(s); }   // 0.10.0: a cor que ficou no corpo
@@ -101,8 +102,10 @@ function cartao(c, m, lado, quem, hp) {
 function telas() { for (const [l, id] of [[1, '#cIni'], [0, '#cMeu']]) { const m = ativo(B.s, l), hp = B.ver ? B.ver[l] : m.hp; (l ? A.ini : A.meu).fraca = hp > 0 && hp <= atributos(m).hp * 0.25; cartao($(id), m, l, [B.n, l, B.s.lados[l].ativo, m.sp, m.est].join(), hp); } }
 // Os sinais no corpo de cada criatura (a condição e a proteção). Durante o turno eles andam com os eventos (a marca nasce quando a condição pega e some
 // quando ela passa); fora dele valem os do estado. Assim nada vaza para quem entra depois, nem para a próxima batalha (a cena é zerada ao montar).
-function sinais() { for (const l of [0, 1]) { const m = ativo(B.s, l), a = l ? A.ini : A.meu, b = m.b || {}, vivo = m.hp > 0; a.cond = vivo && b.status ? b.status.id : null; a.escudo = vivo && b.protege > 0; } }
-const semSinais = a => { a.cond = null; a.escudo = false; };
+function sinais() { for (const l of [0, 1]) { const m = ativo(B.s, l), a = l ? A.ini : A.meu, b = m.b || {}, vivo = m.hp > 0; a.cond = vivo && b.status ? b.status.id : null; a.escudo = vivo && b.protege > 0; const f = vivo && b.acesa ? FORMAS_DA_LUZ[b.acesa.n] : null; a.forma = f ? 1 : 0; a.tam = f ? f.tamanho : 1; a.corForma = ELEMENTOS[elemento(m)].cor; } }
+const semSinais = a => { a.cond = null; a.escudo = false; a.forma = 0; a.tam = 1; };
+// o botão Acender, na cena, ao lado do cartão: uma vez por batalha, junto com o golpe escolhido
+function botaoAcender(ligado) { const b = $('#bAcende'), n = B && ligado && !B.pvp && !B.tutorial ? podeAcender(B.s, 0) : -1; b.hidden = n < 0; if (n < 0) return; const f = FORMAS_DA_LUZ[n], cor = ELEMENTOS[elemento(ativo(B.s, 0))].cor; b.style.setProperty('--cor', cor); b.classList.toggle('on', !!B.acende); b.setAttribute('aria-pressed', !!B.acende); b.querySelector('b').textContent = B.acende ? f.nome : 'Acender'; b.querySelector('i').textContent = B.acende ? 'escolha o golpe' : `+${Math.round((f.forca - 1) * 100)}% por ${ACESA_TURNOS} turnos`; b.title = `${f.nome}: a criatura cresce e fica mais forte por ${ACESA_TURNOS} turnos. Uma vez por batalha (tecla L)`; b.querySelector('canvas').replaceWith(elIcone('i_luz_' + elemento(ativo(B.s, 0)), cor)); b.onclick = () => { B.acende = !B.acende; tocar(B.acende ? 'sobe' : 'clique'); menu(true); $('#bLog').textContent = pergunta(); }; }
 const COR_DA_DOR = { queimando: '#ffb070' };
 let batalhas = 0;   // número da batalha: cartão de outra batalha não desliza a barra
 
@@ -140,15 +143,15 @@ export function efeitoCurto(h) {
 }
 const TIPO = { ataque: 'Ataque', suporte: 'Apoio' };
 const explicar = id => { const h = HABILIDADES[id]; return `${h.nome}: ${h.desc}`; };
-const pergunta = () => B.s.jogada ? `Vem aí: ${B.s.jogada.nome} (${B.s.jogada.desc}). Proteja, troque ou quebre!` : B.contida ? 'Força contida: o golpe não derruba.' : `O que ${nomeDe(ativo(B.s, 0), 0)} faz?`;
+const pergunta = () => B.s.jogada ? `Vem aí: ${B.s.jogada.nome} (${B.s.jogada.desc}). Proteja, troque ou quebre!` : B.acende ? `Escolha o golpe: ${nomeDe(ativo(B.s, 0), 0)} acende antes de atacar.` : B.contida ? 'Força contida: o golpe não derruba.' : `O que ${nomeDe(ativo(B.s, 0), 0)} faz?`;
 function menu(ligado) {
-  const M = $('#bMenu'), eu = ativo(B.s, 0), alvo = ativo(B.s, 1); M.textContent = ''; M.classList.toggle('off', !ligado);
+  const M = $('#bMenu'), eu = ativo(B.s, 0), alvo = ativo(B.s, 1); M.textContent = ''; M.classList.toggle('off', !ligado); botaoAcender(ligado);
   const gh = M.appendChild(el('div', 'golpes')), ga = M.appendChild(el('div', 'acoes'));
   const bt = (pai, cls, fn, off) => { const b = el('button', cls); b.type = 'button'; b.disabled = !!off; b.onclick = fn; pai.appendChild(b); return b; };
   eu.hab.forEach((id, i) => {
     const h = HABILIDADES[id], sup = h.tipo === 'suporte', mis = !sup && alvo.b.cor && mistura(alvo.b.cor.el, h.el), mult = sup ? 1 : multElemento(h.el, tipos(alvo)), ic = iconeDoGolpe(id), pode = podeUsar(eu, id), falta = h.custo > eu.b.en;
     let segurou = false, relogio = 0;
-    const b = bt(gh, 'hab' + (ehSupremo(id) ? ' sup' : '') + (mult > 1 ? ' vant' : mult < 1 ? ' fraco' : '') + (mis ? ' mis' : '') + (B.contida && !sup ? ' leve' : ''), () => { if (segurou) { segurou = false; return; } turno({ t: 'hab', id, contida: !!B.contida }); }, !pode);
+    const b = bt(gh, 'hab' + (ehSupremo(id) ? ' sup' : '') + (mult > 1 ? ' vant' : mult < 1 ? ' fraco' : '') + (mis ? ' mis' : '') + (B.contida && !sup ? ' leve' : ''), () => { if (segurou) { segurou = false; return; } const acende = !!B.acende; B.acende = false; turno({ t: 'hab', id, contida: !!B.contida, acende }); }, !pode);
     b.style.setProperty('--cor', ic.cor); b.dataset.hab = id;
     const q = el('span', 'ic'); q.append(elIcone(ic.nome, ic.cor, '', ic.marca));
     const tx = el('span', 'tx'), dt = el('span', 'dt'), f = el('i', 'f', sup ? 'Apoio' : `Força ${h.efeito && h.efeito.golpes ? h.efeito.golpes + '×' : ''}${h.poder}`), e = el('i', 'e' + (falta ? ' falta' : ''));
@@ -339,6 +342,10 @@ async function animar(ev) {
     else if (e.t === 'troca') { a.s = 0; semSinais(a); telas(); await soltar(l); grito(ativo(B.s, l).sp, ativo(B.s, l).est); await dizer(l ? `${nomeDe(ativo(B.s, l), l)} entrou!` : `${nomeDe(ativo(B.s, l), l)}, é com você!`, 520); }
     else if (e.t === 'mistura') { const ca = ELEMENTOS[e.a].cor, cb = ELEMENTOS[e.b].cor; tocar('sobe', { tom: 1.25 }); for (let i = 0; i < 2; i++) { estouro(p.x - 12 + i * 24, p.y - 28, i ? cb : ca, 16, 95); } estrelas(p.x, p.y - 30); A.clarao = Math.max(A.clarao, FX.calmo ? 0.1 : 0.4); numero(Math.round((P.ini.x + P.meu.x) / 2), Math.round(P.ini.y * 0.62 + P.meu.y * 0.38), e.nome.toUpperCase(), cb, { g: true, rot: 'MISTURA DE LUZES', corRot: ca }); await dizer(`${e.nome}: ${ELEMENTOS[e.a].nome} com ${ELEMENTOS[e.b].nome}!`, 720); }   // 0.10.0
     else if (e.t === 'jogada') { const L = ELEMENTOS[e.el]; tocar('rugido', { vol: 0.5, tom: 1.2 }); FX.escuroAlvo = 0.4; camera(0.12, p.x, p.y - 24); carga(HABILIDADES[ativo(B.s, 1).hab[0]].visual, p.x, p.y - 24, 0.5, 2); estouro(p.x, p.y - 30, L.cor, 22, 70); telas(); await dizer(e.txt, 1500); numero(Math.round((P.ini.x + P.meu.x) / 2), Math.round(P.ini.y * 0.62 + P.meu.y * 0.38), e.nome.toUpperCase(), L.brilho || L.cor, { g: true, rot: 'NO PRÓXIMO TURNO', corRot: '#fff3d6' }); await dizer(`${e.nome} vem no próximo turno!`, 1000); FX.escuroAlvo = 0; camera(0); }
+    else if (e.t === 'acendeu') {   // cresce com um clarão da luz dela
+      const f = FORMAS_DA_LUZ[e.n], el = elemento(ativo(B.s, l)), cor = ELEMENTOS[el].cor; a.corForma = cor; tocar('acende', { fixo: true }); FX.escuroAlvo = 0.35; camera(0.14, p.x, p.y - 26); await dizer(`${nm} está acendendo...`, 420); A.clarao = Math.max(A.clarao, FX.calmo ? 0.1 : 0.45); estouro(p.x, p.y - 26, cor, 26, 110); estrelas(p.x, p.y - 34);
+      await anima(FX.calmo ? 120 : 420, q => { a.forma = q; a.tam = 1 + (f.tamanho - 1) * (1 - Math.pow(1 - q, 3)) + Math.sin(q * Math.PI) * 0.08; }); a.forma = 1; a.tam = f.tamanho; numero(p.x + 6, p.y - 118, f.nome.toUpperCase(), '#fff1c4', { g: true, rot: 'FORMA DA LUZ', corRot: '#fff3d6' }); telas(); await dizer(`${nm} virou ${f.nome}: mais forte por ${ACESA_TURNOS} turnos!`, 760); FX.escuroAlvo = 0; camera(0); }
+    else if (e.t === 'apagou_luz') { tocar('apaga'); const t0 = a.tam; await anima(360, q => { a.forma = 1 - q; a.tam = t0 + (1 - t0) * q; }); a.forma = 0; a.tam = 1; estouro(p.x, p.y - 20, a.corForma, 8, 34); telas(); await dizer(`A luz de ${nm} voltou ao normal.`, 520); }
     else if (e.t === 'quebrou') { tocar('critico'); impacto(true); estrelas(p.x, p.y - 28); estouro(p.x, p.y - 26, '#ffffff', 24, 110); numero(p.x, p.y - 58, 'QUEBROU!', '#ffc93c', { g: true }); await dizer(`Você quebrou a jogada! ${nm} perdeu a vez.`, 1100); }
     else if (e.t === 'anuncio') await dizer(e.txt, 700);
     else if (e.t === 'guardiao') { tocar(e.est === 2 ? 'protege' : 'status'); if (!FX.calmo) A.clarao = Math.max(A.clarao, e.est === 2 ? 0.45 : 0.2); estouro(P.ini.x, P.ini.y - 70, e.est === 1 ? '#8fa2d8' : '#ffd86a', e.est === 2 ? 26 : 12, 90); await dizer(e.txt, 1300); }   // 0.9.0
@@ -570,6 +577,7 @@ export function teclaBatalha(e) {
   if (k === 'h') { abrirHistorico(); return true; }
   if (k === 'Enter' || k === ' ') { pularFala(); return true; }
   if (B.ocupado) return false;
+  if (k === 'l' && !$('#bAcende').hidden) return $('#bAcende').click();
   const M = $('#bMenu'), b = /^[1-4]$/.test(k) ? M.querySelectorAll('.hab')[k - 1] : M.querySelector(`.acao[data-tecla="${k}"]`);
   if (b) { if (b.disabled) tocar('nao'); else b.click(); return true; }
   return false;

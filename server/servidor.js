@@ -1,5 +1,6 @@
 // Servidor do Lumorya: entrega o jogo (HTML único), a API de contas e o WebSocket do modo online.
 // Sem segredo no código: porta, arquivo do banco e caminho do HTML vêm do ambiente (ver server/iniciar.js e .env.exemplo).
+import { PAGINA_REGRAS } from './pagina-regras.js';
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
@@ -52,6 +53,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
     try {
       const url = new URL(req.url, 'http://x'), rota = url.pathname;
       if (req.method === 'GET' && (rota === '/' || rota === '/index.html')) return responder(res, 200, html(), 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP });
+      if (req.method === 'GET' && rota === '/regras') return responder(res, 200, PAGINA_REGRAS, 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP });
       if (req.method === 'GET' && rota === '/favicon.ico') { res.writeHead(204, CABECALHOS); return res.end(); }
       if (req.method === 'GET' && rota === '/saude') return responder(res, 200, { ok: true, online: conexoes.size, avisa: true });
       if (req.method === 'GET' && rota === '/api/versao') return responder(res, 200, versao());
@@ -204,6 +206,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         else if (m.t === 'perfil') { r = S.perfil(eu, m.id); if (r.ok && !r.eu) r.loja = S.Te.quantas(m.id); }
         else if (m.t === 'historico') r = S.P.historico(eu);
         else if (m.t === 'chat.dizer') r = S.C.dizer(eu, m.texto, m.canal);
+        else if (m.t === 'denunciar') r = S.C.denunciar(eu, m.id, m.motivo);
         else if (m.t === 'chat.recentes') r = S.C.recentes(eu);
         else r = { ok: false, motivo: 'Pedido desconhecido.' };
       } catch (e) { r = { ok: false, motivo: 'Pedido inválido.' }; }

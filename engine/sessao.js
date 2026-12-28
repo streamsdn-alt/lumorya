@@ -431,7 +431,7 @@ export class Sessao {
       const r = tentarCaptura(alvo, a.tipo, j.lumbra || 0, this.rng); out.captura = { ok: r.ok, tremidas: r.tremidas, tipo: a.tipo, nome: forma(alvo).nome };
       if (r.ok) return { ...out, ev: [], fim: this.fim('captura') };
       minha = { t: 'passa' };
-    } else if (a.t === 'hab') { if (!eu.hab.includes(a.id)) return nao('Golpe não equipado.'); minha = { t: 'hab', id: a.id, contida: a.contida === true && s.tipo === 'selvagem' }; if (!obedece(j, eu)) { minha = { t: 'passa' }; out.teimou = nomeProprio(eu); } }   // recebida em troca e forte demais: não obedece
+    } else if (a.t === 'hab') { if (!eu.hab.includes(a.id)) return nao('Golpe não equipado.'); minha = { t: 'hab', id: a.id, contida: a.contida === true && s.tipo === 'selvagem', acende: a.acende === true }; if (!obedece(j, eu)) { minha = { t: 'passa' }; out.teimou = nomeProprio(eu); } }   // recebida em troca e forte demais: não obedece
     else if (a.t === 'troca') { const m = s.lados[0].time[a.i]; if (!m || m.hp <= 0 || a.i === s.lados[0].ativo) return nao('Troca inválida.'); }
     else if (a.t !== 'fugir') return nao('Ação inválida.');
     const antes = alvo.hp, dele = B.galeria === 'boss' ? agirGuardiao(s, B.luta, this.rng) : { acao: B.jog ? agirMestre(s, B.jog, this.rng, B.ia) : acaoIA(s, 1, this.rng, B.ia), ev: [] }; out.ev = [...dele.ev, ...resolverTurno(s, [minha, dele.acao], this.rng)];

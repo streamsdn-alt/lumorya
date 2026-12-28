@@ -65,6 +65,20 @@ export function faixaPara(s, tem = () => true) {
 }
 // o som de fundo da região (vento, água, mata). Só existe se o arquivo existir; em casa e em batalha, silêncio.
 export const ambientePara = (s, tem = () => true) => (!s.batalha && !s.sala && s.regiao && tem('ambiente/' + somDe(s.regiao)) ? somDe(s.regiao) : null);
+// 0.22.0: enquanto a região não tem gravação, o som de fundo é feito na hora: um leito macio (vento, água, brasa) e sons soltos de vez em quando.
+// leito: [filtro, Hz, Q, volume, quantos segundos dura cada onda do vento] · dia e noite: o que se ouve, e de quantos em quantos segundos
+export const FUNDO = {
+  vila: { leito: ['lowpass', 420, 0.6, 0.05, 9], dia: ['passaro', 5], noite: ['grilo', 3.2] },
+  campo: { leito: ['bandpass', 520, 0.5, 0.09, 7], dia: ['passaro', 4], noite: ['grilo', 2.4] },
+  bosque: { leito: ['bandpass', 900, 0.5, 0.08, 6], dia: ['passaro', 2.6], noite: ['coruja', 7] },
+  lago: { leito: ['lowpass', 620, 0.7, 0.13, 4], dia: ['gota', 3], noite: ['sapo', 4] },
+  vulcao: { leito: ['lowpass', 170, 0.8, 0.3, 5], dia: ['brasa', 0.9], noite: ['brasa', 0.9] },
+  pedreira: { leito: ['bandpass', 380, 0.7, 0.12, 8], dia: ['vento', 7], noite: ['vento', 6] },
+  pico: { leito: ['bandpass', 760, 1.1, 0.13, 6], dia: ['gelo', 5], noite: ['gelo', 4] },
+  ruinas: { leito: ['lowpass', 260, 0.8, 0.16, 10], dia: ['vento', 8], noite: ['eco', 6] },
+  vitral: { leito: ['lowpass', 520, 0.6, 0.07, 6], dia: ['gelo', 6], noite: ['eco', 7] },
+};
+export const fundoDe = regiao => FUNDO[regiao] || FUNDO[somDe(regiao)] || FUNDO.vila;
 // em que piso o lumeiro pisa, para o som do passo
 const PISO = { calcada: 'pedra', laje: 'pedra', rocha: 'pedra', cinza: 'pedra', breu: 'pedra', grama: 'grama', grama_escura: 'grama', neve: 'neve', deque: 'madeira', ferrugem: 'pedra' };
 export const pisoDe = (chao, sala) => (sala ? 'madeira' : PISO[chao] || 'grama');
@@ -79,96 +93,125 @@ const NOTA = n => 440 * 2 ** ((n - 69) / 12);   // número MIDI → Hz
 const frase = (onda, notas, passo, dur, vol, ini = 0, extra) => notas.map((n, i) => (n == null ? null : c(onda, NOTA(n), NOTA(n), ini + i * passo, dur, vol, extra))).filter(Boolean);
 const passo = (f, q) => [c('ruido', 0, 0, 0, 0.07, 0.16, { filtro: ['bandpass', f, f * 0.7, q] })];
 
+// 0.22.0: tudo refeito em sinos, sopros e madeira. Nada de onda quadrada nem serra: eram elas que soavam ásperas.
+// sino: a nota, um harmônico curto por cima e um corpo macio por baixo
+const sino = (n, ini, dur, vol, ex) => [c('sine', NOTA(n), NOTA(n), ini, dur, vol, ex), c('sine', Math.min(5800, NOTA(n) * 2.76), Math.min(5800, NOTA(n) * 2.76), ini, dur * 0.3, vol * 0.28), c('triangle', NOTA(n) / 2, NOTA(n) / 2, ini, dur * 0.6, vol * 0.3)];
+const sinos = (notas, passo, dur, vol, ini = 0, ex) => notas.flatMap((n, k) => (n == null ? [] : sino(n, ini + k * passo, dur, vol, ex)));
+const sopro = (f0, f1, ini, dur, vol, q = 1, atk = 0.05, tipo = 'bandpass') => c('ruido', 0, 0, ini, dur, vol, { filtro: [tipo, f0, f1, q], atk });
+const batida = (f0, f1, ini, dur, vol) => c('sine', f0, f1, ini, dur, vol);
+
 export const EFEITOS = {
   // menu, moedas, fala e avisos
-  clique: { camadas: [c('square', 720, 940, 0, 0.045, 0.09)] },
-  nao: { camadas: [c('square', 190, 140, 0, 0.16, 0.12)] },
-  fala: { camadas: [c('square', 520, 500, 0, 0.035, 0.06)] },
-  aviso: { camadas: frase('triangle', [76, 81], 0.11, 0.2, 0.16) },
-  conquista: { camadas: frase('triangle', [72, 76, 79, 84], 0.09, 0.22, 0.17).concat(frase('square', [84], 0, 0.3, 0.05, 0.27)) },
-  moeda: { camadas: [c('square', 988, 988, 0, 0.06, 0.1), c('square', 1319, 1319, 0.06, 0.18, 0.1)] },
-  compra: { camadas: [c('square', 1319, 1319, 0, 0.06, 0.1), c('square', 988, 988, 0.06, 0.06, 0.1), c('triangle', 660, 660, 0.12, 0.16, 0.12)] },
+  clique: { camadas: [batida(620, 480, 0, 0.05, 0.16), c('triangle', 1240, 1180, 0, 0.03, 0.05)] },
+  abre: { camadas: [sopro(900, 2200, 0, 0.14, 0.06, 1.2, 0.04)].concat(sinos([72, 79], 0.05, 0.16, 0.09)) },
+  fecha: { camadas: [sopro(2000, 800, 0, 0.12, 0.06, 1.2, 0.02)].concat(sinos([76, 69], 0.05, 0.14, 0.08)) },
+  nao: { camadas: [c('triangle', 196, 180, 0, 0.12, 0.2), c('triangle', 165, 150, 0.11, 0.16, 0.2)] },
+  fala: { camadas: [c('triangle', 440, 410, 0, 0.045, 0.1)] },
+  aviso: { camadas: sinos([76, 81], 0.11, 0.3, 0.14) },
+  conquista: { camadas: sinos([72, 76, 79, 84, 88], 0.09, 0.42, 0.13) },
+  moeda: { camadas: sinos([83, 88], 0.06, 0.22, 0.14) },
+  compra: { camadas: sinos([88, 83, 79], 0.07, 0.22, 0.13).concat([batida(150, 90, 0.18, 0.1, 0.2)]) },
   // passos, portas e objetos
   passo_grama: { arquivo: 'efeitos/passo_grama', camadas: passo(1500, 0.8) },
-  passo_pedra: { arquivo: 'efeitos/passo_pedra', camadas: passo(2600, 2.2) },
-  passo_neve: { arquivo: 'efeitos/passo_neve', camadas: [c('ruido', 0, 0, 0, 0.11, 0.15, { filtro: ['bandpass', 900, 600, 0.6] })] },
-  passo_madeira: { arquivo: 'efeitos/passo_madeira', camadas: [c('sine', 150, 95, 0, 0.06, 0.2), c('ruido', 0, 0, 0, 0.03, 0.06, { filtro: ['lowpass', 900, 500, 1] })] },
-  porta: { arquivo: 'efeitos/porta', camadas: [c('sawtooth', 210, 150, 0, 0.16, 0.05, { filtro: ['bandpass', 700, 420, 5] }), c('sine', 110, 62, 0.17, 0.12, 0.3), c('ruido', 0, 0, 0.17, 0.05, 0.12, { filtro: ['lowpass', 600, 300, 1] })] },
-  bau: { arquivo: 'efeitos/bau', camadas: [c('sawtooth', 180, 260, 0, 0.14, 0.05, { filtro: ['bandpass', 800, 1200, 4] })].concat(frase('triangle', [79, 84, 88], 0.07, 0.2, 0.14, 0.14)) },
-  cura: { arquivo: 'efeitos/cura', camadas: frase('sine', [72, 76, 79, 84, 88], 0.08, 0.28, 0.15) },
-  motor: { arquivo: 'efeitos/motor', camadas: [c('sawtooth', 52, 96, 0, 1.2, 0.2, { filtro: ['lowpass', 500, 1100, 2], vib: [24, 0.2] }), c('square', 26, 48, 0, 1.2, 0.12, { vib: [24, 0.2] })] },
-  rugido: { arquivo: 'efeitos/rugido', camadas: [c('sawtooth', 96, 38, 0, 1.6, 0.2, { filtro: ['lowpass', 900, 180, 1], vib: [23, 0.1], atk: 0.12 }), c('square', 64, 30, 0, 1.6, 0.14, { filtro: ['lowpass', 900, 180, 1], atk: 0.12 }), c('sawtooth', 143, 52, 0, 1.6, 0.14, { filtro: ['lowpass', 900, 180, 1], vib: [23, 0.1], atk: 0.12 })] },
+  passo_pedra: { arquivo: 'efeitos/passo_pedra', camadas: [sopro(2200, 1300, 0, 0.05, 0.12, 1.6, 0.004), batida(210, 120, 0, 0.05, 0.1)] },
+  passo_neve: { arquivo: 'efeitos/passo_neve', camadas: [sopro(900, 600, 0, 0.11, 0.15, 0.6, 0.02)] },
+  passo_madeira: { arquivo: 'efeitos/passo_madeira', camadas: [batida(150, 95, 0, 0.06, 0.2), sopro(900, 500, 0, 0.03, 0.06, 1, 0.004, 'lowpass')] },
+  porta: { arquivo: 'efeitos/porta', camadas: [c('triangle', 190, 240, 0, 0.18, 0.06, { vib: [9, 0.05] }), batida(120, 66, 0.17, 0.14, 0.3), sopro(600, 300, 0.17, 0.05, 0.1, 1, 0.004, 'lowpass')] },
+  bau: { arquivo: 'efeitos/bau', camadas: [batida(170, 240, 0, 0.12, 0.16)].concat(sinos([79, 84, 88], 0.07, 0.34, 0.12, 0.12)) },
+  cura: { arquivo: 'efeitos/cura', camadas: sinos([72, 76, 79, 84, 88], 0.09, 0.5, 0.1).concat([sopro(1800, 4200, 0, 0.6, 0.03, 1, 0.2)]) },
+  motor: { arquivo: 'efeitos/motor', camadas: [c('triangle', 62, 104, 0, 1.2, 0.22, { vib: [16, 0.08], atk: 0.1 }), sopro(300, 700, 0, 1.2, 0.08, 1, 0.2, 'lowpass')] },
+  rugido: { arquivo: 'efeitos/rugido', camadas: [c('triangle', 92, 44, 0, 1.5, 0.34, { vib: [12, 0.05], atk: 0.18 }), c('sine', 46, 32, 0, 1.6, 0.34, { atk: 0.2 }), sopro(520, 140, 0, 1.4, 0.16, 0.8, 0.22, 'lowpass')] },
+  bonde: { camadas: [0, 0.32, 1.1, 1.42].map(t => batida(120, 78, t, 0.1, 0.16)).concat([sopro(420, 620, 0, 2.4, 0.06, 0.8, 0.4)], sinos([84, 84], 0.2, 0.7, 0.1, 0.05), sinos([79, 84, 88], 0.12, 0.8, 0.09, 2.1)) },
+  // formas pela luz
+  acende: { camadas: [sopro(300, 3600, 0, 0.7, 0.12, 1.2, 0.35), c('sine', 165, 660, 0, 0.75, 0.16, { atk: 0.4, vib: [6, 0.02] })].concat(sinos([72, 79, 84, 91], 0.05, 0.9, 0.1, 0.5), [batida(110, 46, 0.55, 0.4, 0.3)]) },
+  apaga: { camadas: [sopro(2600, 400, 0, 0.4, 0.07, 1.2, 0.04)].concat(sinos([79, 74, 67], 0.1, 0.34, 0.09)) },
   // batalha
-  encontro: { camadas: [c('ruido', 0, 0, 0, 0.32, 0.14, { filtro: ['bandpass', 500, 3200, 1.5] }), c('square', 220, 880, 0, 0.3, 0.07)] },
-  golpe_fogo: { arquivo: 'golpes/fogo', camadas: [c('ruido', 0, 0, 0, 0.34, 0.26, { filtro: ['bandpass', 2600, 420, 1.2] }), c('sawtooth', 320, 70, 0.05, 0.28, 0.12)] },
-  golpe_agua: { arquivo: 'golpes/agua', camadas: [c('sine', 900, 260, 0, 0.3, 0.2, { vib: [18, 0.06] }), c('ruido', 0, 0, 0.04, 0.26, 0.16, { filtro: ['lowpass', 2400, 500, 1] })] },
-  golpe_terra: { arquivo: 'golpes/terra', camadas: [c('sine', 130, 38, 0, 0.34, 0.4), c('ruido', 0, 0, 0, 0.2, 0.2, { filtro: ['lowpass', 700, 220, 1] })] },
-  golpe_ar: { arquivo: 'golpes/ar', camadas: [c('ruido', 0, 0, 0, 0.36, 0.22, { filtro: ['bandpass', 700, 4200, 2.5], atk: 0.08 }), c('triangle', 1200, 1900, 0.1, 0.18, 0.05)] },
-  apoio: { camadas: frase('triangle', [69, 73, 76], 0.06, 0.16, 0.13) },
-  dano: { camadas: [c('ruido', 0, 0, 0, 0.09, 0.22, { filtro: ['lowpass', 1800, 500, 1] }), c('square', 210, 80, 0, 0.12, 0.13)] },
-  critico: { camadas: [c('ruido', 0, 0, 0, 0.12, 0.26, { filtro: ['lowpass', 2600, 500, 1] }), c('square', 260, 70, 0, 0.16, 0.15), c('square', 1568, 1568, 0.03, 0.14, 0.08)] },
-  status: { camadas: [c('triangle', 420, 300, 0, 0.36, 0.16, { vib: [14, 0.12] })] },
-  cura_b: { camadas: frase('sine', [76, 81, 85], 0.07, 0.22, 0.15) },
-  protege: { camadas: [c('triangle', 520, 780, 0, 0.26, 0.14), c('sine', 1040, 1560, 0, 0.26, 0.06)] },
-  sobe: { camadas: frase('square', [67, 71, 74], 0.07, 0.1, 0.09) },
-  desce: { camadas: frase('square', [67, 63, 60], 0.07, 0.1, 0.09) },
-  desmaio: { camadas: [c('square', 420, 70, 0, 0.5, 0.12, { vib: [9, 0.05] })] },
-  troca: { camadas: [c('ruido', 0, 0, 0, 0.2, 0.12, { filtro: ['bandpass', 1200, 2600, 2] }), c('triangle', 440, 660, 0.05, 0.14, 0.1)] },
-  caixa_joga: { camadas: [c('ruido', 0, 0, 0, 0.3, 0.1, { filtro: ['bandpass', 900, 2400, 3], atk: 0.1 })] },
-  caixa_fecha: { camadas: [c('sine', 170, 80, 0, 0.1, 0.34), c('ruido', 0, 0, 0, 0.04, 0.14, { filtro: ['lowpass', 1200, 600, 1] })] },
-  caixa_treme: { camadas: [c('square', 150, 130, 0, 0.05, 0.1), c('square', 170, 140, 0.08, 0.05, 0.1)] },
-  lanterna_carga: { camadas: [c('square', 620, 700, 0, 0.05, 0.08), c('sine', 1240, 1400, 0, 0.07, 0.08)] },
-  lanterna_liga: { camadas: [c('ruido', 0, 0, 0, 0.03, 0.16, { filtro: ['highpass', 1800, 2400, 1] }), c('sine', 330, 660, 0.02, 0.3, 0.16, { atk: 0.04 }), c('triangle', 660, 990, 0.05, 0.32, 0.07, { vib: [7, 0.02] })] },
-  lanterna_puxa: { camadas: [c('sine', 240, 520, 0, 0.42, 0.18, { vib: [11, 0.05], atk: 0.05 }), c('ruido', 0, 0, 0, 0.4, 0.07, { filtro: ['bandpass', 900, 3200, 3], atk: 0.1 })] },
-  lanterna_apaga: { camadas: [c('square', 420, 120, 0, 0.26, 0.09, { vib: [22, 0.2] }), c('ruido', 0, 0, 0.22, 0.04, 0.16, { filtro: ['lowpass', 1400, 600, 1] })] },
-  escapou: { camadas: [c('ruido', 0, 0, 0, 0.12, 0.16, { filtro: ['highpass', 1200, 2400, 1] })].concat(frase('square', [67, 62, 57], 0.09, 0.12, 0.1, 0.08)) },
-  fuga: { camadas: frase('square', [60, 64, 67, 72], 0.05, 0.07, 0.09) },
+  encontro: { camadas: [sopro(500, 3200, 0, 0.32, 0.13, 1.5, 0.1), c('triangle', 220, 660, 0, 0.3, 0.12, { atk: 0.05 })].concat(sinos([79, 84], 0.08, 0.3, 0.1, 0.26)) },
+  // um som por luz
+  golpe_fogo: { arquivo: 'golpes/fogo', camadas: [sopro(2600, 420, 0, 0.36, 0.26, 1.2, 0.01), sopro(5200, 2600, 0.08, 0.3, 0.05, 3, 0.02), batida(150, 60, 0.03, 0.26, 0.26)] },
+  golpe_agua: { arquivo: 'golpes/agua', camadas: [c('sine', 420, 900, 0, 0.12, 0.16), c('sine', 760, 260, 0.1, 0.26, 0.18, { vib: [14, 0.05] }), sopro(2400, 500, 0.06, 0.3, 0.14, 1, 0.03, 'lowpass')] },
+  golpe_terra: { arquivo: 'golpes/terra', camadas: [batida(130, 38, 0, 0.36, 0.4), sopro(700, 220, 0, 0.22, 0.2, 1, 0.006, 'lowpass'), batida(260, 120, 0.09, 0.08, 0.14)] },
+  golpe_ar: { arquivo: 'golpes/ar', camadas: [sopro(1200, 5200, 0, 0.3, 0.14, 1.6, 0.06)].concat(sinos([91, 95, 98], 0.035, 0.26, 0.09, 0.06)) },
+  golpe_folha: { camadas: [sopro(1800, 3800, 0, 0.12, 0.17, 1.4, 0.03), sopro(3200, 1400, 0.1, 0.18, 0.17, 1.4, 0.02), c('triangle', 330, 494, 0.02, 0.2, 0.12), batida(170, 80, 0.12, 0.14, 0.2)] },
+  golpe_gelo: { camadas: [sopro(4600, 7000, 0, 0.12, 0.08, 1, 0.004, 'highpass')].concat(sinos([88, 93, 100], 0.03, 0.4, 0.1), [batida(180, 90, 0, 0.1, 0.18)]) },
+  golpe_sombra: { camadas: [c('sine', 330, 147, 0, 0.42, 0.2, { vib: [5, 0.06], atk: 0.05 }), c('sine', 349, 156, 0, 0.42, 0.14, { vib: [4, 0.05], atk: 0.05 }), sopro(300, 1400, 0, 0.34, 0.1, 1.5, 0.16)] },
+  apoio: { camadas: sinos([69, 73, 76], 0.06, 0.28, 0.12) },
+  dano: { camadas: [sopro(1800, 400, 0, 0.09, 0.2, 1, 0.004, 'lowpass'), batida(210, 72, 0, 0.13, 0.3)] },
+  critico: { camadas: [sopro(2800, 400, 0, 0.14, 0.24, 1, 0.004, 'lowpass'), batida(240, 48, 0, 0.24, 0.36)].concat(sinos([91, 98], 0.03, 0.34, 0.09, 0.02)) },
+  status: { camadas: [c('triangle', 370, 294, 0, 0.36, 0.16, { vib: [6, 0.05], atk: 0.03 })] },
+  cura_b: { camadas: sinos([76, 81, 85], 0.07, 0.36, 0.12) },
+  protege: { camadas: [batida(200, 150, 0, 0.12, 0.18)].concat(sinos([74, 81], 0.03, 0.4, 0.12)) },
+  sobe: { camadas: sinos([67, 71, 76], 0.07, 0.2, 0.13) },
+  desce: { camadas: sinos([67, 63, 60], 0.08, 0.2, 0.13) },
+  desmaio: { camadas: [c('sine', 392, 98, 0, 0.55, 0.2, { atk: 0.02 }), sopro(1200, 260, 0.1, 0.5, 0.08, 1, 0.1, 'lowpass')].concat(sino(55, 0.42, 0.4, 0.12)) },
+  troca: { camadas: [sopro(1200, 2600, 0, 0.2, 0.12, 2, 0.06), batida(200, 90, 0.05, 0.12, 0.22)] },
+  caixa_joga: { camadas: [sopro(900, 2400, 0, 0.3, 0.1, 3, 0.1)] },
+  caixa_fecha: { camadas: [batida(170, 80, 0, 0.1, 0.34), sopro(1200, 600, 0, 0.04, 0.12, 1, 0.004, 'lowpass')] },
+  caixa_treme: { camadas: [batida(170, 130, 0, 0.06, 0.2), batida(190, 140, 0.09, 0.06, 0.2)] },
+  lanterna_carga: { camadas: [batida(420, 380, 0, 0.04, 0.16)].concat(sino(79, 0.03, 0.14, 0.09)) },
+  lanterna_liga: { camadas: [sopro(1800, 2400, 0, 0.03, 0.14, 1, 0.003, 'highpass'), c('sine', 330, 660, 0.02, 0.34, 0.16, { atk: 0.04 }), c('triangle', 660, 990, 0.05, 0.34, 0.06, { vib: [6, 0.015] })] },
+  lanterna_puxa: { camadas: [c('sine', 240, 520, 0, 0.42, 0.18, { vib: [7, 0.03], atk: 0.05 }), sopro(900, 3200, 0, 0.4, 0.07, 3, 0.1)] },
+  lanterna_apaga: { camadas: [c('sine', 420, 140, 0, 0.26, 0.16, { atk: 0.01 }), sopro(1400, 600, 0.22, 0.04, 0.14, 1, 0.004, 'lowpass')] },
+  escapou: { camadas: [sopro(1200, 2400, 0, 0.12, 0.13, 1, 0.01, 'highpass')].concat(sinos([67, 62, 57], 0.1, 0.26, 0.12, 0.08)) },
+  fuga: { camadas: [0, 0.08, 0.16, 0.24].map(t => sopro(1600, 1000, t, 0.06, 0.13, 1, 0.006)).concat(sinos([72, 79], 0.08, 0.2, 0.08, 0.2)) },
   // vinhetas: o arquivo (3 a 5 segundos) toma o lugar da frase curta feita na hora
-  captura: { arquivo: 'vinhetas/captura', camadas: frase('square', [72, 76, 79, 84], 0.11, 0.16, 0.11).concat(frase('triangle', [88, 91, 96], 0.07, 0.3, 0.1, 0.5)) },
-  nivel: { arquivo: 'vinhetas/nivel', camadas: frase('square', [67, 72, 76, 79, 84], 0.08, 0.14, 0.11) },
-  evolucao: { arquivo: 'vinhetas/evolucao', camadas: [c('sine', 220, 880, 0, 2.2, 0.12, { vib: [7, 0.03], atk: 0.6 }), c('triangle', 330, 1320, 0, 2.2, 0.08, { atk: 0.9 })].concat(frase('square', [72, 76, 79, 84, 88], 0.09, 0.3, 0.11, 2.2)) },
-  vitoria: { arquivo: 'vinhetas/vitoria', camadas: frase('square', [72, 72, 72, 76, 79, 76, 79, 84], 0.11, 0.14, 0.11).concat(frase('triangle', [48, 48, 55, 60], 0.22, 0.24, 0.16)) },
-  derrota: { arquivo: 'vinhetas/derrota', camadas: frase('triangle', [67, 63, 60, 55], 0.22, 0.4, 0.15) },
+  captura: { arquivo: 'vinhetas/captura', camadas: sinos([72, 76, 79, 84], 0.11, 0.36, 0.12).concat(sinos([88, 91, 96], 0.07, 0.6, 0.09, 0.5), [c('triangle', 131, 131, 0, 0.9, 0.12)]) },
+  nivel: { arquivo: 'vinhetas/nivel', camadas: sinos([67, 72, 76, 79, 84], 0.08, 0.34, 0.12).concat([c('triangle', 131, 131, 0.3, 0.5, 0.12)]) },
+  evolucao: { arquivo: 'vinhetas/evolucao', camadas: [c('sine', 220, 880, 0, 2.2, 0.13, { vib: [5, 0.015], atk: 0.6 }), c('sine', 330, 1320, 0, 2.2, 0.07, { atk: 0.9 }), sopro(600, 4200, 0.4, 1.8, 0.05, 1, 1.2)].concat(sinos([72, 76, 79, 84, 88], 0.09, 0.8, 0.12, 2.2)) },
+  vitoria: { arquivo: 'vinhetas/vitoria', camadas: sinos([72, 72, 72, 76, 79, 76, 79, 84], 0.12, 0.34, 0.12).concat(frase('triangle', [48, 48, 55, 60], 0.24, 0.3, 0.18)) },
+  derrota: { arquivo: 'vinhetas/derrota', camadas: sinos([67, 63, 60, 55], 0.24, 0.6, 0.13) },
 };
 export const VINHETAS = ['vitoria', 'captura', 'evolucao', 'nivel'];
 // Nível de cada receita: quanto multiplicar para o pico ficar no alvo (medido com tools/fotos-fase6.mjs; refaça se mexer numa receita).
-const NIVEL = { clique: 1.35, nao: 1.25, fala: 1.36, aviso: 1.01, conquista: 0.73, moeda: 1.41, compra: 1.19, passo_grama: 1.33, passo_pedra: 1.74, passo_neve: 1.64, passo_madeira: 0.66, porta: 0.85, bau: 0.79, cura: 0.64, motor: 0.86, rugido: 0.85, encontro: 1.92, golpe_fogo: 1.37, golpe_agua: 1.02, golpe_terra: 0.68, golpe_ar: 2.8, apoio: 0.88, dano: 1.13, critico: 0.97, status: 1.13, cura_b: 0.64, protege: 1.22, sobe: 1.38, desce: 1.4, desmaio: 1.42, troca: 1.24, caixa_joga: 2.93, caixa_fecha: 0.79, caixa_treme: 1.41, escapou: 0.81, fuga: 1.4, captura: 0.95, nivel: 1.46, evolucao: 0.86, vitoria: 0.9, derrota: 1.02 };
+const NIVEL = { clique: 0.62, abre: 0.68, fecha: 0.76, nao: 1.0, fala: 0.91, aviso: 0.8, conquista: 0.8, moeda: 0.71, compra: 0.68, passo_grama: 1.33, passo_pedra: 0.8, passo_neve: 1.69, passo_madeira: 0.57, porta: 0.76, bau: 0.84, cura: 0.74, motor: 1.08, rugido: 0.6, bonde: 0.71, acende: 0.69, apaga: 0.89, encontro: 1.06, golpe_fogo: 0.92, golpe_agua: 1.46, golpe_terra: 0.67, golpe_ar: 1.22, golpe_folha: 1.25, golpe_gelo: 0.77, golpe_sombra: 1.04, apoio: 0.76, dano: 0.94, critico: 0.73, status: 1.38, cura_b: 0.68, protege: 0.56, sobe: 0.94, desce: 0.95, desmaio: 1.39, troca: 1.01, caixa_joga: 4.39, caixa_fecha: 0.74, caixa_treme: 1.1, lanterna_carga: 1.38, lanterna_liga: 1.0, lanterna_puxa: 1.12, lanterna_apaga: 1.38, escapou: 1.05, fuga: 1.69, captura: 0.97, nivel: 0.89, evolucao: 0.67, vitoria: 0.85, derrota: 1.12 };
 for (const [k, v] of Object.entries(NIVEL)) EFEITOS[k].g = v;
 
 
 // ---------- gritos: um por linha de criatura; as formas 2 e 3 usam o mesmo, mais grave ----------
 export const TOM_DA_FORMA = [1, 0.84, 0.7];
 const semente = txt => { let h = 2166136261; for (const ch of txt) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
-const JEITO = {   // como cada elemento soa: onda, altura de onde parte, tremor e um chiado próprio
-  fogo: { onda: 'sawtooth', base: 520, vib: [26, 0.07], chiado: ['bandpass', 2400, 900, 1.5] },
-  agua: { onda: 'sine', base: 640, vib: [11, 0.1], chiado: ['lowpass', 1800, 600, 1] },
-  terra: { onda: 'square', base: 230, vib: [17, 0.05], chiado: ['lowpass', 700, 300, 1] },
-  ar: { onda: 'triangle', base: 880, vib: [21, 0.09], chiado: ['highpass', 2600, 4800, 1] },
-  // 1.16: os tipos que nasceram com a segunda ilha têm voz própria; os outros continuam com a voz da família
-  raio: { onda: 'sawtooth', base: 760, vib: [34, 0.12], chiado: ['highpass', 3200, 5200, 1.2] },
-  sombra: { onda: 'triangle', base: 300, vib: [7, 0.16], chiado: ['lowpass', 1200, 380, 1] },
-  metal: { onda: 'square', base: 420, vib: [40, 0.04], chiado: ['bandpass', 3400, 2600, 4] },
-  luta: { onda: 'sawtooth', base: 260, vib: [14, 0.06], chiado: ['lowpass', 900, 420, 1] },
-  gelo: { onda: 'sine', base: 900, vib: [15, 0.07], chiado: ['highpass', 3000, 4200, 1] },
+// 0.22.0: criatura de luz não grita. Cada uma canta duas ou três notas curtas, sempre as mesmas, com o corpo da luz dela:
+// timbre (onda), oitava de onde parte, quanto de sopro acompanha e se as notas escorregam uma para a outra.
+const VOZ = {
+  rubra: { onda: 'triangle', nota: 60, sopro: ['bandpass', 1800, 900, 1.2], ar: 0.07, desliza: 0.06, atk: 0.02 },
+  ambar: { onda: 'triangle', nota: 48, sopro: ['lowpass', 700, 320, 1], ar: 0.09, desliza: 0.03, atk: 0.02 },
+  dourada: { onda: 'sine', nota: 74, sopro: ['highpass', 3200, 4800, 1], ar: 0.035, desliza: 0, atk: 0.008 },
+  verdante: { onda: 'triangle', nota: 65, sopro: ['bandpass', 2600, 1700, 1.4], ar: 0.06, desliza: 0.08, atk: 0.03 },
+  boreal: { onda: 'sine', nota: 79, sopro: ['highpass', 4200, 5600, 1], ar: 0.03, desliza: 0, atk: 0.006 },
+  anil: { onda: 'sine', nota: 67, sopro: ['lowpass', 1600, 600, 1], ar: 0.06, desliza: 0.16, atk: 0.03 },
+  violeta: { onda: 'sine', nota: 57, sopro: ['bandpass', 700, 1500, 2], ar: 0.06, desliza: -0.08, atk: 0.06 },
 };
-const VOZ_PROPRIA = new Set(['raio', 'sombra', 'metal', 'luta', 'gelo']);
-// a voz de uma espécie: as da primeira ilha guardam a de sempre (a da família); as novas usam a do tipo quando ele tem voz própria
-const jeitoDe = E => JEITO[(E.ilha === 2 || E.raridade === 'lendario') && VOZ_PROPRIA.has(E.el) ? E.el : familiaDe(E.el)];
-// o som do golpe: o da família do tipo (golpes de Luta e os sem tipo soam como golpe de corpo)
-export const somDoGolpe = el => (!el || el === 'luta' ? 'troca' : 'golpe_' + familiaDe(el));
+const ESCALA = [0, 2, 4, 7, 9, 12];   // pentatônica: quaisquer notas combinam entre si, e com a música
+const GOLPE_DA_LUZ = { verdante: 'golpe_folha', boreal: 'golpe_gelo', violeta: 'golpe_sombra' };
+// o som do golpe: um por luz (golpes sem luz soam como golpe de corpo)
+export const somDoGolpe = el => (!el || el === 'luta' ? 'troca' : GOLPE_DA_LUZ[el] || 'golpe_' + familiaDe(el));
 export function gritoDe(sp) {
   const E = ESPECIES[sp]; if (!E) return null;
-  const J = jeitoDe(E), h = semente(sp), q = k => ((h >>> (k * 5)) & 31) / 31, silabas = 1 + (h % 3), f = J.base * (0.75 + q(0) * 0.6), camadas = [];
-  for (let i = 0; i < silabas; i++) {
-    const ini = i * (0.15 + q(1) * 0.08), dur = (silabas === 1 ? 0.34 : 0.2) + q(2 + i) * 0.16, sobe = q(3 + i) > 0.5, f0 = f * (1 + (q(4 + i) - 0.5) * 0.5), f1 = f0 * (sobe ? 1.25 + q(5) * 0.5 : 0.55 + q(5) * 0.25);
-    camadas.push(c(J.onda, f0, f1, ini, dur, 0.15, { vib: J.vib }));
-    if (i === silabas - 1) camadas.push(c('ruido', 0, 0, ini, dur * 0.8, 0.07, { filtro: J.chiado }));
+  const J = VOZ[E.el] || VOZ.dourada, h = semente(sp), q = k => ((h >>> (k * 5)) & 31) / 31, notas = 2 + (h % 2), camadas = []; let ini = 0, onde = Math.floor(q(0) * 4);
+  const base = J.nota + Math.round((q(1) - 0.5) * 5);
+  for (let i = 0; i < notas; i++) {
+    const dur = (i === notas - 1 ? 0.26 : 0.13) + q(2 + i) * 0.08, f = NOTA(base + ESCALA[onde]), f1 = f * (1 + J.desliza * (i % 2 ? -1 : 1));
+    camadas.push(c(J.onda, f, f1, ini, dur, 0.2, { atk: J.atk, ...(i === notas - 1 ? { vib: [5.5, 0.012] } : {}) }), c('sine', Math.min(5800, f * 2), Math.min(5800, f1 * 2), ini, dur * 0.6, 0.05, { atk: J.atk }));
+    if (i === 0 || i === notas - 1) camadas.push(c('ruido', 0, 0, ini, dur * 0.8, J.ar, { filtro: J.sopro, atk: 0.03 }));
+    ini += dur * 0.72 + q(4) * 0.03; onde = Math.max(0, Math.min(5, onde + (q(3 + i) > 0.42 ? 1 + Math.floor(q(5) * 2) : -1)));
   }
-  return { arquivo: 'gritos/' + sp, camadas, g: 1.3 };
+  return { arquivo: 'gritos/' + sp, camadas, g: 1.1 };
 }
 export const LINHAS = Object.keys(ESPECIES);
 // o que tocar para um efeito: { arquivo, camadas }
 export const receita = nome => EFEITOS[nome] || null;
+// os sons soltos do fundo. n: de 0 a 1, sorteado na hora, para nunca sair igual
+export const SOLTOS = {
+  passaro: n => [0, 1, 2].slice(0, 2 + (n > 0.5)).map(i => c('sine', 2100 + n * 900 + i * 180, 2700 + n * 700 - i * 260, i * (0.1 + n * 0.06), 0.09, 0.05, { atk: 0.02 })),
+  grilo: n => [0, 1, 2, 3].map(i => c('sine', 3900 + n * 300, 3900 + n * 300, i * 0.055, 0.035, 0.022, { atk: 0.012 })),
+  coruja: n => [c('sine', 330 + n * 40, 310 + n * 40, 0, 0.3, 0.07, { atk: 0.08 }), c('sine', 330 + n * 40, 290 + n * 40, 0.42, 0.5, 0.07, { atk: 0.1 })],
+  gota: n => [c('sine', 700 + n * 500, 1300 + n * 600, 0, 0.09, 0.05)],
+  sapo: n => [0, 1].map(i => c('triangle', 150 + n * 40, 130 + n * 40, i * 0.17, 0.12, 0.06, { vib: [28, 0.05], atk: 0.03 })),
+  brasa: n => [c('ruido', 0, 0, 0, 0.02 + n * 0.03, 0.05 + n * 0.05, { filtro: ['bandpass', 1800 + n * 1600, 1200, 2] })],
+  vento: n => [c('ruido', 0, 0, 0, 1.8 + n, 0.05, { filtro: ['bandpass', 500, 1100 + n * 500, 4], atk: 0.9 })],
+  gelo: n => sino(88 + Math.round(n * 4) * 2, 0, 0.9, 0.022),
+  eco: n => [c('sine', NOTA(57 + Math.round(n * 3) * 5), NOTA(57 + Math.round(n * 3) * 5), 0, 1.6, 0.04, { atk: 0.6, vib: [3, 0.006] })],
+};
 // a lista de tudo o que pode virar arquivo, para a ferramenta que confere a pasta /audio
 export const ARQUIVOS_ESPERADOS = [
   ...Object.keys(FAIXAS).map(f => 'musicas/' + f), ...LINHAS.map(sp => 'gritos/' + sp),

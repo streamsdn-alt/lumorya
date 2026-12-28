@@ -27,6 +27,14 @@ export const COMBATE = {
   fugaBase: 0.75,
   conter: 0.8,   // 0.10.0: com a força contida o golpe bate menos e nunca derruba a criatura selvagem
 };
+// Formas pela luz (0.22.0): uma vez por batalha, quem está em campo acende com a Lumbra, cresce e bate mais forte por alguns turnos; quando a luz acaba, volta ao tamanho de antes. O nível da criatura libera as formas.
+export const FORMAS_DA_LUZ = [
+  { nome: 'Brasa', nivel: 6, forca: 1.12, tamanho: 1.14 },
+  { nome: 'Chama', nivel: 18, forca: 1.18, tamanho: 1.22 },
+  { nome: 'Clarão', nivel: 36, forca: 1.25, tamanho: 1.3 },
+];
+export const ACESA_TURNOS = 3;
+export const formaDaLuz = nivel => FORMAS_DA_LUZ.reduce((a, f, i) => nivel >= f.nivel ? i : a, -1);
 export const STATUS = {
   queimando: { nome: 'Queimando', dano: 0.07, turnos: [3, 3] },
   lento: { nome: 'Lento', spd: 0.6, turnos: [3, 3] },
@@ -93,7 +101,8 @@ export const FRAGMENTO = { captura: 1, especieNova: 3 };
 export const MOCHILA = { espacos: [30, 40, 50, 60], precos: [500, 2000, 8000], pilha: 99 };
 
 export const DROPS = [{ item: 'caixa_comum', chance: 0.12 }, { item: 'pocao', chance: 0.05 }, { item: 'fragmento', chance: 0.2 }];   // sorteios independentes por batalha vencida
-export const MOEDA = { nome: 'ouro', sigla: 'de ouro', texto: n => `${n} de ouro`, curto: n => `${n} de ouro` };
+export const comPonto = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');   // 90000 → 90.000
+export const MOEDA = { nome: 'ouro', sigla: 'de ouro', texto: n => `${comPonto(n)} de ouro`, curto: n => `${comPonto(n)} de ouro` };
 export const ECONOMIA = { versao: 1, revanche: 0.2 };   // revanche com mestre: uma por dia, 20% do prêmio
 // Prisma de energia: vida = parte devolvida a quem está de pé · revive = parte com que volta quem desmaiou · espera em minutos, por prisma
 export const PRISMA_ENERGIA = { vida: 0.4, revive: 0.25, espera: 8 };

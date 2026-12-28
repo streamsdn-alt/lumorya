@@ -22,12 +22,13 @@ function abrirMapaDeLuz() {
   LM.lugar = new THREE.InstancedBufferAttribute(new Float32Array(LM.max * 4), 4); LM.cor = new THREE.InstancedBufferAttribute(new Float32Array(LM.max * 4), 4); LM.lugar.setUsage(THREE.DynamicDrawUsage); LM.cor.setUsage(THREE.DynamicDrawUsage); g.setAttribute('lugar', LM.lugar); g.setAttribute('tinta', LM.cor);
   const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: 'attribute vec4 lugar; attribute vec4 tinta; varying vec2 v; varying vec4 c; varying vec2 meio; void main(){ v=position.xy; c=tinta; meio=lugar.zw; gl_Position=projectionMatrix*vec4(lugar.xy+position.xy*lugar.zw,0.,1.); }',
-    fragmentShader: 'varying vec2 v; varying vec4 c; varying vec2 meio; void main(){ if(c.a>0.){ vec2 q=max(abs(v)*meio-meio+vec2(.55),0.)/.55; float k=1.-min(1.,length(q)); gl_FragColor=vec4(0.,0.,0.,c.a*k*k*(3.-2.*k)); } else { float k=max(0.,1.-dot(v,v)); gl_FragColor=vec4(c.rgb*k*k,0.); } }' });
+    fragmentShader: 'varying vec2 v; varying vec4 c; varying vec2 meio; void main(){ if(c.a>0.){ vec2 q=max(abs(v)*meio-meio+vec2(.55),0.)/.55; float k=c.r>0.?min(1.,max(0.,1.-dot(v,v))*1.5):1.-min(1.,length(q)); gl_FragColor=vec4(0.,0.,0.,c.a*k*k*(3.-2.*k)); } else { float k=max(0.,1.-dot(v,v)); gl_FragColor=vec4(c.rgb*k*k,0.); } }' });
   LM.malha = new THREE.Mesh(g, m); LM.malha.frustumCulled = false; LM.cena.add(LM.malha);
 }
 export const luzes = { limpa() { LM.n = 0; }, // cor: [r, g, b] de 0 a 1; raio em tiles
   poe(x, z, raio, cor, f = 1) { if (LM.n >= LM.max) return; const i = LM.n++; LM.lugar.setXYZW(i, x, z, raio, raio * 0.86); LM.cor.setXYZW(i, cor[0] * f, cor[1] * f, cor[2] * f, 0); },
-  contato(x, z, mx, mz, f = 0.5) { if (LM.n >= LM.max) return; const i = LM.n++; LM.lugar.setXYZW(i, x, z, mx + 0.4, mz + 0.4); LM.cor.setXYZW(i, 0, 0, 0, f); },
+  contato(x, z, mx, mz, f = 0.5, redondo = 0) { if (LM.n >= LM.max) return; const i = LM.n++; LM.lugar.setXYZW(i, x, z, mx + 0.4, mz + 0.4); LM.cor.setXYZW(i, redondo, 0, 0, f);   // redondo: a sombra é uma elipse (peças soltas); sem isso, acompanha a parede da casa
+  },
   pinta(x, z) { const g = LM.tam / LM.lado, X = Math.round((x - LM.tam / 2) / g) * g, Z = Math.round((z - LM.tam / 2) / g) * g; uLuz.luzCanto.value.set(X, Z); Object.assign(LM.cam, { left: X, right: X + LM.tam, bottom: Z, top: Z + LM.tam }); LM.cam.updateProjectionMatrix();
     LM.malha.geometry.instanceCount = LM.n; LM.lugar.needsUpdate = LM.cor.needsUpdate = true; const a = P.R.getRenderTarget(), c = P.R.getClearAlpha(), cor = P.R.getClearColor(new THREE.Color()); P.R.setRenderTarget(LM.alvo); P.R.setClearColor(0, 0); P.R.clear(); if (LM.n) P.R.render(LM.cena, LM.cam); P.R.setRenderTarget(a); P.R.setClearColor(cor, c); } };
 
