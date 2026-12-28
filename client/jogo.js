@@ -1,5 +1,5 @@
 // Lumorya — cliente. Laço principal, vista, jogador e câmera. As regras ficam em engine/ e os números em content/.
-import { gerarMundo, gerarSala, ehSolido, regiaoEm } from '../engine/mundo.js';
+import { gerarMundo, gerarSala, ehSolido, podeFalar, regiaoEm } from '../engine/mundo.js';
 import { fecharVaos } from './mundo/vaos.js';
 import { SALAS } from '../content/interiores.js';
 import { MUNDO, REGIOES, REGIAO, MAPAS } from '../content/regioes.js';
@@ -199,7 +199,7 @@ function caminho(de, alvos) {   // busca em largura nos tiles, numa janela em vo
 }
 function irAte(alvo) {
   const eu = J.eu, de = [Math.floor(eu.x / T), Math.floor((eu.y - 2) / T)]; let alvos, fim = null, dir = 3;
-  if (alvo.conversa) alvos = [alvo.conversa];
+  if (alvo.conversa) { const x = Math.floor(alvo.x), y = Math.floor(alvo.y); alvos = [alvo.conversa, [x - 1, y], [x + 1, y], [x, y - 1]]; dir = null; }   // o lado mais perto
   else if (alvo.saida) { alvos = [alvo.saida]; dir = 0; }   // a soleira: pisar nela já sai
   else if (alvo.acao && alvo.alvo) { alvos = [[alvo.x, alvo.y]]; dir = alvo.alvo[1] < alvo.y ? 3 : alvo.alvo[0] < alvo.x ? 1 : alvo.alvo[0] > alvo.x ? 2 : 0; }
   else if (alvo.sala && !alvo.papel) { alvos = [[Math.floor(alvo.x - 0.01), alvo.y]]; fim = [alvo.x * T, alvo.y * T + 6]; }
@@ -253,9 +253,9 @@ function atualizarMundo(dt) {
   const r = regiaoEm(J.mundo, Math.floor(eu.x / T), Math.floor(eu.y / T));
   if (O.visita) J.regiao = r; else if (r && r !== J.regiao) { J.regiao = r; J.selvagens = J.selvagens.filter(s => s.reg === r); J.pedir('entrarRegiao', [r.id]).then(q => { J.vivoJa = J.selvagensJa = true; if (q.nova && J.aoMudar) J.aoMudar(); }); }
   if (J.faixaT > 0 && (J.faixaT -= dt) <= 0) $('#faixa').hidden = true;
-  // o que está ao alcance: um morador (no balcão vale o ponto de conversa na frente dele), um móvel que faz algo, uma porta ou um ponto do mapa
+  // o que está ao alcance: um morador (em volta dele ou na frente do balcão), um móvel que faz algo, uma porta ou um ponto do mapa
   const dist = (x, y) => Math.hypot(x - eu.x, y - eu.y);
-  const perto = J.monta ? null : gente(m).find(n => n.conversa ? dist(...meio(...n.conversa)) < 15 : dist(n.x * T, n.y * T) < 24) || naRua().find(q => dist(q.px, q.py) < 24)
+  const perto = J.monta ? null : gente(m).find(n => podeFalar(n, eu.x, eu.y)) || naRua().find(q => dist(q.px, q.py) < 24)
     || m.usos.find(u => dist(...meio(u.x, u.y)) < 13) || curaNaPorta(m, eu) || portaEm(eu, 13) || pontoPerto(m, eu);
   if (perto !== J.perto) { J.perto = perto; const b = $('#acao'); b.hidden = !perto; if (perto) b.textContent = perto.rotulo || (perto.papel ? 'Falar' : perto.sala ? (perto.nome === 'Sua casa' ? 'Minha casa' : perto.nome || 'Entrar') : perto.tipo ? rotuloDoPonto(perto) : 'Falar'); }
   J.tempoJogo += dt; if ((J.gravaT += dt) > 10) { J.gravaT = 0; gravar(J); }

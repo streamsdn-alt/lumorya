@@ -235,3 +235,8 @@ function gerarGaleria(id) {
 export const ehSolido = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h || m.solido[ty * m.w + tx] === 1;
 export const regiaoEm = (m, tx, ty) => REGIOES[m.reg[ty * m.w + tx]] || null;
 export { SOLIDO_OBJ };
+// 0.17.1: dá para falar com quem está neste ponto (em pixels)? Na rua, a um passo e meio. Dentro das casas, em volta da pessoa toda: dos lados, atrás e ao longo da frente do balcão
+export function podeFalar(n, x, y) {
+  const dx = Math.abs(x - n.x * 16), dy = y - n.y * 16; if (!n.conversa) return Math.hypot(dx, dy) < 24;
+  return dx < 28 && dy > -24 && y < n.conversa[1] * 16 + 24;
+}
