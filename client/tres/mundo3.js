@@ -56,7 +56,7 @@ export const vistaDaqui = visivel;
 export function naTela(x, y, alto = 0) { const [u, v] = naTela3(x / T, alto / T * E, y / T); return { x: u * V.vw, y: v * V.vh }; }
 export function noMundo(lx, ly) { const [x, z] = noChao3(lx / V.vw, ly / V.vh); return { x: x * T, y: z * T }; }
 
-const corDe = t => (Array.isArray(t) ? t : t.split(',').map(Number)).map(v => (v / 255) ** 1.6);
+const CORES = new Map(), corDe = t => { const k = Array.isArray(t) ? t.join() : t; let c = CORES.get(k); if (!c) CORES.set(k, c = k.split(',').map(v => (v / 255) ** 1.6)); return c; };
 // ---------- o quadro ----------
 // q: { m, S, tiles, ents, vida, tempo, dt, hora, noite, alvo, perto, vw, vh, calmo, leve, regiao, constr, viagem }
 export function preparar(q) { if (V.mapa !== q.m || (!q.m.sala && V.natal !== natalAgora())) { troca(q.m, q.tiles, q.S); V.perto = q.perto * (q.calmo ? 1 : 1.16); } medidas(); camera(q.alvo, q.perto, q.vw, q.vh, q.dt, q.calmo);   // chegou a um lugar novo: a câmera começa perto e se afasta, como quem olha em volta
@@ -88,7 +88,7 @@ export function desenhar3(q) {
   }
   for (const v of V.est.values()) if (v) v.visible = v.userData.vez === V.vez; ACENDE.fn = antes;
   if (noite > 0.03 || lugar) { for (const [x, y, raio, c, pe] of fontesDeLuz(m, q.S, tempo, vis)) luz(x, pe ?? y, raio * 1.75, corDe(c), 0.85 * piscar(x)); if (!m.sala) for (const l of lampadasAcesas(m, q.constr, tempo, q.calmo)) { if (l.x / T < vis[0] || l.x / T > vis[2] || l.z / T < vis[1] || l.z / T > vis[3] + 3) continue; papel.comeca(l.z + 7, false, 5); papel.globalCompositeOperation = 'lighter'; papel.fillStyle = `rgba(${l.cor},${(noite * l.k).toFixed(2)})`; papel.fillRect(l.x, l.y, 2, 2); papel.fillStyle = `rgba(${l.cor},${(noite * l.k * 0.28).toFixed(2)})`; papel.fillRect(l.x - 1, l.y - 1, 4, 4); if (l.i % 3 === 0) luz(l.x, l.z + 6, 22, corDe(l.cor), 0.3 * l.k); } }
-  farol(m, q, noite, tempo); ar(q, vis, lugar, noite); fechaFiguras(); luzes.pinta(V.x, V.z - 3); mostra();
+  farol(m, q, noite, tempo); ar(q, vis, lugar, noite); fechaFiguras(); luzes.pinta(V.x, V.z - 3); const sm = P.R.shadowMap; sm.autoUpdate = false; sm.needsUpdate = !(V.quadro = (V.quadro || 0) + 1 & 1); mostra();   // a sombra é refeita um quadro sim, um não
 }
 // a cor do lugar: passa de uma região para a outra aos poucos; onde a Fagulha ainda não voltou, a cor dorme ao longe
 const NEUTRO = { luz: [1, 1, 1], sombra: [0, 0, 0], ar: '#ffe9c0', sobe: 0.1, nuvem: 0 };

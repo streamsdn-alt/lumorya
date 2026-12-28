@@ -1,4 +1,5 @@
 // Quem é quem no cenário: para cada construção, móvel e objeto do mapa, a forma 3D que ele ganha.
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { THREE, tex, veste } from './base.js';
 import { corta, mat, cheio, acesa, casa, CASAS3, redondo, grosso, folha, painel, sombras, bloco, feita, noite } from './volumes.js';
 import { ACESOS } from '../../content/luz.js';
@@ -56,7 +57,12 @@ export function construcao(e, d, natal) {
     const [px, py, pw, ph] = d.porta, x0 = px / 16 - s.width / D / 32 + dx, alto = (s.height / D - py) / 16 * E, w = pw / 16, h = ph / 16 * E, z = CASAS3[tipo] && CASAS3[tipo].frente ? 0.44 : REDONDAS[tipo] ? 0.12 : 0.06, y0 = Math.max(0, alto - h), vao = new THREE.Group(), v = document.createElement('canvas'); v.width = 16; v.height = 32; const k = v.getContext('2d'), gr = k.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, '#3a1f1c'); gr.addColorStop(0.55, '#a85a26'); gr.addColorStop(1, '#ffcf7a'); k.fillStyle = gr; k.fillRect(0, 0, 16, 32);
     const dentro = painel([[x0, alto, z], [x0 + w, alto, z], [x0 + w, y0, z], [x0, y0, z]], new THREE.MeshBasicMaterial({ map: tex(v), side: THREE.DoubleSide })), dob = new THREE.Group(), folha = painel([[0, alto, 0], [w, alto, 0], [w, y0, 0], [0, y0, 0]], mat(corta(s, px * D, py * D, pw * D, ph * D))); dob.position.set(x0, 0, z + 0.02); dob.add(folha); vao.add(dentro, dob); vao.visible = false; g.add(vao); g.userData.porta = { vao, dob, a: 0 };
   }
-  g.position.set(e.x + e.w / 2, 0, e.y + e.h + (e.parede ? 0.62 : 0)); sombras(g); const viva = g.userData.porta && g.userData.porta.dob; g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = o === viva; }); return g;
+  g.position.set(e.x + e.w / 2, 0, e.y + e.h + (e.parede ? 0.62 : 0)); sombras(g); une(g, g.userData.porta && g.userData.porta.vao); const viva = g.userData.porta && g.userData.porta.dob; g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = o === viva; }); return g;
+}
+// junta as partes que usam o mesmo material numa peça só: a casa inteira vira duas ou três ordens para a placa de vídeo, em vez de vinte
+function une(g, fora) {
+  g.updateMatrixWorld(true); const volta = g.matrixWorld.clone().invert(), por = new Map(); g.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; for (let q = o; q; q = q.parent) if (q === fora) return; if (!por.has(o.material)) por.set(o.material, []); por.get(o.material).push(o); });
+  for (const [mt, L] of por) { if (L.length < 2) continue; const G = L.map(o => { let a = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (!a.attributes.normal) a.computeVertexNormals(); if (!a.attributes.uv) a.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(a.attributes.position.count * 2), 2)); for (const k of Object.keys(a.attributes)) if (!['position', 'normal', 'uv'].includes(k)) a.deleteAttribute(k); a.clearGroups(); return a.applyMatrix4(new THREE.Matrix4().multiplyMatrices(volta, o.matrixWorld)); }), junta = mergeGeometries(G); if (!junta) continue; const m = new THREE.Mesh(junta, mt); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; for (const o of L) o.parent.remove(o); g.add(m); }
 }
 export function solta(g) { g.traverse(o => { if (!o.isMesh) return; const m = o.material; for (const q of Array.isArray(m) ? m : [m]) { const i = noite.indexOf(q); if (i >= 0 && !q.userData.fica) noite.splice(i, 1); } }); }
 // ---------- as paredes de uma sala ----------

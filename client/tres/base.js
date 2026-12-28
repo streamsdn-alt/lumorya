@@ -44,7 +44,7 @@ export function veste(mt, o = {}) {
       L.rgb/=1.+.4*max(L.r,max(L.g,L.b)); outgoingLight+=diffuseColor.rgb*L.rgb*luzForca*sobe*dentro; ${o.chao ? 'outgoingLight*=1.-min(.62,L.a)*dentro;' : o.pe ? 'outgoingLight*=1.-.34*dentro*(1.-smoothstep(0.,.55,vMundo.y));' : ''} ${o.fFim || ''}
       { float d=distance(vMundo.xz,foco.xy), viva=max(1.-smoothstep(foco.z,foco.z*2.3,d),min(1.,max(L.r,max(L.g,L.b))*2.2*dentro)), c=foco.w*(1.-viva), cinza=dot(outgoingLight,vec3(.3,.59,.11)); outgoingLight=mix(outgoingLight,cinza*vec3(.93,.88,1.22),c); } }\n#include <opaque_fragment>`);
   };
-  mt.customProgramCacheKey = () => JSON.stringify([o.chao, o.pe, o.vento, o.fMapa, o.fFim, o.vCorpo]); return mt;
+  const chave = JSON.stringify([o.chao, o.pe, o.vento, o.fMapa, o.fFim, o.vCorpo]); mt.customProgramCacheKey = () => chave; return mt;
 }
 
 // ---------- abrir ----------
