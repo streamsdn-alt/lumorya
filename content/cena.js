@@ -2,7 +2,7 @@
 export const CAMERA = {
   fov: 26, inclina: 0.74, emPe: 1.22,                    // inclina: em radianos, acima do horizonte · emPe: o que fica em pé estica um pouco, para não parecer achatado
   suave: 2.2,                                            // quanto maior, mais depressa a câmera chega na distância pedida
-  jogo: { normal: 1, conversa: 1.16, correndo: 0.95, montado: 0.9, voando: 0.84, chefe: 0.9, viagem: 0.86, sala: 1.12 },   // multiplica o zoom escolhido em Opções; acima de 1 aproxima
+  jogo: { normal: 1, conversa: 1.16, correndo: 0.95, montado: 0.9, voando: 0.84, chefe: 0.9, viagem: 0.86, porta: 1.32, sala: 1.12 },   // multiplica o zoom escolhido em Opções; acima de 1 aproxima
 };
 export const LUZ3 = {
   dia: { ceu: ['#dcefff', '#8a9a6a', 1.5], sol: ['#fff1d6', 2.6] }, noite: { ceu: ['#b9c4ff', '#8a8ec0', 2.05], sol: ['#a9bcff', 1.0] }, tarde: { ceu: ['#ffd9b8', '#8a7a6a', 1.4], sol: ['#ffb070', 2.5] },

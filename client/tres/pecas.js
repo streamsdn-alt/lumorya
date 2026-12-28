@@ -52,7 +52,11 @@ export function construcao(e, d, natal) {
     const L = s.width / D / 16, fundo = tipo.startsWith('g_') ? 0.9 : /^vitral|cristal_vitral/.test(tipo) ? 1.4 : Math.min(0.55, 0.14 + L * 0.08), A = ACESOS[tipo], o = grosso(s, fundo, D * 16); o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o);
     if (A || (d.janelas || []).length) { const h = A ? pontosAcesos(s, A.parte) : null, m = o.children[0].material; m.emissiveMap = h ? tex(h) : acesa(s, d.janelas, 0, 0, s.width, s.height, D); m.emissive.set('#fff'); m.emissiveIntensity = 0; m.userData.forca = A ? 1.6 : 1.1; m.userData.base = A ? 0.3 : 0; noite.push(m); }
   }
-  g.position.set(e.x + e.w / 2, 0, e.y + e.h + (e.parede ? 0.62 : 0)); sombras(g); g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); return g;
+  if (d.porta && !d.semVao && !e.parede) {   // a folha gira para fora em torno da dobradiça; atrás dela, a luz quente de dentro
+    const [px, py, pw, ph] = d.porta, x0 = px / 16 - s.width / D / 32 + dx, alto = (s.height / D - py) / 16 * E, w = pw / 16, h = ph / 16 * E, z = CASAS3[tipo] && CASAS3[tipo].frente ? 0.44 : REDONDAS[tipo] ? 0.12 : 0.06, y0 = Math.max(0, alto - h), vao = new THREE.Group(), v = document.createElement('canvas'); v.width = 16; v.height = 32; const k = v.getContext('2d'), gr = k.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, '#3a1f1c'); gr.addColorStop(0.55, '#a85a26'); gr.addColorStop(1, '#ffcf7a'); k.fillStyle = gr; k.fillRect(0, 0, 16, 32);
+    const dentro = painel([[x0, alto, z], [x0 + w, alto, z], [x0 + w, y0, z], [x0, y0, z]], new THREE.MeshBasicMaterial({ map: tex(v), side: THREE.DoubleSide })), dob = new THREE.Group(), folha = painel([[0, alto, 0], [w, alto, 0], [w, y0, 0], [0, y0, 0]], mat(corta(s, px * D, py * D, pw * D, ph * D))); dob.position.set(x0, 0, z + 0.02); dob.add(folha); vao.add(dentro, dob); vao.visible = false; g.add(vao); g.userData.porta = { vao, dob, a: 0 };
+  }
+  g.position.set(e.x + e.w / 2, 0, e.y + e.h + (e.parede ? 0.62 : 0)); sombras(g); const viva = g.userData.porta && g.userData.porta.dob; g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = o === viva; }); return g;
 }
 export function solta(g) { g.traverse(o => { if (!o.isMesh) return; const m = o.material; for (const q of Array.isArray(m) ? m : [m]) { const i = noite.indexOf(q); if (i >= 0 && !q.userData.fica) noite.splice(i, 1); } }); }
 // ---------- as paredes de uma sala ----------

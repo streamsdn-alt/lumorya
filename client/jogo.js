@@ -169,7 +169,7 @@ const FAROL_DE = { ilha1: 'farol', ilha2: 'cristal' }, precisaDeCura = (parte = 
 const curaNaPorta = (m, eu) => { if (m.sala || O.visita || !precisaDeCura()) return null; const p = m.portas.find(q => q.id === (FAROL_DE[J.jogador.mapa] || 'farol')); return p && Math.abs(p.x * T - eu.x) < 34 && eu.y > p.y * T - 4 && eu.y < p.y * T + 34 ? CURA : null; };
 const portaEm = (eu, raio) => J.mundo.portas.find(p => Math.abs(p.x * T - eu.x) < raio && eu.y > p.y * T + 2 && eu.y < p.y * T + 13) || null;
 // Entrar e sair: a porta abre, a tela escurece por 0,3 s e a sala troca. O pedido vai para a Sessao; a troca só acontece com o ok dela.
-const ABRE = 0.16, SOME = 0.12, ESCURO = 0.3;
+const ABRE = 0.34, SOME = 0.12, ESCURO = 0.3;
 async function trocarSala(sala, pedido = null) {
   if (J.troca || J.modo !== 'mundo') return; if (!sala && O.visita) return sairDaVisita(); const de = J.jogador.sala;
   J.modo = 'troca'; J.rota = null; J.eu.andando = false; const tr = J.troca = { t: 0, porta: sala || de, ok: false, feita: false };
@@ -179,8 +179,8 @@ async function trocarSala(sala, pedido = null) {
   tr.ok = true; tocar('porta'); tr.aplicar = () => { usarMapa(); const m = J.mundo, casa = m.rua && de === 'casa' ? m.portas[0] : null, veio = (SALAS[de] || {}).galeria || 0, volta = veio && m.sala === 'laboratorio' ? [2.5, 3.6] : veio > (m.galeria || 9) ? GAL.volta : null; [J.eu.x, J.eu.y] = volta ? volta.map(q => q * T) : casa ? [casa.x * T, casa.y * T + 6] : m.sala ? naEntrada(m) : naFrenteDe(de); J.eu.dir = m.sala && !casa && !volta ? 3 : 0; const cid = REGIAO[J.ilha.cidade].nome; faixa(m.sala ? m.nome : cid, m.galeria ? CORREDORES[m.sala].dica : m.sala ? cid : 'Zona segura'); if (J.aoMudar) J.aoMudar(); };
 }
 function passoTroca(dt) {
-  const tr = J.troca; if (!tr) return; tr.t += dt;
-  if (!tr.feita) { if (tr.t >= ABRE + SOME) { if (tr.ok) { tr.feita = true; tr.t = ABRE + SOME; tr.aplicar(); } else tr.t = ABRE + SOME; } }
+  const tr = J.troca; if (!tr) return; tr.t += dt; if (tr.ok && !tr.feita && !J.jogador.sala === false && !J.mundo.sala && tr.t > 0.1) { J.eu.andando = true; J.eu.dir = 3; J.eu.vira = null; J.eu.y -= dt * 34; J.eu.dist += dt * 60; }   // entra andando pela porta aberta
+  if (!tr.feita) { if (tr.t >= ABRE + SOME) { if (tr.ok) { tr.feita = true; J.eu.andando = false; tr.t = ABRE + SOME; tr.aplicar(); } else tr.t = ABRE + SOME; } }
   else if (tr.t >= ABRE + SOME + ESCURO + SOME) { J.troca = null; J.modo = 'mundo'; }
 }
 const veu = tr => tr.t < ABRE ? 0 : tr.t < ABRE + SOME ? (tr.t - ABRE) / SOME : tr.t < ABRE + SOME + ESCURO ? 1 : Math.max(0, 1 - (tr.t - ABRE - SOME - ESCURO) / SOME);
@@ -312,7 +312,7 @@ const noBanco = (c, visual, b, ox, oy, t) => { const x = Math.round(b.x + ox), y
 // 2.5D: quanto a câmera se aproxima agora, em volta do zoom escolhido em Opções. Devagar e só nos momentos que pedem; com "menos movimento", fica parada
 let andaHa = 0;
 function pertoAgora(m, dt) {
-  const Z = CAMERA.jogo; if (calmo()) return 1; if (J.eu.andando) andaHa += dt; else andaHa = 0; if (J.viagem) return Z.viagem; if (J.modo === 'conversa' && J.falando) return Z.conversa; if (dentro(m)) return Z.sala; if (J.tremor > 0) return Z.chefe;
+  const Z = CAMERA.jogo; if (calmo()) return 1; if (J.eu.andando) andaHa += dt; else andaHa = 0; if (J.viagem) return Z.viagem; if (J.modo === 'conversa' && J.falando) return Z.conversa; if (J.troca && !J.troca.feita) return Z.porta; if (dentro(m)) return Z.sala; if (J.tremor > 0) return Z.chefe;
   if (J.monta) return J.monta.modo === 'voar' ? Z.voando : Z.montado; return andaHa > 1.2 && J.regiao && J.regiao.niveis ? Z.correndo : Z.normal;
 }
 const em3D = () => temTres() && !J.so2D && J.modo !== 'editar';
@@ -363,10 +363,10 @@ function desenhar(camFixa) {
   } });
   if (tres) {
     Object.assign(J.cam, camReal); J.vw = vw; J.vh = VH; const esc = dentro(m) ? 0 : escuridao(hora), tarde = dentro(m) ? 0 : Math.max(0, 1 - Math.abs(hora - 0.73) / 0.032); J.escuro = esc;
-    desenhar3({ m, S, constr, ents, eu, vida: dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), tempo: J.tempo, hora, noite: esc, tarde, calmo: calmo(), leve: J.leve, regiao: J.regiao && J.regiao.id, neva: NATAL.neve.includes(m.id) });
+    desenhar3({ m, S, constr, ents, eu, vida: dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), tempo: J.tempo, dt: Math.min(0.1, J.tempo - (J.antes3 ?? J.tempo)), aberta: tr && !dentro(m) && (!tr.feita || tr.t < ABRE + SOME + ESCURO + SOME) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, hora, noite: esc, tarde, calmo: calmo(), leve: J.leve, regiao: J.regiao && J.regiao.id, neva: NATAL.neve.includes(m.id) });
     for (const q of [eu, ...O.outros.values(), ...J.selvagens]) if (q.tela && q.tela.t === J.tempo) Object.assign(q.tela, naTela(q.x, q.y, q.y - q.tela.y));
     const c2 = { x: J.cam.x, y: J.cam.y * 0.674 }; if (!dentro(m)) { desenharClima(ctx, vw, VH, c2, J.tempo, J.regiao && J.regiao.id, J.leve); neveDeNatal(ctx, vw, VH, c2, J.tempo, m, J.regiao, J.leve); }
-    porCima(vw, VH, tr); return;
+    J.antes3 = J.tempo; porCima(vw, VH, tr); return;
   }
   if (!J.semLuz) comecarLuz();
   desenharMundo(ctx, m, tiles, J.cam, vw, VH, J.tempo, ents, dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), J.hora ?? horaDoJogo());

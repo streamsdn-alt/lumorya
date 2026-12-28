@@ -59,7 +59,8 @@ export function noMundo(lx, ly) { const [x, z] = noChao3(lx / V.vw, ly / V.vh); 
 const corDe = t => (Array.isArray(t) ? t : t.split(',').map(Number)).map(v => (v / 255) ** 1.6);
 // ---------- o quadro ----------
 // q: { m, S, tiles, ents, vida, tempo, dt, hora, noite, alvo, perto, vw, vh, calmo, leve, regiao, constr, viagem }
-export function preparar(q) { if (V.mapa !== q.m || (!q.m.sala && V.natal !== natalAgora())) troca(q.m, q.tiles, q.S); medidas(); camera(q.alvo, V.seco ? q.perto : q.perto, q.vw, q.vh, q.dt, V.seco || q.calmo); V.seco = false; return visivel(); }
+export function preparar(q) { if (V.mapa !== q.m || (!q.m.sala && V.natal !== natalAgora())) { troca(q.m, q.tiles, q.S); V.perto = q.perto * (q.calmo ? 1 : 1.16); } medidas(); camera(q.alvo, q.perto, q.vw, q.vh, q.dt, q.calmo);   // chegou a um lugar novo: a câmera começa perto e se afasta, como quem olha em volta
+  return visivel(); }
 export function desenhar3(q) {
   const { m, tempo, noite, tarde } = q, vis = visivel(), lugar = m.sala && !m.rua ? (m.galeria ? 'caverna' : 'sala') : null, piscar = k => q.calmo ? 1 : 0.93 + 0.07 * Math.sin(tempo * 2.6 + k); P.tempo.value = q.calmo ? 0 : tempo;
   // sol: anda com a hora; a noite, o luar vem sempre do mesmo lado
@@ -79,9 +80,9 @@ export function desenhar3(q) {
   // construções
   V.vez = (V.vez || 0) + 1; for (const e of q.ents) {
     if (e.est) {
-      const { e: st, d } = e.est; let v = V.est.get(st); if (v === undefined || (v && v.userData.d !== d.q[0])) { if (v) { P.cena.remove(v); solta(v); } v = construcao(st, d, V.natal && !m.sala && q.neva); if (v) { v.userData.d = d.q[0]; P.cena.add(v); } V.est.set(st, v); } if (v) { v.userData.vez = V.vez; v.visible = true; }
+      const { e: st, d } = e.est; let v = V.est.get(st); if (v === undefined || (v && v.userData.d !== d.q[0])) { if (v) { P.cena.remove(v); solta(v); } v = construcao(st, d, V.natal && !m.sala && q.neva); if (v) { v.userData.d = d.q[0]; P.cena.add(v); } V.est.set(st, v); } if (v) { v.userData.vez = V.vez; v.visible = true; const p = v.userData.porta; if (p) { const abre = q.aberta === st.id; p.a += ((abre ? 1 : 0) - p.a) * Math.min(1, q.dt * 11); if (p.a < 0.01) p.a = 0; p.vao.visible = p.a > 0; p.dob.rotation.y = -p.a * 1.9; if (p.a) luz((st.x + (st.px ?? st.w / 2)) * T, (st.y + st.h) * T + 12, 46, corDe('255,190,96'), p.a * (0.5 + noite)); } }
       if (!d.chao && !e.est.parede && !d.fundo) luzes.contato(st.x + st.w / 2, st.y + st.h - st.h / 2, st.w / 2 + 0.05, st.h / 2 + 0.1, 0.42); if (d.luz) luz(e.est.bx + d.luz[0], e.est.pe, d.luz[2] * 1.7, corDe('255,190,96'), 0.8);
-      papel.comeca(d.chao ? 0 : e.est.pe + (v ? 9 : 0), !!d.chao, v ? 7 : 0); papel.pula = v ? d.q : null; e.desenha(papel, 0, 0); papel.pula = null; continue;
+      papel.comeca(d.chao ? 0 : e.est.pe + (v ? 9 : 0), !!d.chao, v ? 7 : 0); papel.pula = v ? d.q : null; papel.volume = !!v; e.desenha(papel, 0, 0); papel.pula = null; papel.volume = false; continue;
     }
     if (e.so2d) continue; const chao = e.y <= -1e7; papel.comeca(chao ? 0 : e.pe ?? (e.y >= 1e8 ? q.eu.y + 12 : e.y), chao, 0); if (e.fw) papel.drawImage(e.s, e.fx, e.fy, e.fw, e.fh, e.sx, e.sy, e.fw, e.fh); else if (e.s) papel.drawImage(e.s, e.sx, e.sy, larg(e.s), alto(e.s)); else e.desenha(papel, 0, 0);
   }

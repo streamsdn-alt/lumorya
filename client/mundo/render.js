@@ -95,7 +95,7 @@ export function entidadesFixas(m, S, tempo, o = {}) {
       // atrás de um marco grande, ele fica meio transparente: ninguém some lá atrás
       const some = e.marco && o.eu && o.eu.x > bx + 6 && o.eu.x < bx + larg(s) - 6 && o.eu.y > by + 14 && o.eu.y < pe - 2; if (some && !c.pe) c.globalAlpha = 0.5; if (d.atras) d.atras(c, bx + ox, by + oy, tempo); pinta(c, s, bx + ox, by + oy); if (some) c.globalAlpha = 1;
       if (d.ambiente && !o.leve) AMBIENTE[d.ambiente](c, bx + ox + (d.eixo ?? larg(s) / 2), pe + oy - (d.sobe || 0), larg(s), alto(s), tempo, e.x);
-      if (d.porta && !d.semVao && o.aberta === e.id) { const [px, py, pw, ph] = d.porta; c.fillStyle = '#1b1226'; c.fillRect(bx + ox + px, by + oy + py, pw, ph); c.fillStyle = '#7a5236'; c.fillRect(bx + ox + px, by + oy + py, 2, ph); }   // porta aberta: o vão escuro e a folha de lado
+      if (d.porta && !d.semVao && !c.volume && o.aberta === e.id) { const [px, py, pw, ph] = d.porta; c.fillStyle = '#1b1226'; c.fillRect(bx + ox + px, by + oy + py, pw, ph); c.fillStyle = '#7a5236'; c.fillRect(bx + ox + px, by + oy + py, 2, ph); }   // porta aberta: o vão escuro e a folha de lado
       if (d.fumaca) for (let k = 0; k < 4; k++) {   // fumaça da chaminé: bolinhas que sobem, abrem e somem
         const f = (tempo * 0.35 + k / 4 + e.x * 0.37) % 1, r = 2 + f * 3, fx = bx + ox + d.fumaca[0] + Math.sin(f * 5 + k) * 2 + f * 5, fy = by + oy + d.fumaca[1] - f * 22;
         c.fillStyle = `rgba(244,240,234,${(0.55 * (1 - f)).toFixed(2)})`; c.fillRect(Math.round(fx - r), Math.round(fy - r * 0.7), Math.round(r * 2), Math.round(r * 1.4)); c.fillRect(Math.round(fx - r * 0.7), Math.round(fy - r), Math.round(r * 1.4), Math.round(r * 2));

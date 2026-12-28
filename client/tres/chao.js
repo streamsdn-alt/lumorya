@@ -4,6 +4,7 @@ import { THREE, P, nova, tex, veste, uLuz } from './base.js';
 import { AGUA3 } from '../../content/cena.js';
 import { CHAO, hash2 } from '../../engine/mundo.js';
 import { bordaDe, desenharBorda } from '../mundo/bordas.js';
+import { semRuas, pintarRuas } from './rua3.js';
 import { manchas } from '../mundo/natureza.js';
 const T = 16, Q = 16, PX = Q * T, GUARDA = 30, LIQ = { mar: 1, agua: 2, lava: 3, luz: 4 };
 export const liquido = n => LIQ[n] || 0;
@@ -12,11 +13,12 @@ export const ehParede = n => PAREDE.test(n);
 let mapa = null, tiles = null, arena = null; const pedacos = new Map(), fila = [];
 const plano = new THREE.PlaneGeometry(Q, Q); plano.rotateX(-Math.PI / 2); plano.translate(Q / 2, 0, Q / 2);
 function* pinta(p) {
-  const c = p.cv.getContext('2d'), m = mapa; c.imageSmoothingEnabled = false; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, PX, PX); const X0 = p.x * Q, Y0 = p.y * Q;
+  const c = p.cv.getContext('2d'), m = mapa; c.imageSmoothingEnabled = false; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, PX, PX); const X0 = p.x * Q, Y0 = p.y * Q, s = semRuas(m);
   for (let b = 0; b < Q; b++) { for (let a = 0; a < Q; a++) {
-    const x = X0 + a, y = Y0 + b; if (x >= m.w || y >= m.h) continue; const nome = CHAO[m.chao[y * m.w + x]]; if (nome === 'vazio' || m.sala && ehParede(nome)) continue;
-    const bo = m.sala && !m.rua ? null : bordaDe(m, tiles, x, y), base = bo && bo.base ? bo.base : nome; if (!LIQ[base]) c.drawImage(tiles.cv, Math.floor(hash2(x, y, 3) * tiles.V) * T, tiles.pos[base] * T, T, T, a * T, b * T, T, T); if (bo) desenharBorda(c, bo, 0, a * T, b * T);
+    const x = X0 + a, y = Y0 + b; if (x >= m.w || y >= m.h) continue; const nome = CHAO[s.chao[y * m.w + x]]; if (nome === 'vazio' || m.sala && ehParede(nome)) continue;
+    const bo = m.sala && !m.rua ? null : bordaDe(s, tiles, x, y), base = bo && bo.base ? bo.base : nome; if (!LIQ[base]) c.drawImage(tiles.cv, Math.floor(hash2(x, y, 3) * tiles.V) * T, tiles.pos[base] * T, T, T, a * T, b * T, T, T); if (bo) desenharBorda(c, bo, 0, a * T, b * T);
   } if (b % 2) yield; }
+  yield* pintarRuas(c, m, X0, Y0);
   if (!m.sala) { const f = manchas(m, p.x, p.y); let r; while (!(r = f.next()).done) yield; c.globalCompositeOperation = 'source-atop'; c.drawImage(r.value, 0, 0, PX, PX); c.globalCompositeOperation = 'source-over'; }
   if (m.arena && arena) arena(c, m, -X0 * T, -Y0 * T, PX, PX);
 }

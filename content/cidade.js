@@ -6,6 +6,9 @@ const flores = [[150, 136], [152, 138], [143, 138], [141, 141], [139, 145], [137
 // Vitral: as avenidas seguem as pontes, a praça é um octógono ('x' no fim da faixa) e a luz vaza por rachaduras finas nos jardins.
 const gira = L => L.flatMap(([n, x, y, w = 1, h = 1]) => [[n, x, y, w, h], [virada(n), 224 - x - w, y, w, h]]);
 const canteiros = [[88, 180], [91, 178], [98, 176], [101, 180], [104, 183], [86, 190], [89, 193], [101, 192], [86, 202], [90, 205], [102, 204], [101, 212], [97, 215], [104, 217], [90, 212], [100, 220], [106, 178], [95, 173], [105, 211], [84, 206]];
+// O desenho da praça no 2.5D: c: o centro dos anéis · de: a que distância (em tiles) os raios começam · giro: para onde aponta o primeiro
+const SETE = ['#ffc93c', '#f2703c', '#e2478a', '#9a5cff', '#4f7dff', '#35c9d8', '#58c46a'].map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
+export const ROSACEA = { ilha1: { c: [160, 150.4], achata: 1.25, de: 2.6, giro: Math.PI / 2, cores: SETE }, ilha2: { c: [112, 199.5], achata: 1.18, de: 2.6, giro: Math.PI / 2, cores: SETE } };
 export const CIDADES = {
   ilha2: {
     portal: [118.5, 205.4],
@@ -25,17 +28,18 @@ export const CIDADES = {
     plantas: canteiros.flatMap(([x, y]) => [['flor', x, y], ['flor', 223 - x, y]]),
   },
   ilha1: {
-    portal: [168.5, 156.4],
+    portal: [168.5, 156.4], anel: { c: [160, 151], r: [20.5, 16.5] },
     muralha: { c: [160, 150], r: [34, 29], portoes: { x: [157, 162], y: [148, 151] }, torres: [0.42, 0.78, 1.14, 2, 2.36, 2.72, 3.56, 3.92, 4.28, 5.14, 5.5, 5.86] },
     chao: [
       ['calcada', 137, 132, 46, 38, 'o'], ['rua', 138, 133, 44, 36, 'o'], ['calcada', 141, 136, 38, 30, 'o'], ['grama', 142, 137, 36, 28, 'o'],   // a rua em anel
       ['calcada', 157, 121, 6, 58], ['calcada', 126, 147, 68, 6], ['rua', 158, 121, 4, 58], ['rua', 126, 148, 68, 4],                                 // as quatro avenidas
       ['calcada', 146, 140, 28, 22, 'o'], ['laje', 147, 141, 26, 20, 'o'],                                                                                // a praça do farol
-      ['rua', 146, 162, 2, 3], ['rua', 172, 162, 2, 3], ['rua', 147, 132, 2, 4], ['rua', 171, 132, 2, 4],
+      // cada casa tem o seu lote: a calçada na frente e o caminho da porta até a rua
+      ['calcada', 144, 145, 6, 3], ['calcada', 170, 145, 6, 3], ['calcada', 144, 159, 6, 3], ['calcada', 170, 159, 6, 3], ['calcada', 145, 131, 6, 2], ['calcada', 169, 131, 6, 2], ['calcada', 147, 132, 2, 4], ['calcada', 171, 132, 2, 4],
     ],
     enfeites: [
       ...espelha([['poste', 156, 127], ['poste', 156, 138], ['poste', 156, 163], ['poste', 156, 174], ['poste', 134, 146], ['poste', 143, 146], ['poste', 134, 153], ['poste', 143, 153], ['banco', 151, 143, 2], ['banco', 151, 158, 2], ['vaso_bola', 154, 141], ['vaso_flor', 153, 161], ['jardineira', 153, 128, 2], ['vaso_flor', 130, 146], ['vaso_flor', 130, 153]]),
-      ['banca', 137, 153, 3], ['poco', 180, 154, 2], ['carrinho', 137, 146, 2], ['mesinha', 180, 146, 2], ['caixas', 143, 143], ['mural', 154, 155, 2],
+      ['banca', 137, 153, 3], ['poco', 180, 154, 2], ['carrinho', 137, 146, 2], ['mesinha', 180, 146, 2], ['caixas', 144, 145], ['mural', 154, 155, 2],
     ],
     plantas: [...[[139, 131], [135, 137], [131, 142], [130, 158], [134, 164], [139, 169], [149, 175], [153, 126], [152, 133], [143, 165], [147, 139]].flatMap(([x, y]) => [['arvore', x, y], ['arvore', 319 - x, y]]), ...flores.flatMap(([x, y]) => [['flor', x, y], ['flor', 319 - x, y]])],
   },
