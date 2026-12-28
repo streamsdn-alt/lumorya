@@ -15,3 +15,6 @@ export const BRILHO3 = { corte: 1.0, forca: 0.55, contraste: 1.05, cor: 1.08, vi
 // a cor nasce da luz: perto de você (raio, em tiles) e de tudo que brilha ela é cheia; longe, ela se acalma e puxa para o violeta. calma: quanto, de 0 a 1
 export const COR_VIVA = { raio: 7.5, dia: 0.16, noite: 0.42, sala: 0 };
 export const AGUA3 = { fundo: 0.24, onda: 0.055 };        // fundo: a água fica um degrau abaixo da margem, em tiles
+// A batalha em 2.5D. horizonte e pe: onde o chão some e onde o fundo fica de pé (em distâncias entre as duas criaturas) · lados: quanto as beiradas vêm para a frente
+// lado, alto, perto: até onde a câmera anda · passeio: o balanço quando ninguém ataca · sombra: para onde a sombra cai
+export const ARENA3 = { horizonte: 2.6, pe: 0.62, lados: 0.16, lado: 0.16, alto: 0.1, perto: 0.16, suave: 3.2, passeio: 0.3, sombra: [0.42, 0.34] };

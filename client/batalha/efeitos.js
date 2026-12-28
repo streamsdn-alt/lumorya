@@ -204,7 +204,7 @@ const TIPOS = {
 // (no golpe físico, dois cortes) e o alvo fica um instante com o rastro do tipo. São desenhos feitos de blocos, com no máximo 28 ao mesmo tempo.
 // 1.16: cada um dos dez tipos tem o seu rastro; Sombra, Metal e Luta têm também o seu sinal no acerto (garras, lâmina e pancada);
 // o golpe forte ganha explosão e pilar de luz; e as condições, a cura, a proteção e os atributos têm marcas próprias.
-const MAX_MARCAS = 28, CORES = { labareda: FOGO, pedras: PEDRA, onda: AGUA, vento: VENTO, raio: RAIO, folhas: FOLHA, gelo: GELO, sombra: SOMBRA, metal: METAL, luta: LUTA };
+const MAX_MARCAS = 28; export const CORES = { labareda: FOGO, pedras: PEDRA, onda: AGUA, vento: VENTO, raio: RAIO, folhas: FOLHA, gelo: GELO, sombra: SOMBRA, metal: METAL, luta: LUTA };
 const RESTO = { labareda: ['chamas', 0.6], pedras: ['nuvem', 0.5], onda: ['ondula', 0.5], vento: ['giro', 0.45], raio: ['faisca', 0.38], folhas: ['cipo', 0.6], gelo: ['floco', 0.62], sombra: ['nevoa', 0.6], metal: ['tinido', 0.5], luta: ['tonta', 0.45] };
 const SINAL = { sombra: ['garras', 0.28], metal: ['lamina', 0.24], luta: ['pancada', 0.3] };
 const POR_CIMA = new Set(['golpe', 'carga', 'estrela', 'corte', 'garras', 'lamina', 'pancada', 'explosao', 'pilar', 'tinido', 'tonta', 'setas', 'mais', 'zzz', 'bolhaG', 'gotaC', 'lampejo', 'labaredaC']);   // o que se desenha por cima do golpe; o resto fica no chão e em volta

@@ -59,6 +59,10 @@ export function desenharPintura(c, id, Q, vw, VH, hora, pan = 0) {
   c.drawImage(pronta.cv, -pronta.M, -pronta.M, vw + pronta.M * 2, VH + pronta.M * 2); return true;
 }
 
+export function pinturaPronta(id, Q, vw, VH, hora) {   // a mesma pintura já tingida, para virar relevo no 2.5D
+  id = qual(id); const im = abertas.get(id); if (!im) return null; const L = id === 'galeria' || id === 'salao' || id === 'torre' ? { noite: 0, ouro: 0 } : luzDaHora('campo', hora), chave = [id, Q.w, Q.h, Q.x0, vw, VH, L.noite, L.ouro].join(); if (!pronta || pronta.chave !== chave) pronta = { chave, ...montar(id, im, Q, vw, VH, L) }; return pronta;
+}
+
 // ---------- os golpes pintados: disparo (quadros 0 e 1) e acerto (2 e 3) de cada elemento ----------
 let golpesTela = null; const impactos = {};
 const ELEM = ['labareda', 'onda', 'folhas', 'pedras', 'gelo', 'raio', 'vento', 'sombra', 'metal', 'luta'];

@@ -58,7 +58,7 @@ import { HABILIDADES } from '../content/habilidades.js';
 import { ELEMENTOS, INICIAIS, tetoDe } from '../content/regras.js';
 import { criar } from '../engine/criatura.js';
 import { iniciarBatalha, iniciarDesafio, batalhaAtual, pularFala, iniciarTelaDeBatalha, teclaBatalha } from './batalha/fluxo.js';
-import { desenharCena, ajustarCena, A as cenaA, posicoes, cenario } from './batalha/cena.js';
+import { desenharCena, cenaTem3D, ajustarCena, A as cenaA, posicoes, cenario } from './batalha/cena.js';
 import { abrirPintura } from './batalha/pintura.js';
 import { FX, lancar, impacto, estrelas, VISUAIS, carga, batida } from './batalha/efeitos.js';
 import { entrada as entradaDoDesafio } from './batalha/entrada.js';
@@ -507,7 +507,7 @@ function umQuadro(agora) {
   else if (J.modo === 'editar') { desenhar(camDoEditor()); }
   else if (J.modo === 'troca') { passoTroca(dt); passoVida(dt); desenhar(); }
   else if (J.modo === 'conversa' || J.modo === 'menu') { passoVida(dt); desenhar(); passoHud(dt); }
-  else if (J.modo === 'batalha' && batalhaAtual()) semPalco(), desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt);
+  else if (J.modo === 'batalha' && batalhaAtual()) cenaTem3D() ? (tela.classList.add('vidro'), esconder(false)) : semPalco(), desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt);
   etiquetas();
 }
 function iniciar() {

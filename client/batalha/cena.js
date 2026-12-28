@@ -2,14 +2,16 @@
 import { spriteCriatura, spriteDe, medidaDaVista, ehEspecial, TAM } from '../sprites/criaturas.js';
 import { efeitoVivo } from '../sprites/efeitos-vivos.js';
 import { haloVivo } from '../mundo/brilho.js';
+import { ARENA3 } from '../../content/cena.js';
 import { BRILHO } from '../../content/luz.js';
 import { escuridao } from '../../engine/jogador.js';
 import { tamanhoDe } from '../../engine/unico.js';
 import { desenharFundo, desenharFrente, vidaDaPintura, corDoTablado, FUNDO } from './fundo.js';
-import { desenharPintura, encaixe, temPintura } from './pintura.js';
+import { pinturaPronta, desenharPintura, encaixe, temPintura } from './pintura.js';
 import { desenharFeixe, desenharLumeiro } from './captura.js';
 import { desenharSombra, desenharNucleo, desenharAnel } from './sombra.js';
-import { FX, passoEfeitos, desenharEfeitos, tremorAgora, zerarEfeitos, CONDICOES, desenharCondicao, desenharEscudo, desenharCansaco } from './efeitos.js';
+import { temArena, montarArena, olhar, pontoDaArena, luzDaArena, sombraDaArena, mostrarArena } from '../tres/arena3.js';
+import { FX, CORES, passoEfeitos, desenharEfeitos, tremorAgora, zerarEfeitos, CONDICOES, desenharCondicao, desenharEscudo, desenharCansaco } from './efeitos.js';
 
 // A: estado das animações. dx/dy = deslocamento, s = escala (0 some), sx/sy = estica e achata, pisca = tempo piscando, branco = tempo pintada de branco (o acerto)
 // 1.16: rot = inclinação em radianos, em torno dos pés (o tranco do acerto, o tombo do desmaio) · alfa = opacidade · vulto = segundos deixando vultos para trás (o bote)
@@ -27,8 +29,9 @@ export function ajustarCena(w, h, x0 = 0) { Q.w = w; Q.h = h; Q.x0 = x0; }
 // Em cena alta (celular em pé, 1.12) o chão sobe um pouco e a distância cresce, para as duas não ficarem coladas no rodapé.
 // Com o cenário pintado (2.0) os dois ficam em cima dos tablados da pintura.
 let lugar = null;
-export function cenario(id) { lugar = id && temPintura(id) ? id : null; }
-export function posicoes() { if (lugar) { const e = encaixe(lugar, Q); return { ini: e.ini, meu: e.meu, k: perto() }; } const y = Q.h - 40 - Math.round(Math.max(0, Q.h - 236) * 0.22), sep = Math.max(24, Math.min(Q.h > 236 ? 78 : 64, Q.h - 112)); return { ini: { x: Math.round(Q.x0 + Q.w * 0.72), y: y - sep }, meu: { x: Math.round(Q.x0 + Q.w * 0.26), y }, k: perto() }; }
+export function cenario(id) { lugar = id && temPintura(id) ? id : null; seca = true; }
+let seca = true, relevo = false; export const cenaTem3D = () => !!lugar && temArena();
+export function posicoes() { if (lugar) { const e = encaixe(lugar, Q); if (relevo) { const p = q => { const o = pontoDaArena(q.x, q.y); return { x: Math.round(o.x), y: Math.round(o.y), fx: o.x - Math.round(o.x), fy: o.y - Math.round(o.y), k: o.k, x0: q.x, y0: q.y }; }; return { ini: p(e.ini), meu: p(e.meu), k: perto() }; } return { ini: e.ini, meu: e.meu, k: perto() }; } const y = Q.h - 40 - Math.round(Math.max(0, Q.h - 236) * 0.22), sep = Math.max(24, Math.min(Q.h > 236 ? 78 : 64, Q.h - 112)); return { ini: { x: Math.round(Q.x0 + Q.w * 0.72), y: y - sep }, meu: { x: Math.round(Q.x0 + Q.w * 0.26), y }, k: perto() }; }
 const perto = () => Math.max(0.62, Math.min(1.25, Q.h / 245));   // cena alta (celular em pé): todos maiores; baixa (deitado, computador): um pouco menores
 
 // 1.18: a câmera fica do lado do jogador: o minha criatura aparece maior que o do outro lado.
@@ -79,7 +82,7 @@ function corpoNaTela(s, x, alto, w, h, espelha, chao) {
 }
 // desenha a criatura com os pés no tablado, esticada ou achatada a partir dos pés, com o sinal da condição que ela tem
 function criatura(c, m, p, a, espelha, dt, real) {
-  const lado = espelha ? 'meu' : 'ini', vis = VISTA[lado], esc = tamanhoNaCena(m, lado);
+  const lado = espelha ? 'meu' : 'ini', vis = VISTA[lado], esc = tamanhoNaCena(m, lado) * (p.k || 1);
   const some = a.pisca > 0 && !FX.calmo && Math.floor(a.pisca * 16) % 2, acesa = a.branco > 0 && Math.ceil(a.branco / 0.09) % 2 === 1;   // 0,09 s = uma piscada; 0,27 s (crítico) = branco, normal, branco
   if (a.s > 0.05) { const lg = Math.round(15 * esc * a.s * Math.max(0.45, 1 + a.dy / 60)); c.fillStyle = `rgba(27,20,48,${(0.26 * a.alfa).toFixed(3)})`; for (let i = -4; i <= 4; i++) { const l = Math.round(lg * 1.12 * Math.sqrt(1 - (i / 4.6) ** 2)); c.fillRect(Math.round(p.x + a.dx) - l, p.y + i, l * 2, 1); } }   // a sombra no tablado encolhe quando a criatura pula
   if (a.vulto > 0) { a.vulto = Math.max(0, a.vulto - dt); if (dt > 0) { a.rastro.push([a.dx, a.dy]); if (a.rastro.length > 7) a.rastro.shift(); } } else if (a.rastro.length) a.rastro.length = 0;
@@ -96,6 +99,7 @@ function criatura(c, m, p, a, espelha, dt, real) {
     const sinais = (C || a.escudo || a.fraca) && a.s > 0.6 && a.alfa === 1 && Math.abs(a.rot) < 0.5, b = sinais ? corpoNaTela(spriteCriatura(m.sp, m.est, m.shiny, 0, null, vis), x, y + alto, w, h, espelha, Math.round(p.y + a.dy)) : null;
     if (b && C) desenharCondicao(c, a.cond, b, A.t, false);
     for (let i = a.rastro.length - 3, n = 0; i >= 0 && n < 2; i -= 2, n++) { c.save(); c.globalAlpha = n ? 0.16 : 0.32; c.translate(Math.round(p.x + a.rastro[i][0]), Math.round(p.y + a.rastro[i][1])); if (espelha) c.scale(-1, 1); c.drawImage(s, -w / 2, alto, w, h); c.restore(); }   // os vultos do bote
+    if (relevo && real) sombraDaArena(espelha ? 0 : 1, s, p.x0 + a.dx, p.y0 + Math.min(0, a.dy) * 0.15, w / (p.k || 1), h / (p.k || 1), 0.55 * a.alfa * Math.max(0, 1 - Math.abs(a.rot)) * (1 - 0.45 * escuridao(A.hora ?? 0.5)), espelha);
     c.save(); c.translate(x, y); if (a.rot) c.rotate(a.rot); if (espelha) c.scale(-1, 1); if (a.alfa < 1) c.globalAlpha = Math.max(0, a.alfa);
     c.drawImage(img, -w / 2, alto, w, h); c.restore();
     if (a.s === 1 && a.alfa === 1 && !a.rot && !(a.luz > 0) && !acesa && !ehEspecial(m.sp)) haloVivo(c, m, x, y, esc, vis, espelha, BRILHO.batalha * (BRILHO.dia + (BRILHO.noite - BRILHO.dia) * escuridao(A.hora ?? 0.5)));
@@ -107,22 +111,37 @@ function criatura(c, m, p, a, espelha, dt, real) {
   a.pisca = Math.max(0, a.pisca - dt); a.branco = Math.max(0, a.branco - real);
 }
 // dt = tempo do jogo neste quadro (zero numa foto congelada). No acerto a cena para por um instante: o relógio dela (A.t) não anda.
+// a câmera do 2.5D: passeia devagar, acompanha quem ataca, chega perto no golpe forte e na captura
+function cameraDaArena(vw, VH, B, real) {
+  relevo = false; if (!lugar || !temArena()) return; const pin = pinturaPronta(lugar, Q, vw, VH, B.hora); if (!pin) return; montarArena(pin, Q, vw, VH); relevo = true;
+  const q = FX.calmo, bote = (A.meu.dx + A.ini.dx) / 60, z = A.cam.z; olhar(q ? 0 : Math.sin(A.t * 0.33) * ARENA3.passeio + bote + (A.ini.s < 0.5 ? -0.7 : 0), q ? 0 : Math.sin(A.t * 0.21 + 1) * ARENA3.passeio * 0.6 - z * 1.6, q ? 0 : z * 2.4 + (A.luz ? 0.35 : 0) - (A.ini.s < 0.5 ? 0.6 : 0), real, seca); seca = false;
+}
+const rgb = h => { h = String(h); return h[0] === '#' ? [1, 3, 5].map(i => (parseInt(h.substr(i, 2), 16) / 255) ** 2.2) : [1, 0.9, 0.6]; };
+// a luz dos golpes cai no chão e no fundo
+function luzesDaArena(P) {
+  const fora = (x, y) => [x - P.ini.x + P.ini.x0, y - P.ini.y + P.ini.y0];
+  for (const e of FX.lista) { const k = Math.min(1, e.t / e.dur), C = CORES[e.tipo]; if (C) luzDaArena(...fora(e.de.x + (e.para.x - e.de.x) * k, e.de.y + (e.para.y - e.de.y) * k + 18), 78 + e.grau * 24, rgb(C[1] || C[0]), 1.5 + e.grau * 0.5); }
+  for (const m of FX.marcas) if (m.tipo === 'impacto' || m.tipo === 'golpe' || m.tipo === 'pilar' || m.tipo === 'carga') { const C = CORES[m.elem] || m.cores; luzDaArena(...fora(m.x, m.y + 20), m.tipo === 'carga' ? 60 : 120, rgb(C[1] || C[0]), (m.tipo === 'carga' ? 0.9 : 2.2) * (1 - m.t / m.dur)); }
+  if (A.luz) luzDaArena(P.ini.x0, P.ini.y0, 110, [1, 0.86, 0.5], 1.5 + FX.escuro * 1.5); if (A.bola) luzDaArena(...fora(A.bola.x, A.bola.y + 16), 70, rgb(A.bola.cor), 1.8); if (A.nucleo) luzDaArena(P.ini.x0, P.ini.y0, 90, rgb(A.corNucleo), A.nucleo);
+}
 export function desenharCena(c, vw, VH, B, tempo, real) {
-  const f = FUNDO[B.regiao] || FUNDO.campo, id = FUNDO[B.regiao] ? B.regiao : 'campo', P = posicoes(), hz = P.ini.y - 16;
+  const f = FUNDO[B.regiao] || FUNDO.campo, id = FUNDO[B.regiao] ? B.regiao : 'campo', P = (cameraDaArena(vw, VH, B, real), posicoes()), hz = P.ini.y - 16;
   if (id === 'galeria' || id === 'salao' || id === 'torre') B.hora = 0.5;   // debaixo da terra não há dia nem noite: vale a luz da pintura
   A.hora = B.hora; const dt = FX.pare > 0 ? 0 : real; A.t += dt; passoEfeitos(dt, real);
   const [tx, ty] = tremorAgora(tempo);
-  const pintada = lugar && desenharPintura(c, id, Q, vw, VH, B.hora);
+  if (relevo) c.clearRect(-20, -20, vw + 40, VH + 40);
+  const pintada = relevo || lugar && desenharPintura(c, id, Q, vw, VH, B.hora);
   if (!pintada && (tx || ty)) { c.fillStyle = f[3]; c.fillRect(0, hz, vw, VH - hz); desenharFundo(c, vw, VH, id, hz, Q.h, A.t, B.hora, 0, FX.calmo); }   // a borda que o tremor descobre: o mesmo fundo, parado, por baixo (1.16: o tremor do golpe forte é maior)
   const cam = A.cam; cam.z += (cam.alvo - cam.z) * Math.min(1, real * 7); if (Math.abs(cam.z) < 0.002) cam.z = 0;
   c.save(); c.translate(tx, ty); if (cam.z) { c.translate(cam.x, cam.y); c.scale(1 + cam.z, 1 + cam.z); c.translate(-cam.x, -cam.y); }
   const pan = FX.calmo ? 0 : Math.sin(A.t * 0.28) * 5 + (A.meu.dx + A.ini.dx) * 0.05;   // a câmera passeia devagar: cada camada anda conforme a distância
-  if (pintada) { desenharPintura(c, id, Q, vw, VH, B.hora); vidaDaPintura(c, vw, id, P.ini.y - 30, A.t, B.hora, FX.calmo); }
+  if (pintada) { if (!relevo) desenharPintura(c, id, Q, vw, VH, B.hora); vidaDaPintura(c, vw, id, P.ini.y - 30, A.t, B.hora, FX.calmo); }
   else desenharFundo(c, vw, VH, id, hz, Q.h, A.t, B.hora, pan, FX.calmo);
   const chao = [0, 0, 0, 0, corDoTablado(id, B.hora)]; if (!pintada) { tablado(c, P.ini.x, P.ini.y, chao); tablado(c, P.meu.x, P.meu.y, chao, 1.22); }
   if (A.sombra) desenharSombra(c, P.ini, A.sombra, A.t, P.k, false);
-  criatura(c, B.s.lados[1].time[B.s.lados[1].ativo], P.ini, A.ini, false, dt, real);
-  if (!A.evo) criatura(c, B.s.lados[0].time[B.s.lados[0].ativo], P.meu, A.meu, true, dt, real);
+  c.save(); if (relevo) c.translate(P.ini.fx, P.ini.fy); criatura(c, B.s.lados[1].time[B.s.lados[1].ativo], P.ini, A.ini, false, dt, real); c.restore();
+  c.save(); if (relevo) c.translate(P.meu.fx, P.meu.fy); if (!A.evo) criatura(c, B.s.lados[0].time[B.s.lados[0].ativo], P.meu, A.meu, true, dt, real); c.restore();
+  if (relevo) { luzesDaArena(P); mostrarArena({ zoom: [cam.x, cam.y, cam.z], treme: [tx, ty], tempo: A.t, foco: Math.min(1.6, cam.z * 9), nuvem: ['galeria', 'salao', 'torre', 'vulcao'].includes(id) || FX.calmo ? 0 : 1 - escuridao(B.hora ?? 0.5) }); }
   desenharFrente(c, vw, Q.x0 > 0 ? VH : Q.h, id, A.t, B.hora, pan, FX.calmo, pintada);
   if (FX.escuro > 0.01) { c.fillStyle = `rgba(12,8,28,${FX.escuro.toFixed(3)})`; c.fillRect(-8, -8, vw + 16, VH + 16); }   // a tensão da captura: a tela escurece e só o feixe fica claro
   if (A.anel) desenharAnel(c, P.ini, A.anel, A.t, P.k);
