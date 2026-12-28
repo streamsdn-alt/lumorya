@@ -3,7 +3,7 @@ export const NATAL = {
   de: [12, 20], ate: [1, 6],   // de 20 de dezembro a 6 de janeiro, os dois dias incluídos
   // a árvore de cada cidade: x, y, w, h em tiles (a base, onde não dá para pisar); o lumeiro abre o presente logo abaixo dela
   arvore: { ilha1: { x: 159, y: 138, w: 2, h: 1 }, ilha2: { x: 111, y: 190, w: 2, h: 1 } },
-  varal: { ilha1: [[156, 133], [163, 133]], ilha2: [[108, 181], [115, 181]] },   // cordão de luzes de cada poste (o tile dele) até a árvore
+  varal: { ilha1: [[156, 138], [163, 138]], ilha2: [[108, 184], [115, 184]] },   // cordão de luzes de cada poste (o tile dele) até a árvore
   neve: ['ilha1', 'ilha2'],
   gorro: '#d8323c',
   // um presente por dia; a lista dá a volta. O primeiro de cada jogador traz também o gorro.

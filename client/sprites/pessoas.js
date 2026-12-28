@@ -156,6 +156,13 @@ export function quadroMontado(v, dir) {
   return b;
 }
 export const folhaMontada = v => guarda('m' + JSON.stringify(v), () => { const b = new Uint8ClampedArray(PW * DIRECOES * PH * 4); for (let d = 0; d < DIRECOES; d++) { const q = quadroMontado(v, d); for (let y = 0; y < PH; y++) b.set(q.subarray(y * PW * 4, (y + 1) * PW * 4), (y * PW * DIRECOES + d * PW) * 4); } return tela(PW * DIRECOES, PH, b); });
+// sentado no banco (0.16.0), de frente: os pontos da própria pessoa, com as coxas encurtadas (vêm na direção de quem olha) e o resto mais baixo
+const COXA = 5;
+function quadroSentado(v, q) {
+  const a = quadroPessoa(v, 0, q), h = QUADRIL(v) + 3, b = new Uint8ClampedArray(PW * PH * 4);
+  b.set(a.subarray(0, h * PW * 4), COXA * PW * 4); b.set(a.subarray((h + COXA) * PW * 4), (h + COXA) * PW * 4); return b;
+}
+export const folhaSentada = v => guarda('s' + JSON.stringify(v), () => { const cv = Object.assign(document.createElement('canvas'), { width: PW * COLUNAS, height: PH }), c = cv.getContext('2d'); for (const q of [Q.PARADO, Q.RESPIRA, Q.PISCA, Q.OLHA_E, Q.OLHA_D]) c.putImageData(new ImageData(quadroSentado(v, q), PW, PH), q * PW, 0); return cv; });
 export const figuraPessoa = v => guarda('f' + JSON.stringify(v), () => tela(PW, PH, quadroPessoa(v, 0, Q.PARADO)));
 export const retrato = (v, cara = 'normal') => guarda('r' + cara + JSON.stringify(v), () => tela(64, 64, retratoPessoa(v, cara)));
 // desenha a pessoa com os pés em (x, y); quadro = coluna da folha

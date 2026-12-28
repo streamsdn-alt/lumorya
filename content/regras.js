@@ -56,7 +56,7 @@ export const PERIODOS = { inicio: 0.25, nomes: ['Dia', 'Noite'], quando: ['de di
 // Aparições fixas: iguais para todos, decididas no servidor. parte: fatia das aparições · volta: minutos até outra nascer no lugar.
 export const APARICOES = {
   comum: { parte: 0.6, volta: [1, 3] }, incomum: { parte: 0.28, volta: [3, 5] }, raro: { parte: 0.09, volta: [5, 10] }, epico: { parte: 0.03, volta: [20, 30] },
-  pontos: 76, distancia: 5, alcance: 16, trava: 15,   // quantas por região · tiles entre elas · de quão longe se encosta · minutos que uma batalha parada segura a criatura
+  pontos: 76, distancia: 5, alcance: 16, trava: 15, mistura: { livre: 0.65, perseguidor: 1, comeco: 1 },   // quantas por região · tiles entre elas · de quão longe se encosta · minutos que uma batalha parada segura a criatura · mistura (0.16.0): parte que nasce em qualquer nível da região (o resto segue a distância da cidade); quem persegue e quem está na saída da primeira cidade passa no máximo tantos níveis do lugar
 };
 // Lendários: um por luz, uma hora de cada, em rodízio de sete; três horas do dia ficam vazias. O minuto é sorteado e ele fica cinco.
 export const LENDARIO = {

@@ -5,3 +5,14 @@ export function limparFala(t) {
   if (typeof t !== 'string') return '';
   return [...t.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2028\u2029]+/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, CHAT.max).join('').trim();
 }
+// 0.16.0: os atalhos do chat. O que começa com barra e não é um deles nunca vai para todos: volta um aviso.
+export const ATALHOS = [['/:', '/:nick', 'só para a pessoa'], ['/todos ', '/todos', 'para todo mundo'], ['/grupo ', '/grupo', 'para o grupo'], ['//grupo ', '//grupo nick', 'convidar para o grupo']];
+export function lerAtalho(t) {
+  const f = limparFala(t); if (f[0] !== '/') return { canal: null, texto: f };
+  if (f.startsWith('/:')) return { canal: 'pessoal', texto: f.slice(2).trim() };
+  const m = /^(\/\/?)(\S*)\s*(.*)$/u.exec(f), nome = m[2].toLowerCase().replace('ã', 'a'), texto = m[3];
+  if (nome === 'grupo') return { canal: m[1] === '//' ? 'convite' : 'grupo', texto };
+  if (m[1] === '/' && nome === 'todos') return { canal: 'todos', texto };
+  if (m[1] === '/' && (nome === 'clan' || nome === 'cla')) return { erro: 'Os clãs ainda não existem no jogo.' };
+  return { erro: 'Atalho desconhecido. Use /:nick, /todos ou /grupo.' };
+}

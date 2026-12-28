@@ -323,6 +323,12 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
   // Uma conversa só, para quem está online no mundo. O servidor limpa o texto, segura o ritmo e lembra as últimas falas só na memória
   // (nada vai para o banco: reiniciar o servidor apaga a conversa). Quem bloqueou alguém não recebe as falas dessa pessoa, nem ela as suas.
   const falas = new Map(), ritmo = new Map(); let nFala = 0;
+  // de quem é o nick no começo do texto: vale o mais comprido (nick pode ter espaço), com ou sem o número. Só acha quem está jogando agora e não tem bloqueio.
+  function acharNick(eu, mid, t) {
+    const min = t.toLowerCase(); let l = [], n = 0;
+    for (const id of hub.noMundo(mid)) if (id !== eu && !bloqueio(eu, id)) { const p = pub(id); for (const k of [p.nome, p.apelido]) if (k.length >= n && min.startsWith(k.toLowerCase()) && (t.length === k.length || t[k.length] === ' ')) { if (k.length > n) l = []; n = k.length; l.push(p); break; } }
+    return l.length === 1 ? { p: l[0], resto: t.slice(n).trim() } : { motivo: l.length ? `Há mais de uma pessoa com esse nick. Use o número: ${l[0].nome}` : 'Ninguém com esse nick está jogando agora.' };
+  }
   const C = {
     dizer(eu, texto, canal) {
       const mid = hub.mundoDe(eu); if (!mid) return nao('Você não está com os outros jogadores agora.');
@@ -330,6 +336,11 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
       const h = agora(), r = (ritmo.get(eu) || []).filter(q => h - q < CHAT.janela);
       if (r.length && h - r[r.length - 1] < CHAT.intervalo || r.length >= CHAT.porJanela) { ritmo.set(eu, r); return nao('Devagar: espere um instante.'); }
       r.push(h); ritmo.set(eu, r);
+      if (canal === 'convite') { const q = acharNick(eu, mid, t); if (!q.p || q.resto) return nao(q.motivo || 'Ninguém com esse nick está jogando agora.'); const v = G.convidar(eu, q.p.id); return v.ok ? { ok: true, convite: q.p.apelido } : v; }
+      if (canal === 'pessoal') {
+        const q = acharNick(eu, mid, t); if (!q.p) return nao(q.motivo); if (!q.resto) return nao('Escreva a mensagem depois do nick.');
+        const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: q.resto, quando: h, pessoal: true, para: q.p.id, paraNome: q.p.nome }; hub.avisar(q.p.id, { t: 'chat', fala: f }); return { ok: true, fala: f };   // fica só entre os dois: não entra nas últimas falas
+      }
       const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: t, quando: h }; if (canal === 'grupo') { f.grupo = true; return G.papo(eu, f) ? { ok: true, fala: f } : nao('Você não está em um grupo.'); }
       const l = falas.get(mid) || []; l.push(f); if (l.length > CHAT.guarda) l.splice(0, l.length - CHAT.guarda); falas.set(mid, l);
       for (const c of hub.noMundo(mid)) if (c !== eu && !bloqueio(eu, c)) hub.avisar(c, { t: 'chat', fala: f });

@@ -19,6 +19,8 @@ import { regiaoAberta } from '../../content/desafios.js';
 import { esquecerBordas } from './bordas.js';
 import { soltar } from './exploracao.js';
 import { arte, larg, alto, pinta } from './arte.js';
+import { umPresente } from './presente.js';
+import { O } from '../online.js';
 const T = 16, jog = () => J.jogador, pego = id => !!(jog().achados || {})[id], aberta = q => !!(jog().atalhos || {})[q.id];
 const mudou = () => { if (J.aoMudar) J.aoMudar(); };
 
@@ -71,9 +73,16 @@ export function lugarPerto(m, eu) {
   const q = m.porteiras.find(q => !aberta(q) && q.tiles.some(([x, y]) => Math.hypot(x * T + 8 - eu.x, y * T + 8 - eu.y) < 24)); if (q) return q.ref ||= { tipo: 'porteira', lugar: 'porteira', q };
   const s = m.sinos.find(s => perto(s, eu, 24)); if (s) return s.ref ||= { tipo: 'sino', lugar: 'sino', s };
   const dm = caido(m); if (dm && perto(dm, eu, 28)) return dm.ref ||= { tipo: 'desmaiado', lugar: 'desmaiado', d: dm };
-  const a = m.achados.find(p => !pego(p.id) && perto(p, eu, 20)); return a ? a.ref ||= { tipo: a.tipo, lugar: 'achado', a } : null;
+  const a = m.achados.find(p => !pego(p.id) && perto(p, eu, 20)); if (a) return a.ref ||= { tipo: a.tipo, lugar: 'achado', a };
+  if (J.sentado || J.monta) return null; const b = bancosDe(m).find(q => Math.hypot(q.x - eu.x, q.y - eu.y) < 18 && !ocupado(q)); return b || null;
 }
-export const rotuloDoLugar = p => !p.lugar ? null : p.lugar === 'passagem' ? `${p.t.verbo}: ${destino(p.t)}` : { porteira: 'Abrir', sino: 'Tocar', achado: 'Pegar', desmaiado: 'Socorrer' }[p.lugar];
+// ---------- sentar nos bancos (0.16.0) ----------
+// Cada banco tem dois lugares. Quem senta continua, para o jogo, em pé na frente do banco: só o desenho muda. Andar levanta.
+const ASSENTOS = new WeakMap(), ehBanco = e => e.tipo === 'banco' || e.tipo === 'banquinho';
+export function bancosDe(m) { let L = ASSENTOS.get(m); if (!L) ASSENTOS.set(m, L = (m.estruturas || []).filter(ehBanco).flatMap(e => (e.w > 1 ? [0.5, 1.5] : [0.5]).map(k => ({ tipo: 'banco', lugar: 'banco', x: (e.x + k) * T, y: (e.y + e.h) * T + 7, pe: (e.y + e.h) * T })))); return L; }
+export const assentoDe = (m, p) => bancosDe(m).find(q => Math.abs(q.x - p.x) < 6 && Math.abs(q.y - p.y) < 8) || null;
+const ocupado = q => [...O.outros.values()].some(o => o.sen && Math.abs(o.x - q.x) < 6 && Math.abs(o.y - q.y) < 8);
+export const rotuloDoLugar = p => !p.lugar ? null : p.lugar === 'passagem' ? `${p.t.verbo}: ${destino(p.t)}` : { porteira: 'Abrir', sino: 'Tocar', achado: 'Abrir', banco: 'Sentar', desmaiado: 'Socorrer' }[p.lugar];
 const destino = t => { const m = J.ilha, d = ([x, y]) => Math.hypot(x * T - J.eu.x, y * T - J.eu.y), q = d(t.pontas[0]) < d(t.pontas[1]) ? t.pontas[1] : t.pontas[0]; return regiaoEm(m, Math.floor(q[0]), Math.floor(q[1])).nome; };
 // a saída de um túnel ou de uma jangada: o ponto livre mais perto da ponta (de preferência na frente dela)
 export function saida(x, y) { for (let r = 0; r <= 56; r += 4) for (let k = 0; k < 16; k++) { const a = Math.PI / 2 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 8, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (livreAPe(X, Y, true)) return [X, Y]; } return [x, y]; }
@@ -84,6 +93,7 @@ export async function usarLugar(p) {
     J.troca = { t: 0, porta: null, ok: true, feita: false, aplicar: () => { J.chegar(...saida(r.x * T, r.y * T + 12)); J.carencia = 1.5; mudou(); } }; return;
   }
   if (p.lugar === 'porteira') { const r = await J.pedir('abrirAtalho', [p.q.id]); if (!r.ok) return painel(p.q.nome, [r.motivo]); tocar('porta'); abrirPorteiras(J.ilha); faixa('Atalho aberto', r.nome); J.perto = undefined; return mudou(); }
+  if (p.lugar === 'banco') { if (!livreAPe(p.x, p.y, true)) return; Object.assign(J.eu, { x: p.x, y: p.y, dir: 0, vira: 0, andando: false }); J.sentado = p; J.perto = undefined; return; }
   if (p.lugar === 'sino') {
     const k = SINOS.sinos.findIndex(s => s.id === p.s.id); p.s.bate = J.tempo; tocar('aviso', { tom: [1.5, 1, 1.25][k], vol: 0.8 }); soltar('ar', p.s.x * T, p.s.y * T - 14, 6); toques = [...toques, p.s.id].slice(-3); if (toques.length < 3) return;
     const r = await J.pedir('tocarSinos', [toques]); if (!r.ok) return faixa('Sinos', r.motivo); if (!r.certo) return; toques = []; tocar('conquista'); mudou(); return r.linhas.length ? painel('Os três sinos cantam juntos', r.linhas) : faixa('Os três sinos cantam juntos');
@@ -91,10 +101,13 @@ export async function usarLugar(p) {
   if (p.lugar === 'desmaiado') {
     const nome = ESPECIES[p.d.sp].formas[0].nome, r = await J.pedir('socorrer', []); if (!r.ok) return painel(nome, [r.motivo]); tocar('cura'); grito(p.d.sp, 0, { vol: 0.4 }); soltar('ar', p.d.x * T, p.d.y * T - 6, 18); J.perto = undefined; mudou(); return painel(`Você socorreu ${nome}`, r.linhas);
   }
-  const r = await J.pedir('pegarAchado', [p.a.id]); if (!r.ok) return painel('Achado', [r.motivo]); tocar('bau'); J.perto = undefined; mudou(); return faixa('Achado', r.linhas.join(' '));
+  const r = await J.pedir('pegarAchado', [p.a.id]); if (!r.ok) return painel('Achado', [r.motivo]); tocar('bau'); aberto = { x: p.a.x * T, y: p.a.y * T, t: J.tempo }; soltar('ar', p.a.x * T, p.a.y * T - 12, 12); J.perto = undefined; mudou(); return faixa('Presente', r.linhas.join(' '));
 }
 // ---------- desenho ----------
 const espalha = (s, k, x, y, c, ox, oy, sobe = 0) => pinta(c, s, Math.round(x + ox - larg(s) / 2), Math.round(y + oy - alto(s) - sobe));
+// 0.16.0: os presentes do mapa: cinco embrulhos, um pulinho de vez em quando e um brilho. Aberto, a tampa salta e a luz sai
+const CORES_DO_PRESENTE = ['presente_vermelho', 'presente_azul', 'presente_roxo', 'presente_verde', 'presente_saco']; let aberto = null;
+const corDoPresente = p => CORES_DO_PRESENTE[[...String(p.id)].reduce((a, q) => a * 31 + q.charCodeAt(0) >>> 0, 7) % CORES_DO_PRESENTE.length];
 export function entidadesDosLugares(m, tempo) {
   if (m.sala) return []; const out = [], cx = J.cam.x, cy = J.cam.y, vis = (x, y) => x > cx - 80 && x < cx + J.vw + 80 && y > cy - 60 && y < cy + J.vh + 90;
   for (const q of m.porteiras) { const x = q.x * T, y = q.y * T; if (!vis(x, y)) continue; const s = arte(q.cristal || 'porteira')[0], cerca = q.cristal ? s : arte('cerca')[0];
@@ -103,7 +116,8 @@ export function entidadesDosLugares(m, tempo) {
     if (!aberta(q)) for (let k = 0; k * 2 < q.larg; k++) { const X = (q.x - q.larg / 2 + 1 + k * 2) * T, meio = Math.abs(X - x) < T; out.push({ y: y + (meio ? 0 : -1), desenha: (c, ox, oy) => espalha(meio ? s : cerca, 0, X, y, c, ox, oy) }); } }
   for (const t of m.tuneis) for (const [a, b] of t.pontas) { const x = a * T, y = b * T; if (!vis(x, y)) continue; const s = arte(t.tipo === 'tunel' ? 'boca_tunel' : 'jangada')[0]; out.push({ y: y - 9, desenha: (c, ox, oy) => espalha(s, 0, x, y - 4, c, ox, oy, t.tipo === 'tunel' ? 0 : Math.round(Math.sin(tempo * 1.6) * 2) / 2) }); }
   { const d = caido(m); if (d && vis(d.x * T, d.y * T)) out.push({ y: d.y * T, desenha: (c, ox, oy) => desenhaCaido(c, d, Math.round(d.x * T + ox), Math.round(d.y * T + oy), tempo) }); }
-  for (const p of m.achados) { const x = p.x * T, y = p.y * T; if (pego(p.id) || !vis(x, y)) continue; const f = (tempo * 0.8 + p.x) % 1; out.push({ y, desenha: (c, ox, oy) => { const X = Math.round(x + ox), Y = Math.round(y + oy); c.fillStyle = 'rgba(24,14,48,.22)'; c.fillRect(X - 5, Y - 2, 10, 3); c.fillStyle = '#4a3222'; c.fillRect(X - 4, Y - 8, 8, 7); c.fillStyle = '#b98a54'; c.fillRect(X - 3, Y - 7, 6, 5); c.fillStyle = '#e8c48a'; c.fillRect(X - 3, Y - 7, 6, 1); c.fillStyle = '#d9463c'; c.fillRect(X - 1, Y - 9, 2, 7); c.globalAlpha = Math.sin(f * 3.14); c.fillStyle = '#fff'; c.fillRect(X + 3, Y - 13, 1, 5); c.fillRect(X + 1, Y - 11, 5, 1); c.globalAlpha = 1; } }); }   // um pacotinho que brilha
+  for (const p of m.achados) { const x = p.x * T, y = p.y * T; if (pego(p.id) || !vis(x, y)) continue; out.push({ y, desenha: (c, ox, oy) => umPresente(c, corDoPresente(p), Math.round(x + ox), Math.round(y + oy), tempo + p.x) }); }
+  if (aberto) { const f = tempo - aberto.t; if (f > 1.1 || f < 0) aberto = null; else { const { x, y } = aberto; out.push({ y: y + 0.1, desenha: (c, ox, oy) => { c.globalAlpha = Math.min(1, (1.1 - f) * 3); espalha(arte('presente_aberto')[0], 0, x, y, c, ox, oy, Math.round(Math.sin(Math.min(1, f * 4) * Math.PI) * 4)); c.globalAlpha = 1; } }); } }
   for (const s of m.sinos) if (s.bate != null && tempo - s.bate < 1) { const f = tempo - s.bate; out.push({ y: 1e8, desenha: (c, ox, oy) => { c.strokeStyle = `rgba(255,236,160,${(0.8 * (1 - f)).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(s.x * T + ox, s.y * T + oy - 16, 6 + f * 16, 0, 7); c.stroke(); } }); }
   // esteiras: setas que correm no sentido do empurrão
   for (const [X, Y, a, b, d] of m.esteiras) if (vis(X * T + a * 8, Y * T)) out.push({ y: -1e8, desenha: (c, ox, oy) => { c.fillStyle = '#30353e'; c.fillRect(X * T + ox, Y * T + oy, a * T, 2); c.fillRect(X * T + ox, (Y + b) * T + oy - 3, a * T, 3); for (let k = 0; k < a; k++) { const u = (((k + (tempo * 2.9 * d) % 1) % a) + a) % a, x = Math.round(X * T + u * T + ox), y = Y * T + oy + b * 8; c.fillStyle = '#d8b23c'; for (let n = 0; n < 5; n++) { c.fillRect(x + (d > 0 ? n : -n) + 4, y - 5 + n, 2, 1); c.fillRect(x + (d > 0 ? n : -n) + 4, y + 4 - n, 2, 1); } } } });

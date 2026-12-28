@@ -26,8 +26,13 @@ export class Aparicoes {
   }
   bicho(P, rar, shiny) {
     const t = porRaridade(P.regiao, rar, periodoDoJogo(this.agora())), soma = t.reduce((a, e) => a + e[1], 0); let y = this.rng() * soma, sp = t[0][0]; for (const [s, p] of t) if ((y -= p) <= 0) { sp = s; break; }
-    const [a, b] = REGIAO[P.regiao].niveis, lv = Math.max(a, Math.min(b, P.lv + (P.lv > a && this.rng() < 0.3 ? (this.rng() < 0.5 ? -1 : 1) : 0)));
+    const lv = this.nivel(P, sp);
     return { id: `a${P.n}_${(++this.seq).toString(36)}`, regiao: P.regiao, sp, lv, est: ESTAGIO_SELVAGEM(lv), shiny, jeito: JEITO_DE[sp] || 'normal', x: P.x, y: P.y };
+  }
+  // 0.16.0: níveis misturados. A maior parte sorteia em toda a faixa da região; o resto cresce com a distância da cidade.
+  nivel(P, sp) {
+    const { niveis: [a, b], inicial } = REGIAO[P.regiao], M = A.mistura, comeco = inicial && P.lv <= 2, persegue = JEITO_DE[sp] === 'persegue', teto = Math.min(b, comeco ? (persegue ? 2 : P.lv + M.comeco) : persegue ? P.lv + M.perseguidor : b);
+    return Math.max(a, Math.min(teto, this.rng() < M.livre ? a + Math.floor(this.rng() * (teto - a + 1)) : P.lv + Math.floor(this.rng() * 3) - 1));
   }
   passo(regiao) {
     if (!ENCONTROS[regiao]) return []; const t = this.agora(), p = periodoDoJogo(t), L = this.regioes[regiao] ||= pontosDaRegiao(this.m, regiao).map(P => ({ P, bicho: null, volta: 0, por: null, ate: 0 }));

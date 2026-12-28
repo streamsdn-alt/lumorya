@@ -21,7 +21,7 @@ import { LUZ, comecarLuz, brilhar, criaturaAcesa } from './mundo/brilho.js';
 import { luzesNaAgua, cintilar } from './mundo/agua.js';
 import { luzesDosPrismas } from './mundo/pontos.js';
 import { atender, usarMovel } from './casas.js';
-import { folhaPessoa, folhaMontada, desenharPessoa, direcaoDoPasso, quadroAndando, quadroParado, TREINADOR_PADRAO, visualTreinador } from './sprites/pessoas.js';
+import { PW, PH, folhaSentada, folhaPessoa, folhaMontada, desenharPessoa, direcaoDoPasso, quadroAndando, quadroParado, TREINADOR_PADRAO, visualTreinador } from './sprites/pessoas.js';
 import { criarMoradores, atualizarMoradores, entidadesDosMoradores } from './mundo/moradores.js';
 import { conversar } from './conversa.js';
 import { iniciarEntrada, lerEntrada, entrada } from './entrada.js';
@@ -39,7 +39,7 @@ import { J_NATAL, natalAgora, entidadesDeNatal, luzesDeNatal, neveDeNatal } from
 import { diaReal, novoJogador, horaDoJogo, escuridao } from '../engine/jogador.js';
 import { entidadesDosPontos, pontoPerto, rotuloDoPonto, usarPonto } from './mundo/pontos.js';
 import { luzesDaExploracao } from './mundo/exploracao.js';
-import { passoLugares } from './mundo/lugares.js';
+import { passoLugares, assentoDe } from './mundo/lugares.js';
 import { passoGaleria, entidadesDaGaleria } from './mundo/galeria.js';
 import { TAMANHO as GAL, CORREDORES } from '../content/galeria.js';
 import { aplicarObstaculos, livreMontado, soltarMonta, noChaoPerto, passoCaminhos, passoBotoes, montar, desenharMontado } from './mundo/caminhos.js';
@@ -237,7 +237,7 @@ function atualizarMundo(dt) {
     }
   }
   if (eu.andando && !(mx || my)) eu.parou = J.tempo;
-  eu.andando = !!(mx || my);
+  eu.andando = !!(mx || my); if (J.sentado && (eu.andando || J.monta || dentro(J.mundo) || Math.hypot(eu.x - J.sentado.x, eu.y - J.sentado.y) > 2)) J.sentado = null;
   if (eu.andando) {
     const nx = eu.x + mx * v, ny = eu.y + my * v, x0 = eu.x, y0 = eu.y;
     if (livre(nx, eu.y)) eu.x = nx;
@@ -305,6 +305,7 @@ function seguidor(ents, andantes, bicho, s, dono) {
 // a diagonal vale enquanto ninguém mudou a direção por fora (conversa, porta, chegada)
 ACENDE.fn = criaturaAcesa;
 const viradoPara = q => q.vira != null && q.virou === q.dir ? q.vira : q.dir;
+const noBanco = (c, visual, b, ox, oy, t) => { const x = Math.round(b.x + ox), y = Math.round(b.pe + oy), q = quadroParado(t, 0, true); c.drawImage(folhaSentada(visualTreinador(visual)), q * PW, 0, PW, PH, x - PW / 4, y - PH / 2 + 2, PW / 2, PH / 2); };   // 0.16.0: sentado
 function desenhar(camFixa) {
   const eu = J.eu, vw = J.vw, VH = J.vh, m = J.mundo, W = m.w * T, H = m.h * T, tr = J.troca;
   // em pé, o lumeiro fica um pouco acima do meio: os controles cobrem a parte de baixo. Sala menor que a tela fica parada, centrada na parte livre.
@@ -319,12 +320,12 @@ function desenhar(camFixa) {
   if (m.galeria) ents.push(...entidadesDaGaleria(J.tempo));
   const andantes = J.monta || J.viagem ? [] : [{ x: eu.x, y: eu.y, pinta: (c, x, y) => desenharPessoa(c, folha, x, y, viradoPara(eu), passo) }], lider = J.viagem ? null : liderAtual();   // quem deixa rastro e aparece refletido na água
   const alto = M => !M ? 33 : M.modo === 'voar' ? 62 : 40;   // onde ficam o nome e o balão de quem está montado
-  if (J.viagem) ents.push(...entidadeDoBarco(J.tempo)); else ents.push({ y: eu.y + (J.monta && J.monta.modo === 'voar' ? 600 : 0), desenha: (c, ox, oy) => { if (J.monta) desenharMontado(c, folhaMontada(visualTreinador(eu.visual)), eu.x + ox, eu.y + oy, viradoPara(eu), J.monta, J.tempo, eu.visual.manto); else desenharPessoa(c, folha, eu.x + ox, eu.y + oy, viradoPara(eu), passo); eu.tela = { x: eu.x + ox, y: eu.y + oy - alto(J.monta), t: J.tempo }; } });   // tela: onde fica o balão do chat
+  if (J.viagem) ents.push(...entidadeDoBarco(J.tempo)); else ents.push({ y: eu.y + (J.monta && J.monta.modo === 'voar' ? 600 : 0), desenha: (c, ox, oy) => { if (J.monta) desenharMontado(c, folhaMontada(visualTreinador(eu.visual)), eu.x + ox, eu.y + oy, viradoPara(eu), J.monta, J.tempo, eu.visual.manto); else if (J.sentado) noBanco(c, eu.visual, J.sentado, ox, oy, J.tempo); else desenharPessoa(c, folha, eu.x + ox, eu.y + oy, viradoPara(eu), passo); eu.tela = { x: eu.x + ox, y: eu.y + oy - alto(J.monta), t: J.tempo }; } });   // tela: onde fica o balão do chat
   if (lider) seguidor(ents, andantes, lider, J.seg, eu);
   for (const o of O.outros.values()) if (J.tempo - o.visto < 12 && mesmoLugar(o)) ents.push({ y: o.y + (o.monta && o.monta.modo === 'voar' ? 600 : 0), desenha: (c, ox, oy) => {   // outros jogadores do mundo
     const d = Math.hypot(o.x - (o.px ?? o.x), o.y - (o.py ?? o.y)); o.dist = (o.dist || 0) + d; if (d > 0.02) { o.vira = direcaoDoPasso(o.x - (o.px ?? o.x), o.y - (o.py ?? o.y), o.dir); o.virou = o.dir; } o.px = o.x; o.py = o.y;   // também anda pelo que se deslocou
     o.quadro = d > 0.02 ? quadroAndando(o.dist) : quadroParado(J.tempo, o.x);
-    if (o.monta) desenharMontado(c, folhaMontada(visualTreinador(o.aparencia)), o.x + ox, o.y + oy, viradoPara(o), o.monta, J.tempo, o.aparencia && o.aparencia.manto); else desenharPessoa(c, folhaPessoa(visualTreinador(o.aparencia)), o.x + ox, o.y + oy, viradoPara(o), o.quadro);
+    if (o.monta) desenharMontado(c, folhaMontada(visualTreinador(o.aparencia)), o.x + ox, o.y + oy, viradoPara(o), o.monta, J.tempo, o.aparencia && o.aparencia.manto); else if (o.sen && assentoDe(m, o)) noBanco(c, o.aparencia, assentoDe(m, o), ox, oy, J.tempo + o.x); else desenharPessoa(c, folhaPessoa(visualTreinador(o.aparencia)), o.x + ox, o.y + oy, viradoPara(o), o.quadro);
     o.tela = { x: o.x + ox, y: o.y + oy - alto(o.monta), t: J.tempo };   // o nome vai numa etiqueta por cima do canvas (letra nítida em qualquer tela): ver etiquetas()
   } });
   for (const o of O.outros.values()) if (J.tempo - o.visto < 12 && mesmoLugar(o)) {
@@ -429,11 +430,22 @@ function nomesDasCriaturas(cx, mapa, sx, sy) {
   }
   for (; n < livres.length; n++) if (!livres[n].hidden) livres[n].hidden = true;
 }
+// 0.16.0: o nome de cada morador e de quem tem missão ou loja, em cima da cabeça
+const daGente = [];
+function nomesDaGente(cx, mapa, sx, sy) {
+  let n = 0; const ox = -Math.round(J.cam.x), oy = -Math.round(J.cam.y);
+  if (mapa) for (const q of [...gente(J.mundo).map(p => [p.nome, p.x * T, p.y * T]), ...naRua().filter(p => !p.fora).map(p => [p.nome || (p.def && p.def.nome), p.px, p.py])]) {
+    const [nome, wx, wy] = q, x = wx + ox, y = wy + oy - 33; if (!nome || x < -10 || x > J.vw + 10 || y < 0 || y > J.vh + 10) continue;
+    let e = daGente[n]; if (!e) { e = document.createElement('span'); e.className = 'gente'; cx.prepend(e); daGente.push(e); } n++;
+    if (e.textContent !== nome) e.textContent = nome; e.hidden = false; e.style.transform = `translate(${Math.round(x * sx)}px,${Math.round(y * sy)}px) translate(-50%,-100%)`;
+  }
+  for (; n < daGente.length; n++) if (!daGente[n].hidden) daGente[n].hidden = true;
+}
 function etiquetas() {
   const cx = $('#nomes'), mapa = !O.portao && (J.modo === 'mundo' || J.modo === 'conversa'), sx = innerWidth / J.vw, sy = innerHeight / J.vh;
   for (const [id, s] of rotulos) if (!O.outros.has(id)) { s.remove(); rotulos.delete(id); }
   baloes(cx, mapa, sx, sy);
-  nomesDasCriaturas(cx, mapa, sx, sy);
+  nomesDasCriaturas(cx, mapa, sx, sy); nomesDaGente(cx, mapa, sx, sy);
   if (!mapa && !rotulos.size) return;
   for (const [id, o] of O.outros) {
     let s = rotulos.get(id); const ver = mapa && o.tela && o.tela.t === J.tempo && o.tela.x > -20 && o.tela.x < J.vw + 20 && o.tela.y > 0 && o.tela.y < J.vh + 10;

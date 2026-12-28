@@ -115,7 +115,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
       const eu = c.conta.id;
       if (m.t === 'pos') {   // presença no mundo: só repassa para quem está no mesmo mundo; a posição não vale para regras
         const reg = mapaDaRegiao(m.reg) === c.ses.j.mapa && regiaoAberta(c.ses.j, m.reg) ? m.reg : mapaDaRegiao(c.pos.reg) === c.ses.j.mapa ? c.pos.reg : cidadeDe(c.ses.j.mapa);   // só vale região da ilha onde a conta está (1.16)
-        c.pos = { x: Math.max(0, Math.min(LIMITE, Number(m.x) || 0)), y: Math.max(0, Math.min(LIMITE, Number(m.y) || 0)), dir: [0, 1, 2, 3].includes(m.dir) ? m.dir : 0, and: !!m.and, reg, ...(c.ses.j.sala === 'rua' && Number.isInteger(m.lote) ? { lote: m.lote } : {}) };   // lote (1.22): o terreno da rua em que a pessoa está
+        c.pos = { x: Math.max(0, Math.min(LIMITE, Number(m.x) || 0)), y: Math.max(0, Math.min(LIMITE, Number(m.y) || 0)), dir: [0, 1, 2, 3].includes(m.dir) ? m.dir : 0, and: !!m.and, ...(m.sen === true && !m.and ? { sen: true } : {}), reg, ...(c.ses.j.sala === 'rua' && Number.isInteger(m.lote) ? { lote: m.lote } : {}) };   // lote (1.22): o terreno da rua em que a pessoa está
         c.ses.andar(c.pos.x, c.pos.y);
         if ((m.sala || null) === social.V.sala(eu) && !String(m.sala || '').startsWith('casa:') || m.sala === 'casa:' + eu && c.ses.j.sala === 'casa') if (mapaDaRegiao(m.reg) === c.ses.j.mapa) c.ses.guardarLugar(c.pos.x, c.pos.y, c.pos.dir, c.pos.lote);   // 0.8.4: quem sai volta aqui. Na casa dos outros não guarda: volta para onde estava antes da visita
         if (c.mundo) espalhar(c);

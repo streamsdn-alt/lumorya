@@ -1,9 +1,10 @@
 // O desenho da Cidade do Farol. Cada faixa: [chão, x, y, largura, altura]; com 'o' no fim é uma elipse dentro desse retângulo.
 // enfeites: [desenho, x, y, largura da base, altura da base] (padrão 1×1) bloqueiam; `plantas` são objetos do mapa (árvores, flores).
-const espelha = L => L.flatMap(([n, x, y, w = 1, h = 1]) => [[n, x, y, w, h], [n, 320 - x - w, y, w, h]]);   // o mesmo do outro lado da avenida
+const virada = n => (n.startsWith('poste') ? n + '_e' : n);   // 0.16.0: do outro lado da rua o poste é espelhado, para a lanterna ficar sempre virada para a rua
+const espelha = L => L.flatMap(([n, x, y, w = 1, h = 1]) => [[n, x, y, w, h], [virada(n), 320 - x - w, y, w, h]]);   // o mesmo do outro lado da avenida
 const flores = [[150, 136], [152, 138], [143, 138], [141, 141], [139, 145], [137, 156], [139, 158], [141, 166], [145, 169], [150, 171], [153, 168], [155, 171], [133, 146], [131, 154], [134, 160], [137, 165], [152, 141], [142, 134], [154, 130], [139, 136]];
 // Vitral: as avenidas seguem as pontes, a praça é um octógono ('x' no fim da faixa) e a luz vaza por rachaduras finas nos jardins.
-const gira = L => L.flatMap(([n, x, y, w = 1, h = 1]) => [[n, x, y, w, h], [n, 224 - x - w, y, w, h]]);
+const gira = L => L.flatMap(([n, x, y, w = 1, h = 1]) => [[n, x, y, w, h], [virada(n), 224 - x - w, y, w, h]]);
 const canteiros = [[88, 180], [91, 178], [98, 176], [101, 180], [104, 183], [86, 190], [89, 193], [101, 192], [86, 202], [90, 205], [102, 204], [101, 212], [97, 215], [104, 217], [90, 212], [100, 220], [106, 178], [95, 173], [105, 211], [84, 206]];
 export const CIDADES = {
   ilha2: {
@@ -16,8 +17,8 @@ export const CIDADES = {
       ['luz', 100, 183, 5, 1], ['luz', 104, 184, 3, 1], ['luz', 118, 215, 4, 1], ['luz', 121, 214, 3, 1], ['luz', 87, 203, 1, 4], ['luz', 88, 206, 1, 3], ['luz', 136, 187, 1, 4], ['luz', 135, 190, 1, 3], ['luz', 119, 177, 4, 1], ['luz', 100, 218, 3, 1],
     ],
     enfeites: [
-      ...gira([['poste_violeta', 108, 174], ['poste_violeta', 108, 181], ['poste_violeta', 108, 215], ['poste_violeta', 108, 221], ['poste_violeta', 84, 192], ['poste_violeta', 91, 192], ['poste_violeta', 100, 193], ['poste_violeta', 84, 200], ['poste_violeta', 91, 200], ['poste_violeta', 101, 207],
-        ['banco_vitral', 103, 191, 2], ['banco_vitral', 103, 207, 2], ['vaso_vitral', 106, 189], ['vaso_vitral', 106, 209], ['parede_vitral', 87, 184, 3], ['parede_vitral', 100, 173, 3], ['parede_vitral', 87, 215, 3], ['coluna_quebrada', 94, 180], ['coluna_quebrada', 104, 177], ['coluna_quebrada', 85, 187], ['coluna_quebrada', 104, 220], ['coluna_quebrada', 85, 210], ['estatua', 107, 170, 2], ['moita_vitral', 99, 181], ['moita_vitral', 90, 187], ['moita_vitral', 91, 208], ['moita_vitral', 106, 183], ['moita_vitral', 99, 214], ['vaso_vitral', 92, 189], ['vaso_vitral', 100, 210]]),
+      ...gira([['poste_violeta', 108, 174], ['poste_violeta', 108, 184], ['poste_violeta', 108, 215], ['poste_violeta', 84, 192], ['poste_violeta', 93, 192], ['poste_violeta', 101, 191], ['poste_violeta', 84, 200], ['poste_violeta', 93, 200], ['poste_violeta', 101, 207],
+        ['banco', 103, 191, 2], ['banco', 103, 207, 2], ['vaso_vitral', 106, 189], ['vaso_vitral', 106, 209], ['parede_vitral', 87, 184, 3], ['parede_vitral', 100, 173, 3], ['parede_vitral', 87, 215, 3], ['coluna_quebrada', 94, 180], ['coluna_quebrada', 104, 177], ['coluna_quebrada', 85, 187], ['coluna_quebrada', 104, 220], ['coluna_quebrada', 85, 210], ['estatua', 107, 170, 2], ['moita_vitral', 99, 181], ['moita_vitral', 90, 187], ['moita_vitral', 91, 208], ['moita_vitral', 106, 183], ['moita_vitral', 99, 214], ['vaso_vitral', 92, 189], ['vaso_vitral', 100, 210]]),
       ['fonte_vitral', 98, 196, 3, 2], ['fonte_vitral', 123, 200, 3, 2], ['barraca_vitral', 131, 188, 4, 2], ['barraca_vitral', 88, 209, 4, 2], ['escadinha', 101, 185, 2], ['escadinha', 120, 217, 2],
       ['cristal_ambar', 80, 192], ['cristal_ambar', 80, 200], ['cristal_violeta', 143, 192], ['cristal_violeta', 143, 200], ['cristal_boreal', 107, 172], ['cristal_boreal', 116, 172], ['cristal_ouro', 107, 223], ['cristal_ouro', 116, 223],
     ],
@@ -33,8 +34,8 @@ export const CIDADES = {
       ['rua', 146, 162, 2, 3], ['rua', 172, 162, 2, 3], ['rua', 147, 132, 2, 4], ['rua', 171, 132, 2, 4],
     ],
     enfeites: [
-      ...espelha([['poste', 156, 127], ['poste', 156, 133], ['poste', 156, 168], ['poste', 156, 174], ['poste', 134, 146], ['poste', 142, 146], ['poste', 134, 153], ['poste', 142, 153], ['banco', 151, 143, 2], ['banco', 151, 158, 2], ['vaso_bola', 154, 141], ['vaso_flor', 153, 161], ['jardineira', 153, 128, 2], ['vaso_flor', 130, 146], ['vaso_flor', 130, 153]]),
-      ['banca', 137, 153, 3], ['poco', 180, 154, 2], ['carrinho', 137, 146, 2], ['mesinha', 180, 146, 2], ['caixas', 143, 143], ['barril', 143, 144], ['barril', 176, 144], ['mural', 154, 155, 2],
+      ...espelha([['poste', 156, 127], ['poste', 156, 138], ['poste', 156, 163], ['poste', 156, 174], ['poste', 134, 146], ['poste', 143, 146], ['poste', 134, 153], ['poste', 143, 153], ['banco', 151, 143, 2], ['banco', 151, 158, 2], ['vaso_bola', 154, 141], ['vaso_flor', 153, 161], ['jardineira', 153, 128, 2], ['vaso_flor', 130, 146], ['vaso_flor', 130, 153]]),
+      ['banca', 137, 153, 3], ['poco', 180, 154, 2], ['carrinho', 137, 146, 2], ['mesinha', 180, 146, 2], ['caixas', 143, 143], ['mural', 154, 155, 2],
     ],
     plantas: [...[[139, 131], [135, 137], [131, 142], [130, 158], [134, 164], [139, 169], [149, 175], [153, 126], [152, 133], [143, 165], [147, 139]].flatMap(([x, y]) => [['arvore', x, y], ['arvore', 319 - x, y]]), ...flores.flatMap(([x, y]) => [['flor', x, y], ['flor', 319 - x, y]])],
   },

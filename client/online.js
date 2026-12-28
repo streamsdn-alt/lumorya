@@ -111,7 +111,7 @@ function aviso(m) {
   else if (m.t === 'manutencao') avisarManutencao(m.seg);
   else if (m.t === 'amigo.entrou') { if (O.jogando && J.modo !== 'batalha') { avisar(`${m.nome.split('#')[0]} entrou no jogo`, 'pessoas', '#22b8a6'); tocar('aviso', { vol: 0.6 }); } }
   else if (m.t === 'estado') { J.ses.jogador = m.estado.jogador; J.sincronizar(); if (J.aoMudar) J.aoMudar(); }
-  else if (m.t === 'pos') { const rua = m.sala === 'rua', px = rua ? daOutraRua(m.lote, m.x) : m.x, x = px ?? m.x, o = O.outros.get(m.id) || { x, y: m.y }; if (rua && o.lote !== m.lote) { o.x = o.px = x; o.y = o.py = m.y; } O.outros.set(m.id, { ...o, lote: rua ? m.lote : null, longe: px == null, id: m.id, tx: x, ty: m.y, dir: m.dir, and: m.and, nome: m.nome || o.nome || '', aparencia: m.aparencia || o.aparencia, lider: m.lider !== undefined ? m.lider : o.lider || null, monta: m.monta !== undefined ? m.monta : o.monta || null, reg: m.reg, sala: m.sala !== undefined ? m.sala : o.sala || null, mapa: m.mapa || o.mapa || 'ilha1', visto: J.tempo }); }
+  else if (m.t === 'pos') { const rua = m.sala === 'rua', px = rua ? daOutraRua(m.lote, m.x) : m.x, x = px ?? m.x, o = O.outros.get(m.id) || { x, y: m.y }; if (rua && o.lote !== m.lote) { o.x = o.px = x; o.y = o.py = m.y; } O.outros.set(m.id, { ...o, lote: rua ? m.lote : null, longe: px == null, id: m.id, tx: x, ty: m.y, dir: m.dir, and: m.and, sen: m.sen === true, nome: m.nome || o.nome || '', aparencia: m.aparencia || o.aparencia, lider: m.lider !== undefined ? m.lider : o.lider || null, monta: m.monta !== undefined ? m.monta : o.monta || null, reg: m.reg, sala: m.sala !== undefined ? m.sala : o.sala || null, mapa: m.mapa || o.mapa || 'ilha1', visto: J.tempo }); }
   else if (m.t === 'saiu') { O.outros.delete(m.id); if (O.mundo) O.mundo.presentes = O.mundo.presentes.filter(id => id !== m.id); redesenhar(); }
   else if (m.t === 'vivo') J.vivoJa = true;   // algo mudou no mundo (um boss caiu): pergunta de novo
   else if (m.t === 'mundo') { if (!O.mundo || O.mundo.id !== (m.mundo && m.mundo.id)) J.vivoJa = true; O.mundo = m.mundo; for (const id of [...O.outros.keys()]) if (!m.mundo.presentes.includes(id)) O.outros.delete(id); redesenhar(); }
@@ -164,7 +164,7 @@ export function passoOnline(dt) {
   atenderFila();
   for (const o of O.outros.values()) { o.x += (o.tx - o.x) * Math.min(1, dt * 10); o.y += (o.ty - o.y) * Math.min(1, dt * 10); }
   if (!O.ws || !O.mundo || O.ws.readyState !== 1 || J.tempo - ultimoEnvio < 0.16) return; ultimoEnvio = J.tempo;
-  const p = { x: Math.round(J.eu.x), y: Math.round(J.eu.y), dir: J.eu.dir, and: J.eu.andando, reg: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: salaAtual(), ...(naRuaDasCasas() ? posicaoNaRua(J.eu.x) : {}) }, k = JSON.stringify(p);
+  const p = { x: Math.round(J.eu.x), y: Math.round(J.eu.y), dir: J.eu.dir, and: J.eu.andando, ...(J.sentado ? { sen: true } : {}), reg: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: salaAtual(), ...(naRuaDasCasas() ? posicaoNaRua(J.eu.x) : {}) }, k = JSON.stringify(p);
   if (k !== O.ultimaPos || J.tempo - (O.ultimaPosT || 0) > 2) { O.ultimaPos = k; O.ultimaPosT = J.tempo; O.ws.send(JSON.stringify({ t: 'pos', ...p })); }
 }
 

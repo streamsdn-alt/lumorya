@@ -36,15 +36,18 @@ FOLHAS = {
   'marcos1': (2, [('moinho', 190), None, ('barco_abrigo', 150), ('chamine', 200)]),
   'arvore-oca': (1, [('arvore_oca', 236)]),
   'marcos2': (2, [('arco_ambar', 184), ('observatorio', 172), ('relogio_sol', 124), ('torre_afundada', 216)]),
+  'presentes.jpg': (3, [('presente_vermelho', 34), ('presente_azul', 34), ('presente_roxo', 36), ('presente_verde', 36), ('presente_aberto', 46), ('presente_saco', 38), ('conchas', 26), ('perola', 30), ('estrela_concha', 26)]),
+  'miudos.jpg': (3, [('flor_rosa', 27), ('flor_azul', 27), ('capim', 24), ('gelinhos', 28), ('seixos', 20), ('pedrinhas', 26), ('tufo_seco', 30), ('blocos', 46), ('vitoria', 24)]),
   'torre': (2, [('bacia_torre', 56), ('vigia_pedra', 104), None, None]),
 }
-ILHA2 = {'canion', 'pico', 'ruinas', 'ilhotas', 'vitral', 'vitral-pecas', 'cristal', 'barco'}   # nestas o roxo e o rosa fazem parte do desenho: so o magenta puro e fundo
+ILHA2 = {'canion', 'pico', 'ruinas', 'ilhotas', 'vitral', 'vitral-pecas', 'cristal', 'barco', 'presentes.jpg', 'miudos.jpg'}   # nestas o roxo e o rosa fazem parte do desenho: so o magenta puro e fundo
 HALO = {'poste_violeta', 'estatua', 'coluna_branca', 'cristal_pedestal', 'flor_altar'}
 VIDRO = {'i_pocao', 'i_pocao_grande', 'i_elixir', 'i_tonico', 'i_reanimador'}
 def peca(a, m, nome, alto):
     lab, q = ndimage.label(m, np.ones((3, 3))); tam = ndimage.sum(m, lab, range(1, q + 1)); m = np.isin(lab, [i + 1 for i, t in enumerate(tam) if t > 60])
     if nome == 'poste_lago': r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = m & ~((r > g + 28) & (b > r + 20) & (r > 90))   # o halo da lanterna sobre o fundo rosa
     if nome in HALO: r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = m & ~(((np.minimum(r, b) - g > 45) & (r > 150)) | ((r > 200) & (b > g - 25) & (r > g + 60)))
+    if nome in ('presente_aberto', 'presente_saco'): r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = m & ~((r > 190) & (b > g + 25) & (b > 70))   # a luz amarela em cima do fundo rosa
     if nome == 'cristal_vitral': m = ndimage.binary_fill_holes(m)
     if nome in VIDRO: cheio = ndimage.binary_fill_holes(m); a = a.copy(); a[cheio & ~m] = [214, 232, 244]; m = cheio
     if nome == 'i_lumbra10': m = m | (ndimage.binary_fill_holes(m) & False)

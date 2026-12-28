@@ -487,6 +487,7 @@ kbd{font:inherit}
 /* ---------- nomes dos outros jogadores (1.12): etiquetas nítidas por cima do mapa ---------- */
 #nomes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #nomes span{position:absolute;left:0;top:0;font-size:11px;font-weight:700;line-height:1;color:#fff;background:rgba(27,20,48,.74);padding:3px 7px;border-radius:7px;white-space:nowrap;will-change:transform}
+#nomes .gente{font-size:10px;padding:2px 5px;background:rgba(27,20,48,.62);color:#ffe3a1}#nomes .gente[hidden]{display:none}#app.pc #nomes .gente{font-size:calc(10px*var(--h))}
 #nomes .bicho{display:flex;gap:4px;font-size:10px;padding:2px 5px;background:rgba(27,20,48,.58)}#nomes .bicho[hidden]{display:none}#nomes .bicho i{font-style:normal;color:#ffe07a}#nomes .bicho.forte i{color:#ff8d7a}
 #app.pc #nomes span{font-size:calc(11px*var(--h))}#app.pc #nomes .bicho{font-size:calc(10px*var(--h))}
 
@@ -915,3 +916,6 @@ p.pers{margin:0;font-size:13px;line-height:1.35}
 .gLinha{display:flex;align-items:center;gap:8px}.gLinha .bon{width:27px;height:36px;image-rendering:pixelated}.gLinha i{margin-left:auto;font-style:normal;font-size:12px;color:#ffd86a}
 #app #chat .g{display:grid;place-items:center;position:relative;width:auto;height:auto;min-width:0;min-height:0;padding:3px;background:var(--fundo2);border:2px solid var(--borda);border-radius:9px;box-shadow:none}#app #chat .g.sem{opacity:.55}
 #app #chat #chGestos{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}#app #chat .g>:first-child{width:100%;max-width:38px;height:auto;aspect-ratio:1;object-fit:contain}#app #chat .g .ico:not(:first-child){position:absolute;right:-2px;bottom:-2px;width:14px;height:14px}
+/* 0.16.0: atalhos do chat e mensagem só para uma pessoa */
+#chLista b{cursor:pointer}#chLista p.pe b{color:#ff9ecf}
+#app #chat #chDicas{display:grid;grid-template-columns:1fr 1fr;gap:4px}#app #chat #chDicas[hidden]{display:none}#app #chat #chDicas button{display:flex;flex-direction:column;align-items:flex-start;width:auto;height:auto;min-width:0;min-height:36px;padding:4px 8px;font-size:12px;text-align:left;background:var(--fundo2);border:2px solid var(--borda);border-radius:9px;box-shadow:none;color:var(--claro,#fff)}#app #chat #chDicas span{font-size:11px;opacity:.75}

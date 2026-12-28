@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.15.0';
+export const VERSAO_JOGO = '0.16.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.16.0', data: '2026-12-27', itens: ['Presentes do mapa com desenho novo: cinco embrulhos, e a tampa salta quando você abre', 'Flores, conchas, pedrinhas, capim e cristais de gelo redesenhados', 'Níveis misturados: em cada região há criaturas fracas e fortes por toda parte', 'Atalhos no chat: /:nick fala só com a pessoa, /todos com todo mundo, /grupo com o grupo, e //grupo nick convida', 'Sente nos bancos da praça, sozinho ou ao lado de um amigo', 'O nome dos moradores aparece em cima deles', 'Postes no lugar certo, com a lanterna sempre virada para a rua'] },
   { versao: '0.15.0', data: '2026-12-27', itens: ['À noite, cristais, brasas, cogumelos e flores ficam acesos, com um halo suave da cor de cada um', 'Cada região agora tem flores que acendem', 'A luz de quem está na margem desce ondulando na água', 'O lago cintila no entardecer e à noite'] },
   { versao: '0.14.0', data: '2026-12-27', itens: ['Agora são só dois períodos: dia, das 6h às 18h, e noite, das 18h às 6h, com 6 minutos cada', 'Cada período tem as suas criaturas; as da raridade Fulgor andam a qualquer hora', 'Toque no relógio para ver quem está solto agora e quem só aparece no outro período', 'A Coleção mostra quando cada criatura aparece'] },
   { versao: '0.13.0', data: '2026-12-27', itens: ['Noite clara: um luar azulado no lugar da tela escura, no mapa e na batalha', 'De noite os menus ficam roxos, com borda prateada', 'Dias mais curtos: manhã, tarde e noite têm 6 minutos cada', 'Ícone novo para o Time'] },

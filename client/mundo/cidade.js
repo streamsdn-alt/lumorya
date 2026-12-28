@@ -1,12 +1,14 @@
 // As casas e os enfeites das cidades na tela (1.25). Desenho em cenario-dados.js; aqui ficam as medidas de cada casa e o que se mexe.
 // eixo: a coluna do desenho que fica no meio da base · porta e janelas: [x, y, largura, altura] · telhado: { a, b: de onde a onde vai; B: beira; cx, K, g: a empena } para a neve e as luzes de Natal
 import { cercadoFechado } from './cercado.js';
-import { arte, dados, telaDe } from './arte.js';
+import { arte, dados, telaDe, larg, alto } from './arte.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO } from '../../content/rua.js';
 
 const grande = (nome, eixo, o = {}) => ({ q: arte(nome, { grande: true }), eixo, sombra: true, ...o });
 const teto = (a, b, B, cx, K, g) => ({ a, b, B, cx, K, g });
 const solto = (nome, o = {}) => ({ q: arte(nome), ...o });
+// 0.16.0: o mesmo poste, olhando para o outro lado
+const virado = d => { const L = larg(d.q[0]); return { ...d, eixo: L - d.eixo, janelas: d.janelas.map(([x, y, w, h]) => [L - x - w, y, w, h]), q: d.q.map(s => { const v = Object.assign(document.createElement('canvas'), { width: s.width, height: s.height }), c = v.getContext('2d'); c.scale(-1, 1); c.drawImage(s, -s.width, 0); v.lw = larg(s); v.lh = alto(s); return v; }) }; };
 
 // ---------- o portal das casas ----------
 // um redemoinho de luz dentro do arco, com uma casinha que flutua: quem vê entende para onde ele leva
@@ -63,9 +65,9 @@ export function criarCidade() {
     cristal_vitral: solto('cristal_vitral', { eixo: 35.5, sombra: true, porta: [28, 65, 15, 20], janelas: [], clarao: [35, 32, 92, '210,150,255'] }),
     vitral_rosacea: solto('vitral_rosacea', { eixo: 40, sombra: true, porta: [47, 64, 11, 17], janelas: [[42, 34, 18, 18]], clarao: [51, 43, 44, '255,150,220'] }), vitral_torre: solto('vitral_torre', { eixo: 32, sombra: true, porta: [27, 74, 12, 17], janelas: [[28, 44, 9, 12]] }),
     vitral_oficina: solto('vitral_oficina', { eixo: 40, sombra: true, porta: [22, 65, 17, 18], janelas: [[16, 30, 28, 26]], fumaca: [62, 2], clarao: [30, 43, 48, '255,170,80'] }), vitral_hera: solto('vitral_hera', { eixo: 32, sombra: true, porta: [19, 67, 11, 19], janelas: [[42, 60, 9, 12]] }),
-    poste_violeta: solto('poste_violeta', { eixo: 6, janelas: [[11, 12, 6, 8]] }), fonte_vitral: solto('fonte_vitral', { ambiente: 'fonte' }), vagalume: solto('vagalume', { sobe: -8 }),
+    poste_violeta: solto('poste_violeta', { eixo: 6, janelas: [[11, 12, 6, 8]] }), poste_violeta_e: virado(solto('poste_violeta', { eixo: 6, janelas: [[11, 12, 6, 8]] })), fonte_vitral: solto('fonte_vitral', { ambiente: 'fonte' }), vagalume: solto('vagalume', { sobe: -8 }),
     naufragio: { q: arte('g_nau') },
-    cercado_fora: cercadinho(), poste: solto('poste', { eixo: 4, janelas: [[10.5, 9, 4, 6]] }),
+    cercado_fora: cercadinho(), poste: solto('poste', { eixo: 4, janelas: [[10.5, 9, 4, 6]] }), poste_e: virado(solto('poste', { eixo: 4, janelas: [[10.5, 9, 4, 6]] })),
     ...Object.fromEntries('banco caixas barril poco placa placa_mare sino jardineira cerca_viva cerca vaso_flor vaso_bola carrinho mesinha banca canteiro mural'.split(' ').map(n => [n, solto(n)])),
   };
 }

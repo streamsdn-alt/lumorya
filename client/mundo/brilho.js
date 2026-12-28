@@ -56,6 +56,10 @@ function recorte(s, p, n, corte) {
   const cv = Object.assign(document.createElement('canvas'), { width: s.width, height: s.height }), c = cv.getContext('2d'), im = c.createImageData(s.width, s.height);
   for (let i = 0; i < n.length; i++) if (n[i] >= corte) for (let q = 0; q < 4; q++) im.data[i * 4 + q] = p[i * 4 + q]; c.putImageData(im, 0, 0); return cv;
 }
+// 0.16.0: a luz de quem está atrás não passa por cima de quem está na frente: recorta a silhueta da pessoa (cabeça e corpo)
+function semGente(c, q, gente, alcance) {
+  for (const p of gente) if (p.y > q.y && p.y - 30 < q.y + alcance && Math.abs(p.x - q.x) < alcance + 9) for (const corpo of [() => { c.moveTo(p.x + 8, p.y - 19); c.ellipse(p.x, p.y - 19, 8, 9, 0, 0, 7); }, () => c.rect(p.x - 7, p.y - 11, 14, 12)]) { c.beginPath(); c.rect(q.x - 90, q.y - 110, 180, 200); corpo(); c.clip('evenodd'); }
+}
 // gente e copas que estão na frente da criatura: ali a luz não passa por cima
 function acenderPontos(c, q, forca, gente) {
   const h = pontosDeLuz(q.m, q.v, q.s), n = TAM * 0.5, f = gente.filter(p => p.y > q.y && p.y - 30 < q.y && Math.abs(p.x - q.x) < n / 2 + 9);
@@ -73,7 +77,7 @@ function pontosDaPeca(s, parte) {
   const corte = Math.max(0.42, l.sort((a, b) => b - a)[Math.min(l.length - 1, Math.floor(l.length * parte))] ?? 9), cv = recorte(s, p, n, corte); PECAS.set(s, cv); return cv;
 }
 function acenderPeca(c, q, forca, gente) {
-  const h = pontosDaPeca(q.s, q.A.parte); if (!h) return; const L = larg(q.s), A = alto(q.s), x = Math.round(q.x - L / 2), y = q.y - A, frente = gente.filter(p => p.y > q.y && p.y - 30 < q.y && Math.abs(p.x - q.x) < L / 2 + 10);
+  const h = pontosDaPeca(q.s, q.A.parte); if (!h) return; const L = larg(q.s), A = alto(q.s), x = Math.round(q.x - L / 2), y = q.y - A, frente = gente.filter(p => p.y >= q.y && p.y - 30 < q.y && Math.abs(p.x - q.x) < L / 2 + 10);
   if (!frente.length) { c.globalAlpha = forca; c.drawImage(h, x, y, L, A); return; }
   c.save(); for (const p of frente) { c.beginPath(); c.rect(x - 4, y - 4, L + 8, A + 8); c.rect(p.x - 8, p.y - 28, 16, 29); c.clip('evenodd'); }
   c.globalAlpha = forca; c.imageSmoothingEnabled = false; c.drawImage(h, x, y, L, A); c.restore();
@@ -97,9 +101,9 @@ export function brilhar(c, vw, vh, noite, tempo, casas, leve, calmo, gente = [])
   const poe = (h, x, y, f, k) => { if (!h || x > vw || y > vh || x + h.width < 0 || y + h.height < 0) return; c.globalAlpha = Math.min(1, base * f * (calmo ? 1 : 0.92 + 0.08 * Math.sin(tempo * 2.3 + k))); c.drawImage(h, x, y); };
   for (const q of casas) { const A = ACESOS[q.tipo], J = q.d.janelas; if (!A && !(J && J.length && noite > 0.05)) continue; const s = q.d.q[0], dens = s.lw ? s.width / s.lw : 1; const h = halo('e:' + q.tipo + (q.fora || ''), () => fazHalo(s, dens, A ? A.parte : 0.6, A ? null : J)); if (h && noite > 0.05) LUZ.fontes.push({ x: q.x + q.w / 2, y: q.pe, cor: h.cor, w: Math.min(14, q.w * 0.3), f: 1 }); poe(h, q.x - PAD, q.y - PAD, A ? A.forca || 1 : noite, q.x); }
   for (const q of LUZ.lista) if (q.nome && !tapado(q.x, q.y)) { const s = arte(q.nome)[0], h = halo('a:' + q.nome, () => fazHalo(s, 2, q.A.parte)); if (h && noite > 0.05) { LUZ.fontes.push({ x: q.x, y: q.y, cor: h.cor, w: Math.min(16, larg(s) * 0.45), f: q.A.forca || 1 }); if (!leve && !q.A.curto) { const g = largo(h.cor, HALO_LARGO.cenario); c.globalAlpha = noite * HALO_LARGO.forca * (q.A.forca || 1); c.drawImage(g, Math.round(q.x - g.width / 2), Math.round(q.y - alto(s) * 0.4 - g.height / 2)); } } poe(h, Math.round(q.x - larg(s) / 2 - PAD), Math.round(q.y - alto(s) - PAD), q.A.forca || 1, q.x * 0.3); }
-  if (noite > 0.05 && !leve) for (const q of LUZ.lista) if (q.m && q.x > -30 && q.x < vw + 30 && q.y > -10 && q.y < vh + 40 && !tapado(q.x, q.y)) { const h = haloDaCriatura(q.m, q.v); if (!h) continue; const g = largo(h.cor, HALO_LARGO.criatura); c.globalAlpha = noite * HALO_LARGO.forcaCriatura; c.drawImage(g, Math.round(q.x - g.width / 2), Math.round(q.y - 10 - g.height / 2)); LUZ.fontes.push({ x: q.x, y: q.y, cor: h.cor, w: 7, f: 0.9 }); }
+  if (noite > 0.05 && !leve) for (const q of LUZ.lista) if (q.m && q.x > -30 && q.x < vw + 30 && q.y > -10 && q.y < vh + 40 && !tapado(q.x, q.y)) { const h = haloDaCriatura(q.m, q.v); if (!h) continue; const g = largo(h.cor, HALO_LARGO.criatura); c.save(); semGente(c, q, gente, HALO_LARGO.criatura); c.globalAlpha = noite * HALO_LARGO.forcaCriatura; c.drawImage(g, Math.round(q.x - g.width / 2), Math.round(q.y - 10 - g.height / 2)); c.restore(); LUZ.fontes.push({ x: q.x, y: q.y, cor: h.cor, w: 7, f: 0.9 }); }
   c.restore();
   if (noite > 0.05 && !leve) { const frente = [...gente, ...LUZ.lista.filter(p => p.m)]; c.save(); c.imageSmoothingEnabled = false; for (const q of LUZ.lista) if (q.nome && !q.A.curto && q.s && q.x > -40 && q.x < vw + 40 && q.y > -10 && q.y < vh + 60 && !tapado(q.x, q.y)) acenderPeca(c, q, Math.min(1, noite * CENARIO_ACESO), frente); c.restore(); }
   if (noite > 0.05) for (const q of LUZ.lista) if (q.m && q.s && q.s.width === TAM && q.x > -30 && q.x < vw + 30 && q.y > -10 && q.y < vh + 40 && !tapado(q.x, q.y)) acenderPontos(c, q, Math.min(1, noite * LUZ_VIVA.pontos), gente);
-  if (!leve) for (const q of LUZ.lista) if (q.m && q.x > -30 && q.x < vw + 30 && q.y > -10 && q.y < vh + 40 && !tapado(q.x, q.y)) haloVivo(c, q.m, q.x, q.y, 0.5, q.v, q.espelho, base * BRILHO.criatura);
+  if (!leve) for (const q of LUZ.lista) if (q.m && q.x > -30 && q.x < vw + 30 && q.y > -10 && q.y < vh + 40 && !tapado(q.x, q.y)) { c.save(); semGente(c, q, gente, 22); haloVivo(c, q.m, q.x, q.y, 0.5, q.v, q.espelho, base * BRILHO.criatura); c.restore(); }
 }

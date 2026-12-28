@@ -3,6 +3,7 @@ import { J, $, faixa } from './jogo.js';
 import { O, pede, chamarPergunta } from './online.js';
 import { el, botao, retrato, elIcone, corDaVida } from './ui.js';
 import { avisar } from './hud.js';
+import { abrirChat } from './chat.js';
 import { janela } from './lojas.js';
 import { tocar } from './audio.js';
 import { boneco, abrirPerfil } from './perfil.js';
@@ -66,11 +67,8 @@ function desenhar(c, b, fecha) {
 }
 async function sair() { J.modo = 'conversa'; const i = await escolher('Sair do grupo?', [{ txt: 'Sair' }]); J.modo = 'mundo'; if (i !== 0) return; const r = await pede('grupo.sair'); if (r.ok) chegouJunto(r); else avisar(r.motivo); }
 async function cuidar(p, lidero) { J.modo = 'conversa'; const i = await escolher(p.nome, (lidero ? ['Ver o perfil', 'Tirar do grupo'] : ['Ver o perfil']).map(txt => ({ txt }))); J.modo = 'mundo'; if (i === 0) return abrirPerfil(p.id); if (i === 1) { const r = await pede('grupo.tirar', { id: p.id }); if (r.ok) chegouJunto(r); else avisar(r.motivo); } }
-async function chamarGente() {
-  const amigos = new Set(((O.amigos || {}).amigos || []).map(p => p.id)), l = (O.mundo ? O.mundo.membros : []).filter(p => p.id !== O.conta.id && O.mundo.presentes.includes(p.id) && !doGrupo(p.id)).sort((a, b) => amigos.has(b.id) - amigos.has(a.id) || a.nome.localeCompare(b.nome)).slice(0, 6);
-  if (!l.length) return faixa('Grupo', 'Ninguém mais jogando agora'); J.modo = 'conversa';
-  const i = await escolher('Convidar para o grupo', l.map(p => { const s = el('span', 'gLinha'); s.append(boneco(p.aparencia), el('b', '', p.nome.split('#')[0]), el('i', '', amigos.has(p.id) ? 'amigo' : '')); return { no: s }; })); J.modo = 'mundo'; if (i != null && l[i]) convidar(l[i].id, l[i].nome);
-}
+// 0.16.0: sem lista de quem está jogando. Convida quem se conhece: pelo nick no chat, ou tocando na pessoa no mapa
+const chamarGente = () => { abrirChat('//grupo '); };
 async function escolherCacada() {
   const o = await pede('grupo.opcoes'); if (!o.ok) return faixa('Caçada', o.motivo); J.modo = 'conversa';
   const i = await escolher(`Pegar ${o.total} em ${o.dura} minutos`, o.lista.map(r => ({ txt: `${r.nome} · Nv ${r.niveis[0]}–${r.niveis[1]}` }))); J.modo = 'mundo'; if (i == null || !o.lista[i]) return; const r = await pede('grupo.cacar', { regiao: o.lista[i].id }); if (!r.ok) faixa('Caçada', r.motivo);

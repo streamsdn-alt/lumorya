@@ -1,5 +1,6 @@
 // Enfeites de Natal (1.17): árvore, pisca-pisca, neve nos telhados, luzes nos coqueiros e gorros. Só desenho: quem decide o presente é a Sessao.
 // De dia as lâmpadas aparecem apagadinhas; à noite acendem, piscam e jogam luz em volta (luzesDeNatal roda depois do escuro).
+import { umPresente } from './presente.js';
 import { NATAL, ehNatal } from '../../content/natal.js';
 import { arte, larg, alto } from './arte.js';
 import { OBJ, hash2 } from '../../engine/mundo.js';
@@ -58,7 +59,7 @@ export function entidadesDeNatal(m, constr, tempo, presente) {
   const A = NATAL.arvore[m.id], cx = (A.x + A.w / 2) * T, pe = (A.y + A.h) * T;
   out.push({ y: -1e9, desenha: (c, ox, oy) => { c.fillStyle = 'rgba(24,14,48,.22)'; c.fillRect(cx - 22 + ox, pe - 2 + oy, 50, 5); c.fillRect(cx - 14 + ox, pe + 3 + oy, 36, 2); if (comNeve) { c.fillStyle = '#eef6ff'; c.fillRect(cx - 25 + ox, pe - 4 + oy, 50, 5); c.fillRect(cx - 21 + ox, pe + 1 + oy, 42, 2); } } });
   out.push({ y: pe - 2, s: arvore(), sx: Math.round(cx - larg(arvore()) / 2), sy: pe - alto(arvore()) });
-  if (presente) out.push({ y: 1e8 + 1, desenha: (c, ox, oy) => { const y = Math.round(pe - 26 - Math.abs(Math.sin(tempo * 3)) * 4 + oy), x = Math.round(cx + ox); c.fillStyle = '#2a1c33'; c.fillRect(x - 7, y - 1, 14, 13); c.fillStyle = '#d8323c'; c.fillRect(x - 6, y + 3, 12, 8); c.fillStyle = '#ff6a5e'; c.fillRect(x - 6, y + 3, 12, 2); c.fillStyle = '#ffd24a'; c.fillRect(x - 1, y + 3, 2, 8); c.fillRect(x - 4, y, 3, 3); c.fillRect(x + 1, y, 3, 3); } });
+  if (presente) out.push({ y: 1e8 + 1, desenha: (c, ox, oy) => { umPresente(c, 'presente_vermelho', Math.round(cx + ox), Math.round(pe - 12 - Math.abs(Math.sin(tempo * 3)) * 4 + oy), tempo); } });
   const [a, b] = NATAL.varal[m.id] || [];
   for (const p of [a, b]) if (p) out.push({ y: (p[1] + 1) * T - 1.7, desenha: (c, ox, oy) => { c.fillStyle = '#23402f'; for (let k = 0; k <= 60; k++) { const [x, y] = cordao(m, p, k / 60); c.fillRect(Math.round(x) + ox, Math.round(y) + oy, 1, 1); } } });
   const porZ = new Map(); for (const l of lampadas(m, constr)) { if (!porZ.has(l.z)) porZ.set(l.z, []); porZ.get(l.z).push(l); }

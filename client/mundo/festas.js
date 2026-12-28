@@ -1,4 +1,5 @@
 // As festas do ano na praça (1.22): a peça do meio no lugar da árvore de Natal, os cordões de bandeirinhas e a luz de noite. Só desenho.
+import { umPresente } from './presente.js';
 import { arte, dados, telaDe, quadro, chamas, larg, alto } from './arte.js';
 import { cordao } from './natal.js';
 import { NATAL } from '../../content/natal.js';
@@ -22,7 +23,7 @@ export function entidadesDeFesta(m, tempo, temPresente) {
     c.fillStyle = '#4a3a34'; for (let k = 0; k <= 60; k++) { const [x, y] = cordao(m, p, k / 60); c.fillRect(Math.round(x) + ox, Math.round(y) + oy, 1, 1); }
     for (let k = 1; k < 9; k++) { const [x, y] = cordao(m, p, k / 9), a = Math.round(x) + ox - 2, b = Math.round(y) + oy + 1, z = Math.round(Math.sin(tempo * 2 + k) * 0.7); c.fillStyle = F.fitas[k % F.fitas.length]; c.fillRect(a, b, 5, 3); c.fillRect(a + z, b + 3, 5, 2); c.fillRect(a + z, b + 5, 2, 2); c.fillRect(a + z + 3, b + 5, 2, 2); }
   } });
-  if (temPresente) out.push({ y: 1e8 + 1, desenha: (c, ox, oy) => { const y = Math.round(pe - alto(s) - 14 - Math.abs(Math.sin(tempo * 3)) * 4 + oy), x = Math.round(cx + ox); c.fillStyle = '#2a1c33'; c.fillRect(x - 7, y - 1, 14, 13); c.fillStyle = F.fitas[0]; c.fillRect(x - 6, y + 3, 12, 8); c.fillStyle = '#fff4dc'; c.fillRect(x - 1, y + 3, 2, 8); c.fillRect(x - 4, y, 3, 3); c.fillRect(x + 1, y, 3, 3); } });
+  if (temPresente) out.push({ y: 1e8 + 1, desenha: (c, ox, oy) => { umPresente(c, 'presente_verde', Math.round(cx + ox), Math.round(pe - alto(s) - 2 - Math.abs(Math.sin(tempo * 3)) * 4 + oy), tempo); } });
   return out;
 }
 export function luzesDeFesta(c, m, cam, noite) {
