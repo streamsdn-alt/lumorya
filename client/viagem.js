@@ -14,7 +14,7 @@ export const emViagem = () => !!V;
 export function pularViagem() { if (V && V.t > 0.5) V.t = Math.max(V.t, V.parte ? VEM - VEU : VAI - VEU); }
 export async function embarcar(p) {
   const volta = J.jogador.mapa !== 'ilha1', lv = (J.jogador.lumeiro || {}).lv || 1, para = MAPAS[volta ? 'ilha1' : 'ilha2'].nome;
-  const linhas = volta ? [`Vento bom. Vamos para a ${para}?`] : lv < AVISO_DA_VIAGEM ? ['O Vaga-lume está pronto. Mas olhe: do outro lado as criaturas começam no nível 30.', 'O barco volta quando você quiser. Vai mesmo assim?'] : ['O Vaga-lume está pronto, e o mar também.', `Vamos para a ${para}?`];
+  const linhas = volta ? ['Eu disse que esperava, não disse?', `Vamos para a ${para}?`] : lv < AVISO_DA_VIAGEM ? ['O Vaga-lume está pronto. Mas olhe: do outro lado as criaturas começam no nível 30.', 'O barco volta quando você quiser. Vai mesmo assim?'] : ['O Vaga-lume está pronto, e o mar também.', `Vamos para a ${para}?`];
   if (await conversar(p, linhas, ['Embarcar', 'Agora não']) !== 0) return; return viajar(p);
 }
 async function viajar(p) {

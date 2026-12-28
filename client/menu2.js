@@ -1,6 +1,6 @@
 // Aba Mapa (regiões, prismas e o que acontece hoje) e a chave Conquistas do Diário.
 import { colegasNoMapa } from './hud.js';
-import { VIAGEM, PORTO2 } from '../content/porto.js';
+import { VIAGEM } from '../content/porto.js';
 import { MAPAS } from '../content/regioes.js';
 import { J, faixa } from './jogo.js';
 import { ilhaRevelada, marcas, forma, MARCAS } from './mapa.js';
@@ -46,8 +46,8 @@ function mapa(L, D, fechar) {
   
   // 0.20.0: a outra ilha, com o caminho até o barco
   const outra = MAPAS[VIAGEM[m.id]]; if (outra) {
-    const b = el('div', 'linha lc vr barcoM'), t = el('span', 't'), um = m.id === 'ilha1', quem = um ? (J.moradores || []).find(q => q.def.barco) : m.npcs.find(n => n.id === PORTO2.barqueiro.id), noPorto = !m.sala && !jog.sala && !J.monta && !J.tenda && J.regiao && J.regiao.id === MAPAS[m.id].embarque && quem && !quem.fora;
-    t.append(el('b', '', outra.nome), noPorto ? botao('Ir ao barco', () => { fechar(); J.irAte(quem); }, 'pri') : el('span', '', um ? 'De barco, com o Seu Quirino: ao sul da praça do farol' : 'De barco, com a Inês: na Enseada do Cais')); b.append(elIcone('onda', '#5db4ff'), t);
+    const b = el('div', 'linha lc vr barcoM'), t = el('span', 't'), um = m.id === 'ilha1';
+    t.append(el('b', '', outra.nome), el('span', '', um ? 'De barco, com o Seu Quirino: ao sul da praça do farol' : 'De barco, com o Seu Quirino: no píer da Enseada do Cais')); b.append(elIcone('onda', '#5db4ff'), t);
     D.append(b);
   }
   for (const r of REGIOES.filter(q => q.mapa === m.id)) {

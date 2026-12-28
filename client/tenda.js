@@ -34,19 +34,21 @@ export async function vendeuNaLoja() { const r = await pede('tenda.minha'); if (
 let avisei = -9; export function presoNaLoja() { if (J.tempo - avisei < 4) return; avisei = J.tempo; faixa('Sua loja está aberta', 'Toque em Loja para fechar e sair andando'); }
 
 // ---------- as vagas no chão ----------
-async function abrirAqui() { const r = await pede('tenda.abrir'); if (!r.ok) return r.motivo; J.escolheVaga = false; J.sentado = null; J.rota = null; Object.assign(J.eu, { x: r.x, y: r.y, dir: 0, vira: 0, andando: false }); guarda(r); tocar('compra'); faixa('Loja aberta', 'Bons negócios!'); return null; }
+async function abrirAqui() { const r = await pede('tenda.abrir'); if (!r.ok) return r.motivo; J.escolheVaga = 0; J.sentado = null; J.rota = null; Object.assign(J.eu, { x: r.x, y: r.y, dir: 0, vira: 0, andando: false }); guarda(r); tocar('compra'); faixa('Loja aberta', 'Bons negócios!'); return null; }
 const irParaVaga = v => { const antes = J.modo; J.modo = 'mundo'; J.irAte({ vaga: v, x: v.tx + 0.5, y: v.ty + 0.6, conversa: [v.tx, v.ty] }); if (!J.rota) J.modo = antes; };
 export async function chegouNaVaga() { const e = await abrirAqui(); if (e) faixa('Loja', e); }
-export function tocouVaga(x, y) { if (!J.escolheVaga || !naCidade()) return false; const v = vagasDe(J.ilha.id, outrasLojas()).find(q => q.livre && Math.abs(q.x - x) < 24 && Math.abs(q.y - y) < 20); if (!v) return false; irParaVaga(v); return true; }
-export function vagaAoAlcance(eu) { if (!naCidade()) return null; const v = vagaEm(J.ilha.id, eu.x, eu.y, outrasLojas()); return v && v.livre && Math.hypot(v.x - eu.x, v.y - eu.y) < 12 ? (VAGA_AQUI[v.tx + ',' + v.ty] ||= { minhaLoja: true, rotulo: 'Abrir loja', x: v.tx + 0.5, y: v.ty + 0.6 }) : null; }
-const VAGA_AQUI = {};
-// quatro cantos dourados e discretos; na hora de escolher, acendem
+export function tocouVaga(x, y) { if (!escolhendo() || !naCidade()) return false; const v = vagasDe(J.ilha.id, outrasLojas()).find(q => q.livre && Math.abs(q.x - x) < 24 && Math.abs(q.y - y) < 20); if (!v) return false; irParaVaga(v); return true; }
+export function vagaAoAlcance(eu) { if (!escolhendo() || !naCidade()) return null; const v = vagaEm(J.ilha.id, eu.x, eu.y, outrasLojas()); return v && v.livre && Math.hypot(v.x - eu.x, v.y - eu.y) < 12 ? (VAGA_AQUI[v.tx + ',' + v.ty] ||= { minhaLoja: true, rotulo: 'Abrir loja', x: v.tx + 0.5, y: v.ty + 0.6 }) : null; }
+const VAGA_AQUI = {}, MOSTRA = 30;   // as setas ficam no chão por meio minuto depois de tocar em Loja
+export const escolhendo = () => !!J.escolheVaga && J.tempo < J.escolheVaga && !J.tenda;
+// setas que descem até cada vaga livre; a mais perto é a maior. Fora desse momento o chão fica limpo
 export function entidadesDasVagas(tempo) {
-  if (!J.ses.online || !J.mundo || J.mundo.sala || J.jogador.sala || O.visita) return []; const acesa = J.escolheVaga, k = 0.5 + 0.5 * Math.sin(tempo * 3.2), W = 18, H = 9;
-  return vagasDe(J.ilha.id, outrasLojas()).filter(v => v.livre && !(J.tenda && Math.hypot(v.x - J.eu.x, v.y - J.eu.y) < 24)).map(v => ({ y: v.y - 40, pe: v.y, desenha: (c, ox, oy) => {
-    const x = Math.round(v.x + ox), y = Math.round(v.y + oy) + 1; c.save(); if (acesa) { c.fillStyle = `rgba(255,214,110,${(0.2 + k * 0.22).toFixed(2)})`; c.fillRect(x - W, y - H, W * 2, H * 2); } c.globalAlpha = acesa ? 1 : 0.62;
-    for (const [cor, d] of [['#2a2350', 1], [acesa ? '#ffe08a' : '#e9c56a', 0]]) { c.fillStyle = cor; for (const a of [-1, 1]) for (const b of [-1, 1]) { const X = x + a * W, Y = y + b * H; c.fillRect(Math.min(X, X - a * 6) - d, Y - 0.5 - d, 6 + d * 2, 1 + d * 2); c.fillRect(X - 0.5 - d, Math.min(Y, Y - b * 5) - d, 1 + d * 2, 5 + d * 2); } }
-    if (acesa) { const s = arte('i_tenda')[0]; pinta(c, s, x - Math.round(larg(s) / 2), y - 14 - Math.round(k * 3)); } c.restore();
+  if (!escolhendo() || !J.ses.online || !J.mundo || J.mundo.sala || J.jogador.sala || O.visita) return []; const fim = Math.min(1, (J.escolheVaga - tempo) / 1.5), perto = vagaPerto(J.ilha.id, J.eu.x, J.eu.y, outrasLojas());
+  return vagasDe(J.ilha.id, outrasLojas()).filter(v => v.livre).map(v => ({ y: v.y - 40, pe: v.y, desenha: (c, ox, oy) => {
+    const eh = perto && v.tx === perto.tx && v.ty === perto.ty, x = Math.round(v.x + ox), y = Math.round(v.y + oy) + 1, k = Math.abs(Math.sin(tempo * 3)), n = eh ? 7 : 5, topo = y - 9 - Math.round(k * 5); c.save(); c.globalAlpha = Math.max(0, fim) * (eh ? 1 : 0.85);
+    c.fillStyle = `rgba(255,201,60,${(0.16 + 0.16 * (1 - k)).toFixed(2)})`; c.beginPath(); c.ellipse(x, y, 17, 8, 0, 0, 7); c.fill();
+    for (const [cor, d] of [['#2a2350', 1], [eh ? '#ffd84a' : '#f4e3b2', 0]]) { c.fillStyle = cor; c.fillRect(x - 2 - d, topo - n - 6 - d, 4 + d * 2, 7 + d * 2); for (let i = 0; i <= n; i++) c.fillRect(x - (n - i) - d, topo - n + i - d, (n - i) * 2 + d * 2, 1 + d * 2); }
+    c.restore();
   } }));
 }
 // ---------- a minha loja: nove lugares numa tela só ----------
@@ -54,15 +56,15 @@ export async function minhaLoja() {
   if (J.modo !== 'mundo' || !$('#painel').hidden || !naCidade()) return; J.modo = 'conversa'; J.rota = null; J.eu.andando = false; tocar('clique'); let diz = '';
   try {
     for (;;) {
-      const d = await pede('tenda.minha'); if (!d.ok) { faixa('Loja', d.motivo); break; } guarda(d); const aqui = !J.monta && vagaEm(J.ilha.id, J.eu.x, J.eu.y, outrasLojas()), pode = !!(aqui && aqui.livre), temVaga = !J.monta && vagaPerto(J.ilha.id, J.eu.x, J.eu.y, outrasLojas()); J.escolheVaga = false;
+      const d = await pede('tenda.minha'); if (!d.ok) { faixa('Loja', d.motivo); break; } guarda(d); const aqui = !J.monta && vagaEm(J.ilha.id, J.eu.x, J.eu.y, outrasLojas()), pode = !!(aqui && aqui.livre), temVaga = !J.monta && vagaPerto(J.ilha.id, J.eu.x, J.eu.y, outrasLojas()); J.escolheVaga = d.aberta ? 0 : J.tempo + MOSTRA;
       const op = await janela(`Minha loja · ${d.minhas.length}/${d.max}`, 'loja2 tendaM', (c, b, fecha) => {
         const g = el('div', 'tdG'); for (let i = 0; i < d.max; i++) { const o = d.minhas[i], x = o ? cartaoBicho(o.m, () => fecha({ t: 'tira', o }), { preco: o.preco }) : botao('', () => fecha({ t: 'poe' }), 'cbi vazio'); if (!o) { x.append(el('i', '', '+')); x.setAttribute('aria-label', 'Pôr uma criatura à venda'); } g.append(x); } c.append(g);
-        c.append(el('p', diz ? 'ofDiz certo' : 'nota', diz || (d.aberta ? 'Aberta. Quem passar pode tocar em você e comprar.' : !d.minhas.length ? 'Toque em um + para pôr uma criatura à venda.' : pode ? 'Você está numa vaga livre. Pode abrir!' : J.monta ? 'Pouse ou saia da água para abrir a loja.' : temVaga ? 'As vagas ficam marcadas no chão, ao redor da rua.' : 'Todas as vagas estão ocupadas agora.')));
+        c.append(el('p', diz ? 'ofDiz certo' : 'nota', diz || (d.aberta ? 'Aberta. Quem passar pode tocar em você e comprar.' : !d.minhas.length ? 'Toque em um + para pôr uma criatura à venda.' : pode ? 'Você está numa vaga livre. Pode abrir!' : J.monta ? 'Pouse ou saia da água para abrir a loja.' : temVaga ? 'As setas no chão mostram as vagas livres.' : 'Todas as vagas estão ocupadas agora.')));
         b.append(d.aberta ? botao('Fechar loja', () => fecha({ t: 'fecha' }), 'pri') : pode ? botao('Abrir loja aqui', () => fecha({ t: 'abre' }), 'pri', !d.minhas.length) : botao('Ir à vaga mais perto', () => fecha({ t: 'vai' }), 'pri', !d.minhas.length || !temVaga), ...(d.aberta || pode || !temVaga ? [] : [botao('Escolher vaga', () => fecha({ t: 'olha' }), '', !d.minhas.length)]), botao('Recados' + (d.novos ? ` · ${d.novos}` : ''), () => fecha({ t: 'rec' }), d.novos ? 'novo' : ''), botao('Voltar', () => fecha(null)));
       }); diz = ''; if (!op) break;
       if (op.t === 'rec') { await verRecados(); continue; }
       if (op.t === 'vai') { irParaVaga(temVaga); break; }
-      if (op.t === 'olha') { J.escolheVaga = true; faixa('Escolha a vaga', 'Toque numa marca dourada no chão'); break; }
+      if (op.t === 'olha') { J.escolheVaga = J.tempo + MOSTRA * 2; faixa('Escolha a vaga', 'Toque numa das setas no chão'); break; }
       if (op.t === 'abre') { const e = await abrirAqui(); if (e) { diz = e; continue; } break; }
       if (op.t === 'fecha') { const r = await pede('tenda.fechar'); if (r.ok) guarda(r); tocar('clique'); break; }
       if (op.t === 'tira') { if (await painel('Tirar da loja?', [linha(op.o, MOEDA.curto(op.o.preco))], ['Tirar', 'Deixar']) === 0) await pede('tenda.tirar', { id: op.o.id }); continue; }

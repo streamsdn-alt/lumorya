@@ -913,3 +913,11 @@ p.pers{margin:0;font-size:13px;line-height:1.35}
 .claRank{margin-top:8px;max-height:52vh;overflow-y:auto;touch-action:pan-y}.claRank li div{display:grid;min-width:0;line-height:1.25}.claRank i{font-style:normal;font-size:11.5px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #painel .cla #pC{grid-template-columns:minmax(0,1fr)}#painel .cla .claGente{grid-template-columns:repeat(2,minmax(0,1fr))}#painel .cla .chaves{grid-template-columns:1fr 1fr}#painel .cla #pB{display:grid;grid-template-columns:1fr 1fr;gap:8px}#painel .cla #pB button{text-align:center;margin:0}#painel .cla #pB button:only-child{grid-column:1/-1}
 #app.vertical .claGente{max-height:60vh}
+
+/* 0.21.0: a viagem do Bonde de Luz ocupa a tela toda */
+#app.nobonde > *:not(canvas) { opacity: 0 !important; pointer-events: none; transition: opacity .15s; }
+/* a chance da Lumbra: grande, com barra, e a queda escrita por extenso */
+.chanceL{position:relative;display:flex;align-items:baseline;gap:8px;padding:6px 12px 12px;border-radius:10px;background:var(--escuro);color:var(--claro);overflow:hidden}.chanceL b{font-size:28px;line-height:1.1;color:#ffd86a}.chanceL span{font-size:15px}
+.chanceL i{position:absolute;left:0;bottom:0;height:6px;background:linear-gradient(90deg,#ff8a5e,#ffd86a,#7be08a);border-radius:0 6px 6px 0}.cai{margin:4px 0;text-align:center;font-weight:700}.cai.risco{color:#c2352b}#app.noite .cai.risco{color:#ff9a8a}
+
+button.certeza{animation:confirma .7s ease-in-out infinite alternate}@keyframes confirma{from{filter:brightness(1)}to{filter:brightness(1.3)}}

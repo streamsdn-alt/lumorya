@@ -33,14 +33,14 @@ export const GUIA = [
     'Prata é melhor que Cobre, e Ouro é melhor que Prata. Melhorar a Lumbra ajuda com qualquer pilha.',
     'A Lumbra só segura criatura até 5 níveis acima do seu nível de Lumeiro.'] },
   { id: 'lumbra', titulo: 'A Lumbra e a oficina', linhas: [
-    'A Iolanda melhora a Lumbra com ouro e Fragmentos de Luz. Até o +10, falhar só gasta o material.',
+    'A Iolanda melhora a Lumbra com ouro e Fragmentos de Luz. Até o +5 sempre dá certo.',
     'Fragmento vem de captura, sempre, e de batalha, às vezes. Espécie nova dá três.',
     'Na refinaria, 3 pilhas de Cobre viram uma de Prata, e 3 de Prata viram uma de Ouro.'] },
   { id: 'vitral', titulo: 'A Ilha do Vitral', linhas: [
-    'O Seu Quirino, ao sul da praça do farol, leva você no Vaga-lume. A Inês traz de volta, no cais.',
+    'O Seu Quirino, ao sul da praça do farol, leva você no Vaga-lume e traz de volta: na outra ilha, ele espera no píer.',
     'Lá as criaturas começam no nível 30. O time, a mochila e o armazém vão junto.',
     'Quem cura em Vitral é o Cristal, no meio da praça.',
-    'Do +11 em diante, falhar derruba um nível da Lumbra. O Selo de Proteção segura.',
+    'Do +6 em diante a chance aparece antes. Se não der, a Lumbra volta alguns níveis, mas nunca abaixo do +5. O Selo de Proteção segura.',
     'Depois dos dois Guardiões, o Cristal deixa escolher a sua Afinidade: uma luz só, 3% mais forte.',
     'No Mercado, o Lázaro guarda as ofertas de quem está jogando. A taxa é de 5%.'] },
   { id: 'torre', titulo: 'Torre Afundada', linhas: [
@@ -83,7 +83,7 @@ export const GUIA = [
     'O Vizu e o Trundi evoluídos nadam; o Dalquo e o Ulvane evoluídos voam, com você nas costas. Voar, só sobre região já visitada.',
     'Cada ponto guarda um prêmio pequeno, uma vez só. Todos são opcionais.'] },
   { id: 'rua', titulo: 'Rua das Casas', linhas: [
-    'O portal azul, no alto da cidade, leva à rua. Sua casa é a primeira; as dos amigos vêm em seguida.',
+    'O Bonde de Luz para no alto da cidade e leva à rua. Sua casa é a primeira; as dos amigos vêm em seguida.',
     'Na casa de um amigo, bata na porta. Você só entra se ele estiver em casa e abrir.',
     'Na barraca, até três criaturas do armazém saem em expedição e voltam com ouro e itens.'] },
   { id: 'controles', titulo: 'Controles', linhas: [

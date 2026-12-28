@@ -5,7 +5,7 @@ import { J } from './jogo.js';
 import { GORRO_DE_NATAL, PECAS, ORDEM_DAS_PECAS, aparenciaSorteada } from '../content/aparencia.js';
 import { EMBLEMAS } from '../content/segredos.js';
 import { folhaPessoa, figuraPessoa, visualTreinador, quadroParado, PW, PH, Q } from './sprites/pessoas.js';
-import { salvarAparencia } from './online.js';
+import { salvarAparencia, visualFixo, O } from './online.js';
 import { NATAL } from '../content/natal.js';
 import { ROUPAS, CORES_DO_EXTRA, campoDaRoupa } from '../content/roupas.js';
 
@@ -23,12 +23,12 @@ const corDe = p => (atual()[p.cor] || visualTreinador(atual())[p.cor] || p.cores
 
 // monta a tela dentro de `c` e chama `pronto` quando o jogador termina
 export function montarPersonagem(c, pronto) {
-  let peca = 'cabelo', lado = 0, grava = 0;
+  const fixo = visualFixo(), criando = !!O.conta && !fixo; let peca = fixo ? 'chapeu' : 'cabelo', lado = 0, grava = 0, certeza = false;
   const raiz = el('div', 'pers'), palco = el('div', 'pPalco'), cv = Object.assign(el('canvas', 'pBoneco'), { width: PW, height: PH }), ctx = cv.getContext('2d');
   const abas = el('div', 'pAbas'), tipos = el('div', 'pTipos'), cores = el('div', 'pCores'), pe = el('div', 'botoes');
   const pinta = () => { ctx.clearRect(0, 0, PW, PH); ctx.drawImage(folhaPessoa(visualTreinador(atual())), quadroParado(performance.now() / 1000, 0, false) * PW, LADOS[lado] * PH, PW, PH, 0, 0, PW, PH); };
   const relogio = setInterval(() => { if (!cv.isConnected) return clearInterval(relogio); pinta(); }, 150);   // o boneco respira e pisca; o relógio para sozinho quando a tela fecha
-  const guardar = () => { clearTimeout(grava); grava = setTimeout(() => salvarAparencia({}), 500); };
+  const guardar = () => { if (criando) { certeza = false; if (fim) { fim.textContent = 'Pronto'; fim.classList.remove('certeza'); } } clearTimeout(grava); grava = setTimeout(() => salvarAparencia({}), 500); }; let fim = null;
   const muda = v => { J.eu.visual = { ...atual(), ...v }; guardar(); pinta(); opcoes(); };
   // no computador, as setas do teclado viram o boneco; os números e o Enter não mexem em nada aqui
   const tecla = e => { if (!cv.isConnected) return removeEventListener('keydown', tecla, true); const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); girar(d); } else if (/^[1-9]$/.test(e.key)) e.stopPropagation(); }; addEventListener('keydown', tecla, true);
@@ -39,21 +39,25 @@ export function montarPersonagem(c, pronto) {
     const p = pecaDe(peca); tipos.textContent = ''; cores.textContent = '';
     for (const b of abas.children) b.classList.toggle('on', b.dataset.peca === peca);
     tipos.hidden = !p.tipo;
-    if (p.tipo) for (const [id, nome] of [...p.tipos, ...compradas(peca), ...(peca === 'chapeu' && (J.jogador.natal || {}).gorro ? [[GORRO_DE_NATAL, 'Natal']] : [])]) {
-      const b = botao('', () => muda({ [p.tipo]: id, ...(peca === 'cabelo' && tipoDe(PECAS.chapeu) === 'capuz' ? { chapeuTipo: 'nenhum' } : {}), ...(id === GORRO_DE_NATAL ? { chapeu: NATAL.gorro, bone: '' } : {}) }), tipoDe(p) === id ? 'on' : ''); b.dataset.tipo = id; b.title = nome; b.setAttribute('aria-label', nome); b.setAttribute('aria-pressed', tipoDe(p) === id);
+    if (p.tipo) for (const [id, nome] of [...(fixo ? [[fixo[p.tipo] || p.padrao, 'O seu']] : p.tipos), ...compradas(peca), ...(peca === 'chapeu' && (J.jogador.natal || {}).gorro ? [[GORRO_DE_NATAL, 'Natal']] : [])]) {
+      const b = botao('', () => muda({ [p.tipo]: id, ...(peca === 'cabelo' && tipoDe(PECAS.chapeu) === 'capuz' ? { chapeuTipo: 'nenhum' } : {}), ...(id === GORRO_DE_NATAL ? { chapeu: NATAL.gorro, bone: '' } : {}), ...(fixo && id === (fixo[p.tipo] || p.padrao) ? { [p.cor]: fixo[p.cor], bone: '' } : {}) }), tipoDe(p) === id ? 'on' : ''); b.dataset.tipo = id; b.title = nome; b.setAttribute('aria-label', nome); b.setAttribute('aria-pressed', tipoDe(p) === id);
       b.append(miniatura({ ...atual(), [p.tipo]: id, ...(id === GORRO_DE_NATAL ? { chapeu: NATAL.gorro, bone: '' } : {}), ...(peca === 'chapeu' ? {} : { chapeuTipo: peca === 'cabelo' || peca === 'olho' ? 'nenhum' : atual().chapeuTipo }) }, CORTE[peca] || [0, PH]), el('span', '', nome)); tipos.append(b);
     }
-    const emblema = peca === 'chapeu' && atual().bone === 'emblemas', cor = corDe(p);
-    for (const k of p.cores) { const b = botao('', () => muda({ [p.cor]: k, ...(peca === 'chapeu' ? { bone: '' } : {}) }), !emblema && cor === k ? 'on' : ''); b.dataset.cor = k; b.style.setProperty('background', k, 'important'); b.setAttribute('aria-label', 'Cor ' + k); cores.append(b); }
-    {   // qualquer outra cor: quem já tinha uma cor fora da lista continua com ela, e dá para escolher uma nova
+    const emblema = peca === 'chapeu' && atual().bone === 'emblemas', cor = corDe(p); cores.hidden = !!fixo && !temOsSete(J.jogador) && tipoDe(p) === (fixo[p.tipo] || p.padrao);
+    if (!cores.hidden && !(fixo && tipoDe(p) === (fixo[p.tipo] || p.padrao))) for (const k of p.cores) { const b = botao('', () => muda({ [p.cor]: k, ...(peca === 'chapeu' ? { bone: '' } : {}) }), !emblema && cor === k ? 'on' : ''); b.dataset.cor = k; b.style.setProperty('background', k, 'important'); b.setAttribute('aria-label', 'Cor ' + k); cores.append(b); }
+    if (!cores.hidden && !(fixo && tipoDe(p) === (fixo[p.tipo] || p.padrao))) {   // qualquer outra cor: quem já tinha uma cor fora da lista continua com ela, e dá para escolher uma nova
       const fora = !p.cores.includes(cor), l = el('label', 'pOutra' + (fora && !emblema ? ' on' : '')), i = Object.assign(el('input'), { type: 'color', value: cor }); l.title = 'Outra cor'; i.setAttribute('aria-label', 'Outra cor');
       if (fora) l.style.setProperty('background', cor, 'important'); i.oninput = () => { J.eu.visual = { ...atual(), [p.cor]: i.value, ...(peca === 'chapeu' ? { bone: '' } : {}) }; guardar(); pinta(); }; i.onchange = () => opcoes(); l.append(i); cores.append(l);
     }
     if (peca === 'chapeu' && temOsSete(J.jogador)) { const b = botao('★', () => muda({ bone: 'emblemas', chapeuTipo: 'bone' }), 'pEmb' + (emblema ? ' on' : '')); b.title = 'Boné dos Sete Emblemas'; b.setAttribute('aria-label', 'Boné dos Sete Emblemas'); cores.append(b); }
   }
-  for (const k of [...ORDEM_DAS_PECAS, ...(compradas('extra').length ? ['extra'] : [])]) { const b = botao(pecaDe(k).nome, () => { peca = k; opcoes(); }); b.dataset.peca = k; abas.append(b); }
+  for (const k of [...(fixo ? ['chapeu', 'roupa'] : ORDEM_DAS_PECAS), ...(compradas('extra').length ? ['extra'] : [])]) { const b = botao(pecaDe(k).nome, () => { peca = k; opcoes(); }); b.dataset.peca = k; abas.append(b); }
   const ve = botao('◀', () => girar(-1), 'pGira'), vd = botao('▶', () => girar(1), 'pGira'); ve.setAttribute('aria-label', 'Virar para a esquerda'); vd.setAttribute('aria-label', 'Virar para a direita'); cv.onclick = () => girar(1);
   palco.append(ve, cv, vd);
-  pe.append(botao('Sortear', () => muda({ ...aparenciaSorteada(Math.random), bone: '' })), botao('Pronto', () => { clearTimeout(grava); salvarAparencia({}); clearInterval(relogio); pronto(); }, 'pri'));
+  fim = botao('Pronto', async () => {
+    if (criando && !certeza) { certeza = true; fim.textContent = 'Fica assim?'; fim.classList.add('certeza'); return; }
+    clearTimeout(grava); fim.disabled = true; const r = await salvarAparencia(criando ? { fixa: true } : {}); if (criando && !(r && r.ok)) { fim.disabled = false; aviso.textContent = 'Não deu para guardar. Tente de novo.'; return; } clearInterval(relogio); pronto();
+  }, 'pri'); const aviso = el('p', 'nota', criando ? 'Escolha com calma: o seu lumeiro fica assim para sempre. Depois, só mudam as peças que você ganhar ou comprar.' : fixo ? 'Aqui aparecem as peças que você ganhou ou comprou no Ateliê.' : '');
+  pe.append(...(fixo ? [] : [botao('Outra ideia', () => muda({ ...aparenciaSorteada(Math.random), bone: '' }))]), fim); if (aviso.textContent) raiz.append(aviso);
   raiz.append(palco, abas, tipos, cores, pe); c.append(raiz); pinta(); opcoes();
 }

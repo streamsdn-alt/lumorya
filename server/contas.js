@@ -23,8 +23,8 @@ export function criarContas(db, agora = () => Date.now()) {
   const novaSessao = conta => { const token = randomBytes(32).toString('base64url'); db.faz('INSERT INTO sessoes (token, conta, expira) VALUES (?, ?, ?)', sha(token), conta, agora() + SESSAO_DIAS * DIA); return token; };
   const direitos = criarDireitos(db, agora);
   // o que é da loja só aparece enquanto a conta tem o direito (a assinatura pode acabar)
-  const comDireito = (id, a) => { if (!a.manto && !a.tecido) return a; const { manto, tecido, ...resto } = a; return vestirDaLoja(resto, a, k => direitos.tem(id, k)); };
-  const publico = c => ({ id: c.id, apelido: c.apelido, tag: c.tag, nome: `${c.apelido}#${c.tag}`, aparencia: comDireito(c.id, JSON.parse(c.aparencia)) });
+  const comDireito = (id, { base, ...a }) => { if (!a.manto && !a.tecido) return a; const { manto, tecido, ...resto } = a; return vestirDaLoja(resto, a, k => direitos.tem(id, k)); };
+  const publico = c => ({ id: c.id, apelido: c.apelido, tag: c.tag, nome: `${c.apelido}#${c.tag}`, aparencia: comDireito(c.id, JSON.parse(c.aparencia)), base: JSON.parse(c.aparencia).base || null });
   return {
     publico, direitos,
     criar({ login, senha, apelido, aparencia }) {
@@ -75,12 +75,14 @@ export function criarContas(db, agora = () => Date.now()) {
       return { ok: true, token: novaSessao(c.id), conta: publico(c), recuperacao: novo };
     },
     aparencia(conta, v) {
-      const o = limparAparencia(v), j = JSON.parse(db.um('SELECT jogador FROM contas WHERE id = ?', conta.id).jogador);
+      const { base } = JSON.parse(db.um('SELECT aparencia a FROM contas WHERE id = ?', conta.id).a), pedida = limparAparencia(v), o = base ? { ...base } : pedida, j = JSON.parse(db.um('SELECT jogador FROM contas WHERE id = ?', conta.id).jogador);
       if (v && v.bone === 'emblemas' && Object.keys(EMBLEMAS).every(r => j.emblemas && j.emblemas[r])) o.bone = 'emblemas';   // boné exclusivo: só para quem juntou os sete emblemas
       if (v && v.chapeuTipo === GORRO_DE_NATAL && j.natal && j.natal.gorro) o.chapeuTipo = GORRO_DE_NATAL;   // 1.17: ganho na árvore de Natal
       vestirCompradas(o, v, id => !!(j.roupas && j.roupas[id]));   // 1.19: roupa do Ateliê, só para quem comprou
       vestirDaLoja(o, v, k => direitos.tem(conta.id, k));
-      db.faz('UPDATE contas SET aparencia = ? WHERE id = ?', JSON.stringify(o), conta.id); return { ok: true, aparencia: o };
+      // 0.21.0: o rosto e a roupa de criação valem para sempre. Depois de confirmados (fixa), só muda o que foi comprado ou ganho, com a cor que a pessoa quiser
+      if (base) for (const [t, c] of [['chapeuTipo', 'chapeu'], ['roupaTipo', 'roupa'], ['extraTipo', 'extra']]) if (o[t] !== base[t] && pedida[c]) o[c] = pedida[c];
+      const guarda = base ? { ...o, base } : v && v.fixa === true ? { ...o, base: pedida } : o; db.faz('UPDATE contas SET aparencia = ? WHERE id = ?', JSON.stringify(guarda), conta.id); return { ok: true, aparencia: o, base: guarda.base || null };
     },
     jogador: conta => normalizar(JSON.parse(db.um('SELECT jogador FROM contas WHERE id = ?', conta.id).jogador)),
     gravar(id, jogador) { db.faz('UPDATE contas SET jogador = ? WHERE id = ?', JSON.stringify(jogador), id); },

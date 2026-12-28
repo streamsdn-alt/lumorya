@@ -46,10 +46,12 @@ test('as casas de Vitral abrem na ilha 2; a rua das casas abre nas duas', () => 
   assert.ok(s.chamar('entrarSala', ['rua']).ok);
   for (const M of MISSOES.filter(q => q.mapa === 'ilha2')) assert.ok(!M.sp || ESPECIES[M.sp], M.id);
 });
-test('Lumbra: até +10 nunca cai; de +11 em diante cai um, e o Selo segura gastando só se falhar', () => {
+test('Lumbra: até +5 é certo; depois a queda é a anunciada, nunca abaixo do +5, e o Selo segura gastando só se falhar', () => {
   const s = nova(() => 0.9999); s.regiao = 'vila'; s.j.sala = 'oficina'; Object.assign(s.j, { caixotas: 1e9 }); s.j.itens.fragmento = 1e6;
-  s.j.lumbra = LUMBRA.seguroAte - 1; let r = s.chamar('melhorarLumbra'); assert.ok(r.ok && !r.deu && !r.caiu); assert.equal(s.j.lumbra, LUMBRA.seguroAte - 1);
-  s.j.lumbra = 12; r = s.chamar('melhorarLumbra'); assert.ok(r.caiu); assert.equal(s.j.lumbra, 11);
+  LUMBRA.niveis.forEach((N, i) => { assert.equal(N.sucesso === 100, i < 5); if (i) assert.ok(N.sucesso <= LUMBRA.niveis[i - 1].sucesso && N.queda >= LUMBRA.niveis[i - 1].queda); assert.ok(N.queda <= 5); });
+  s.j.lumbra = 4; let r = s.chamar('melhorarLumbra'); assert.ok(r.deu); assert.equal(s.j.lumbra, 5); r = s.chamar('melhorarLumbra'); assert.ok(r.ok && !r.deu && !r.caiu); assert.equal(s.j.lumbra, 5, 'o +5 é o chão');
+  for (const [de, para] of [[6, 5], [10, 8], [14, 11], [17, 13], [19, 14]]) { s.j.lumbra = de; assert.ok(s.chamar('melhorarLumbra').caiu); assert.equal(s.j.lumbra, para, `+${de}`); }
+  s.j.lumbra = 13; r = s.chamar('melhorarLumbra'); assert.ok(r.caiu); assert.equal(s.j.lumbra, 11);
   assert.match(s.chamar('melhorarLumbra', [true]).motivo, /Selo/); s.j.itens.selo = 2; r = s.chamar('melhorarLumbra', [true]); assert.ok(r.segurou && !r.caiu); assert.equal(s.j.lumbra, 11); assert.equal(s.j.itens.selo, 1);
   s.rng = () => 0; r = s.chamar('melhorarLumbra', [true]); assert.ok(r.deu); assert.equal(s.j.lumbra, 12); assert.equal(s.j.itens.selo, 1, 'deu certo: o Selo fica'); assert.equal(LUMBRA.niveis.length, LUMBRA.max);
 });

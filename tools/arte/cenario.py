@@ -20,9 +20,7 @@ FOLHAS = {
   'pico': (3, [('pinheiro_neve', 94), ('pinheiro_escuro', 80), ('moita_neve', 40), ('rocha_neve', 52), ('estalagmite', 52), ('flor_neve', 32), ('tronco_neve', 40), ('boneco_neve', 48), ('cristal_boreal', 44)]),
   'ruinas': (3, [('arvore_roxa', 92), ('arvore_lilas', 88), ('moita_roxa', 40), ('coluna_quebrada', 74), ('arco_ruina', 90), ('pedra_simbolo', 52), ('flor_violeta', 34), ('blocos', 44), ('cristal_violeta', 44)]),
   'ilhotas': (3, [('rocha_sombria', 58), ('cristal_apagado', 58), ('arvore_seca', 80), ('rachadura', 50), ('caveira', 64), ('coluna_branca', 76), ('altar', 66), ('cristal_pedestal', 74), ('flor_altar', 34)]),
-  'vitral': (2, [('vitral_rosacea', 170), ('vitral_torre', 184), ('vitral_oficina', 172), ('vitral_hera', 178)]),
-  'vitral-pecas': (3, [('poste_violeta', 74), ('fonte_vitral', 66), ('banco_vitral', 44), ('vaso_vitral', 54), ('estatua', 84), ('parede_vitral', 72), ('barraca_vitral', 88), ('escadinha', 46), ('moita_vitral', 42)]),
-  'cristal': (1, [('cristal_vitral', 172)]),
+  'vitral-pecas': (3, [None, None, None, None, ('estatua', 84), ('parede_vitral', 72), ('barraca_vitral', 88), ('escadinha', 46), ('moita_vitral', 42)]),
   'barco': (1, [('vagalume', 150)]),
   'gestos': (4, [None] * 4 + [('g_oi', 42), ('g_riso', 42), ('g_apaixonado', 42), ('g_pisca', 42), ('g_uau', 42), ('g_triste', 42), ('g_bravo', 46), ('g_sono', 42)]),
   'estrelas': (2, [None, ('luminaria_lua', 68), ('tapete_estrelas', 60), ('globo_estrelas', 54)]),
@@ -46,9 +44,21 @@ FOLHAS = {
   'luz-farol-cheio.jpg': (1, [('farol', 193)]),
   'luz-portao.jpg': (2, [('portao_arco', 160), ('portao_pilar', 128), ('moinho', 176), ('moinho_pas', 176)]),
   'luz-pecas.jpg': (3, [('poste', 84), ('mural', 72), ('fonte', 53), ('banco', 72), ('banco_costas', 60), ('mesa_redonda', 58), ('banquinho_redondo', 28), ('jardineira', 40), ('vaso_bola', 64)]),
+  # 0.21.0: folhas deitadas (colunas, linhas). larg: a medida é a largura, para peças da mesma folha saírem na mesma escala
+  'v21-casas.jpg': ((2, 2), [('vitral_rosacea', -256), ('vitral_torre', -256), ('vitral_oficina', -256), ('vitral_hera', -256)]),
+  'v21-cristal.jpg': ((1, 1), [('cristal_vitral', 196)]),
+  'v21-bonde.jpg': ((2, 1), [('parada', -152), ('bonde', -168)]),
+  'v21-natal.jpg': ((2, 1), [('arvore_natal', 176), None]),
+  'v21-rua.jpg': ((4, 2), [('poste_violeta', 88), ('banco_pedra', -92), ('banco_pedra_costas', -92), ('vaso_vitral', 50), ('fonte_vitral', 62), ('barraca_roxa', 76), ('barraca_coral', 76), ('pedestal_luz', 44)]),
+  'v21-ruinas.jpg': ((4, 2), [('ru_arco', 100), ('ru_vitral', 100), ('ru_rosacea', 98), ('ru_muro', 52), ('ru_coluna', 98), ('ru_meia', 80), ('ru_caida', 46), ('ru_blocos', 52)]),
+  'v21-jardim.jpg': ((4, 2), [('sebe', 40), ('sebe_curta', 40), ('poda_bola', 48), ('poda_cone', 72), ('canteiro_flores', 48), ('canteiro_redondo', 46), ('arco_rosas', 82), ('arvore_poda', 92)]),
+  'v21-prismas.jpg': ((7, 1), [('pf_rubra', 60), ('pf_ambar', 60), ('pf_dourada', 60), ('pf_verdante', 60), ('pf_boreal', 60), ('pf_anil', 60), ('pf_violeta', 60)]),
+  'v21-porto.jpg': ((4, 2), [('caixas_porto', 68), ('barril_porto', 50), ('bote', 48), ('mural_porto', 74), ('poco', 78), ('carroca_flores', 64), ('cerca_porto', 44), ('placa_dupla', 68)]),
+  '../interface/v21-icones-a.jpg': ((6, 4), [('l_' + n, 22) for n in 'mochila mapa bandeira balao pessoas loja lampiao espadas escudo frasco fruta engrenagem moeda pilha livro casa asa onda presente trofeu estrela cadeado agenda bigorna'.split()]),
+  '../interface/v21-icones-b.jpg': ((6, 4), [('l_' + n, 22) for n in 'pata ovo fogo folha gota monte raio lua sol gema coracao relogio carta lupa camera nota martelo camisa pergaminho chave bussola barco sobe certo'.split()]),
   'torre': (2, [('bacia_torre', 56), ('vigia_pedra', 104), None, None]),
 }
-ILHA2 = {'canion', 'pico', 'ruinas', 'ilhotas', 'vitral', 'vitral-pecas', 'cristal', 'barco', 'presentes.jpg', 'miudos.jpg', 'prismas.jpg', 'luz-lojas.jpg', 'luz-casas.jpg', 'luz-farol-cheio.jpg', 'luz-portao.jpg', 'luz-pecas.jpg', 'luz-tenda.png', 'luz-tenda-icone.png'}   # nestas o roxo e o rosa fazem parte do desenho: so o magenta puro e fundo
+ILHA2 = {'canion', 'pico', 'ruinas', 'ilhotas', 'vitral', 'vitral-pecas', 'cristal', 'barco', 'presentes.jpg', 'miudos.jpg', 'prismas.jpg', 'luz-lojas.jpg', 'luz-casas.jpg', 'luz-farol-cheio.jpg', 'luz-portao.jpg', 'luz-pecas.jpg', 'luz-tenda.png', 'luz-tenda-icone.png'} | {f for f in FOLHAS if 'v21-' in f}   # nestas o roxo e o rosa fazem parte do desenho: so o magenta puro e fundo
 HALO = {'poste_violeta', 'estatua', 'coluna_branca', 'cristal_pedestal', 'flor_altar'}
 VIDRO = {'i_pocao', 'i_pocao_grande', 'i_elixir', 'i_tonico', 'i_reanimador'}
 def peca(a, m, nome, alto):
@@ -56,12 +66,13 @@ def peca(a, m, nome, alto):
     if nome == 'poste_lago': r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = m & ~((r > g + 28) & (b > r + 20) & (r > 90))   # o halo da lanterna sobre o fundo rosa
     if nome in HALO: r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = m & ~(((np.minimum(r, b) - g > 45) & (r > 150)) | ((r > 200) & (b > g - 25) & (r > g + 60)))
     if nome in ('presente_aberto', 'presente_saco'): r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = m & ~((r > 190) & (b > g + 25) & (b > 70))   # a luz amarela em cima do fundo rosa
-    if nome == 'cristal_vitral': m = ndimage.binary_fill_holes(m)
     if nome in VIDRO: cheio = ndimage.binary_fill_holes(m); a = a.copy(); a[cheio & ~m] = [214, 232, 244]; m = cheio
     if nome == 'i_lumbra10': m = m | (ndimage.binary_fill_holes(m) & False)
     ys, xs = np.where(m); s = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1)); a, m = a[s].astype(float), m[s]
     sobra = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]; perto = ndimage.binary_dilation(~m, iterations=5) & m; tira = np.where(perto & (sobra > 24), sobra * .9, 0); a[..., 0] -= tira; a[..., 2] -= tira   # a franja do fundo
-    H, W = m.shape; h, w = alto, max(1, round(W * alto / H)); f = lambda z: np.asarray(Image.fromarray(z.astype(np.float32)).resize((w, h), Image.BOX))
+    H, W = m.shape
+    if alto < 0: alto = max(1, round(-alto * H / W))
+    h, w = alto, max(1, round(W * alto / H)); f = lambda z: np.asarray(Image.fromarray(z.astype(np.float32)).resize((w, h), Image.BOX))
     peso = f(m * 1.); c = np.stack([f(a[..., k] * m) for k in range(3)], -1) / np.maximum(peso, .01)[..., None]; q = peso > .5
     c = np.where(q[..., None], c, 0); suave = np.stack([ndimage.gaussian_filter(c[..., k], .8) for k in range(3)], -1); c = np.clip(c + (c - suave) * .55 * ndimage.binary_erosion(q)[..., None], 0, 255).astype(np.uint8)   # devolve o corte do ponto
     im = Image.fromarray(c[q][None]).quantize(56, method=Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE); idx = np.asarray(im)[0]; pal = np.array(im.getpalette()[:168]).reshape(-1, 3)[:int(idx.max()) + 1]
@@ -77,14 +88,18 @@ def ler():
     return o
 tudo = ler(); novas = []
 for fl, (k, casas) in FOLHAS.items():
-    a = np.asarray(Image.open(os.path.join(ENT, fl if '.' in fl else fl + '.png')).convert('RGB')).astype(int); a = a[:min(a.shape[:2]), :min(a.shape[:2])]; r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = ~((np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)); N = a.shape[0] / k
+    a = np.asarray(Image.open(os.path.join(ENT, fl if '.' in fl else fl + '.png')).convert('RGB')).astype(int); v21 = isinstance(k, tuple); a = a if v21 else a[:min(a.shape[:2]), :min(a.shape[:2])]; kx, ky = k if v21 else (k, k); r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = ~((np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)); NY, NX = a.shape[0] / ky, a.shape[1] / kx
     if fl in ILHA2: m = ~((np.minimum(r, b) - g > 150) & (abs(r - b) < 60))
+    if v21:   # a sombra pintada em roxo escuro no fundo não entra (o jogo faz a dele); a franja rosada da beira também sai
+        if 'rua' in fl or 'porto' in fl or 'ruinas' in fl: m = m & ~((g < 34) & (np.minimum(r, b) > 62) & (abs(r - b) < 60) & (np.minimum(r, b) - g > 52))
+        if 'jardim' in fl: m = m & ~((g < 40) & (b > 66) & (b - g > 44) & (r < 90))
+        for _ in range(3): m = m & ~(ndimage.binary_dilation(~m) & (np.minimum(r, b) - g > 70) & (abs(r - b) < 80))
     if fl == 'cristal': vao = ~m & (r < 205); a = a.copy(); a[vao] = [22, 18, 40]; m = m | vao; r, g, b = a[..., 0], a[..., 1], a[..., 2]
     if fl.startswith('luz-'):   # o vidro roxo parecido com o fundo volta a ser vidro; a franja rosada da beira sai
         fu, qf = ndimage.label(~m); tf = ndimage.sum(~m, fu, range(1, qf + 1)); m = m | np.isin(fu, [i + 1 for i, v in enumerate(tf) if v < (160 if fl == 'luz-lojas.jpg' or fl == 'luz-portao.jpg' else 12)])
         for _ in range(4): m = m & ~(ndimage.binary_dilation(~m) & (np.minimum(r, b) - g > 55) & (abs(r - b) < 70))
     lab, q = ndimage.label(m, np.ones((3, 3))); cel = {}
-    for n, (sy, sx) in enumerate(ndimage.find_objects(lab), 1): j = min(k - 1, int((sy.start + sy.stop) / 2 / N)) * k + min(k - 1, int((sx.start + sx.stop) / 2 / N)); cel.setdefault(j, []).append(n)
+    for n, (sy, sx) in enumerate(ndimage.find_objects(lab), 1): j = min(ky - 1, int((sy.start + sy.stop) / 2 / NY)) * kx + min(kx - 1, int((sx.start + sx.stop) / 2 / NX)); cel.setdefault(j, []).append(n)
     for j, d in enumerate(casas):
         if d: tudo[d[0]] = peca(a, np.isin(lab, cel[j]), *d); novas.append(d[0])
         if d and d[0] == 'farol': tudo['farol'] = sem_listra(*tudo['farol'])
@@ -100,6 +115,8 @@ for n, x in (('piso_torre', 0), ('parede_torre', 512)): o = tx[514:1022, x + 2:x
 tudo.pop('portao', None)
 tx = np.asarray(Image.open(os.path.join(ENT, 'luz-texturas.jpg')).convert('RGB')).astype(int)   # o muro (com um vidro de cada luz), o passeio de cima dele, a pedra da rua e a laje
 for n, (y0, y1, x1, alto) in {'tx_muro': (1, 148, 714, 40), 'tx_passeio': (224, 308, 448, 26), 'tx_pedra': (359, 535, 357, 106), 'tx_laje': (536, 714, 357, 108)}.items(): o = tx[y0:y1, 0:x1]; tudo[n] = peca(o, np.ones(o.shape[:2], bool), n, alto); novas.append(n)
+tx = np.asarray(Image.open(os.path.join(ENT, 'v21-texturas.jpg')).convert('RGB')).astype(int)   # Vitral: o tijolo lilás e a telha ameixa, para os lados e as costas das casas
+for n, x in (('tx_tijolo', 0), ('tx_telha', 688)): o = tx[2:382, x + 2:x + 684]; tudo[n] = peca(o, np.ones(o.shape[:2], bool), n, 106); novas.append(n)
 px = base64.b64encode(zlib.compress(b''.join(z.tobytes() for z, _ in tudo.values()), 9)[2:-4]).decode()
 with open(SAIDA, 'w', encoding='utf-8', newline='\n') as f:
     f.write('// Objetos do cenário, casas, móveis e ícones. As peças novas entram por tools/arte/cenario.py. Não editar à mão.\n// nome: [largura, altura, cores]; os pontos vêm em seguida, um objeto depois do outro (0 = vazio).\nexport const CENARIO = {\n')

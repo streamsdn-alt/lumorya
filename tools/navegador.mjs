@@ -61,7 +61,10 @@ export async function abrirJogo({ largura = 390, altura = 844, porta = 8799, env
         const v = ${JSON.stringify([login, senha, apelido])}; document.querySelectorAll('#gC input').forEach((e, i) => { e.value = v[i]; e.dispatchEvent(new Event('input', { bubbles: true })); }); document.querySelector('#gC form').requestSubmit();`);
       await J.esperar('__BW.ses.online === true'); await J.esperar(`!document.querySelector('#painel').hidden`); await J.avaliar(`document.querySelector('#pB button').click()`); await dorme(200);
       if (o.antiga) return;   // página de antes da 1.14: não tem lobby, cai direto no jogo
-      await J.esperar(`__BWO.portao === 'lobby'`); if (!o.lobby) { await J.avaliar(`document.querySelector('#lbJogar').click()`); await J.esperar('!__BWO.portao'); await dorme(150); }
+      await J.esperar(`__BWO.portao === 'lobby'`); if (!o.lobby) { await J.avaliar(`document.querySelector('#lbJogar').click()`); await dorme(500);
+        // conta nova: a aparência se escolhe uma vez, e o botão pede para confirmar
+        for (let k = 0; k < 2; k++) { await J.avaliar(`const b = [...document.querySelectorAll('button')].filter(q => /Pronto|Fica assim/.test(q.textContent) && q.offsetParent).pop(); if (b) b.click()`); await dorme(250); }
+        await J.esperar('!__BWO.portao'); await dorme(150); }
     },
     // mexe na conta de teste (só no banco temporário deste roteiro) e entra de novo: await j.preparar(j => { j.caixotas = 500; })
     async preparar(fn, caminho = '/?dev') {

@@ -1,8 +1,8 @@
 // O que há nos lugares das plantas: atalhos, porteiras, maré, esteiras, sinos, ninhos e achados. Só dados.
 // as jangadas da Inês, da Enseada do Cais para as duas ilhotas
 export const TUNEIS = { ilha2: [
-  { id: 'jangada_fenda', nome: 'Jangada da Fenda', tipo: 'jangada', verbo: 'Atravessar', pontas: [[130, 266], [283, 257]] },
-  { id: 'jangada_altar', nome: 'Jangada do Altar', tipo: 'jangada', verbo: 'Atravessar', pontas: [[96, 266], [40, 264]] },
+  { id: 'jangada_fenda', nome: 'Jangada da Fenda', tipo: 'jangada', verbo: 'Atravessar', pontas: [[131, 272], [280, 256]], boia: [[0, 1.7], [-2.2, 0]] },
+  { id: 'jangada_altar', nome: 'Jangada do Altar', tipo: 'jangada', verbo: 'Atravessar', pontas: [[102, 271], [46, 262]], boia: [[0, 1.7], [2.2, 0]] },
 ] };
 // pontes que só acendem por dentro, uma vez, e ficam acesas para aquela conta. lado: de onde se abre
 export const PORTEIRAS = { ilha1: [   // 0.8.5: estavam na planta e faltavam aqui; a estrada bloqueava sem mostrar nada

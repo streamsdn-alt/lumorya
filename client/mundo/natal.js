@@ -14,9 +14,9 @@ export function natalAgora() { if (J_NATAL.forca != null) return J_NATAL.forca; 
 const vestidos = new WeakMap();
 export function deGorro(v) { if (!v || !natalAgora()) return v; let g = vestidos.get(v); if (!g) vestidos.set(v, g = { ...v, chapeuTipo: 'natal', chapeu: NATAL.gorro, bone: '' }); return g; }
 
-const arvore = () => arte('f_arvore', { grande: true })[0];   // já com os presentes ao pé
+const arvore = () => arte('arvore_natal')[0];
 // lâmpadas da árvore: quatro cordões em curva, um por saia (x a partir do meio, y a partir do alto do desenho)
-const LAMPADAS_ARVORE = [[29, 9], [42, 13], [55, 18], [67, 24]].flatMap(([y, w], k) => Array.from({ length: 4 + k * 2 }, (_, i) => { const f = i / (3 + k * 2) * 2 - 1; return [Math.round(f * w), Math.round(y - 2 + (1 - f * f) * 4 - Math.abs(f) * 2)]; }));
+const LAMPADAS_ARVORE = [[21, 8], [34, 13], [48, 18], [62, 25]].flatMap(([y, w], k) => Array.from({ length: 4 + k * 2 }, (_, i) => { const f = i / (3 + k * 2) * 2 - 1; return [Math.round(f * w), Math.round(y - 2 + (1 - f * f) * 4 - Math.abs(f) * 2)]; }));
 
 // ---------- onde ficam as lâmpadas (em pixels do mundo; conta uma vez por ilha) ----------
 // o cordão que vai do alto do poste até a árvore, com uma barriguinha no meio (f de 0 a 1)
@@ -57,8 +57,9 @@ export function entidadesDeNatal(m, constr, tempo, presente) {
   if (m.sala || !natalAgora() || !NATAL.arvore[m.id]) return []; const out = [], comNeve = NATAL.neve.includes(m.id);
   if (comNeve) for (const e of m.estruturas) { const d = constr[e.tipo]; if (!d || !d.telhado) continue; const [bx, by] = canto(e, d), s = neveDoTelhado(e.tipo, d); out.push({ y: (e.y + e.h) * T - 1.8, so2d: true, s, sx: bx, sy: by }); }
   const A = NATAL.arvore[m.id], cx = (A.x + A.w / 2) * T, pe = (A.y + A.h) * T;
-  out.push({ y: -1e9, desenha: (c, ox, oy) => { c.fillStyle = 'rgba(24,14,48,.22)'; c.fillRect(cx - 22 + ox, pe - 2 + oy, 50, 5); c.fillRect(cx - 14 + ox, pe + 3 + oy, 36, 2); if (comNeve) { c.fillStyle = '#eef6ff'; c.fillRect(cx - 25 + ox, pe - 4 + oy, 50, 5); c.fillRect(cx - 21 + ox, pe + 1 + oy, 42, 2); } } });
-  out.push({ y: pe - 2, s: arvore(), sx: Math.round(cx - larg(arvore()) / 2), sy: pe - alto(arvore()) });
+  out.push({ y: -1e9, desenha: (c, ox, oy) => { if (comNeve) for (const [cor, a, b, dy] of [['rgba(60,70,130,.28)', 30, 15, 1], ['#cfdcf2', 29, 14, 0], ['#f4f9ff', 27.5, 12.5, -0.5]]) { c.fillStyle = cor; for (let y = -15; y <= 15; y += 0.5) { const k = 1 - (y / b) ** 2; if (k <= 0) continue; const m2 = Math.round((a * Math.sqrt(k) + Math.sin(y * 1.9 + a) * 1.6) * 2) / 2; c.fillRect(cx - m2 + ox, pe - 11 + dy + y + oy, m2 * 2, 0.5); } } } });
+  out.push({ y: pe - 2, s: arvore(), sx: Math.round(cx - larg(arvore()) / 2), sy: pe - alto(arvore()), volume: { nome: 'arvore_natal', x: cx / T, w: larg(arvore()) / T, h: 1 } });
+  for (const [p, a, b] of [['presente_azul', -19, 1], ['presente_verde', 18, 2], ['presente_roxo', -9, 4], ['presente_vermelho', 9, 5]]) { const s = arte(p)[0]; out.push({ y: pe + b, s, sx: Math.round(cx + a - larg(s) / 2), sy: pe + b - alto(s) }); }
   if (presente) out.push({ y: 1e8 + 1, pe: pe + 2, desenha: (c, ox, oy) => { umPresente(c, 'presente_vermelho', Math.round(cx + ox), Math.round(pe - 12 - Math.abs(Math.sin(tempo * 3)) * 4 + oy), tempo); } });
   const [a, b] = NATAL.varal[m.id] || [];
   for (const p of [a, b]) if (p) out.push({ y: (p[1] + 1) * T - 1.7, desenha: (c, ox, oy) => { c.fillStyle = '#23402f'; for (let k = 0; k <= 60; k++) { const [x, y] = cordao(m, p, k / 60); c.fillRect(Math.round(x) + ox, Math.round(y) + oy, 1, 1); } } });

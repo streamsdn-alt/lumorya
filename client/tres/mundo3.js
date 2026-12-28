@@ -66,7 +66,7 @@ export function desenhar3(q) {
   const { m, tempo, noite, tarde } = q, vis = visivel(), lugar = m.sala && !m.rua ? (m.galeria ? 'caverna' : 'sala') : null, piscar = k => q.calmo ? 1 : 0.93 + 0.07 * Math.sin(tempo * 2.6 + k); P.tempo.value = q.calmo ? 0 : tempo;
   // sol: anda com a hora; a noite, o luar vem sempre do mesmo lado
   const dx = lugar ? 0.35 : sol(q.hora).dx, g = 34 / (P.q.sombra || 1024) * 4, r = Math.max(15, (vis[2] - vis[0]) * 0.62), sx = Math.round(V.x / g) * g, sz = Math.round((V.z - 2) / g) * g; P.sol.position.set(sx - dx * 17 - 1.5, 22, sz + 10); P.sol.target.position.set(sx, 0, sz); const sc = P.sol.shadow.camera; if (sc.right !== r) { Object.assign(sc, { left: -r, right: r, top: r * 1.25, bottom: -r * 1.1, near: 1, far: 70 }); sc.updateProjectionMatrix(); }
-  ambiente(noite, tarde, lugar); uLuz.foco.value.set(q.eu.x / T, q.eu.y / T, COR_VIVA.raio, lugar ? COR_VIVA.sala : COR_VIVA.dia + (COR_VIVA.noite - COR_VIVA.dia) * noite); uLuz.luzForca.value = lugar ? 0.8 : 0.1 + 1.05 * noite;
+  ambiente(noite, tarde, lugar); uLuz.foco.value.set(q.eu.x / T, q.eu.y / T, COR_VIVA.raio, lugar ? COR_VIVA.sala : COR_VIVA.dia + (COR_VIVA.noite - COR_VIVA.dia) * noite); uLuz.relevo.value = q.leve || P.nivel > 1 ? 0 : 1; uLuz.luzForca.value = lugar ? 0.8 : 0.1 + 1.05 * noite;
   for (const mt of acesos) mt.emissiveIntensity = (mt.userData.base || 0) + (lugar ? 0.5 : noite) * (mt.userData.forca || 1.15);
   const [vr, mr] = lugar ? [[1, 1, 1], [0, 0, 0]] : corDaRegiao(q.regiao, m.id, tempo), [hv] = lugar ? [[1, 1, 1]] : corDaHora(q.hora), quente = tarde * 0.3; lugarDaCor(q, lugar, noite); cor.mult(vr.map((v, i) => (1 - (1 - v) * 0.5 - (1 - Math.min(1, hv[i] / Math.max(...hv))) * quente) * V.sente.luz[i])); cor.soma(mr.map((v, i) => (v * 0.5 + V.sente.sombra[i]) / 255 * 0.8));
   passoDoChao(vis, tempo); objetos(m, vis, tempo); comecaFiguras(); luzes.limpa(); papel.novoQuadro();
@@ -86,6 +86,7 @@ export function desenhar3(q) {
       if (!d.chao && !e.est.parede && !d.fundo) luzes.contato(st.x + st.w / 2, st.y + st.h - st.h / 2, st.w / 2 + 0.05, st.h / 2 + 0.1, 0.42); if (d.luz) luz(e.est.bx + d.luz[0], e.est.pe, d.luz[2] * 1.7, corDe('255,190,96'), 0.8);
       papel.comeca(d.chao ? 0 : e.est.pe + (v ? 9 : 0), !!d.chao, v ? 7 : 0); papel.pula = v ? d.q : null; papel.volume = !!v; e.desenha(papel, 0, 0); papel.pula = null; papel.volume = false; continue;
     }
+    if (e.volume) { const { nome, x, w, h } = e.volume; let v = V.est.get(nome); if (!v) { v = construcao({ tipo: nome, x: x - w / 2, y: e.y / T, w, h: 0 }, { q: [e.s], sobe: -2 }); P.cena.add(v); V.est.set(nome, v); } v.userData.vez = V.vez; v.visible = true; luzes.contato(x, e.y / T - 0.2, w * 0.42, 0.7, 0.42); continue; }
     if (e.so2d) continue; const chao = e.y <= -1e7; papel.comeca(chao ? 0 : e.pe ?? (e.y >= 1e8 ? q.eu.y + 12 : e.y), chao, 0); if (e.fw) papel.drawImage(e.s, e.fx, e.fy, e.fw, e.fh, e.sx, e.sy, e.fw, e.fh); else if (e.s) papel.drawImage(e.s, e.sx, e.sy, larg(e.s), alto(e.s)); else e.desenha(papel, 0, 0);
   }
   for (const v of V.est.values()) if (v) v.visible = v.userData.vez === V.vez; ACENDE.fn = antes;

@@ -3,7 +3,7 @@
 import { THREE, P, nova, tex, veste, uLuz } from './base.js';
 import { AGUA3 } from '../../content/cena.js';
 import { CHAO, hash2 } from '../../engine/mundo.js';
-import { bordaDe, desenharBorda } from '../mundo/bordas.js';
+import { bordaDe, desenharBorda, EM_3D } from '../mundo/bordas.js';
 import { semRuas, pintarRuas } from './rua3.js';
 import { manchas } from '../mundo/natureza.js';
 const T = 16, Q = 16, PX = Q * T, GUARDA = 30, LIQ = { mar: 1, agua: 2, lava: 3, luz: 4 };
@@ -30,15 +30,15 @@ function pronto(p) {
 // ---------- líquidos ----------
 let agua = null; const uAgua = { tipos: { value: null }, tam: { value: new THREE.Vector2(1, 1) }, cores: { value: [] }, escolha: { value: 1 } };
 function abrirAgua() {
-  const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = veste(new THREE.MeshLambertMaterial({ color: '#fff' }), { uniforms: uAgua,
+  const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = veste(new THREE.MeshLambertMaterial({ color: '#fff' }), { relevo: 0, uniforms: uAgua,
     fCabeca: `uniform sampler2D tipos; uniform vec2 tam; uniform vec3 cores[5];
       float hz(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float rz(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); }`,
     fMapa: `vec2 pw=floor(vMundo.xz*16.)/16.; float t0=relogio;
-      vec2 mexe=vec2(rz(pw*1.6+vec2(t0*.35,t0*.2)),rz(pw*1.6+vec2(7.-t0*.28,3.+t0*.3)))-.5; vec4 info=texture2D(tipos,(pw+mexe*.55)/tam); int k=int(texture2D(tipos,pw/tam).r*255./32.+.5); float beira=info.g; vec3 base=k<=1?cores[1]:k==2?cores[2]:k==3?cores[3]:cores[4];
+      vec2 mexe=vec2(rz(pw*1.6+vec2(t0*.35,t0*.2)),rz(pw*1.6+vec2(7.-t0*.28,3.+t0*.3)))-.5; vec4 info=texture2D(tipos,(pw+mexe*.55)/tam); float te=texture2D(tipos,(floor(pw+(vec2(rz(pw*1.3),rz(pw*1.3+9.))-.5)*1.6)+.5)/tam).r*255./32.; int k=int(te+.5); float beira=info.g; vec3 base=k<=1?cores[1]:k==2?cores[2]:k==3?cores[3]:cores[4];
       bool quente=k>=3; float n1=rz(pw*vec2(1.1,2.1)+vec2(t0*.42,t0*.16)+mexe*2.), n2=rz(pw*vec2(2.3,3.7)-vec2(t0*.3,-t0*.24)), malha=abs(n1-n2);
       if(!quente){ vec3 raso=mix(base,vec3(.09,.50,.55),.5), fundo=base*vec3(.55,.66,.85); base=mix(raso,fundo,smoothstep(.10,.85,beira)); float ped=step(.62,rz((pw+mexe*.5)*3.1))*(1.-smoothstep(.05,.5,beira)); base*=1.-ped*.13; base+=vec3(.30,.62,.75)*smoothstep(.05,.0,malha)*.3; float faisca=step(.985,hz(floor(pw*8.)+floor(t0*1.6)))*step(.55,n1); base+=faisca*vec3(.5); }
       else { float veia=smoothstep(.13,.0,malha); base=mix(base*.62,base*1.5+vec3(.25,.12,.02),veia); base*=1.05+.2*sin(t0*1.3+n1*6.); }
-      diffuseColor.rgb=base;`, fFim: 'if(texture2D(tipos,floor(vMundo.xz*16.)/16./tam).r*255./32.>2.5) outgoingLight+=diffuseColor.rgb*.85;' });
+      diffuseColor.rgb=base;`, fFim: 'if(te>2.5) outgoingLight+=diffuseColor.rgb*.85;' });
   agua = new THREE.Mesh(g, m); agua.receiveShadow = true; agua.position.y = -AGUA3.fundo; agua.frustumCulled = false; P.cena.add(agua);
 }
 // tipo do líquido (vermelho) e distância da margem (verde), por tile, com o tipo espalhado para baixo das beiras
@@ -49,6 +49,7 @@ function mapaDaAgua(m) {
   for (let i = 0; i < n; i++) { d[i * 4] = t2[i] * 32; d[i * 4 + 1] = Math.min(255, dist[i] * 25); d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, m.w, m.h); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; if (uAgua.tipos.value) uAgua.tipos.value.dispose(); uAgua.tipos.value = t; uAgua.tam.value.set(m.w, m.h); return tipo.some(v => v);
 }
 export function trocarMapa(m, tl, pintaArena) {
+  EM_3D.liga = true;
   mapa = m; tiles = tl; arena = pintaArena; for (const p of pedacos.values()) if (p.malha) solta(p); pedacos.clear(); fila.length = 0; if (!agua) abrirAgua();
   if (!uAgua.cores.value.length) uAgua.cores.value = ['#000000', '#2f6fc0', '#4fa3e6', '#f0561c', '#b48cff'].map(c => { const q = new THREE.Color(c); return new THREE.Vector3(q.r, q.g, q.b); }); agua.visible = mapaDaAgua(m) || !!m.marSul;
 }

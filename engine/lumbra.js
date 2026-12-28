@@ -25,6 +25,8 @@ export function aumentarMochila(j) {
   if (j.caixotas < v) return nao(`Faltam ${MOEDA.texto(v - j.caixotas)}.`); j.caixotas -= v; j.mochila = k + 1; return { ok: true, total: v, espacos: espacos(j) };
 }
 // ---------- oficina ----------
+// para que nível a Lumbra volta se a tentativa não der certo
+export const voltaPara = nivel => { const N = LUMBRA.niveis[nivel]; return !N || nivel < LUMBRA.seguroAte ? nivel : Math.max(LUMBRA.seguroAte, nivel - N.queda); };
 export const proximoNivel = j => ((j.lumbra || 0) < LUMBRA.max ? LUMBRA.niveis[j.lumbra || 0] : null);
 // comSelo: usa um Selo de Proteção, que só se gasta se ele precisar segurar o nível
 export function melhorar(j, rng, comSelo = false) {
@@ -33,7 +35,7 @@ export function melhorar(j, rng, comSelo = false) {
   if ((j.itens.fragmento || 0) < N.fragmentos) return nao(`Faltam ${N.fragmentos - (j.itens.fragmento || 0)} Fragmentos de Luz.`);
   if (comSelo && !(j.itens.selo > 0)) return nao('Você não tem Selo de Proteção.');
   j.caixotas -= N.ouro; tira(j.itens, 'fragmento', N.fragmentos); const deu = rng() * 100 < N.sucesso; if (deu) j.lumbra = de + 1;
-  const risco = de >= LUMBRA.seguroAte, segurou = !deu && risco && !!comSelo, caiu = !deu && risco && !comSelo; if (segurou) tira(j.itens, 'selo', 1); if (caiu) j.lumbra = de - 1;
+  const volta = voltaPara(de), risco = volta < de, segurou = !deu && risco && !!comSelo, caiu = !deu && risco && !comSelo; if (segurou) tira(j.itens, 'selo', 1); if (caiu) j.lumbra = volta;
   return { ok: true, deu, de, caiu, segurou, nivel: j.lumbra || 0, visual: deu && LUMBRA.looks.includes(j.lumbra) };
 }
 export function refinar(j, para, vezes, rng) {

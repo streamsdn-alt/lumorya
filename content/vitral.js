@@ -1,13 +1,12 @@
-// Vitral: a cidade da ilha 2, montada nas ruínas de outra. Um octógono em volta do Cristal, com as rachaduras de luz passando pelos jardins.
-// px: onde fica a porta, em tiles a partir do canto esquerdo da base (nestas casas ela não é no meio)
+// Vitral: a cidade da ilha 2, montada nas ruínas de outra. Um octógono em volta do Cristal, com um canal de luz em volta.
 export const ESTRUTURAS2 = [
   { id: 'cristal', tipo: 'cristal_vitral', x: 110, y: 197, w: 4, h: 3, sala: 'cristal', nome: 'Cristal de Vitral' },
-  { id: 'loja_vitral', tipo: 'vitral_rosacea', x: 93, y: 185, w: 5, h: 3, px: 3.3, sala: 'loja_vitral', nome: 'Loja do Péricles' },
-  { id: 'mercadao', tipo: 'vitral_torre', x: 126, y: 185, w: 4, h: 3, px: 2, sala: 'mercadao', nome: 'Mercado de Vitral' },
-  { id: 'refinaria', tipo: 'vitral_oficina', x: 94, y: 207, w: 5, h: 3, px: 1.85, sala: 'refinaria', nome: 'Refinaria' },
-  { id: 'atelie_vitral', tipo: 'vitral_hera', x: 126, y: 207, w: 4, h: 3, px: 1.5, sala: 'atelie_vitral', nome: 'Ateliê da Nara' },
+  { id: 'loja_vitral', tipo: 'vitral_rosacea', x: 91, y: 188, w: 8, h: 3, sala: 'loja_vitral', nome: 'Loja do Péricles' },
+  { id: 'mercadao', tipo: 'vitral_torre', x: 125, y: 188, w: 8, h: 3, sala: 'mercadao', nome: 'Mercado de Vitral' },
+  { id: 'refinaria', tipo: 'vitral_oficina', x: 91, y: 203, w: 8, h: 3, sala: 'refinaria', nome: 'Refinaria' },
+  { id: 'atelie_vitral', tipo: 'vitral_hera', x: 125, y: 203, w: 8, h: 3, sala: 'atelie_vitral', nome: 'Ateliê da Nara' },
 ];
-ESTRUTURAS2.push({ id: 'rua', tipo: 'portico', x: 117, y: 202, w: 4, h: 3, sala: 'rua', nome: 'Rua das Casas' });
+ESTRUTURAS2.push({ id: 'rua', tipo: 'bonde', x: 119, y: 181, w: 5, h: 3, sala: 'rua', nome: 'Bonde de Luz' });
 export const INICIO2 = { x: 112, y: 204.6 };
 // A Odila acompanha o progresso nesta ilha: a fala dela aponta o próximo passo.
 export function dicaDaOdila(j) {

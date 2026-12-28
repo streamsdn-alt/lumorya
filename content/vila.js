@@ -7,7 +7,7 @@ export const ESTRUTURAS = [
   { id: 'mercado', tipo: 'mercado', x: 145, y: 157, w: 4, h: 3, sala: 'mercado', nome: 'Casa da Berga' },
   { id: 'cercado', tipo: 'cercado_fora', x: 142, y: 158, w: 2, h: 2 },
   { id: 'atelie', tipo: 'atelie', x: 171, y: 157, w: 4, h: 3, sala: 'atelie', nome: 'Ateliê' },
-  { id: 'rua', tipo: 'portico', x: 146, y: 129, w: 4, h: 3, sala: 'rua', nome: 'Rua das Casas' },
+  { id: 'rua', tipo: 'bonde', x: 145, y: 129, w: 5, h: 3, sala: 'rua', nome: 'Bonde de Luz' },
   { id: 'moveis', tipo: 'moveis', x: 170, y: 129, w: 4, h: 3, sala: 'moveis', nome: 'Móveis' },
 ];
 export const NPCS = [];

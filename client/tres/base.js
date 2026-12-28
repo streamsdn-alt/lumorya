@@ -10,7 +10,7 @@ export const tex = (cv, o = {}) => { const t = new THREE.CanvasTexture(cv); t.ma
 // Uma imagem pequena, vista de cima, com toda a luz dos lampiões, janelas, cristais e criaturas (cor) e a sombra de contato no pé das coisas (alfa).
 // Todo material do mundo lê essa imagem, então o número de luzes não pesa.
 const LM = { lado: 512, tam: 56, alvo: null, cena: null, cam: null, malha: null, n: 0, max: 700 };
-export const uLuz = { luzMapa: { value: null }, luzCanto: { value: new THREE.Vector2() }, luzTam: { value: LM.tam }, luzForca: { value: 1 }, relogio: P.tempo, foco: { value: new THREE.Vector4(0, 0, 7, 0.2) }, nuvemMapa: { value: null }, nuvem: { value: 0 } };
+export const uLuz = { luzMapa: { value: null }, luzCanto: { value: new THREE.Vector2() }, luzTam: { value: LM.tam }, luzForca: { value: 1 }, relogio: P.tempo, foco: { value: new THREE.Vector4(0, 0, 7, 0.2) }, nuvemMapa: { value: null }, nuvem: { value: 0 }, relevo: { value: 1 } };
 function mapaDeNuvens() {   // manchas suaves que se repetem sem emenda
   const n = 64, d = new Uint8Array(n * n), g = 8, r = Array.from({ length: g * g * 2 }, (_, i) => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5; return s - Math.floor(s); }), v = (x, y, e, o) => { const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, u = a * a * (3 - 2 * a), w = b * b * (3 - 2 * b), q = (i, j) => r[((Y + j) % e + e) % e * g + ((X + i) % e + e) % e + o]; return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - w) + (q(0, 1) * (1 - u) + q(1, 1) * u) * w; };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = Math.round(255 * (0.68 * v(x / 16, y / 16, 4, 0) + 0.32 * v(x / 8, y / 8, 8, g * g))); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; uLuz.nuvemMapa.value = t;
@@ -33,18 +33,28 @@ export const luzes = { limpa() { LM.n = 0; }, // cor: [r, g, b] de 0 a 1; raio e
 
 // ---------- materiais ----------
 // veste um material do three: lê o mapa de luz; chao: recebe a sombra de contato; vento: balança com a altura; aceso: a cor passa de 1 e entra no brilho
+// relevo: a textura que se sente. O claro e o escuro do próprio desenho viram altura: a junta da pedra afunda, a telha e a folha saltam, e tanto o sol quanto os lampiões batem de lado nelas.
+// alto: quanto salta, em tiles. Some sozinho nos dois graus mais leves de qualidade.
+const RELEVO = { cabeca: 'uniform float relevo; vec3 nLiso, nRelevo; float altoDe(sampler2D m, vec2 u){ return dot(textureLod(m,u,.7).rgb,vec3(.3,.59,.11)); }', corpo: alto => `nLiso=nRelevo=normal;
+#ifdef USE_MAP
+if(relevo>0.){ vec2 px=1.1/vec2(textureSize(map,0)); vec2 g=vec2(altoDe(map,vMapUv+vec2(px.x,0.))-altoDe(map,vMapUv-vec2(px.x,0.)),altoDe(map,vMapUv+vec2(0.,px.y))-altoDe(map,vMapUv-vec2(0.,px.y)))/(2.*px);
+  vec3 sX=dFdx(-vViewPosition), sY=dFdy(-vViewPosition), r1=cross(sY,normal), r2=cross(normal,sX); float det=dot(sX,r1); vec2 dh=vec2(dot(g,dFdx(vMapUv)),dot(g,dFdy(vMapUv)))*${alto.toFixed(3)}*relevo; vec3 inclina=sign(det)*(dh.x*r1+dh.y*r2)/max(abs(det),1e-7); float forte=length(inclina); inclina*=min(1.,1.1/max(forte,1e-4)); nRelevo=normalize(normal-inclina); normal=nRelevo; }
+#endif` };
 export function veste(mt, o = {}) {
+  const alto = o.relevo ?? (o.chao ? 0.13 : 0.085);
   mt.onBeforeCompile = s => {
     Object.assign(s.uniforms, uLuz, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform float relogio;' + (o.vCabeca || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vCorpo || '') + (o.vento ? `{ vec3 pe=vec3(0.); \n#ifdef USE_INSTANCING\n pe=instanceMatrix[3].xyz;\n#endif\n float ha=max(0.,position.y); transformed.x+=sin(relogio*1.7+pe.x*.9+pe.z*.6)*${o.vento.toFixed(4)}*ha*ha; }` : ''))
       .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q=instanceMatrix*q;\n#endif\n vMundo=(modelMatrix*q).xyz; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform sampler2D luzMapa; uniform vec2 luzCanto; uniform float luzTam; uniform float luzForca; uniform float relogio; uniform vec4 foco; uniform sampler2D nuvemMapa; uniform float nuvem;' + (o.fCabeca || ''));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform sampler2D luzMapa; uniform vec2 luzCanto; uniform float luzTam; uniform float luzForca; uniform float relogio; uniform vec4 foco; uniform sampler2D nuvemMapa; uniform float nuvem;' + (alto ? RELEVO.cabeca : '') + (o.fCabeca || ''));
+    if (alto) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELEVO.corpo(alto));
     if (o.fMapa) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', o.fMapa);
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec2 uvL=(vMundo.xz-luzCanto)/luzTam; vec4 L=texture2D(luzMapa,uvL); outgoingLight*=mix(vec3(1.),vec3(.66,.68,.9),nuvem*2.2*smoothstep(.5,.66,texture2D(nuvemMapa,vMundo.xz*.018+vec2(relogio*.006,relogio*.0023)).r)); float dentro=step(0.,uvL.x)*step(uvL.x,1.)*step(0.,uvL.y)*step(uvL.y,1.); float sobe=exp(-max(0.,vMundo.y-1.2)*.55);
+      ${alto ? 'if(relevo>0.){ vec2 pL=vec2(2.5/512.,0.); vec3 um=vec3(1.); vec2 gL=vec2(dot(texture2D(luzMapa,uvL+pL).rgb-texture2D(luzMapa,uvL-pL).rgb,um),dot(texture2D(luzMapa,uvL+pL.yx).rgb-texture2D(luzMapa,uvL-pL.yx).rgb,um)); vec3 dN=((nRelevo-nLiso)*mat3(viewMatrix)); L.rgb*=clamp(1.+1.5*dot(dN.xz,gL/(length(gL)+.03)),.35,1.9); }' : ''}
       L.rgb/=1.+.4*max(L.r,max(L.g,L.b)); outgoingLight+=diffuseColor.rgb*L.rgb*luzForca*sobe*dentro; ${o.chao ? 'outgoingLight*=1.-min(.62,L.a)*dentro;' : o.pe ? 'outgoingLight*=1.-.34*dentro*(1.-smoothstep(0.,.55,vMundo.y));' : ''} ${o.fFim || ''}
       { float d=distance(vMundo.xz,foco.xy), viva=max(1.-smoothstep(foco.z,foco.z*2.3,d),min(1.,max(L.r,max(L.g,L.b))*2.2*dentro)), c=foco.w*(1.-viva), cinza=dot(outgoingLight,vec3(.3,.59,.11)); outgoingLight=mix(outgoingLight,cinza*vec3(.93,.88,1.22),c); } }\n#include <opaque_fragment>`);
   };
-  const chave = JSON.stringify([o.chao, o.pe, o.vento, o.fMapa, o.fFim, o.vCorpo]); mt.customProgramCacheKey = () => chave; return mt;
+  const chave = JSON.stringify([alto, o.chao, o.pe, o.vento, o.fMapa, o.fFim, o.vCorpo]); mt.customProgramCacheKey = () => chave; return mt;
 }
 
 // ---------- abrir ----------

@@ -43,6 +43,11 @@ const letra = c => c.charCodeAt(0), V4 = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 // id: nome do mapa em MAPAS (content/regioes.js). O mesmo gerador serve para todas as ilhas; cada uma sai sempre igual, tile por tile.
 // opcoes (só para os testes): marcos: false deixa de fora marcos e peças dos lugares; cidade: false, os enfeites das cidades; porto: false, o cais.
 // tábuas da planta que sobram em volta das pontes com porteira [x, y, largura, altura, o que vira]
+// pontes e píeres retos: a planta trazia as tábuas em escada. limpa: [x, y, largura, altura] onde as tábuas velhas saem · tabuas: os retângulos novos · sobra: o líquido que volta (sem ele, vale o chão mais perto)
+const PONTES_RETAS = {
+  ilha1: [{ limpa: [205, 186, 10, 8], tabuas: [[209, 187, 3, 5]], sobra: 'agua' }, { limpa: [143, 214, 20, 16], tabuas: [[159, 215, 2, 11], [157, 226, 6, 3]], tipo: 'deque' }, { limpa: [187, 224, 22, 9], tabuas: [[189, 229, 12, 3]], tipo: 'deque' }],
+  ilha2: [{ limpa: [78, 91, 10, 8], tabuas: [[81, 92, 3, 5]], sobra: 'luz' }, { limpa: [194, 99, 12, 6], tabuas: [[199, 100, 3, 4]], sobra: 'luz' }, { limpa: [221, 171, 11, 6], tabuas: [[225, 172, 3, 4]], sobra: 'luz' }, { limpa: [268, 174, 9, 6], tabuas: [[270, 175, 5, 4]], sobra: 'luz' }, { limpa: [70, 235, 9, 7], tabuas: [[72, 237, 5, 3]], sobra: 'luz' }],
+};
 const SO_PELA_PONTE = { ilha2: [[142, 190, 8, 5, 'luz'], [142, 197, 8, 4, 'luz'], [108, 164, 6, 3, 'trilha_neve']] };
 // de onde se chega andando: a praça da cidade e as duas pontas de cada jangada
 export const partidas = m => [[m.inicio.x, m.inicio.y], ...(m.tuneis || []).flatMap(t => t.pontas)].map(p => p.map(Math.floor));
@@ -57,7 +62,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
     const c = String.fromCharCode(g[i]), p = String.fromCharCode(g[n + i]), r = g[2 * n + i] - 48, R = REG[r], x = i % w, y = (i - x) / w;
     if (c === 'm') { chao[i] = C.mar; solido[i] = 1; if (p !== '.' && (x + y) % 2 === 0) obj[i] = O.recifes; continue; }
     reg[i] = R ? B0 + r : 255; const base = C[(R || REG[0]).chao], tr = C[TRILHA_DE[(R || REG[0]).id]];
-    chao[i] = { a: C.agua, l: C.lava, g: C.gelo_liso, s: C.areia, t: tr, d: tr, c: tr, p: C.ponte, v: C.deque, k: C.banco, u: C.luz, q: C[(R || REG[0]).chao2] }[c] ?? base;
+    chao[i] = { a: C.agua, l: C.lava, g: C.gelo_liso, s: R && R.id === 'pico' ? C[R.chao2] : C.areia, t: tr, d: tr, c: tr, p: C.ponte, v: C.deque, k: C.banco, u: C.luz, q: C[(R || REG[0]).chao2] }[c] ?? base;
     if ('tdcpv'.includes(c)) trilha[i] = 1; if (c === 'a' || c === 'l' || c === 'u') solido[i] = 1;
     if (c === 'h' || c === 'f') alto[i] = 1;
     if (p === 'b' || p === 'c' || c === 'f') { solido[i] = 1; trilha[i] = 0; if ((x + y) % 2 === 0) obj[i] = chao[i] === C.agua || chao[i] === C.areia ? O.recifes : O.barreira; if ('tdc'.includes(c)) chao[i] = base; }
@@ -66,6 +71,12 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   // o rio de luz: pontas de água que sobraram do lado dele viram luz, e a porteira é o único jeito de passar pela ponte dela
   for (let i = w; i < n - w; i++) if (chao[i] === C.agua && [1, -1, w, -w].some(k => chao[i + k] === C.luz)) chao[i] = C.luz;
   for (const [X, Y, a, b, k] of SO_PELA_PONTE[id] || []) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x; if (chao[i] !== C.ponte) continue; chao[i] = C[k]; solido[i] = k === 'luz' ? 1 : 0; trilha[i] = k === 'luz' ? 0 : 1; }
+  for (const { limpa: [X, Y, a, b], tabuas, sobra, tipo = 'ponte' } of PONTES_RETAS[id] || []) {
+    const velhas = []; for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) if (chao[y * w + x] === C[tipo]) velhas.push(y * w + x);
+    const de = velhas.map(i => { if (sobra) return [C[sobra], 1, 0]; for (let r = 1; r < 9; r++) for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) { const k = i + v * w + u; if (Math.max(Math.abs(u), Math.abs(v)) === r && chao[k] !== C[tipo]) return [chao[k], chao[k] === C.agua ? 1 : 0, trilha[k]]; } return [chao[i], 0, 0]; });
+    velhas.forEach((i, k) => { [chao[i], solido[i], trilha[i]] = de[k]; });
+    for (const [x0, y0, c, d] of tabuas) for (let y = y0; y < y0 + d; y++) for (let x = x0; x < x0 + c; x++) { const i = y * w + x; chao[i] = C[tipo]; solido[i] = 0; obj[i] = 0; trilha[i] = 1; }
+  }
   // na ilha de mar, a lagoa que encosta no mar é mar também: a água é uma só
   if (MARE.mapa === id) { const f = [], limpou = new Set(); for (let i = w; i < n - w; i++) if (chao[i] === C.agua && [1, -1, w, -w].some(k => chao[i + k] === C.mar)) { chao[i] = C.mar; f.push(i); } for (let k = 0; k < f.length; k++) for (const q of [1, -1, w, -w]) { const i = f[k] + q; if (chao[i] === C.agua) { chao[i] = C.mar; f.push(i); } else if (chao[i] === C.deque && !limpou.has(i)) { limpou.add(i); f.push(i); } } }
   for (const [X, Y, a, b, r] of PASSO_SECO[id] || []) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x; if (chao[i] === C.mar) { chao[i] = C.banco; solido[i] = 0; obj[i] = 0; reg[i] = REGIOES.findIndex(q => q.id === r); } }
@@ -194,7 +205,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
     for (const [k, X, Y, a, b, o] of Z.chao) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x; if (reg[i] !== B0 || (o && Math.hypot((x + 0.5 - X - a / 2) / (a / 2), (y + 0.5 - Y - b / 2) / (b / 2)) > 1)) continue; chao[i] = C[k]; }
     const fixo = (x, y) => ocupa[y * w + x] || trilha[y * w + x] === 1 || (solido[y * w + x] && chao[y * w + x] !== C.mar && chao[y * w + x] !== C.agua) || chao[y * w + x] === C.luz || portas.some(p => Math.abs(p.x - x - 0.5) < 1.1 && y >= p.y - 0.5 && y < p.y + 1.5) || npcs.some(p => Math.hypot(p.x - x - 0.5, p.y - y - 0.5) < 1.2) || usos.some(u => u.x === x && u.y === y);
     for (const [tipo, X, Y, a = 1, b = 1] of Z.enfeites) { let cabe = true; for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) if (fixo(x, y)) cabe = false; if (cabe) por({ id: tipo + X + '_' + Y, tipo, x: X, y: Y, w: a, h: b }); }
-    for (const [o, x, y] of Z.plantas) { const i = y * w + x; if (fixo(x, y) || reg[i] !== B0) continue; obj[i] = O[o]; solido[i] = SOLIDO_OBJ.has(o) ? 1 : 0; }
+    for (const [o, x, y] of Z.plantas) { const i = y * w + x; if (fixo(x, y) || reg[i] !== B0 || CALCADO.test(CHAO[chao[i]])) continue; obj[i] = O[o]; solido[i] = SOLIDO_OBJ.has(o) ? 1 : 0; }
   }
   // 12. o que abre: tocas (uma criatura tira a pedra ou o espinheiro) e porteiras (abrem por dentro, para sempre)
   const marcados = (qual, x0, y0, r) => { const L = []; for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) if (x >= 0 && y >= 0 && x < w && y < h && g[n + y * w + x] === letra(qual)) L.push([x, y]); return L; };
@@ -234,7 +245,8 @@ function gerarGaleria(id) {
   if (G.fonte) solido[G.fonte.y * w + G.fonte.x] = 1; if (G.guardiao) for (const dx of [-1, 0, 1]) solido[Math.floor(G.guardiao[1] - 0.5) * w + Math.floor(G.guardiao[0]) + dx] = 1;
   return { id, sala: id, galeria: G.n, nome: D.nome, w, h, chao, reg, obj: new Uint8Array(n), solido, trilha: new Uint8Array(n), estruturas: [], npcs: [], pontos: [], portas: [], usos: [], cercados: [], mascote: null, saida: porta, entrada: TAMANHO.entrada };
 }
-export const CASAS_LARGAS = new Set(['loja', 'oficina', 'mercado', 'atelie', 'moveis']);
+export const CALCADO = /^(rua|calcada|laje|ponte|deque)/;   // 0.21.0: nenhuma planta nasce em rua, calçada ou laje; ali só vaso e canteiro
+export const CASAS_LARGAS = new Set(['loja', 'oficina', 'mercado', 'atelie', 'moveis', 'vitral_rosacea', 'vitral_torre', 'vitral_oficina', 'vitral_hera']);
 export const ehSolido = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h || m.solido[ty * m.w + tx] === 1;
 export const regiaoEm = (m, tx, ty) => REGIOES[m.reg[ty * m.w + tx]] || null;
 export { SOLIDO_OBJ };

@@ -198,7 +198,7 @@ function formulario(titulo, campos, rotulo, enviarForm, ligacoes) {
 async function sairDaConta() { await api('/api/sair', {}); guarda.set(CHAVE, null); O.token = null; O.tela = 'inicio'; O.jogando = false; if (O.ws) O.ws.close(); }
 // ---------- lobby (1.14): a primeira tela depois de entrar na conta, com o jogo parado na Cidade por trás ----------
 const entrarNoLobby = c => desenharLobby(c, {
-  jogar: () => { O.jogando = true; abrirPortao(null); faixa('Bem-vindo', O.conta.nome); oQueMudou(); },
+  jogar: () => { if (!visualFixo()) { O.vaiJogar = true; return abrirPortao('personagem'); } O.jogando = true; abrirPortao(null); faixa('Bem-vindo', O.conta.nome); oQueMudou(); },
   personagem: () => abrirPortao('personagem'),
   novidades: async () => { const n = NOVIDADES[0]; await painel('Novidades ' + n.versao, n.itens, ['Fechar']); if (J.modo === 'conversa') J.modo = 'mundo'; },
   opcoes: () => { abrirPortao(null); J.aoFecharMenu = () => { if (O.conta && !O.jogando) abrirPortao('lobby'); }; abrirMenu('conf', null, true); },
@@ -209,7 +209,7 @@ function desenharPortao() {
   if (e === 'personagem' && c.querySelector('.pers')) return;   // a tela do Personagem não é refeita a cada aviso do servidor: ela guarda a peça aberta
   c.textContent = '';
   if (e === 'lobby') return entrarNoLobby(c);
-  if (e === 'personagem') return montarPersonagem(c, () => abrirPortao(O.conta ? 'lobby' : null));
+  if (e === 'personagem') return montarPersonagem(c, () => { if (O.vaiJogar && visualFixo()) { O.vaiJogar = false; O.jogando = true; abrirPortao(null); faixa('Bem-vindo', O.conta.nome); return oQueMudou(); } abrirPortao(O.conta ? 'lobby' : null); });
   const denovo = () => { O.tentativas = 0; O.aviso = ''; abrirPortao('entrando'); conectar(O.token); }, outraConta = () => { guarda.set(CHAVE, null); O.token = null; O.conta = null; O.aviso = ''; O.tela = 'inicio'; abrirPortao('conta'); };
   if (O.aviso && e !== 'entrando' && e !== 'procurando') c.append(el('p', 'aviso', O.aviso));
   if (e === 'procurando') msg('Procurando o servidor...');
@@ -289,7 +289,8 @@ export function desenharOnline(L, D, refazer, sub = 'amigos') {
   if (O.aviso) (sub === 'conta' ? L : D).prepend(el('p', 'aviso', O.aviso));
 }
 // guarda a aparência nova (na conta, se houver; no modo solo, na gravação local)
-export function salvarAparencia(v) { J.eu.visual = { ...J.eu.visual, ...v }; if (O.conta) api('/api/aparencia', J.eu.visual); if (J.aoMudar) J.aoMudar(); }
+export async function salvarAparencia(v) { J.eu.visual = { ...J.eu.visual, ...v }; if (J.aoMudar) J.aoMudar(); if (!O.conta) return null; const r = await api('/api/aparencia', J.eu.visual); delete J.eu.visual.fixa; if (r && r.ok) O.conta.base = r.base; return r; }
+export const visualFixo = () => (O.conta && O.conta.base) || null;
 // ---------- Opções > Jogo: som, batalha, mapa e controle. As atualizações moram em Opções > Conta (e aqui também, quando a tela abre pelo lobby). ----------
 async function apagarSolo() { $('#mFechar').click(); J.modo = 'conversa'; const i = await painel('Apagar tudo?', ['O progresso do modo solo deste aparelho será apagado. O progresso online não muda.'], ['Cancelar', 'Apagar']); J.modo = 'mundo'; if (i === 1) { try { localStorage.removeItem('lumorya-local'); } catch (e) { /* nada */ } location.reload(); } }
 function atualizacoes(D, refazer) {
@@ -318,7 +319,7 @@ export function desenharConfig(L, D, refazer) {
   const marca = (cx, id, txt, ligado, guardar) => { const l = el('label', 'campo'), cb = Object.assign(el('input'), { type: 'checkbox', checked: ligado }); if (id) cb.id = id; cb.onchange = () => guardar(cb.checked); l.append(cb, el('span', '', txt)); cx.append(l); };
   const regua = (cx, nome, min, max, passo, v, txt, guardar, aoSoltar) => { const l = el('label', 'campo vol'), r = Object.assign(el('input'), { type: 'range', min, max, step: passo, value: v }), n = el('b', '', txt(v)); r.oninput = () => { n.textContent = txt(+r.value); guardar(+r.value); }; if (aoSoltar) r.onchange = aoSoltar; l.append(el('span', '', nome), r, n); cx.append(l); return r; };
   // 1.14: menos texto. Cada controle diz o que é no próprio nome; as explicações longas saíram.
-  if (!so) { const b = botao('', () => J.abrirPersonagem(), 'linha lc'), t = el('span', 't'); t.append(el('b', '', 'Personagem'), el('span', '', 'Roupa, cabelo e cores')); b.append(elIcone('pessoas', '#22b8a6'), t, el('em', 'ir', 'Abrir')); L.append(b); }
+  if (!so) { const b = botao('', () => J.abrirPersonagem(), 'linha lc'), t = el('span', 't'); t.append(el('b', '', 'Personagem'), el('span', '', 'O seu lumeiro e as peças ganhas')); b.append(elIcone('pessoas', '#22b8a6'), t, el('em', 'ir', 'Abrir')); L.append(b); }
   // Som: volume geral, música, efeitos e som de fundo, mais o mudo. Fica guardado neste aparelho e vale na hora.
   L.append(el('h4', '', 'Som'));
   {

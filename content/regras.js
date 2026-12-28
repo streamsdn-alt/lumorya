@@ -80,13 +80,15 @@ export const CAPTURA = {
   vidaBaixa: [{ ate: 0.01, vezes: 1.5, nome: 'Por um fio' }, { ate: 0.05, vezes: 1.25, nome: 'Quase sem vida' }],   // 0.8.6: dois bônus com a vida no fim (o menor primeiro; não somam). 1 ponto de vida sempre vale o primeiro da lista
   vidaBoa: 0.2, cheia: 0.25, condicao: 1.2, acimaDoLumeiro: 5,
 };
-// A oficina da Iolanda e a refinaria da Zoraide. Até o +10, falhar só gasta o material; daí em diante a Lumbra também desce um nível, a não ser que se use um Selo de Proteção.
-export const LUMBRA = { max: 20, seguroAte: 10, niveis: TABELA_LUMBRA.map(l => ({ sucesso: l.sucesso, ouro: l.ouro, fragmentos: l.fragmentos })), looks: [0, 5, 10, 15, 20] };
+// A oficina da Iolanda (0.21.0): até o +5 é certo. Do +6 em diante a chance cai devagar, e não dar certo faz a Lumbra voltar alguns níveis, sempre os mesmos e sempre avisados antes; ela nunca volta para menos de +5.
+// chance e queda: um número por nível tentado, do +1 ao +20. Com elas, chegar ao +20 custa em média o mesmo ouro de antes (1 milhão). Um Selo de Proteção segura a queda.
+const CHANCE_LUMBRA = [100, 100, 100, 100, 100, 95, 91, 87, 83, 79, 75, 71, 68, 64, 60, 56, 52, 48, 44, 40], QUEDA_LUMBRA = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5];
+export const LUMBRA = { max: 20, seguroAte: 5, niveis: TABELA_LUMBRA.map((l, i) => ({ sucesso: CHANCE_LUMBRA[i], ouro: l.ouro, fragmentos: l.fragmentos, queda: QUEDA_LUMBRA[i] })), looks: [0, 5, 10, 15, 20] };
 // Afinidade: depois de vencer os dois Guardiões, o Lumeiro escolhe uma luz. A primeira escolha é de graça.
 export const AFINIDADE = { bonus: 1.03, troca: 50000 };
 // Mercado entre jogadores: a taxa some do jogo. Só aparece o que é de quem está online.
 export const BANCA = { taxa: 0.05, max: 6, precoMax: 1000000 };
-export const REFINARIA = { arcana: { de: 'caixa_comum', n: 3, ouro: 4, sucesso: 0.9 }, soberana: { de: 'caixa_arcana', n: 3, ouro: 15, sucesso: 0.9 } };
+export const REFINARIA = { arcana: { de: 'caixa_comum', n: 3, ouro: 4, sucesso: 1 }, soberana: { de: 'caixa_arcana', n: 3, ouro: 15, sucesso: 1 } };
 export const FRAGMENTO = { captura: 1, especieNova: 3 };
 export const MOCHILA = { espacos: [30, 40, 50, 60], precos: [500, 2000, 8000], pilha: 99 };
 

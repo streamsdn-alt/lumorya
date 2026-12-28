@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.20.0, de 28/12/2026. Atualizar a cada versão nova.
+Versão 0.21.0, de 28/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -19,7 +19,7 @@ RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em
 
 O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). São 33 criaturas de dia e 30 de noite; as 7 da raridade Fulgor andam a qualquer hora. A noite é clara, com um luar azulado, e os menus ficam roxos com borda prateada. Cristais, cogumelos, brasas e flores ficam acesos com um halo suave, e as luzes da margem ondulam na água. Os níveis são misturados dentro de cada região, os moradores têm o nome em cima da cabeça e dá para sentar nos bancos. No chat, `/:nick` manda mensagem só para a pessoa, `/todos` fala com o servidor, `/grupo` com o grupo e `//grupo nick` convida. Há clãs de até 20 pessoas: a Magna, na praça, funda por 1000 de ouro e cuida de vice-líderes e membros; o Cássio mostra o ranking (duelos, Vigília, caçada em grupo e Disputa do Farol); `/clan` fala só com o clã.
 
-As cidades têm ruas com calçada, um caminho até cada porta e a praça das sete luzes. As portas se abrem quando alguém entra. O farol, as casas, a muralha e os bancos seguem a mesma paleta: índigo, creme, latão e vitral. Para ir à outra ilha, fale com o Seu Quirino, ao sul da praça do farol, ou toque em Ir ao barco na aba Mapa.
+As cidades têm ruas com calçada, um caminho até cada porta e a praça das sete luzes. As portas se abrem quando alguém entra. O farol, as casas, a muralha e os bancos seguem a mesma paleta: índigo, creme, latão e vitral. Para ir à outra ilha, fale com o Seu Quirino, ao sul da praça do farol; ele também traz de volta, no cais da Enseada. Vitral tem casas de frente para a rua, cada uma com o seu vitral, e um canal em volta. O Bonde de Luz leva das duas cidades até a rua das casas.
 
 Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde é cuidado, azul é memória, vermelho é coragem, rosa é vínculo e violeta é perda. Longe do jogador a cor fica adormecida; quando a Fagulha da região volta, ela desperta.
 
@@ -69,3 +69,9 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 - Abrir a venda da loja (só aparência; a vitrine existe, mas está fechada).
 - Endereço .com.br.
 - Teste com várias pessoas em celulares de verdade.
+
+## Regras que mudaram na 0.21.0
+
+- Lumbra: até o +5 sobe sempre; depois a chance cai aos poucos, de 95% até 40% no +20. Se não der, volta de 1 a 5 níveis, nunca abaixo do +5. O Selo segura o nível. A tela mostra a chance e quantos níveis volta.
+- A aparência do lumeiro é escolhida uma vez, no começo. Depois só mudam peças ganhas ou compradas.
+- Loja de rua: as setas das vagas só aparecem depois de tocar em Loja.
