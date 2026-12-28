@@ -12,7 +12,7 @@ export function natalAgora() { if (J_NATAL.forca != null) return J_NATAL.forca; 
 
 // o mesmo visual, de gorro. Quem usa touca, boné ou nada troca; guarda o resultado para a folha de desenho não ser refeita a cada quadro.
 const vestidos = new WeakMap();
-export function deGorro(v) { if (!v || !natalAgora()) return v; let g = vestidos.get(v); if (!g) vestidos.set(v, g = { ...v, chapeuTipo: 'natal', chapeu: NATAL.gorro, bone: '' }); return g; }
+export function deGorro(v) { if (!v || v.figura || !natalAgora()) return v; let g = vestidos.get(v); if (!g) vestidos.set(v, g = { ...v, chapeuTipo: 'natal', chapeu: NATAL.gorro, bone: '' }); return g; }
 
 const arvore = () => arte('arvore_natal')[0];
 // lâmpadas da árvore: quatro cordões em curva, um por saia (x a partir do meio, y a partir do alto do desenho)

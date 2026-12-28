@@ -4,6 +4,7 @@
 import { J, $ } from './jogo.js';
 import { quemFecha } from './ui.js';
 import { retrato } from './sprites/pessoas.js';
+import { rostoFigura } from './sprites/figuras.js';
 import { tocar } from './audio.js';
 import { deGorro } from './mundo/natal.js';
 
@@ -16,7 +17,7 @@ export function conversar(quem, linhas, opcoes) {
     const fim = v => { clearInterval(t); cx.hidden = true; cx.onclick = null; removeEventListener('keydown', tecla, true); res(v); };
     const botoes = () => opcoes.forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o; if (!k) b.className = 'pri'; b.onclick = e => { e.stopPropagation(); fim(k); }; op.appendChild(b); });
     const mostra = () => { txt.textContent = alvo.slice(0, n); const pronta = n >= alvo.length; cx.classList.toggle('pronta', pronta && !(opcoes && i === linhas.length - 1)); if (pronta && i === linhas.length - 1 && opcoes && !op.childElementCount) botoes(); };
-    const linha = () => { const l = linhas[++i]; alvo = l.txt; n = J.semLetra ? alvo.length : 0; if (quem.visual) { ctx.clearRect(0, 0, 64, 64); ctx.drawImage(retrato(deGorro(quem.visual), l.cara || 'normal'), 0, 0); } cx.dataset.cara = l.cara || 'normal'; mostra(); };
+    const linha = () => { const l = linhas[++i]; alvo = l.txt; n = J.semLetra ? alvo.length : 0; if (quem.visual) { ctx.clearRect(0, 0, 64, 64); ctx.drawImage(quem.visual.figura ? rostoFigura(quem.visual.figura, l.cara) : retrato(deGorro(quem.visual), l.cara || 'normal'), 0, 0); } cx.dataset.cara = l.cara || 'normal'; mostra(); };
     const avanca = () => { tocar('clique'); if (n < alvo.length) { n = alvo.length; mostra(); } else if (i < linhas.length - 1) linha(); else if (!opcoes) fim(); };
     const fecha = () => { tocar('clique'); if (!opcoes) return fim(); if (i < linhas.length - 1) { i = linhas.length - 2; linha(); } n = alvo.length; mostra(); const b = quemFecha(op.children); if (b) b.click(); };   // o X e o Esc: pulam a conversa; se há uma escolha, respondem a que desiste
     x.onclick = e => { e.stopPropagation(); fecha(); };

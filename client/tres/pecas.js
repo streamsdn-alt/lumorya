@@ -8,13 +8,14 @@ import { CAMERA } from '../../content/cena.js';
 import { pontosAcesos } from '../mundo/brilho.js';
 import { larg, arte } from '../mundo/arte.js';
 import { MEDIDA, PORTA3, VIDROS3 } from '../mundo/bonde.js';
+import { GRANDES, pecaGrande } from './grandes.js';
 import { neveDoTelhado } from '../mundo/natal.js';
 const U = 32, E = CAMERA.emPe, dens = s => s.lw ? s.width / s.lw : 1;
 // o que gira em volta do próprio eixo; o resto que é alto e aberto (palmeira, bambu, galho seco) vira folhas cruzadas
 const FINO = /coqueir|bambu|_seca|carvao|queimada|galhos|mangue$|manguinho|arvore_breu|costelas|canoa|tabuas|vagonete|gato|boneco|ancora|cacto|engrenagem|estatua|lanterna|telesc|trono|arco|placa|cristal|gelinhos|sucata|pneus|b_sucata|taboa|coluna_caida|tronco/;
 const COPA = /arvore|poda_|arvoreta|macieira|carvalho|cipreste|salgueiro|pinheir|chorao|moita|arbusto|b_musgo|vaso_bola/, PEDRA = /pedra|rocha|pico|basalto|obsidiana|toco|tronco|coluna|obelisco|minerio|b_|vulcaozinho|estalagmite|arenito|paredao|blocos|tijolos|recife|monte|barril|runa/;
 // o que se vê de cima e fica deitado no chão, com a altura da borda em pontos do desenho
-const DEITADAS = { poca_lava: 5, relogio_sol: 9, altar: 14, mesa_redonda: 16, banquinho_norte: 17, banquinho_sul: 17, banquinho_leste: 17, banquinho_oeste: 17, rede_pesca: 3, laguinho: 5, canteiro_flores: 12, canteiro_redondo: 10 };
+const DEITADAS = { poca_lava: 5, relogio_sol: 9, mesa_redonda: 16, banquinho_norte: 17, banquinho_sul: 17, banquinho_leste: 17, banquinho_oeste: 17, rede_pesca: 3, laguinho: 5, canteiro_flores: 12, canteiro_redondo: 10 };
 // casas de esquina: onde fica a quina e quanto cada parede recua, em tiles
 const QUINAS = { forja: [0.6, 1.2, 0.9], parede_vitral: [0.3, 0.2, 0.7] };
 // as peças retas, desenhadas de frente: o topo e os lados já estão na arte, então a superfície só arqueia de leve. Uma segunda espessura por trás aparecia como um puxadinho
@@ -92,6 +93,7 @@ export function construcao(e, d, natal) {
   const g = new THREE.Group(), dx = d.eixo != null ? (s.width / D / 2 - d.eixo) / 16 : 0;
   const daLuz = e.fora ? (e.fora.tam ? 'casona' : 'casinha') : CASAS_DA_LUZ[tipo] && d.janelas ? tipo : null;
   if (daLuz) g.add(casaDaLuz(daLuz, { ...d, q: [s] }));
+  else if (GRANDES[tipo]) { g.add(pecaGrande(tipo, s)); g.userData.apoios = GRANDES[tipo].apoios; }
   else if (d.trilhos) dormentes(g, e.w, 0, 1.3);
   else if (d.bonde) { const b = bonde3(d); g.add(b); g.userData.porta = b.userData.porta; }
   else if (e.parede && d.sobe != null && d.q.length === 1) {   // o que se pendura fica chapado na parede, nunca atrás dela

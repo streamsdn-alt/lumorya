@@ -48,6 +48,8 @@ class Papel {
   zera() { this.m = [1, 0, 0, 1, 0, 0]; this.pilha.length = 0; Object.assign(this, { fillStyle: '#000', strokeStyle: '#000', globalAlpha: 1, globalCompositeOperation: 'source-over', font: '9px sans-serif', textAlign: 'left', lineWidth: 1, imageSmoothingEnabled: false, filter: 'none', caminho: [], recorte: null, tinge: null }); }
   // pe: a linha do chão (y do mundo, em pixels) onde a figura se apoia · chao: deitada · recua: pontos para a frente
   comeca(pe, chao = false, alto = 0) { this.zera(); this.pe = pe; this.chao = chao; this.alto = alto; this.assenta = !chao; this.ordem = chao ? this.deitadas || 0 : 0; }
+  // 0.25.0: o que vem depois é desenhado t tiles para o fundo de uma peça grande com o pé em y, sem sair do lugar na tela
+  fundura(y, t) { this.pe = y + t * Math.cos(CAMERA.inclina) * T; this.alto = t * T * (Math.sin(CAMERA.inclina) / E - Math.cos(CAMERA.inclina)); }
   save() { this.pilha.push([this.m.slice(), this.fillStyle, this.strokeStyle, this.globalAlpha, this.globalCompositeOperation, this.font, this.textAlign, this.recorte]); }
   restore() { const q = this.pilha.pop(); if (q) [this.m, this.fillStyle, this.strokeStyle, this.globalAlpha, this.globalCompositeOperation, this.font, this.textAlign, this.recorte] = q; }
   transform(a, b, c, d, e, f) { const m = this.m; this.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; }

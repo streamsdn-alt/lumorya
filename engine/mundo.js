@@ -7,7 +7,7 @@ import { MOBILIA } from '../content/casa.js';
 import { medidas, baseDe, usosDaCasa } from './casa.js';
 import { DESAFIADORES, EM_BREVE } from '../content/desafios.js';
 import { SEGREDOS } from '../content/segredos.js';
-import { BASE, EXTRAS, FORA, SERVICO_DE, PORTA_DE } from '../content/marcos.js';
+import { BASE, ESPACO, EXTRAS, FORA, SERVICO_DE, PORTA_DE } from '../content/marcos.js';
 import { CIDADES } from '../content/cidade.js';
 import { TUNEIS, PORTEIRAS, ESTEIRAS, SINOS, MARE, PASSO_SECO, ARENA, ACHADOS_EXTRAS } from '../content/lugares.js';
 import * as ILHA1 from '../content/mapas/ilha1.js';
@@ -228,6 +228,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   // 0.24.0: nenhuma árvore ou coluna solta tampa a frente de uma construção, nem a boca de uma saída da cidade
   const abreVista = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (obj[i] && solido[i] && !ocupa[i] && !['barreira', 'muralha', 'recifes'].includes(OBJ[obj[i]])) { obj[i] = 0; solido[i] = 0; } } };
   for (const e of estruturas) abreVista(e.x - 1, e.y + e.h - 1, e.x + e.w, Math.min(h - 1, e.y + e.h + 2)); for (const [, X, Y, a, b] of Z ? Z.saidas || [] : []) abreVista(Math.max(0, X - 2), Math.max(0, Y - 1), Math.min(w - 1, X + a + 2), Math.min(h - 1, Y + b + 3));
+  for (const e of estruturas) if (ESPACO[e.tipo]) { const [a, b, c, d] = ESPACO[e.tipo]; for (let y = Math.max(0, e.y - b); y < Math.min(h, e.y + e.h + d); y++) for (let x = Math.max(0, e.x - a); x < Math.min(w, e.x + e.w + c); x++) { const i = y * w + x; if (obj[i] && !ocupa[i] && OBJ[obj[i]] !== 'barreira') { obj[i] = 0; solido[i] = 0; } } }   // 0.25.0: as peças grandes ficam com o espaço em volta livre
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (solido[i] && obj[i] && plantaEm({ w, h, obj, reg }, x, y)) solido[i] = 0; }   // 0.24.0: por dentro das moitas dá para passar
   return { id, w, h, chao, reg, obj, solido, trilha, estruturas, npcs, pontos, portas, usos, porto, clareiras, tuneis, porteiras, tocas, sinos, esteiras, ninhos, achados, servicos, lugares, reservados, arena: A || null, marSul: porto ? 6 : 0, inicio: M.inicio, cidade: M.cidade, nome: M.nome };
 }

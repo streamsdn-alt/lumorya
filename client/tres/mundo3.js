@@ -95,6 +95,7 @@ export function desenhar3(q) {
       const muro = !v && e.est.parede ? 5 : 0; papel.comeca(d.chao ? 0 : e.est.pe + (v ? 9 : muro), !!d.chao, v ? 7 : -muro); papel.pula = v ? d.q : null; papel.volume = !!v; e.desenha(papel, 0, 0); papel.pula = null; papel.volume = false; continue;
     }
     if (e.volume) { const { nome, x, w, h } = e.volume; let v = V.est.get(nome); if (!v) { v = construcao({ tipo: nome, x: x - w / 2, y: e.y / T, w, h: 0 }, { q: [e.s], sobe: -2 }); P.cena.add(v); V.est.set(nome, v); } v.userData.vez = V.vez; v.visible = true; luzes.contato(x, e.y / T - 0.2, w * 0.42, 0.7, 0.42); continue; }
+    if (e.luz) { const [x, y, raio, c, f] = e.luz; luz(x, y, raio, corDe(c), f * (0.2 + 0.8 * noite)); }   // 0.25.0: a lanterna do vigia ilumina de verdade
     if (e.so2d) continue; const chao = e.y <= -1e7; papel.comeca(chao ? 0 : e.pe ?? (e.y >= 1e8 ? q.eu.y + 12 : e.y), chao, e.alto || 0); if (e.fw) papel.drawImage(e.s, e.fx, e.fy, e.fw, e.fh, e.sx, e.sy, e.fw, e.fh); else if (e.s) papel.drawImage(e.s, e.sx, e.sy, larg(e.s), alto(e.s)); else e.desenha(papel, 0, 0);
   }
   for (const v of V.est.values()) if (v) v.visible = v.userData.vez === V.vez; ACENDE.fn = antes;

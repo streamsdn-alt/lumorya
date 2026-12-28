@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.24.0, de 28/12/2026. Atualizar a cada versão nova.
+Versão 0.25.0, de 28/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -17,6 +17,8 @@ RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em
 | | | Enseada do Cais | sem nível |
 
 Duas ilhas à parte, cada uma com o seu mapa: a **Fenda Sombria** (níveis 55 a 60, a maior região do jogo, com sete lugares e um porto seguro) e o **Altar dos Celestiais** (calmo, aberto para visita). O Seu Quirino leva de barco a qualquer uma das quatro terras.
+
+No Altar, um arco de pedra guarda as sete gemas, que acendem em sequência; o celestial desce dentro dele. A **Dona Benedita** cuida das luzes e diz os horários. Na Fenda, o **Seu Amaro** vigia o porto com a lanterna, um gigante dorme no Vale das Costelas e o Trono Partido fica no alto, a nordeste.
 
 O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). São 33 criaturas de dia e 30 de noite; as 7 da raridade Fulgor andam a qualquer hora. A noite é clara, com um luar azulado, e os menus ficam roxos com borda prateada. Cristais, cogumelos, brasas e flores ficam acesos com um halo suave, e as luzes da margem ondulam na água. Os níveis são misturados dentro de cada região, os moradores têm o nome em cima da cabeça e dá para sentar nos bancos. No chat, `/:nick` manda mensagem só para a pessoa, `/todos` fala com o servidor, `/grupo` com o grupo e `//grupo nick` convida. Há clãs de até 20 pessoas: a Magna, na praça, funda por 1000 de ouro e cuida de vice-líderes e membros; o Cássio mostra o ranking (duelos, Vigília, caçada em grupo e Disputa do Farol); `/clan` fala só com o clã.
 

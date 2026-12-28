@@ -3,6 +3,7 @@
 import { MORADORES, ondeEsta } from '../../content/moradores.js';
 import { ehSolido } from '../../engine/mundo.js';
 import { deGorro } from './natal.js';
+import { desenharFigura, luzDaFigura } from '../sprites/figuras.js';
 import { folhaPessoa, desenharPessoa, quadroAndando, quadroParado } from '../sprites/pessoas.js';
 
 const T = 16, meio = (x, y) => [x * T + 8, y * T + 11];
@@ -35,7 +36,8 @@ export function atualizarMoradores(lista, m, dt, hora, eu, falando, posto = null
     if (q.fora) { q.fora = false; q.ponto = r; [q.px, q.py] = [r.em[0] * T, r.em[1] * T]; q.rota = []; q.espera = 1 + Math.random() * 3; }
     else if (q.ponto !== r) { q.ponto = r; q.rota = rotaAte(m, tile(q), r.em.map(Math.floor)) || []; if (!q.rota.length) [q.px, q.py] = [r.em[0] * T, r.em[1] * T]; }
     const dx = eu.x - q.px, dy = eu.y - q.py;
-    if (falando === q || Math.hypot(dx, dy) < 24) { q.dir = virar(dx, dy); continue; }   // para e olha para quem chega perto ou conversa
+    q.perto = Math.hypot(dx, dy); q.conversa = falando === q; if (q.visual.figura) { q.lado = [dx, dy]; continue; }   // 0.25.0: a guardiã e o vigia não saem do posto
+    if (falando === q || q.perto < 24) { q.dir = virar(dx, dy); continue; }   // para e olha para quem chega perto ou conversa
     if (!q.rota.length) {
       if (r.anda && (q.espera -= dt) <= 0) {
         q.espera = q.def.vel > 40 ? 0.3 + Math.random() * 1.4 : 2 + Math.random() * 5;
@@ -59,8 +61,8 @@ export function balao(c, x, y, sinal, tempo) {
 }
 // sinal(q): '!' | '?' | null para cada morador (quem decide é a Sessao; aqui só se desenha)
 export function entidadesDosMoradores(lista, tempo, sinal = null) {
-  return lista.filter(q => !q.fora).map(q => ({ y: q.py, desenha: (c, ox, oy) => {
-    desenharPessoa(c, folhaPessoa(deGorro(q.visual)), q.px + ox, q.py + oy, q.dir, q.anda ? quadroAndando(q.dist) : quadroParado(tempo, q.fase));
+  return lista.filter(q => !q.fora).map(q => ({ y: q.py, luz: q.visual.figura && luzDaFigura(q, tempo), desenha: (c, ox, oy) => {
+    if (q.visual.figura) desenharFigura(c, q, q.px + ox, q.py + oy, tempo); else desenharPessoa(c, folhaPessoa(deGorro(q.visual)), q.px + ox, q.py + oy, q.dir, q.anda ? quadroAndando(q.dist) : quadroParado(tempo, q.fase));
     const s = sinal && sinal(q); if (s) balao(c, q.px + ox, q.py + oy, s, tempo + q.fase);
   } }));
 }

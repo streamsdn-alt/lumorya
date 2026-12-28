@@ -139,6 +139,22 @@ export const MORADORES = [
     rotina: [{ de: 6, ate: 19, em: [128.5, 270.4], anda: 1 }, { de: 19, ate: 6, em: [104.5, 269.4], anda: 1 }], falas: [{ se: { venceu: 'selene' }, txt: ['Você venceu a Selene! Então a Fenda não assusta mais. Volte inteiro.'], cara: 'feliz' }, { txt: ['Aposentei as jangadas. O mar da Fenda come madeira.', 'Agora é tudo com o Seu Quirino, ali no píer: o Farol, o Altar e a Fenda.'] }] },
   { id: 'lis', mapa: 'ilha2', nome: 'Lis', figurante: true, vel: 30, visual: { pele: '#c68a5a', cabelo: '#8f6fd6', roupa: '#ff9ad8', calca: '#f4f0e6', cabeloTipo: 'longo', roupaTipo: 'vestido', laco: '#4fd0e8' },
     rotina: [{ de: 8, ate: 21, em: [99.5, 199.5], anda: 3 }], falas: [{ txt: ['Vim só ver o Cristal. Faz três anos.', 'A Nara costura com fio de luz. Dá para ver no escuro.'], cara: 'feliz' }] },
+  // ---------- os lugares de longe (0.25.0). figura: têm desenho próprio (client/sprites/figuras.js) e ficam no posto o dia todo ----------
+  { id: 'benedita', mapa: 'altar', nome: 'Dona Benedita', papel: 'guardia', vel: 0, visual: { figura: 'guardia' },
+    rotina: [{ de: 0, ate: 24, em: [61.5, 56.5], anda: 0 }],
+    falas: [
+      { se: { semTime: true }, txt: ['Veio até aqui sem nenhuma criatura? Coragem você tem. Falta companhia!'], cara: 'feliz' },
+      { se: { campeao: true, noite: true }, txt: ['Você acendeu a ilha inteira, e eu só acendo este cantinho. Obrigada, viu?', 'Quando eu era moça, o céu descia todo dia. Agora ele marca hora: 12h, 18h e 21h.'], cara: 'feliz' },
+      { se: { noite: true }, txt: ['Repare nas sete gemas. Elas acendem uma de cada vez, sempre na mesma ordem.', 'Às 12h, 18h e 21h de Brasília um celestial desce no Altar. Chegue antes e chegue forte.', 'Pode ficar o tempo que quiser. Aqui ninguém tem pressa.'] },
+      { txt: ['Às 12h, 18h e 21h de Brasília um celestial desce no Altar. Chegue antes e chegue forte.', 'Acendo estas luzes há cinquenta anos. A violeta é a mais teimosa.', 'Celestial não se vence sozinho. Traga gente amiga, a luta é de todos.'] },
+    ] },
+  { id: 'amaro', mapa: 'fenda', nome: 'Seu Amaro', papel: 'vigia', vel: 0, visual: { figura: 'vigia' },
+    rotina: [{ de: 0, ate: 24, em: [73.5, 179.8], anda: 0 }],
+    falas: [
+      { se: { campeao: true }, txt: ['Quem venceu o Heitor não precisa de vigia. Mas eu fico mais tranquilo olhando.', 'O Trono Partido fica no alto, a nordeste. Quem sentava ali deixou a gema cair.'], cara: 'feliz' },
+      { se: { noite: true }, txt: ['Está vendo minha lanterna? Se perder o caminho, volte por ela.', 'Bicho daqui corre atrás da gente. Se ficar feio, corra para o porto: eu fico acordado.', 'De noite o gigante do Vale parece respirar. É só vento. Acho que é só vento.'] },
+      { txt: ['Porto Quebrado é o único lugar manso da Fenda. Passou daqui, olho aberto.', 'As criaturas daqui correm atrás de quem chega perto. Leve remédio, e mais um.', 'Siga a trilha para o norte. No Vale das Costelas dorme um gigante. Pode passar, ele não acorda.'] },
+    ] },
 ];
 // em que ponto da rotina a pessoa está (ou null: em casa)
 export function ondeEsta(m, hora) { return m.rotina.find(r => r.de <= r.ate ? hora >= r.de && hora < r.ate : hora >= r.de || hora < r.ate) || null; }

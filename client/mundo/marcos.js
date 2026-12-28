@@ -6,6 +6,7 @@ const LUZ = '255,120,50';
 export function criarMarcos() {
   const d = {
     g_vulcao: marco('g_vulcao', { corre: 'lava', ambiente: 'vulcao', sobe: -6, clarao: [94, 30, 90, LUZ] }), g_lava: marco('g_lava', { corre: 'lava', ambiente: 'lago_lava', sobe: -4, clarao: [98, 70, 110, LUZ] }),
+    altar_celeste: marco('altar_celeste', { ambiente: 'sete_luzes', clarao: [120, 170, 150, '226,220,255'] }), trono_partido: marco('trono_partido', { ambiente: 'trono', clarao: [24, 100, 60, '176,110,255'] }), esqueleto: marco('esqueleto', { ambiente: 'sono_do_gigante' }),   // 0.25.0
     g_monte: marco('g_monte', { ambiente: 'neve_alta', sobe: -6 }), g_gelo: marco('g_gelo', { ambiente: 'brilhos', sobe: -6 }),
     g_mina: marco('g_mina', { sobe: -8, clarao: [118, 122, 26, '255,206,110'] }),
     g_carvalho: marco('g_carvalho', { ambiente: 'folhagem', sobe: -4 }), g_cogumelos: marco('g_cogumelos', { ambiente: 'esporos', sobe: -4 }),

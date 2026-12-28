@@ -108,8 +108,8 @@ export function entidadesDoVivo(tempo) {
     if (p.tipo === 'baudia') { const im = s.bau[p.def.aberto ? 1 : 0]; out.push({ y, desenha: (c, ox, oy) => pinta(c, im, Math.round(x + ox - larg(im) / 2), Math.round(y + oy - alto(im) + 2)) }); }
     else if (p.tipo === 'mercador') { const f = folhaPessoa(deGorro(MERCADOR.visual)); out.push({ y, desenha: (c, ox, oy) => { pinta(c, s.banca, Math.round(x + ox + 7), Math.round(y + oy - alto(s.banca) + 1)); desenharPessoa(c, f, x + ox, y + oy, 0, quadroParado(tempo, 3)); } }); }
     else if (p.tipo === 'altar') continue;
-    else if (p.tipo === 'raid') out.push({ y: y - 58, desenha: (c, ox, oy) => {   // uma coluna de luz desce do céu; o celestial flutua dentro dela
-      const cor = COR_DO_ASTRO[p.def.sp], k = 0.5 + 0.5 * Math.sin(tempo * 1.8), X = Math.round(x + ox), Y = Math.round(y + oy) - 66;   // em cima da pedra do altar
+    else if (p.tipo === 'raid') out.push({ y: y - 76, desenha: (c, ox, oy) => {   // uma coluna de luz desce do céu; o celestial flutua dentro dela
+      const cor = COR_DO_ASTRO[p.def.sp], k = 0.5 + 0.5 * Math.sin(tempo * 1.8), X = Math.round(x + ox), Y = Math.round(y + oy) - 120;   // em cima da bacia, com o arco das sete luzes atrás dele
       for (let i = 0; i < 3; i++) { const w = 58 - i * 16, g = c.createLinearGradient(0, Y - 150, 0, Y); g.addColorStop(0, `rgba(${cor},0)`); g.addColorStop(1, `rgba(${cor},${0.13 + k * 0.05})`); c.fillStyle = g; c.fillRect(X - w / 2, Y - 150, w, 150); }
       for (const [w, a] of [[40, 0.18], [28, 0.3]]) { c.fillStyle = `rgba(${cor},${a + k * 0.1})`; c.beginPath(); c.ellipse(X, Y - 1, w, w * 0.32, 0, 0, 7); c.fill(); }
       desenharCriatura(c, p.criatura, X, Y - 5 - Math.round(k * 4), tempo, 1);
