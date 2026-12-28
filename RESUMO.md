@@ -1,9 +1,9 @@
 # Lumorya: resumo do jogo
 
-Versão 0.18.0, de 27/12/2026. Atualizar a cada versão nova.
+Versão 0.19.0, de 28/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
-RPG 2D em pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
+RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
 
 ## Mundo
 
@@ -19,6 +19,10 @@ RPG 2D em pixel art, online, jogado no navegador e feito para o celular em pé. 
 
 O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). São 33 criaturas de dia e 30 de noite; as 7 da raridade Fulgor andam a qualquer hora. A noite é clara, com um luar azulado, e os menus ficam roxos com borda prateada. Cristais, cogumelos, brasas e flores ficam acesos com um halo suave, e as luzes da margem ondulam na água. Os níveis são misturados dentro de cada região, os moradores têm o nome em cima da cabeça e dá para sentar nos bancos. No chat, `/:nick` manda mensagem só para a pessoa, `/todos` fala com o servidor, `/grupo` com o grupo e `//grupo nick` convida. Há clãs de até 20 pessoas: a Magna, na praça, funda por 1000 de ouro e cuida de vice-líderes e membros; o Cássio mostra o ranking (duelos, Vigília, caçada em grupo e Disputa do Farol); `/clan` fala só com o clã.
 
+As cidades têm ruas com calçada, um caminho até cada porta e a praça das sete luzes. As portas se abrem quando alguém entra.
+
+Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde é cuidado, azul é memória, vermelho é coragem, rosa é vínculo e violeta é perda. Longe do jogador a cor fica adormecida; quando a Fagulha da região volta, ela desperta.
+
 ## Criaturas
 
 - 77 criaturas, mais 3 celestiais, únicos no servidor. Cada celestial fica 30 dias com quem o capturou.
@@ -28,7 +32,7 @@ O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). 
 
 ## Batalha e captura
 
-- Por turnos, com energia e 21 misturas de luz. Os mestres avisam a grande jogada um turno antes.
+- Por turnos, num ritmo só, com energia e 21 misturas de luz. O cenário tem relevo e a luz dos golpes cai nele. Os mestres avisam a grande jogada um turno antes.
 - Conter: golpe que nunca derruba a criatura solta.
 - Captura mais fácil com pouca vida: com 5% ou menos, chance 25% maior; com 1% ou menos, 50% maior.
 - Pilhas de Cobre, Prata e Ouro alimentam a Lumbra.
@@ -53,7 +57,7 @@ O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). 
 
 ## Por dentro
 
-- Motor próprio em JavaScript puro, com Canvas 2D. Servidor em Node.js, com SQLite e WebSocket.
+- Motor próprio em JavaScript. O mundo e as batalhas são desenhados em 2.5D com three.js 0.188 (licença MIT); a casa em edição e os aparelhos sem WebGL usam Canvas 2D. Servidor em Node.js, com SQLite e WebSocket.
 - O servidor decide captura, batalha, ouro e prêmios. O navegador só mostra.
 - Projeto separado do Box World.
 

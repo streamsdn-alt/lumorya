@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.18.0';
+export const VERSAO_JOGO = '0.19.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.19.0', data: '2026-12-28', itens: ['O mundo inteiro ganhou profundidade: casas com lados e telhado, sombras de verdade e água mais funda que a margem', 'Cidades refeitas: ruas com calçada, um caminho até cada porta e a praça das sete luzes', 'As portas se abrem quando você entra', 'A câmera chega perto nas conversas e se afasta quando você corre ou voa', 'Batalhas em relevo: o golpe ilumina o cenário e as criaturas fazem sombra no chão', 'Cada região tem a sua cor. Traga a Fagulha de volta e a cor desperta', 'As batalhas agora têm um ritmo só'] },
   { versao: '0.18.0', data: '2026-12-28', itens: ['A grama, a areia e a água ganharam variações suaves de tom', 'A névoa agora anda e se desfaz como névoa de verdade', 'De dia, sombras de nuvem passam devagar pelos campos'] },
   { versao: '0.17.2', data: '2026-12-27', itens: ['Prismas com desenho novo: cada luz tem o seu formato, e o lendário tem coroa', 'Loja, mercado e oficina com as linhas arrumadas e as setas de página sempre no lugar', 'No computador, o botão Voltar aparece em todas as janelas'] },
   { versao: '0.17.1', data: '2026-12-27', itens: ['Dentro das casas dá para falar com as pessoas de qualquer lado, não só pela frente do balcão'] },
