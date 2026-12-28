@@ -3,7 +3,7 @@
 # Cada folha de arte/entrada/cenario tem fundo magenta e uma peça por casa. Rodar de novo troca a peça de mesmo nome.
 import sys, os, re, base64, zlib
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.join(AQUI, '..', '..'); ENT = os.path.join(RAIZ, 'arte', 'entrada', 'cenario'); SAIDA = os.path.join(RAIZ, 'client', 'mundo', 'cenario-dados.js')
 # folha: (colunas, [(nome, altura em pontos) ou None]). Casa e farol: um ponto por pixel do mundo. O resto: dois pontos por pixel.
@@ -35,7 +35,7 @@ FOLHAS = {
   'marcos1': (2, [('moinho', 190), None, ('barco_abrigo', 150), ('chamine', 200)]),
   'arvore-oca': (1, [('arvore_oca', 236)]),
   'marcos2': (2, [('arco_ambar', 184), ('observatorio', 172), ('relogio_sol', 124), ('torre_afundada', 216)]),
-  'presentes.jpg': (3, [('presente_vermelho', 34), ('presente_azul', 34), ('presente_roxo', 36), ('presente_verde', 36), ('presente_aberto', 46), ('presente_saco', 38), ('conchas', 26), ('perola', 30), ('estrela_concha', 26)]),
+  'presentes.jpg': (3, [('presente_vermelho', 24), ('presente_azul', 24), ('presente_roxo', 25), ('presente_verde', 25), ('presente_aberto', 32), ('presente_saco', 27), ('conchas', 26), ('perola', 30), ('estrela_concha', 26)]),
   'miudos.jpg': (3, [('flor_rosa', 27), ('flor_azul', 27), ('capim', 24), ('gelinhos', 28), ('seixos', 20), ('pedrinhas', 26), ('tufo_seco', 30), ('blocos', 46), ('vitoria', 24)]),
   # a cidade da luz (0.20.0): pedra clara, telhado índigo, latão e um vidro aceso em cada casa
   'luz-tenda.png': (1, [('tenda', 112)]), 'luz-tenda-icone.png': (1, [('i_tenda', 32)]),   # a loja de rua dos jogadores (0.20.0)
@@ -53,7 +53,7 @@ FOLHAS = {
   'v21-ruinas.jpg': ((4, 2), [('ru_arco', 100), ('ru_vitral', 100), ('ru_rosacea', 98), ('ru_muro', 52), ('ru_coluna', 98), ('ru_meia', 80), ('ru_caida', 46), ('ru_blocos', 52)]),
   'v21-jardim.jpg': ((4, 2), [('sebe', 40), ('sebe_curta', 40), ('poda_bola', 48), ('poda_cone', 72), ('canteiro_flores', 48), ('canteiro_redondo', 46), ('arco_rosas', 82), ('arvore_poda', 92)]),
   'v21-prismas.jpg': ((7, 1), [('pf_rubra', 60), ('pf_ambar', 60), ('pf_dourada', 60), ('pf_verdante', 60), ('pf_boreal', 60), ('pf_anil', 60), ('pf_violeta', 60)]),
-  'v21-porto.jpg': ((4, 2), [('caixas_porto', 68), ('barril_porto', 50), ('bote', 48), ('mural_porto', 74), ('poco', 78), ('carroca_flores', 64), ('cerca_porto', 44), ('placa_dupla', 68)]),
+  'v21-porto.jpg': ((4, 2), [('caixas_porto', 68), ('barril_porto', 50), ('bote', 48), ('mural_porto', 74), ('poco', 78), ('carroca_flores', 46), ('cerca_porto', 44), ('placa_dupla', 68)]),
   '../interface/v21-icones-a.jpg': ((6, 4), [('l_' + n, 22) for n in 'mochila mapa bandeira balao pessoas loja lampiao espadas escudo frasco fruta engrenagem moeda pilha livro casa asa onda presente trofeu estrela cadeado agenda bigorna'.split()]),
   '../interface/v21-icones-b.jpg': ((6, 4), [('l_' + n, 22) for n in 'pata ovo fogo folha gota monte raio lua sol gema coracao relogio carta lupa camera nota martelo camisa pergaminho chave bussola barco sobe certo'.split()]),
   'torre': (2, [('bacia_torre', 56), ('vigia_pedra', 104), None, None]),
@@ -82,13 +82,61 @@ def sem_listra(z, pal):   # o farol na paleta das casas: as listras vermelhas vi
     lab, q = ndimage.label(quente); t = ndimage.sum(quente, lab, range(1, q + 1)); m = np.isin(lab, [i + 1 for i, v in enumerate(t) if v > 60]); m |= ndimage.binary_dilation(m, iterations=1) & (c[..., 0] > c[..., 1] + 16) & (c[..., 0] > c[..., 2]) & (y > 66) & (y < 156) & (c.sum(-1) < 560)
     luz = c @ np.array([.3, .59, .11]); r = np.array([[34, 32, 74], [58, 56, 118], [82, 80, 158], [118, 116, 198]], float); k = np.clip((luz - 56) / 150, 0, 1) * 3; i = np.minimum(k.astype(int), 2); novo = (r[i] * (1 - (k - i))[..., None] + r[i + 1] * (k - i)[..., None]).astype(int) // 8 * 8 + 4
     c = np.where(m[..., None], novo, c); cores, idx = np.unique(c[z > 0], axis=0, return_inverse=True); s = np.zeros_like(z); s[z > 0] = idx.reshape(-1) + 1; return s, cores
+MAIS = 36   # 0.24.0: quanto o telhado de Vitral cresce para trás, em pontos
+def telhado_fundo(z, pal):   # as casas de Vitral ganham a profundidade que faltava: mais fileiras de telha até um cume mais longe e o telhado da empena, com as suas duas águas, entrando no telhado grande
+    P = np.vstack([[0, 0, 0], pal]).astype(int); H, W = z.shape; o = np.dstack([P[z], (z > 0) * 255]).astype(int); quente = lambda c: (c[..., 0] > c[..., 2] + 30) & (c[..., 3] > 0)
+    y0 = next(y for y in range(30) if quente(o[y, 24:32]).all()); y1 = y0
+    while quente(o[y1, 24:32]).all(): y1 += 1
+    beira = next(y for y in range(y1 + 40, H) if o[y, 20, :3].sum() > 380) - 3; ax = W // 2; e = [int(np.argmax(o[y, :, 3] > 0)) for y in range(H)]; d = [W - 1 - int(np.argmax(o[y, ::-1, 3] > 0)) for y in range(H)]
+    ya, yb = y1 + 4, beira - 6; ie, idd = (e[yb] - e[ya]) / (yb - ya), (d[yb] - d[ya]) / (yb - ya); M = MAIS; n = np.zeros((H + M, W, 4), int); n[M:] = o
+    ch = None
+    if y0 > 8: ch = o[:y0 + 24, 31:54].copy(); ch[:, :1, 3] = 0
+    topo = y0; fila = 6; base = y1 + 1
+    sorte = np.random.RandomState(7); desl = [int(sorte.randint(0, 40)) for _ in range(40)]
+    for y in range(M, M + ya + 2):   # as pontas do cume velho saem
+        n[y, :max(0, round(e[ya] + (y - M - ya) * ie)), 3] = 0; n[y, round(d[ya] + (y - M - ya) * idd) + 1:, 3] = 0
+    for y in range(topo, M + (40 if ch is not None else y1 + 2)):   # as fileiras novas, com a telha da própria casa
+        k = (y - (base + M)) // fila; r = (y - (base + M)) % fila; ye = base + 18 + ((k * 7) % 4) * fila + r; x0 = round(e[ya] + (y - M - ya) * ie); x1 = round(d[ya] + (y - M - ya) * idd); a, b = (56, 78) if y0 > 8 else (16, 66); fonte = o[ye, a:b, :3]
+        for x in range(x0, x1 + 1):
+            if y >= y1 + M + 2 and not 30 <= x <= 62: continue
+            if y >= M + y0 and abs(x - ax) <= max(3, (y - M - y0) * .98 + 2): continue
+            t = (x + desl[k % 40]) % (2 * (b - a)); t = t if t < b - a else 2 * (b - a) - 1 - t; n[y, x] = [*(fonte[t] * (1.16 - .16 * (y - topo) / (M + 6))).astype(int), 255]
+        if y < y1 + M + 2: n[y, x0] = n[y, x1] = [26, 18, 52, 255]
+    barra = o[y0 - 1:y1 + 1, 30:31]; x0 = round(e[ya] + (topo - M - ya) * ie); x1 = round(d[ya] + (topo - M - ya) * idd)
+    for x in range(x0 - 1, x1 + 2): n[topo - 1:topo - 1 + len(barra), x] = barra[:, 0]
+    # o telhado da empena: do bico até o cume, uma água clara e uma escura
+    bico, cimo, fim = M + y0 + 2, topo + 5, M + beira; larg = 58
+    for y in range(cimo, fim - 1):
+        v = (y - cimo) / (fim - cimo) * larg; g = max(0, (y - bico) / (fim - bico) * larg)
+        for lado in (-1, 1):
+            for q in range(int(g) + (3 if y > bico - 2 else 0), int(v) + 1):
+                x = ax + lado * q; f1 = q // 7; junta = (y + (f1 % 2) * 5 + f1 * 3) % 11 == 0; c = np.array([104, 78, 132] if lado < 0 else [58, 40, 88]) * (1 - .10 * (f1 % 2)); c = c * .62 if q % 7 == 6 or junta else c * 1.14 if q % 7 == 0 else c
+                if q >= int(v): c = np.array([30, 20, 58])
+                n[y, x] = [*np.clip(c, 0, 255).astype(int), 255]
+    for y in range(topo + 3, bico + 1):
+        for x, c in ((-3, (30, 20, 58)), (-2, (226, 178, 112)), (-1, (190, 138, 84)), (0, (170, 118, 74)), (1, (130, 84, 62)), (2, (30, 20, 58))): n[y, ax + x] = [*c, 255]
+    if ch is not None: h = len(ch); m = ch[..., 3] > 0; n[:h, 31:54][m] = ch[m]
+    # sombra da beira na parede das alas e da empena na ala da direita
+    for y in range(M + beira + 2, M + beira + 9):
+        k = .74 + .035 * (y - M - beira - 2)
+        for x in list(range(8, ax - larg + 14)) + list(range(ax + larg - 14, W - 8)): n[y, x, :3] = (n[y, x, :3] * [k, k, min(1, k + .08)]).astype(int)
+    for x in range(ax + 56, ax + 66): k = .70 + .03 * (x - ax - 56); n[M + beira + 9:M + H - 20, x, :3] = (n[M + beira + 9:M + H - 20, x, :3] * [k, k, min(1, k + .08)]).astype(int)
+    n[..., :3] = np.clip(n[..., :3], 0, 255) // 6 * 6; m = n[..., 3] > 0; cores, idx = np.unique(n[m][:, :3], axis=0, return_inverse=True)
+    if len(cores) > 200: im = Image.fromarray(n[m][:, :3][None].astype(np.uint8)).quantize(120, method=Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE); idx = np.asarray(im)[0]; cores = np.array(im.getpalette()[:360]).reshape(-1, 3)[:int(idx.max()) + 1]
+    r = np.zeros(m.shape, np.uint8); r[m] = idx.reshape(-1) + 1; return r, cores
 def ler():
     t = open(SAIDA, encoding='utf8').read(); L = [(n, int(w), int(h), p) for n, w, h, p in re.findall(r"^  (\w+): \[(\d+),(\d+),'([0-9a-f]*)'\]", t, re.M)]; b = zlib.decompress(base64.b64decode(re.search(r"PONTOS = '([^']+)'", t)[1]), -15); o, i = {}, 0
     for n, w, h, p in L: o[n] = np.frombuffer(b[i:i + w * h], np.uint8).reshape(h, w), np.array([[int(p[k + j:k + j + 2], 16) for j in (0, 2, 4)] for k in range(0, len(p), 6)]); i += w * h
     return o
 tudo = ler(); novas = []
+SO = os.environ.get('SO', '').split(',')   # SO=marcos2,v21-porto.jpg refaz só essas folhas
 for fl, (k, casas) in FOLHAS.items():
-    a = np.asarray(Image.open(os.path.join(ENT, fl if '.' in fl else fl + '.png')).convert('RGB')).astype(int); v21 = isinstance(k, tuple); a = a if v21 else a[:min(a.shape[:2]), :min(a.shape[:2])]; kx, ky = k if v21 else (k, k); r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = ~((np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)); NY, NX = a.shape[0] / ky, a.shape[1] / kx
+    if SO[0] and fl not in SO: continue
+    folha = Image.open(os.path.join(ENT, fl if '.' in fl else fl + '.png')).convert('RGB')
+    if fl == 'marcos2': W2, H2 = folha.size; q = folha.crop((W2 // 2, H2 // 2, W2, H2)); folha.paste(q.rotate(14, Image.BICUBIC, fillcolor=q.getpixel((4, 4))), (W2 // 2, H2 // 2))   # 0.24.0: a torre em pé, com a porta reta
+    if fl == 'v21-cristal.jpg':   # 0.24.0: a porta do Cristal maior que uma pessoa, assentada no mesmo degrau
+        q = folha.crop((640, 634, 738, 750)); fu = np.asarray(q).astype(int); ve = 1.85; g = q.resize((round(q.width * ve), round(q.height * ve)), Image.NEAREST); ma = Image.new('L', g.size, 0); ds = ImageDraw.Draw(ma); L, A = g.size; ds.pieslice((0, 0, L - 1, L * .98), 180, 360, fill=255); ds.rectangle((0, L * .48, L, A), fill=255); folha.paste(g, (689 - L // 2, 750 - A), ma)
+    a = np.asarray(folha).astype(int); v21 = isinstance(k, tuple); a = a if v21 else a[:min(a.shape[:2]), :min(a.shape[:2])]; kx, ky = k if v21 else (k, k); r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = ~((np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)); NY, NX = a.shape[0] / ky, a.shape[1] / kx
     if fl in ILHA2: m = ~((np.minimum(r, b) - g > 150) & (abs(r - b) < 60))
     if v21:   # a sombra pintada em roxo escuro no fundo não entra (o jogo faz a dele); a franja rosada da beira também sai
         if 'rua' in fl or 'porto' in fl or 'ruinas' in fl: m = m & ~((g < 34) & (np.minimum(r, b) > 62) & (abs(r - b) < 60) & (np.minimum(r, b) - g > 52))
@@ -102,6 +150,7 @@ for fl, (k, casas) in FOLHAS.items():
     for n, (sy, sx) in enumerate(ndimage.find_objects(lab), 1): j = min(ky - 1, int((sy.start + sy.stop) / 2 / NY)) * kx + min(kx - 1, int((sx.start + sx.stop) / 2 / NX)); cel.setdefault(j, []).append(n)
     for j, d in enumerate(casas):
         if d: tudo[d[0]] = peca(a, np.isin(lab, cel[j]), *d); novas.append(d[0])
+        if d and d[0].startswith('vitral_') and fl == 'v21-casas.jpg': tudo[d[0]] = telhado_fundo(*tudo[d[0]])
         if d and d[0] == 'farol': tudo['farol'] = sem_listra(*tudo['farol'])
 # ---------- a Lumbra: lanterna de mão com visor. O ciano do visor e da lente vira a cor da pilha no jogo ----------
 def magenta(a): r, g, b = a[..., 0], a[..., 1], a[..., 2]; return (np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)

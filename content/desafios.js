@@ -62,8 +62,8 @@ M2({ id: 'selene', so: ['damiao', 'neusa', 'icaro'], nome: 'Selene Prisma', el: 
 export const GUARDIOES = ['heitor', 'selene'];   // quem venceu os dois escolhe a Afinidade
 export const FAGULHAS = { dourada: 'Fagulha Dourada', verdante: 'Fagulha Verdante', anil: 'Fagulha Anil', rubra: 'Fagulha Rubra', ambar: 'Fagulha Âmbar', boreal: 'Fagulha Boreal', violeta: 'Fagulha Violeta', farol: 'Fagulha do Farol' };
 export const estaLa = (d, jog) => [].concat(d.so || []).every(id => !!(jog.vencidos && jog.vencidos[id]));
-// 0.10.0: a ilha inteira é aberta. O que segura é o nível das criaturas e os mestres, um por região. Só o Altar dos celestiais continua pedindo a Selene.
-export const TRANCAS = { altar: 'selene' };
+// 0.10.0: a ilha inteira é aberta. O que segura é o nível das criaturas e os mestres, um por região. 0.24.0: o Altar dos Celestiais também abriu; quem segura é o nível do celestial.
+export const TRANCAS = {};
 // Regiões que já existem no mapa e abrem nas próximas etapas: os portões delas estão fechados para todos.
 export const EM_BREVE = [];
 export const regiaoAberta = (jog, regId) => !EM_BREVE.includes(regId) && (!TRANCAS[regId] || !!(jog.vencidos && jog.vencidos[TRANCAS[regId]]));

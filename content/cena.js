@@ -2,7 +2,7 @@
 export const CAMERA = {
   fov: 26, inclina: 0.74, emPe: 1.22,                    // inclina: em radianos, acima do horizonte · emPe: o que fica em pé estica um pouco, para não parecer achatado
   suave: 2.2,                                            // quanto maior, mais depressa a câmera chega na distância pedida
-  jogo: { normal: 1, conversa: 1.16, correndo: 0.95, montado: 0.9, voando: 0.84, chefe: 0.9, viagem: 0.86, porta: 1.32, sala: 1.12 },   // multiplica o zoom escolhido em Opções; acima de 1 aproxima
+  jogo: { normal: 1, conversa: 1.16, correndo: 0.95, montado: 0.9, voando: 0.84, chefe: 0.9, viagem: 0.86, bonde: 0.92, porta: 1.32, sala: 1.12 },   // multiplica o zoom escolhido em Opções; acima de 1 aproxima
 };
 export const LUZ3 = {
   dia: { ceu: ['#dcefff', '#8a9a6a', 1.5], sol: ['#fff1d6', 2.6] }, noite: { ceu: ['#bcc6ff', '#9094c8', 2.3], sol: ['#a9bcff', 1.0] }, tarde: { ceu: ['#ffd9b8', '#8a7a6a', 1.4], sol: ['#ffb070', 2.5] },
@@ -34,6 +34,7 @@ export const SENTIMENTO = {
   cais: { nome: 'casa', luz: [1, 0.985, 0.95], sombra: [8, 6, 18], ar: '#ffe6b0', sobe: 0.1, nuvem: 0.18 },
   altar: { nome: 'vínculo', luz: [1, 0.97, 0.99], sombra: [12, 6, 24], ar: '#ffe9ff', sobe: 0.3, nuvem: 0.1 },
   fenda: { nome: 'perda', luz: [0.93, 0.9, 1], sombra: [20, 4, 40], ar: '#b98cff', sobe: 0.5, nuvem: 0 },
+  cais_fenda: { nome: 'perda', luz: [0.96, 0.92, 0.98], sombra: [20, 6, 34], ar: '#ffc98a', sobe: 0.4, nuvem: 0 },
 };
 // A região que ainda não recebeu a Fagulha de volta fica com a cor adormecida ao longe; quando recebe, a cor se espalha a partir de você. calma: quanto ela perde · onda: segundos até cobrir tudo
 export const ADORMECIDA = { calma: 0.2, onda: 4.5, alcance: 46 };

@@ -119,7 +119,7 @@ export const MORADORES = [
     visual: { pele: '#c98a5e', cabelo: '#a8adb5', roupa: '#f4f0e6', calca: '#3b5a8c', corpo: 'largo', barba: true, chapeuTipo: 'bone', chapeu: '#2f6fb0', roupaTipo: 'listrada', detalhe: '#2f6fb0', sapato: '#c98a5e', manga: 'curta' },
     rotina: [{ de: 6, ate: 19, em: [157.4, 166.5], anda: 1 }, { de: 19, ate: 6, em: [157.4, 163.5], anda: 0 }],
     falas: [
-      { se: { semTime: true }, txt: ['O Vaga-lume leva até a outra ilha. Mas sem criatura eu não levo ninguém: fale com a Aurélia.'] },
+      { se: { semTime: true }, txt: ['O Vaga-lume leva a quatro terras. Mas sem criatura eu não levo ninguém: fale com a Aurélia.'] },
       { txt: ['Conheço este mar há quarenta anos. E ele ainda me surpreende.'] },
     ] },
   // ---------- Vitral ----------
@@ -134,9 +134,9 @@ export const MORADORES = [
   { id: 'ravi', mapa: 'ilha2', nome: 'Ravi', vel: 26, visual: { pele: '#9a6238', cabelo: '#1f1a24', roupa: '#f4f0e6', calca: '#7a4fb8', corpo: 'fino', cabeloTipo: 'curto', roupaTipo: 'manto', detalhe: '#7a4fb8', oculos: true, mochila: '#6b4428' },
     rotina: [{ de: 7, ate: 21, em: [128.5, 196.8], anda: 2 }], falas: [{ se: { venceu: 'selene' }, txt: ['Guardião do Vitral! Posso fazer umas perguntas? São só quarenta.'], cara: 'feliz' }, { se: { noite: true }, txt: ['As rachaduras seguem as ruas da cidade antiga. Eu fiz o mapa.'] }, { txt: ['A Ponte Violeta só acende por dentro das Ruínas Fundas. Depois disso, é atalho para sempre.', 'No norte é igual: a Ponte de Gelo abre do lado do Pico.'] }] },
   { id: 'tomas', mapa: 'ilha2', nome: 'Tomás', figurante: true, vel: 24, visual: { pele: '#e0a878', cabelo: '#3a2a2a', roupa: '#5a6fc0', calca: '#2a2a4a', corpo: 'largo', chapeuTipo: 'bone', chapeu: '#3a2660', roupaTipo: 'manto', laco: '#ffd24a' },
-    rotina: [{ de: 5, ate: 20, em: [115.5, 217.5], anda: 1 }, { de: 20, ate: 5, em: [115.5, 212], anda: 2 }], falas: [{ se: { noite: true }, txt: ['Ronda da noite. Com tanta luz no chão, é até fácil.'] }, { txt: ['Ao sul fica o cais. O Seu Quirino leva de volta, e a Inês tem jangada para a Fenda.', 'A Fenda Sombria não é passeio. Só depois da Selene, se me ouvir.'] }] },
+    rotina: [{ de: 5, ate: 20, em: [115.5, 217.5], anda: 1 }, { de: 20, ate: 5, em: [115.5, 212], anda: 2 }], falas: [{ se: { noite: true }, txt: ['Ronda da noite. Com tanta luz no chão, é até fácil.'] }, { txt: ['Ao sul fica o cais. O Seu Quirino leva para onde você quiser, até para a Fenda.', 'A Fenda Sombria não é passeio. Só depois da Selene, se me ouvir.'] }] },
   { id: 'ines', mapa: 'ilha2', nome: 'Inês', vel: 24, visual: { pele: '#8a5a3a', cabelo: '#1e1a2a', cabeloTipo: 'rabo', laco: '#4fd0e8', roupa: '#ff8a3d', calca: '#2f4a6a', corpo: 'fino', roupaTipo: 'colete', detalhe: '#fff4dc', manga: 'curta', sapato: '#c98a5e' },
-    rotina: [{ de: 6, ate: 19, em: [128.5, 270.4], anda: 1 }, { de: 19, ate: 6, em: [104.5, 269.4], anda: 1 }], falas: [{ se: { venceu: 'selene' }, txt: ['Você venceu a Selene! Então a jangada da Fenda é sua. Volte inteiro.'], cara: 'feliz' }, { txt: ['As jangadas são minhas. A do leste vai para a Fenda Sombria, a do oeste para o Altar.', 'Para casa é com o Seu Quirino, ali no píer. Ele leva e ele traz.'] }] },
+    rotina: [{ de: 6, ate: 19, em: [128.5, 270.4], anda: 1 }, { de: 19, ate: 6, em: [104.5, 269.4], anda: 1 }], falas: [{ se: { venceu: 'selene' }, txt: ['Você venceu a Selene! Então a Fenda não assusta mais. Volte inteiro.'], cara: 'feliz' }, { txt: ['Aposentei as jangadas. O mar da Fenda come madeira.', 'Agora é tudo com o Seu Quirino, ali no píer: o Farol, o Altar e a Fenda.'] }] },
   { id: 'lis', mapa: 'ilha2', nome: 'Lis', figurante: true, vel: 30, visual: { pele: '#c68a5a', cabelo: '#8f6fd6', roupa: '#ff9ad8', calca: '#f4f0e6', cabeloTipo: 'longo', roupaTipo: 'vestido', laco: '#4fd0e8' },
     rotina: [{ de: 8, ate: 21, em: [99.5, 199.5], anda: 3 }], falas: [{ txt: ['Vim só ver o Cristal. Faz três anos.', 'A Nara costura com fio de luz. Dá para ver no escuro.'], cara: 'feliz' }] },
 ];

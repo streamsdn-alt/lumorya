@@ -1,4 +1,4 @@
-// O movimento solto do cenário (1.25): fumaça e fagulhas do vulcão, bolhas da lava, brilho dos cristais, folha que cai, borrifo da cachoeira.
+// O movimento solto do cenário (1.25): fumaça e fagulhas do vulcão, bolhas da lava, brilho dos cristais, folha que cai.
 // Tudo sai da hora e do lugar: não guarda nada entre um quadro e outro. x, y = o meio do pé do desenho; w, h = o tamanho em pixels do mundo.
 import { hash2 } from '../../engine/mundo.js';
 const p = (c, cor, x, y, w = 1, h = w) => { c.fillStyle = cor; c.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h); };
@@ -15,7 +15,6 @@ export const AMBIENTE = {
   vagalume: (c, x, y, w, h, t, s) => { const a = 0.35 + 0.3 * Math.sin(t * 2.2 + s); c.fillStyle = `rgba(255,214,120,${a.toFixed(2)})`; c.fillRect(x - 2, y - h * 0.62, 4, 3); },
   vulcao: (c, x, y, w, h, t, s) => { const e = h / 158; nuvem(c, x + 2 * e, y - h + 14 * e, t, 5, 12 * e, 62 * e); sobe(c, x + 2 * e, y - h + 22 * e, w * 0.26, 34 * e, 7, 2, FOGO, t, s, 1); },
   lago_lava: (c, x, y, w, h, t, s) => { for (let k = 0; k < 4; k++) AMBIENTE.bolhas(c, x, y - h * 0.06, w, h, t + k * 0.37, s + k * 11); sobe(c, x, y - h * 0.45, w * 0.6, 26, 5, 2.6, FOGO, t, s, 1); },
-  cachoeira: (c, x, y, w, h, t, s) => { for (let k = 0; k < 10; k++) { const f = (t * 1.1 + k / 10) % 1, a = hash2(k, Math.floor(t * 1.1 + k / 10), s) - 0.5; c.fillStyle = `rgba(238,250,255,${(0.75 * (1 - f)).toFixed(2)})`; c.fillRect(x + a * w * 0.34 + a * f * 14, y - h * 0.31 - Math.sin(f * 3.14) * 9, 1.5, 1); } },
   // a fonte: jorro no alto, dois véus de água e anéis na bacia
   fonte: (c, x, y, w, h, t, s) => {
     const e = h / 78, g = (cor, X, Y, a, b) => p(c, cor, x + X * e, y - h + Y * e, a, b);

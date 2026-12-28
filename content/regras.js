@@ -64,8 +64,12 @@ export const PERIODOS = { inicio: 0.25, nomes: ['Dia', 'Noite'], quando: ['de di
 // Aparições fixas: iguais para todos, decididas no servidor. parte: fatia das aparições · volta: minutos até outra nascer no lugar.
 export const APARICOES = {
   comum: { parte: 0.6, volta: [1, 3] }, incomum: { parte: 0.28, volta: [3, 5] }, raro: { parte: 0.09, volta: [5, 10] }, epico: { parte: 0.03, volta: [20, 30] },
+  porRegiao: { fenda: { pontos: 130, distancia: 8 } },   // 0.24.0: a Fenda é a maior região do jogo
   pontos: 76, distancia: 5, alcance: 16, trava: 15, mistura: { livre: 0.65, perseguidor: 1, comeco: 1 },   // quantas por região · tiles entre elas · de quão longe se encosta · minutos que uma batalha parada segura a criatura · mistura (0.16.0): parte que nasce em qualquer nível da região (o resto segue a distância da cidade); quem persegue e quem está na saída da primeira cidade passa no máximo tantos níveis do lugar
 };
+// 0.24.0: quem tem nível maior que o da sua criatura mais forte corre atrás de você, é mais rápida e não deixa fugir da batalha. Nas regiões de `sempre`, todas. A primeira região (inicial) e as cidades são seguras.
+// ve: de quantos tiles ela percebe · vel: quanto mais rápida que a pessoa · territorio: até quantos tiles ela se afasta do lugar dela · folga: níveis acima do seu time a partir dos quais ela ataca
+export const FEROZ = { folga: 1, sempre: ['fenda'], ve: 6, vel: 1.1, territorio: 20, desiste: 5 };
 // Lendários: um por luz, uma hora de cada, em rodízio de sete; três horas do dia ficam vazias. O minuto é sorteado e ele fica cinco.
 export const LENDARIO = {
   sorvhael: { mapa: 'ilha1', regiao: 'campo', vez: 2, nivel: 60 },
@@ -100,6 +104,8 @@ export const REFINARIA = { arcana: { de: 'caixa_comum', n: 3, ouro: 4, sucesso: 
 export const FRAGMENTO = { captura: 1, especieNova: 3 };
 export const MOCHILA = { espacos: [30, 40, 50, 60], precos: [500, 2000, 8000], pilha: 99 };
 
+// 0.24.0: os Prismas saíram das lojas. Caem de quem tem a mesma luz: selvagens a partir de um nível, chefes de região e, os lendários, só dos lendários. Uma chance em...
+export const PRISMA_RARO = { nivel: 14, selvagem: 250, chefe: 25, lendario: 8 };
 export const DROPS = [{ item: 'caixa_comum', chance: 0.12 }, { item: 'pocao', chance: 0.05 }, { item: 'fragmento', chance: 0.2 }];   // sorteios independentes por batalha vencida
 export const comPonto = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');   // 90000 → 90.000
 export const MOEDA = { nome: 'ouro', sigla: 'de ouro', texto: n => `${comPonto(n)} de ouro`, curto: n => `${comPonto(n)} de ouro` };

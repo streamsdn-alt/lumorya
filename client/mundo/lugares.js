@@ -1,4 +1,4 @@
-// Os lugares das plantas na tela (2.0): porteiras, túnel, jangadas, sinos, o monstrinho desmaiado, achados, maré e esteiras.
+// Os lugares das plantas na tela (2.0): porteiras, túnel, sinos, o monstrinho desmaiado, achados, maré e esteiras.
 // O que dá prêmio ou abre caminho é decidido pela Sessao; aqui só se desenha, se pede e se mexe o chão (maré e esteira).
 import { bancosDe } from './assentos.js';
 import { porteiraInteira } from './cercado.js';

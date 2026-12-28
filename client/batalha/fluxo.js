@@ -177,7 +177,7 @@ function menu(ligado) {
   acao('', 'time', '#22b8a6', 'Trocar', '', 'T', () => turno({ t: 'trocar' }), !B.s.lados[0].time.some(m => m.hp > 0 && m !== eu));
   if (sel && !B.lendario) { const b = acao('cont' + (B.contida ? ' on' : ''), 'i_mao', '#ffd98a', 'Conter', '', 'G', () => { B.contida = !B.contida; tocar(B.contida ? 'protege' : 'clique'); menu(true); $('#bLog').textContent = pergunta(); }); b.title = 'Com a força contida, o golpe bate menos e nunca derruba a criatura'; b.setAttribute('aria-pressed', !!B.contida); }   // 0.10.0
   ga.dataset.n = sel && !B.lendario ? 5 : 4;
-  acao('', sel ? 'vento' : 'bandeira', '#8a7fd6', sel ? 'Fugir' : 'Desistir', '', 'F', () => turno({ t: sel ? 'fugir' : 'desistir' }));
+  acao('', sel ? 'vento' : 'bandeira', '#8a7fd6', sel ? 'Fugir' : 'Desistir', sel && B.feroz ? 'ela não deixa' : '', 'F', () => turno({ t: sel ? 'fugir' : 'desistir' }), sel && B.feroz);
 }
 // lista de escolha no painel: devolve o índice escolhido, ou null em Voltar. Cada opção: { txt } ou { no: elemento pronto }, mais off.
 function escolher(titulo, opcoes, voltar = true) {

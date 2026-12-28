@@ -78,8 +78,8 @@ export const PRINCIPAIS = [
     desc: 'Com as três Fagulhas da ilha, a Selene Prisma aparece na praça de Vitral. O time dela é de nível 60.', feita: j => !!j.vencidos.selene },
   { id: 'p_afinidade', titulo: 'Uma luz só', npc: 'Odila', regiao: 'vitral', premio: 'Mais 3% para as criaturas da sua luz',
     desc: 'Guardião das duas ilhas: toque no Cristal de Vitral e escolha a sua luz.', feita: j => !!j.afinidade },
-  { id: 'p_fenda', titulo: 'Onde a luz acaba', npc: 'Inês', regiao: 'cais', premio: 'As criaturas mais fortes das duas ilhas',
-    desc: 'Da Enseada do Cais, uma jangada atravessa até a Fenda Sombria. Vá e volte inteiro.', feita: j => !!j.descobertas.fenda },
+  { id: 'p_fenda', titulo: 'Onde a luz acaba', npc: 'Seu Quirino', regiao: 'cais', premio: 'As criaturas mais fortes das duas ilhas',
+    desc: 'Peça ao Seu Quirino, no píer da Enseada, para levar você à Fenda Sombria. Vá e volte inteiro.', feita: j => !!j.descobertas.fenda },
 ];
 export const PRINCIPAL = Object.fromEntries(PRINCIPAIS.map(m => [m.id, m]));
 export const principalAtual = j => PRINCIPAIS.find(m => !m.feita(j)) || null;   // null = tudo feito até aqui

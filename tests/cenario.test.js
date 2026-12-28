@@ -7,7 +7,8 @@ import { MOVEIS } from '../content/interiores.js';
 import { ICONE_DO_ITEM } from '../client/icones.js';
 import { gerarMundo, OBJ, CHAO, SOLIDO_OBJ } from '../engine/mundo.js';
 import { MAPAS, REGIOES } from '../content/regioes.js';
-import { VARIEDADES, EFEITO, qualDesenho } from '../client/mundo/objetos.js';
+import { EFEITO, qualDesenho } from '../client/mundo/objetos.js';
+import { VARIEDADES } from '../content/variedades.js';
 import { AMBIENTE } from '../client/mundo/ambiente.js';
 import { CIDADES } from '../content/cidade.js';
 

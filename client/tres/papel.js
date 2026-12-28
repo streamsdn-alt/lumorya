@@ -45,9 +45,9 @@ const brilhoRedondo = (() => { let s; return () => { if (s) return s; s = nova(6
 const discoCheio = (() => { let s; return () => { if (s) return s; s = nova(48, 48); const c = s.getContext('2d'); c.fillStyle = '#fff'; c.beginPath(); c.arc(24, 24, 23, 0, 7); c.fill(); return s; }; })();
 class Papel {
   constructor() { this.m = [1, 0, 0, 1, 0, 0]; this.pilha = []; this.canvas = { width: 1e6, height: 1e6 }; this.zera(); }
-  zera() { this.m = [1, 0, 0, 1, 0, 0]; this.pilha.length = 0; Object.assign(this, { fillStyle: '#000', strokeStyle: '#000', globalAlpha: 1, globalCompositeOperation: 'source-over', font: '9px sans-serif', textAlign: 'left', lineWidth: 1, imageSmoothingEnabled: false, filter: 'none', caminho: [], recorte: null }); }
+  zera() { this.m = [1, 0, 0, 1, 0, 0]; this.pilha.length = 0; Object.assign(this, { fillStyle: '#000', strokeStyle: '#000', globalAlpha: 1, globalCompositeOperation: 'source-over', font: '9px sans-serif', textAlign: 'left', lineWidth: 1, imageSmoothingEnabled: false, filter: 'none', caminho: [], recorte: null, tinge: null }); }
   // pe: a linha do chão (y do mundo, em pixels) onde a figura se apoia · chao: deitada · recua: pontos para a frente
-  comeca(pe, chao = false, alto = 0) { this.zera(); this.pe = pe; this.chao = chao; this.alto = alto; this.ordem = chao ? this.deitadas || 0 : 0; }
+  comeca(pe, chao = false, alto = 0) { this.zera(); this.pe = pe; this.chao = chao; this.alto = alto; this.assenta = !chao; this.ordem = chao ? this.deitadas || 0 : 0; }
   save() { this.pilha.push([this.m.slice(), this.fillStyle, this.strokeStyle, this.globalAlpha, this.globalCompositeOperation, this.font, this.textAlign, this.recorte]); }
   restore() { const q = this.pilha.pop(); if (q) [this.m, this.fillStyle, this.strokeStyle, this.globalAlpha, this.globalCompositeOperation, this.font, this.textAlign, this.recorte] = q; }
   transform(a, b, c, d, e, f) { const m = this.m; this.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; }
@@ -56,14 +56,14 @@ class Papel {
   quad(x, y, w, h, uv, cor, a, lote) {
     if (this.recorte) { const [X, Y, W, H] = this.recorte, x2 = Math.min(x + w, X + W), y2 = Math.min(y + h, Y + H), nx = Math.max(x, X), ny = Math.max(y, Y); if (x2 <= nx || y2 <= ny) return; if (uv) { const [u0, v0, u1, v1] = uv, f = (p, q) => [u0 + (u1 - u0) * (p - x) / w, v0 + (v1 - v0) * (q - y) / h], i = f(nx, ny), j = f(x2, y2); uv = [i[0], i[1], j[0], j[1]]; } x = nx; y = ny; w = x2 - nx; h = y2 - ny; }
     const l = L[lote]; if (l.n >= l.max) return; const i = l.n++, m = this.m, p = l.pos.array, o = i * 12, frente = (this.chao ? (this.deitadas = ++this.ordem) * 0.0004 : ++this.ordem * 0.0016), vira = m[0] * m[3] - m[1] * m[2] < 0, C = vira ? [[x + w, y], [x + w, y + h], [x, y + h], [x, y]] : [[x, y], [x, y + h], [x + w, y + h], [x + w, y]];   // espelhada: troca a volta dos cantos, senão a luz bate pelo avesso
-    for (let k = 0; k < 4; k++) { const X = m[0] * C[k][0] + m[2] * C[k][1] + m[4], Y = m[1] * C[k][0] + m[3] * C[k][1] + m[5]; p[o + k * 3] = X / T; if (this.chao) { p[o + k * 3 + 1] = 0.02 + frente * 2 + this.alto / T; p[o + k * 3 + 2] = Y / T; } else { p[o + k * 3 + 1] = Math.max(-0.3, (this.pe - Y + this.alto) / T * E); p[o + k * 3 + 2] = this.pe / T + frente; } }
+    for (let k = 0; k < 4; k++) { const X = m[0] * C[k][0] + m[2] * C[k][1] + m[4], Y = m[1] * C[k][0] + m[3] * C[k][1] + m[5]; p[o + k * 3] = X / T; if (this.chao) { p[o + k * 3 + 1] = 0.02 + frente * 2 + this.alto / T; p[o + k * 3 + 2] = Y / T; } else { const h = (this.pe - Y + this.alto) / T, fora = this.assenta && h < 0 ? Math.min(0.6, -h) : 0; p[o + k * 3 + 1] = fora ? 0.015 : Math.max(-0.3, h * E); p[o + k * 3 + 2] = this.pe / T + frente + fora; } }   // o que o desenho põe abaixo da linha do chão deita para a frente, em vez de sumir debaixo do piso
     const [u0, v0, u1, v1] = uv || BRANCO; l.uv.array.set(vira ? [u1, v0, u1, v1, u0, v1, u0, v0] : [u0, v0, u0, v1, u1, v1, u1, v0], i * 8); for (let k = 0; k < 4; k++) l.cor.array.set([cor[0], cor[1], cor[2], a], i * 16 + k * 4);
   }
   onde(a, fraco) { return this.globalCompositeOperation !== 'source-over' && this.globalCompositeOperation !== 'source-atop' ? 'soma' : a < 0.985 || fraco ? 'fraco' : 'cheio'; }
   novoQuadro() { this.deitadas = 0; }
   drawImage(s, ...v) {
     if (this.pula && this.pula.includes(s)) return; if (!s || !s.width || this.globalAlpha <= 0.01) return; let sx = 0, sy = 0, sw = s.width, sh = s.height, x, y, w, h; if (v.length === 2) [x, y, w = sw, h = sh] = v; else if (v.length === 4) [x, y, w, h] = v; else [sx, sy, sw, sh, x, y, w, h] = v; if (!sw || !sh) return;
-    const r = pedaco(s, sx, sy, sw, sh); if (r.vazio) return; const ex = w / r.sw, ey = h / r.sh; this.quad(x + r.x0 * ex, y + r.y0 * ey, r.w * ex, r.h * ey, [r.u0, r.v0, r.u1, r.v1], UM, this.globalAlpha, this.onde(this.globalAlpha, r.fraco));
+    const r = pedaco(s, sx, sy, sw, sh); if (r.vazio) return; const ex = w / r.sw, ey = h / r.sh; this.quad(x + r.x0 * ex, y + r.y0 * ey, r.w * ex, r.h * ey, [r.u0, r.v0, r.u1, r.v1], this.tinge || UM, this.globalAlpha, this.onde(this.globalAlpha, r.fraco));
   }
   tinta(x, y, w, h, uv, estilo = this.fillStyle) {
     if (estilo && estilo.paradas) { const g = estilo, p = g.paradas[g.r ? 0 : g.paradas.length - 1]; if (!p) return; const c = corDe(p[1]), a = c[3] * this.globalAlpha; if (g.r) return this.imagemTinta(brilhoRedondo(), g.x - g.r, g.y - g.r, g.r * 2, g.r * 2, c, a, 'soma'); return this.quad(x, y, w, h, null, c, a * 0.5, this.onde(0.5)); }

@@ -55,8 +55,8 @@ export const GUIA = [
     `Vigília: às ${horasDe(VIGILIA)}, a sala da chama abre por ${VIGILIA.dura} minutos para todos. São ${VIGILIA.ondas} ondas, e quem vencer ${VIGILIA.minhas} lutas ganha ${VIGILIA.premio.fragmento} Fragmentos, uma vez por dia.`,
     `Disputa do Farol: às ${horasDe(DISPUTA)}, vence o grupo que segurar o Farol por mais tempo. O prêmio é o título Dono do Farol.`] },
   { id: 'altar', titulo: 'O Altar dos Celestiais', linhas: [
-    'Às 12h, 18h e 21h um celestial desce no Altar, no extremo oeste da Ilha do Vitral. Ele fica 25 minutos.',
-    'O caminho abre depois da Guardiã Selene. É luz para quem tem nível 55 de Lumeiro ou mais.',
+    'Às 12h, 18h e 21h um celestial desce no Altar. Ele fica 25 minutos.',
+    'Quem leva é o Seu Quirino, de barco. Visitar é livre; enfrentar é para quem tem nível 55 de Lumeiro ou mais.',
     'A vida dele é uma só para todos. Se o seu time cair, ele levanta ali mesmo e você volta em 20 segundos.',
     'Quando ele se acalma, quem ajudou tem um minuto para apontar a Lumbra. Um de vocês é escolhido.',
     'Existe só um de cada no mundo. Ele fica um mês com quem foi escolhido e volta para o céu.'] },

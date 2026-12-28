@@ -47,7 +47,7 @@ export function neveDoTelhado(tipo, d) {   // segue o contorno de cima do própr
   for (let x = a * 2; x < b * 2; x++) {
     let y = 0; while (y < B * 2 && !px[(y * W + x) * 4 + 3]) y++; if (y >= B * 2 - 8) continue;
     const n = 11 + Math.round(Math.sin(x * 0.35) * 2 + Math.sin(x * 0.16 + 2) * 3); c.fillStyle = '#f6fbff'; c.fillRect(x, y, 1, n); c.fillStyle = '#c3d6ee'; c.fillRect(x, y + n, 1, 2);
-    if (Math.sin(x * 0.21 + 1) > 0.1) { c.fillStyle = '#f6fbff'; c.fillRect(x, B * 2 - 3, 1, 3 + Math.round(Math.sin(x * 0.45) * 2)); }
+    if (Math.sin(x * 0.21 + 1) > 0.1 && !(tipo.startsWith('vitral_') && Math.abs(x / 2 - W / 4) < 31)) { c.fillStyle = '#f6fbff'; c.fillRect(x, B * 2 - 3, 1, 3 + Math.round(Math.sin(x * 0.45) * 2)); }
   }
   neves.set(tipo, cv); return cv;
 }

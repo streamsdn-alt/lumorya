@@ -1,5 +1,5 @@
 // Lumorya — cliente. Laço principal, vista, jogador e câmera. As regras ficam em engine/ e os números em content/.
-import { gerarMundo, gerarSala, ehSolido, podeFalar, regiaoEm } from '../engine/mundo.js';
+import { gerarMundo, gerarSala, ehSolido, CHAO, podeFalar, regiaoEm } from '../engine/mundo.js';
 import { fecharVaos } from './mundo/vaos.js';
 import { SALAS } from '../content/interiores.js';
 import { MUNDO, REGIOES, REGIAO, MAPAS } from '../content/regioes.js';
@@ -35,7 +35,7 @@ import { passoViagem, entidadeDoBarco, veuDaViagem, pularViagem } from './viagem
 import { DESAFIADORES, TRANCAS, FAGULHAS, regiaoAberta, estaLa } from '../content/desafios.js';
 import { calmo } from './batalha/efeitos.js';
 import { NATAL, usoDaArvore } from '../content/natal.js';
-import { cenaDoBonde, VIAGEM_DO_BONDE } from './mundo/bonde.js';
+import { VIAGEM_DO_BONDE, LINHA, mapaDaViagem, passoDoBonde, entidadesDoBonde, noEmbarque } from './mundo/bonde.js';
 import { J_NATAL, natalAgora, entidadesDeNatal, luzesDeNatal, neveDeNatal } from './mundo/natal.js';
 import { diaReal, novoJogador, horaDoJogo, escuridao } from '../engine/jogador.js';
 import { entidadesDosPontos, pontoPerto, rotuloDoPonto, usarPonto } from './mundo/pontos.js';
@@ -88,7 +88,7 @@ import { desenharGestos } from './vitrine.js';
 import { passoVivo, zerarVivo, barraVivo, climaAqui, sinalDaMissao } from './mundo/vivo.js';
 import { chegouNaVaga, tocouVaga, vagaAoAlcance, entidadesDasVagas, minhaLoja, passoTenda, presoNaLoja, verLoja, lojaPerto, desenharBarraca, bichosDaLoja } from './tenda.js';
 import { vigiarAusencia, ausente, cochilar, zzz } from './mundo/ausente.js';
-import { R as rastros, pisar, passoRastros, zerarRastros, vidaDoMundo, novoSeguidor, passoSeguidor, moitaEm, mediaDeQuadros, modoLeve } from './mundo/rastros.js';
+import { R as rastros, pisar, passoRastros, zerarRastros, vidaDoMundo, novoSeguidor, passoSeguidor, moitaEm, mediaDeQuadros, modoLeve, passoAqui } from './mundo/rastros.js';
 import { nuvens } from './mundo/natureza.js';
 import { abrir3D, temTres, preparar, desenhar3, naTela, noMundo, medir, esconder, V3D } from './tres/mundo3.js';
 import { CAMERA } from '../content/cena.js';
@@ -125,8 +125,10 @@ function ajustarTela() {
 const livre = (x, y, quieto) => J.monta ? livreMontado(x, y, quieto) : livreAPe(x, y, quieto);   // 1.20: montado, valem as regras da água e do ar
 // a barraca de outra pessoa ocupa o lugar dela; quem já está dentro consegue sair
 const naBarraca = (x, y) => { for (const o of O.outros.values()) { if (!o.tenda || o.sala || (o.mapa || 'ilha1') !== J.ilha.id || J.mundo.sala || J.jogador.sala) continue; const d = (a, b) => Math.abs(a - o.x) < 22 && b - o.y > -10 && b - o.y < 14; if (d(x, y) && !d(J.eu.x, J.eu.y)) return true; } return false; };
+// 0.24.0: a margem desenhada entra um pouco no tile da água: dá para chegar com o pé até ela
+const LIQUIDO = /^(agua|mar|luz)$/, chaoEm = (x, y) => CHAO[J.mundo.chao[Math.floor(y / T) * J.mundo.w + Math.floor(x / T)]], naBeira = (x, y) => !J.mundo.sala && LIQUIDO.test(chaoEm(x, y)) && !ehSolido(J.mundo, Math.floor(x / T), Math.floor((y - 6) / T)) && !LIQUIDO.test(chaoEm(x, y - 6));
 export function livreAPe(x, y, quieto) {
-  for (const [dx, dy] of [[-4, -4], [3, -4], [-4, 0], [3, 0]]) if (ehSolido(J.mundo, Math.floor((x + dx) / T), Math.floor((y + dy) / T))) return false;
+  for (const [dx, dy] of [[-4, -4], [3, -4], [-4, 0], [3, 0]]) if (ehSolido(J.mundo, Math.floor((x + dx) / T), Math.floor((y + dy) / T)) && !naBeira(x + dx, y + dy)) return false;
   const r = regiaoEm(J.mundo, Math.floor(x / T), Math.floor(y / T));
   if (r && !regiaoAberta(J.jogador, r.id)) { if (J.faixaT <= 0 && !quieto) { const d = DESAFIADORES.find(q => q.id === TRANCAS[r.id]); faixa('Caminho fechado', d ? `Vença ${d.nome} para passar` : `${r.nome} ainda não abriu`); tocar('nao'); } return false; }
   return !gente(J.mundo).some(n => Math.abs(n.x * T - x) < 10 && Math.abs(n.y * T - y) < 7) && !barraVivo(x, y) && (quieto || !naBarraca(x, y));
@@ -151,7 +153,7 @@ export const naMesmaIlha = o => (o.mapa || 'ilha1') === (J.ilha ? J.ilha.id : 'i
 // quem divide o lugar comigo: na rua, a mesma ilha; dentro de casa, a mesma sala (a casa de cada um é uma sala só dela)
 export const mesmoLugar = o => { const s = salaAtual(); return !o.longe && (o.sala || null) === s && (!!s || naMesmaIlha(o)); };
 J.remontar = () => { J.mundo = O.visita ? gerarSala('casa', O.visita.casa) : J.mundo; J.perto = undefined; if (O.visita) J.mundo.usos = []; };
-function usarMapa() { soltarMonta(); usarIlha(); zerarRastros(); const s = J.jogador.sala; J.mundo = O.visita ? (J.remontar(), J.mundo) : s === 'casa' ? (J.salas.casa = gerarSala('casa', J.jogador.casa)) : s === 'rua' ? (J.salas.rua = montarRua()) : s && SALAS[s] ? (J.salas[s] ||= gerarSala(s)) : J.ilha; J.selvagens = []; J.rota = null; J.perto = undefined; }
+function usarMapa() { J.bonde = null; J.eu.some = false; J.eu.alto = 0; soltarMonta(); usarIlha(); zerarRastros(); const s = J.jogador.sala; J.mundo = O.visita ? (J.remontar(), J.mundo) : s === 'casa' ? (J.salas.casa = gerarSala('casa', J.jogador.casa)) : s === 'rua' ? (J.salas.rua = montarRua()) : s && SALAS[s] ? (J.salas[s] ||= gerarSala(s)) : J.ilha; J.selvagens = []; J.rota = null; J.perto = undefined; }
 const dentro = m => (m.sala && !m.rua ? m.sala : null);   // 1.22: a Rua das Casas é uma cena à parte, mas a céu aberto
 const naEntrada = m => [m.entrada[0] * T, m.entrada[1] * T], naFrenteDe = sala => { const p = J.ilha.portas.find(q => q.sala === sala); return p ? [p.x * T, p.y * T + 6] : [J.ilha.inicio.x * T, J.ilha.inicio.y * T]; };
 // põe o lumeiro no lugar: ao abrir o jogo, trocar de conta, viajar ou perder uma batalha. Sem x e y: a praça, ou a entrada da sala gravada.
@@ -174,20 +176,27 @@ const FAROL_DE = { ilha1: 'farol', ilha2: 'cristal' }, precisaDeCura = (parte = 
 const curaNaPorta = (m, eu) => { if (m.sala || O.visita || !precisaDeCura()) return null; const p = m.portas.find(q => q.id === (FAROL_DE[J.jogador.mapa] || 'farol')); return p && Math.abs(p.x * T - eu.x) < 34 && eu.y > p.y * T - 4 && eu.y < p.y * T + 34 ? CURA : null; };
 const portaEm = (eu, raio) => J.mundo.portas.find(p => Math.abs(p.x * T - eu.x) < raio && eu.y > p.y * T + 2 && eu.y < p.y * T + 13) || null;
 // Entrar e sair: a porta abre, a tela escurece por 0,3 s e a sala troca. O pedido vai para a Sessao; a troca só acontece com o ok dela.
-const ABRE = 0.34, SOME = 0.12, ESCURO0 = 0.3; let ESCURO = ESCURO0;   // no Bonde de Luz, o tempo escuro vira a viagem
+const ABRE0 = 0.34, SOME = 0.12, ESCURO0 = 0.3, EMBARQUE = 1.7; let ABRE = ABRE0, ESCURO = ESCURO0;   // no Bonde de Luz, o tempo escuro vira a viagem
+const paradaDaIlha = () => J.ilha.estruturas.find(e => e.tipo === 'bonde');
+// 0.24.0: na parada, a pessoa sobe (ou desce) a escada e passa pela porta do bonde. k: 0 no chão, 1 lá dentro
+function naParada(tr, k) { const e = tr.parada, q = noEmbarque(k, e.y + e.h), eu = J.eu, x = (e.x + e.w / 2) * T, y0 = eu.y; eu.x += (x - eu.x) * Math.min(1, k * 4); eu.y = q.y; eu.alto = q.alto; eu.some = q.some; eu.dist += Math.abs(q.y - y0) * 1.3; eu.andando = true; eu.vira = null; }
 async function trocarSala(sala, pedido = null) {
   if (J.troca || J.modo !== 'mundo') return; if (!sala && O.visita) return sairDaVisita(); const de = J.jogador.sala;
-  J.modo = 'troca'; J.rota = null; J.eu.andando = false; const tr = J.troca = { t: 0, porta: sala || de, ok: false, feita: false }, noBonde = (sala === 'rua' && !de) || (de === 'rua' && !sala); ESCURO = ESCURO0;
+  J.modo = 'troca'; J.rota = null; J.eu.andando = false; const tr = J.troca = { t: 0, porta: sala || de, ok: false, feita: false }, noBonde = (sala === 'rua' && !de) || (de === 'rua' && !sala); ESCURO = ESCURO0; ABRE = ABRE0;
   const r = await J.pedir(...(pedido || [sala ? 'entrarSala' : 'sairSala', sala ? [sala] : []]));
   if (!r.ok) { J.troca = null; J.modo = 'mundo'; J.eu.y += sala ? 3 : -4; faixa('Porta fechada', r.motivo); return; }
   if (r.sala === 'rua') await Promise.race([buscarRua(), new Promise(f => setTimeout(f, 900))]);   // 1.22: as casas dos amigos, antes de a rua aparecer
-  if (noBonde) { tr.bonde = { volta: !sala }; ESCURO = calmo() ? ESCURO0 : VIAGEM_DO_BONDE; if (!calmo()) tocar('bonde', { fixo: true }); }
-  tr.ok = true; tocar('porta'); tr.aplicar = () => { usarMapa(); const m = J.mundo, casa = m.rua && de === 'casa' ? m.portas[0] : null, veio = (SALAS[de] || {}).galeria || 0, volta = veio && m.sala === 'laboratorio' ? [2.5, 3.6] : veio > (m.galeria || 9) ? GAL.volta : null; [J.eu.x, J.eu.y] = volta ? volta.map(q => q * T) : casa ? [casa.x * T, casa.y * T + 6] : m.sala ? naEntrada(m) : naFrenteDe(de); J.eu.dir = m.sala && !casa && !volta ? 3 : 0; const cid = REGIAO[J.ilha.cidade].nome; const avisa = () => faixa(m.sala ? m.nome : cid, m.galeria ? CORREDORES[m.sala].dica : m.sala ? cid : 'Zona segura'); if (ESCURO > 1) { tr.chegou = avisa; $('#app').classList.add('nobonde'); } else avisa(); if (J.aoMudar) J.aoMudar(); };
+  if (noBonde) { tr.bonde = { volta: !sala }; ESCURO = calmo() ? ESCURO0 : VIAGEM_DO_BONDE; if (sala) { ABRE = EMBARQUE; tr.parada = paradaDaIlha(); tr.x0 = J.eu.x; } if (!calmo()) tocar('bonde', { fixo: true }); }
+  tr.ok = true; tocar('porta'); tr.aplicar = () => { usarMapa(); const m = J.mundo, casa = m.rua && de === 'casa' ? m.portas[0] : null, veio = (SALAS[de] || {}).galeria || 0, volta = veio && m.sala === 'laboratorio' ? [2.5, 3.6] : veio > (m.galeria || 9) ? GAL.volta : null; [J.eu.x, J.eu.y] = volta ? volta.map(q => q * T) : casa ? [casa.x * T, casa.y * T + 6] : m.sala ? naEntrada(m) : naFrenteDe(de); J.eu.dir = m.sala && !casa && !volta ? 3 : 0; const cid = REGIAO[J.ilha.cidade].nome; const avisa = () => faixa(m.sala ? m.nome : cid, m.galeria ? CORREDORES[m.sala].dica : m.sala ? cid : 'Zona segura'); if (ESCURO > 1) { tr.chegou = avisa; $('#app').classList.add('nobonde'); tr.destino = J.mundo; J.mundo = mapaDaViagem(J.ilha.id); J.bonde = tr.bonde; } else avisa(); if (J.aoMudar) J.aoMudar(); };
 }
 function passoTroca(dt) {
-  const tr = J.troca; if (!tr) return; tr.t += dt; if (tr.ok && !tr.feita && !J.jogador.sala === false && !J.mundo.sala && tr.t > 0.1) { J.eu.andando = true; J.eu.dir = 3; J.eu.vira = null; J.eu.y -= dt * 34; J.eu.dist += dt * 60; }   // entra andando pela porta aberta
-  if (!tr.feita) { if (tr.t >= ABRE + SOME) { if (tr.ok) { tr.feita = true; J.eu.andando = false; tr.t = ABRE + SOME; tr.aplicar(); } else tr.t = ABRE + SOME; } }
-  else if (tr.t >= ABRE + SOME + ESCURO + SOME) { J.troca = null; J.modo = 'mundo'; $('#app').classList.remove('nobonde'); if (tr.chegou) tr.chegou(); }
+  const tr = J.troca; if (!tr) return; tr.t += dt; if (tr.parada && tr.ok && !tr.feita) { J.eu.dir = 3; naParada(tr, Math.min(1, tr.t / ABRE)); } else if (tr.ok && !tr.feita && !J.jogador.sala === false && !J.mundo.sala && tr.t > 0.1) { J.eu.andando = true; J.eu.dir = 3; J.eu.vira = null; J.eu.y -= dt * 34; J.eu.dist += dt * 60; }   // entra andando pela porta aberta
+  if (!tr.feita) { if (tr.t >= ABRE + SOME) { if (tr.ok) { tr.feita = true; J.eu.andando = false; J.eu.alto = 0; J.eu.some = false; tr.t = ABRE + SOME; tr.aplicar(); } else tr.t = ABRE + SOME; } }
+  else {
+    if (tr.destino && tr.t >= ABRE + SOME + ESCURO) { J.mundo = tr.destino; tr.destino = null; J.bonde = null; if (tr.bonde.volta) { tr.parada = paradaDaIlha(); tr.desce = 0; J.eu.dir = 0; naParada(tr, 1); } }
+    if (tr.desce != null) { tr.desce += dt; J.eu.dir = 0; naParada(tr, Math.max(0, 1 - tr.desce / (EMBARQUE * 0.85))); if (tr.desce < EMBARQUE * 0.85) return; J.eu.alto = 0; J.eu.some = false; J.eu.andando = false; J.eu.parou = J.tempo; }
+    if (tr.t >= ABRE + SOME + ESCURO + SOME) { J.troca = null; J.modo = 'mundo'; $('#app').classList.remove('nobonde'); if (tr.chegou) tr.chegou(); }
+  }
 }
 const pularBonde = () => { const tr = J.troca; if (tr && tr.bonde && tr.feita && tr.t < ABRE + SOME + ESCURO - 0.25 && tr.t > ABRE + SOME + 0.4) tr.t = ABRE + SOME + ESCURO - 0.25; };
 const veu = tr => tr.t < ABRE ? 0 : tr.t < ABRE + SOME ? (tr.t - ABRE) / SOME : tr.t < ABRE + SOME + ESCURO ? 1 : Math.max(0, 1 - (tr.t - ABRE - SOME - ESCURO) / SOME);
@@ -241,7 +250,7 @@ function tocarNaTela(cx, cy) {
   irAte(alvo);
 }
 function atualizarMundo(dt) {
-  const e = lerEntrada(), eu = J.eu, v = (J.monta ? MONTARIA[J.monta.modo].vel : A_PE.vel * (0.5 + 0.5 * (eu.embalo = eu.andando ? Math.min(1, (eu.embalo || 0) + dt / A_PE.embalo) : 0))) * dt, m = J.mundo; let mx = e.x, my = e.y;
+  const e = lerEntrada(), eu = J.eu, v = (J.monta ? MONTARIA[J.monta.modo].vel : A_PE.vel * (0.5 + 0.5 * (eu.embalo = eu.andando ? Math.min(1, (eu.embalo || 0) + dt / A_PE.embalo) : 0)) * passoAqui(J.mundo, eu.x, eu.y)) * dt, m = J.mundo; let mx = e.x, my = e.y;
   if (J.rota) {   // andando sozinho até onde o jogador tocou; mexer no controle cancela
     if (mx || my) J.rota = null;
     else {
@@ -315,14 +324,18 @@ function seguidor(ents, andantes, bicho, s, dono) {
 // a diagonal vale enquanto ninguém mudou a direção por fora (conversa, porta, chegada)
 ACENDE.fn = criaturaAcesa;
 const viradoPara = q => q.vira != null && q.virou === q.dir ? q.vira : q.dir;
-const noBanco = (c, visual, b, ox, oy, t, dorme) => { let q = quadroParado(t, 0, false); const x = Math.round(b.ax + ox), y = Math.round(b.pe + oy); if (dorme) q = quadroDormindo(t); c.drawImage(folhaSentada(visualTreinador(visual)), q * PW, b.dir * PH, PW, PH, x - PW / 4, y - PH / 2 + 2, PW / 2, PH / 2); };   // 0.16.0: sentado
+const noBanco = (c, visual, b, ox, oy, t, dorme) => {   // 0.16.0: sentado · 0.24.0: na altura do assento; de costas no banquinho, as pernas ficam para lá dele
+  let q = quadroParado(t, 0, false); const x = Math.round(b.ax + ox), y = Math.round(b.pe + oy) - (b.sobe || 0), corta = (b.corta || 0) * 2; if (dorme) q = quadroDormindo(t);
+  c.drawImage(folhaSentada(visualTreinador(visual)), q * PW, b.dir * PH, PW, PH - corta, x - PW / 4, y - PH / 2 + 2, PW / 2, (PH - corta) / 2);
+};
 // 2.5D: quanto a câmera se aproxima agora, em volta do zoom escolhido em Opções. Devagar e só nos momentos que pedem; com "menos movimento", fica parada
 let andaHa = 0;
 function pertoAgora(m, dt) {
-  const Z = CAMERA.jogo; if (calmo()) return 1; if (J.eu.andando) andaHa += dt; else andaHa = 0; if (J.viagem) return Z.viagem; if (J.modo === 'conversa' && J.falando) return Z.conversa; if (J.troca && !J.troca.feita) return Z.porta; if (dentro(m)) return Z.sala; if (J.tremor > 0) return Z.chefe;
+  const Z = CAMERA.jogo; if (calmo()) return 1; if (J.eu.andando) andaHa += dt; else andaHa = 0; if (J.viagem) return Z.viagem; if (J.bonde) return Z.bonde; if (J.modo === 'conversa' && J.falando) return Z.conversa; if (J.troca && !J.troca.feita) return Z.porta; if (dentro(m)) return Z.sala; if (J.tremor > 0) return Z.chefe;
   if (J.monta) return J.monta.modo === 'voar' ? Z.voando : Z.montado; return andaHa > 1.2 && J.regiao && J.regiao.niveis ? Z.correndo : Z.normal;
 }
 const em3D = () => temTres() && !J.so2D && J.modo !== 'editar';
+const camDoBonde = () => { const p = passoDoBonde(J.mundo, J.troca.t - ABRE - SOME, J.bonde.volta); return { x: Math.round(p.x - J.vw / 2), y: Math.round(p.y - J.vh * 0.5) }; };
 let antesDoQuadro = 0;
 function desenhar(camFixa) {
   const eu = J.eu, vw = J.vw, VH = J.vh, m = J.mundo, W = m.w * T, H = m.h * T, tr = J.troca;
@@ -338,11 +351,11 @@ function desenhar(camFixa) {
   } else if (m.sala) { ctx.fillStyle = '#140d1f'; ctx.fillRect(0, 0, vw, VH); }
   const dormindo = ausente() && !eu.andando, passo = eu.andando ? quadroAndando(eu.dist) : dormindo ? quadroDormindo(J.tempo) : quadroParado(J.tempo, 0, J.tempo - eu.parou > 1.5), folha = folhaPessoa(visualTreinador(eu.visual));
   const S = { constr, movel }, semTime = !J.jogador.time.length && !J.jogador.armazem.length, ferido = !m.sala && !O.visita && precisaDeCura(0.5);
-  const ents = entidadesFixas(m, S, J.tempo, { semBarco: !!J.viagem, jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: (semTime || ferido) && !m.sala ? FAROL_DE[J.jogador.mapa] || 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: vis ? [vis[0] - 5, vis[1] - 2, vis[2] + 5, vis[3] + 9] : [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
+  const ents = entidadesFixas(m, S, J.tempo, { semBarco: !!J.viagem, jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.desce != null || (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true)) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: (semTime || ferido) && !m.sala ? FAROL_DE[J.jogador.mapa] || 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: vis ? [vis[0] - 5, vis[1] - 2, vis[2] + 5, vis[3] + 9] : [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
   if (m.galeria) ents.push(...entidadesDaGaleria(J.tempo));
-  const andantes = J.monta || J.viagem || O.portao === 'lobby' ? [] : [{ x: eu.x, y: eu.y, pinta: (c, x, y) => desenharPessoa(c, folha, x, y, viradoPara(eu), passo) }], naEspera = O.portao === 'lobby', lider = J.viagem || naEspera ? null : liderAtual();   // naEspera: na tela inicial o lumeiro já aparece grande na frente; quem deixa rastro e aparece refletido na água
+  const andantes = J.monta || J.viagem || J.bonde || O.portao === 'lobby' ? [] : [{ x: eu.x, y: eu.y, pinta: (c, x, y) => desenharPessoa(c, folha, x, y, viradoPara(eu), passo) }], naEspera = O.portao === 'lobby', lider = J.viagem || J.bonde || (tr && tr.parada && (eu.alto || eu.some)) || naEspera ? null : liderAtual();   // naEspera: na tela inicial o lumeiro já aparece grande na frente; quem deixa rastro e aparece refletido na água
   const alto = M => !M ? 33 : M.modo === 'voar' ? 62 : 40;   // onde ficam o nome e o balão de quem está montado
-  if (J.viagem) ents.push(...entidadeDoBarco(J.tempo)); else if (!naEspera) ents.push({ y: eu.y + (J.monta && J.monta.modo === 'voar' ? 600 : 0), pe: J.sentado ? J.sentado.pe : eu.y, desenha: (c, ox, oy) => { if (J.monta) desenharMontado(c, folhaMontada(visualTreinador(eu.visual)), eu.x + ox, eu.y + oy, viradoPara(eu), J.monta, J.tempo, eu.visual.manto); else if (J.sentado) noBanco(c, eu.visual, J.sentado, ox, oy, J.tempo, dormindo); else desenharPessoa(c, folha, eu.x + ox, eu.y + oy, viradoPara(eu), passo); if (J.tenda) desenharBarraca(c, eu.x + ox, eu.y + oy, J.tenda, J.tempo); const topo = J.tenda ? 62 : alto(J.monta); if (dormindo) zzz(c, eu.x + ox + (J.tenda ? 9 : 0), eu.y + oy - (J.tenda ? 52 : topo), J.tempo); eu.tela = { x: eu.x + ox, y: eu.y + oy - topo, t: J.tempo }; } });   // tela: onde fica o balão do chat
+  if (J.viagem) ents.push(...entidadeDoBarco(J.tempo)); else if (J.bonde) ents.push(...entidadesDoBonde(m, folha, quadroParado(J.tempo, 0), J.tempo, calmo())); else if (!naEspera && !eu.some) ents.push({ alto: tres ? eu.alto || 0 : 0, y: eu.y + (J.monta && J.monta.modo === 'voar' ? 600 : 0), pe: J.sentado ? J.sentado.pe : eu.y, desenha: (c, ox, oy) => { if (!tres) oy -= eu.alto || 0; if (J.monta) desenharMontado(c, folhaMontada(visualTreinador(eu.visual)), eu.x + ox, eu.y + oy, viradoPara(eu), J.monta, J.tempo, eu.visual.manto); else if (J.sentado) noBanco(c, eu.visual, J.sentado, ox, oy, J.tempo, dormindo); else desenharPessoa(c, folha, eu.x + ox, eu.y + oy, viradoPara(eu), passo); if (J.tenda) desenharBarraca(c, eu.x + ox, eu.y + oy, J.tenda, J.tempo); const topo = J.tenda ? 62 : alto(J.monta); if (dormindo) zzz(c, eu.x + ox + (J.tenda ? 9 : 0), eu.y + oy - (J.tenda ? 52 : topo), J.tempo); eu.tela = { x: eu.x + ox, y: eu.y + oy - topo, t: J.tempo }; } });   // tela: onde fica o balão do chat
   if (lider && !J.tenda) seguidor(ents, andantes, lider, J.seg, eu); if (J.tenda) ents.push(...bichosDaLoja(J.tenda, eu.x, eu.y, J.tempo)); ents.push(...entidadesDasVagas(J.tempo));
   for (const o of O.outros.values()) if (J.tempo - o.visto < 12 && mesmoLugar(o)) ents.push({ y: o.y + (o.monta && o.monta.modo === 'voar' ? 600 : 0), pe: o.sen && assentoDe(m, o) ? assentoDe(m, o).pe : o.y, desenha: (c, ox, oy) => {   // outros jogadores do mundo
     const d = Math.hypot(o.x - (o.px ?? o.x), o.y - (o.py ?? o.y)); o.dist = (o.dist || 0) + d; if (d > 0.02) { o.vira = direcaoDoPasso(o.x - (o.px ?? o.x), o.y - (o.py ?? o.y), o.dir); o.virou = o.dir; } o.px = o.x; o.py = o.y;   // também anda pelo que se deslocou
@@ -370,7 +383,7 @@ function desenhar(camFixa) {
   } });
   if (tres) {
     Object.assign(J.cam, camReal); J.vw = vw; J.vh = VH; const esc = dentro(m) ? 0 : escuridao(hora), tarde = dentro(m) ? 0 : Math.max(0, 1 - Math.abs(hora - 0.73) / 0.032); J.escuro = esc;
-    desenhar3({ m, S, constr, ents, eu, vida: dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), tempo: J.tempo, dt: Math.min(0.1, J.tempo - (J.antes3 ?? J.tempo)), aberta: tr && !dentro(m) && (!tr.feita || tr.t < ABRE + SOME + ESCURO + SOME) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, hora, noite: esc, tarde, calmo: calmo(), leve: J.leve, regiao: J.regiao && J.regiao.id, dorme: id => { const l = (REGIAO[id] || {}).luz; return !!l && !O.visita && !(J.jogador.fagulhas || {})[l]; }, neva: NATAL.neve.includes(m.id) });
+    desenhar3({ m, S, constr, ents, eu, vida: dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), tempo: J.tempo, dt: Math.min(0.1, J.tempo - (J.antes3 ?? J.tempo)), aberta: tr && !dentro(m) && (tr.desce != null || !tr.feita || tr.t < ABRE + SOME + ESCURO + SOME) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, hora, noite: esc, tarde, calmo: calmo(), leve: J.leve, regiao: J.regiao && J.regiao.id, dorme: id => { const l = (REGIAO[id] || {}).luz; return !!l && !O.visita && !(J.jogador.fagulhas || {})[l]; }, neva: NATAL.neve.includes(m.id) });
     for (const q of [eu, ...O.outros.values(), ...J.selvagens]) if (q.tela && q.tela.t === J.tempo) Object.assign(q.tela, naTela(q.x, q.y, q.y - q.tela.y));
     const c2 = { x: J.cam.x, y: J.cam.y * 0.674 }; if (!dentro(m)) { desenharClima(ctx, vw, VH, c2, J.tempo, J.regiao && J.regiao.id, J.leve); neveDeNatal(ctx, vw, VH, c2, J.tempo, m, J.regiao, J.leve); }
     J.antes3 = J.tempo; porCima(vw, VH, tr); return;
@@ -397,7 +410,7 @@ function desenhar(camFixa) {
 function porCima(vw, VH, tr) {
   desenharGestos(ctx);
   if (J.viagem) { const a = veuDaViagem(); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${Math.min(1, a).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
-  if (tr) { const a = veu(tr); if (a > 0) { const q = tr.t - ABRE - SOME, andando = tr.bonde && tr.feita && q > 0 && q < ESCURO && ESCURO > 1; if (andando) cenaDoBonde(ctx, vw, VH, q, escuridao(J.hora ?? horaDoJogo()), tr.bonde.volta); const v = andando ? Math.max(0, 1 - q / 0.2, 1 - (ESCURO - q) / 0.2) : a; ctx.fillStyle = `rgba(16,10,26,${v.toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
+  if (tr) { const q = tr.t - ABRE - SOME, a = J.bonde ? Math.max(0, 1 - q / 0.25, 1 - (ESCURO - q) / 0.25) : veu(tr); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${Math.min(1, a).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
 }
 function hud() { moedaNoHud(J.jogador.caixotas); $('#hBox').textContent = J.jogador.itens.caixa_comum || 0; }
 // 0.10.0: a Aurélia abre o lampião. As sete cores giram, uma delas fica, e a criatura aparece. Quem sorteou foi a Sessao (receberLuz).
@@ -457,14 +470,14 @@ J.naTela = (x, y, alto = 0) => em3D() ? naTela(x, y, alto) : { x: x - Math.round
 J.noMundo = (lx, ly) => em3D() ? noMundo(lx, ly) : { x: lx + Math.round(J.cam.x), y: ly + Math.round(J.cam.y) };
 // Nomes dos outros jogadores: etiquetas de HTML por cima do mapa. No canvas de 216 px a letra saía borrada quando a tela era ampliada.
 const rotulos = new Map();
-// 0.10.0: nome e nível das criaturas soltas. O nível fica vermelho quando ela é bem mais forte que o seu time. As etiquetas são reaproveitadas.
+// 0.10.0: nome e nível das criaturas soltas. O nível fica vermelho em quem ataca. As etiquetas são reaproveitadas.
 const livres = [];
 function nomesDasCriaturas(cx, mapa, sx, sy) {
   let n = 0; const topo = Math.max(1, ...J.jogador.time.map(m => m.lv));
   if (mapa) for (const s of J.selvagens) {
     if (!s.tela || s.tela.t !== J.tempo || s.tela.x < -10 || s.tela.x > J.vw + 10 || s.tela.y < 0 || s.tela.y > J.vh + 10) continue;
     let e = livres[n]; if (!e) { e = document.createElement('span'); e.className = 'bicho'; e.append(document.createElement('b'), document.createElement('i')); cx.prepend(e); livres.push(e); } n++;
-    const nome = forma(s.m).nome, k = nome + s.m.lv + (s.m.lv > topo + 2); if (e.dataset.k !== k) { e.dataset.k = k; e.firstChild.textContent = nome; e.lastChild.textContent = s.m.lv; e.classList.toggle('forte', s.m.lv > topo + 2); }
+    const nome = forma(s.m).nome, forte = s.feroz ?? s.m.lv > topo + 2, k = nome + s.m.lv + forte; if (e.dataset.k !== k) { e.dataset.k = k; e.firstChild.textContent = nome; e.lastChild.textContent = s.m.lv; e.classList.toggle('forte', forte); }
     e.hidden = false; e.style.transform = `translate(${Math.round(s.tela.x * sx)}px,${Math.round(s.tela.y * sy)}px) translate(-50%,-100%)`;
   }
   for (; n < livres.length; n++) if (!livres[n].hidden) livres[n].hidden = true;
@@ -513,7 +526,7 @@ function umQuadro(agora) {
   else if (J.modo === 'mundo') { atualizarMundo(dt); passoVida(dt); desenhar(); passoHud(dt); }
   else if (J.modo === 'viagem') { const cam = passoViagem(dt); passoVida(0); desenhar(cam); }
   else if (J.modo === 'editar') { desenhar(camDoEditor()); }
-  else if (J.modo === 'troca') { passoTroca(dt); passoVida(dt); desenhar(); }
+  else if (J.modo === 'troca') { passoTroca(dt); passoVida(J.bonde ? 0 : dt); desenhar(J.bonde ? camDoBonde() : undefined); }
   else if (J.modo === 'conversa' || J.modo === 'menu') { passoVida(dt); desenhar(); passoHud(dt); }
   else if (J.modo === 'batalha' && batalhaAtual()) cenaTem3D() ? (tela.classList.add('vidro'), esconder(false)) : semPalco(), desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt);
   etiquetas();
@@ -537,7 +550,7 @@ function iniciar() {
   $('#app').addEventListener('pointerdown', e => { if (!e.target.closest('button')) { pularFala(); pularViagem(); pularBonde(); } });   // tocar na tela pula a frase da batalha
   if (/[?&]medir\b/.test(location.search)) iniciarMedida(desenhar);
   if (/[?&]dev\b/.test(location.search)) {   // diagnóstico: só com ?dev na URL
-    globalThis.__BW = J; globalThis.__BWO = O; J.tocar = tocarNaTela; J.devBatalha = batalhaAtual; J.devSprite = sp => [0, 1, 2].map(e => spriteCriatura(sp, e, false, 0)); J.devPontos = () => pontosDeExploracao(J.mundo); J.devCochilar = cochilar; J.devFx = { carga, batida, FX, A: cenaA, posicoes, lancar, impacto, estrelas, entrada: entradaDoDesafio, VISUAIS, desenhar: dt => desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt) }; J.devVida = { rastros, clima: climaTela, moitaEm, desenhar: () => desenhar() }; J.devSom = estadoAudio; J.devSomTocar = tocar; J.devGrito = grito; J.devVolumes = ajustarVolumes; J.devMedirSom = medirSom;
+    globalThis.__BW = J; J.livreAPe = livreAPe; globalThis.__BWO = O; J.tocar = tocarNaTela; J.devBatalha = batalhaAtual; J.devSprite = sp => [0, 1, 2].map(e => spriteCriatura(sp, e, false, 0)); J.devPontos = () => pontosDeExploracao(J.mundo); J.devCochilar = cochilar; J.devFx = { carga, batida, FX, A: cenaA, posicoes, lancar, impacto, estrelas, entrada: entradaDoDesafio, VISUAIS, desenhar: dt => desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt) }; J.devVida = { rastros, clima: climaTela, moitaEm, desenhar: () => desenhar() }; J.devSom = estadoAudio; J.devSomTocar = tocar; J.devGrito = grito; J.devVolumes = ajustarVolumes; J.devMedirSom = medirSom;
     J.devSala = async id => { const r = await J.pedir(id ? 'entrarSala' : 'sairSala', id ? [id] : []); if (r.ok) J.chegar(); return r; };   // entra direto numa sala (o pedido passa pela Sessao como qualquer outro)
     J.devVista = (sp, est, v) => spriteCriatura(sp, est, false, 0, null, v);   // tools/encara.mjs
     J.devPontos = m => pontosDeExploracao(m);   // tools/toca-tudo.mjs

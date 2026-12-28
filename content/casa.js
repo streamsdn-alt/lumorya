@@ -6,7 +6,7 @@ const m = (nome, preco, w, h, o = {}) => ({ nome, preco, w, h, ...o });
 export const MOBILIA = {
   // as peças que já vêm com a casa
   guarda_roupa: m('Guarda-roupa', 0, 2, 1, { parede: 1, fixo: 1, uso: 'aparencia', rotulo: 'Aparência' }), trofeus: m('Estante de troféus', 0, 3, 1, { parede: 1, fixo: 1, uso: 'trofeus', rotulo: 'Troféus' }),
-  emblemas: m('Quadro de emblemas', 0, 2, 1, { parede: 1, fixo: 1, uso: 'emblemas', rotulo: 'Emblemas' }), mural: m('Mural', 0, 2, 1, { fixo: 1, uso: 'conquistas', rotulo: 'Conquistas' }),
+  emblemas: m('Quadro de emblemas', 0, 2, 1, { parede: 1, fixo: 1, uso: 'emblemas', rotulo: 'Emblemas' }),
   // sala
   cadeira: m('Cadeira', 60, 1, 1, { cores: 5, lados: 4 }), poltrona: m('Poltrona', 150, 1, 1, { cores: 5 }), sofa: m('Sofá', 260, 2, 1, { cores: 5, lados: 2 }),
   mesa: m('Mesa posta', 120, 2, 1), mesa_redonda: m('Mesa redonda', 160, 2, 2), mesa_centro: m('Mesinha', 80, 1, 1), radio: m('Rádio', 130, 1, 1), abajur: m('Abajur', 90, 1, 1, { cores: 5, luz: 1 }),
@@ -32,8 +32,10 @@ export const PAREDES = { parede: ['Creme', 0], parede_fria: ['Branca', 150], par
 // A casa cresce para os lados e para baixo; os móveis continuam no lugar. A porta fica sempre no meio.
 export const TAMANHOS = [{ nome: 'Casa pequena', w: 11, h: 15, preco: 0 }, { nome: 'Casa média', w: 13, h: 17, preco: 1500 }, { nome: 'Casa grande', w: 15, h: 19, preco: 4000 }];
 export const MAX_PECAS = 60;   // peças colocadas ao mesmo tempo
-// a arrumação com que toda casa começa (a de antes da 1.19): [peça, x, y da linha de baixo]
-export const ARRUMACAO = [['guarda_roupa', 1, 1], ['janela', 4, 0], ['trofeus', 5, 1], ['emblemas', 8, 1], ['cama', 1, 4], ['mesa', 8, 6], ['mural', 8, 10], ['planta', 9, 3], ['planta', 1, 13], ['planta', 9, 13], ['tapete_grande', 4, 10, 1]];
+// a arrumação com que toda casa começa: [peça, x, y da linha de baixo]. 0.24.0: a cama fica no canto, embaixo da janela; ao lado dela o guarda-roupa; o tapete no meio e a mesa perto da parede
+export const ARRUMACAO = [['guarda_roupa', 3, 1], ['janela', 1, 0], ['trofeus', 5, 1], ['emblemas', 8, 1], ['cama', 1, 4], ['mesa', 8, 7], ['planta', 9, 3], ['cama_bicho', 1, 12], ['abajur', 9, 13, 3], ['tapete_grande', 4, 10, 1]];
+// a de antes da 0.24.0: quem nunca mexeu nela ganha a nova
+export const ARRUMACAO_ANTIGA = [['guarda_roupa', 1, 1], ['janela', 4, 0], ['trofeus', 5, 1], ['emblemas', 8, 1], ['cama', 1, 4], ['mesa', 8, 6], ['planta', 9, 3], ['planta', 1, 13], ['planta', 9, 13], ['tapete_grande', 4, 10]];
 // as novidades trocam toda segunda-feira (o dia 0 de 1970 foi uma quinta)
 export const semanaDe = dia => Math.floor((dia + 3) / 7);
 export function daSemana(lista, dia, n = 3) { const s = semanaDe(dia), out = []; for (let k = 0; k < Math.min(n, lista.length); k++) out.push(lista[(s * n + k) % lista.length]); return out; }

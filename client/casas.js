@@ -109,7 +109,6 @@ export async function usarMovel(u) {
   if (u.acao === 'aparencia') return aparencia();
   if (u.acao === 'trofeus') return trofeus();
   if (u.acao === 'emblemas') return emblemas();
-  if (u.acao === 'conquistas') return menu('conq');
   if (u.acao === 'festa') { const r = await J.pedir('presenteDaFesta', []); if (J.aoMudar) J.aoMudar(); return painel(r.ok ? r.titulo : u.rotulo, r.ok ? r.linhas : [r.motivo]); }
   if (ACOES_DA_RUA.includes(u.acao)) return acaoDaRua(u);
   if (u.acao === 'placa') return painel(u.mare ? 'Aviso da maré' : u.titulo || 'Placa', u.mare ? [...u.falas, avisoDaMare()] : u.falas);

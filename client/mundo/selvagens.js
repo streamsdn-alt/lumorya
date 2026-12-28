@@ -3,6 +3,9 @@
 import { ENCONTROS } from '../../content/encontros.js';
 import { ehSolido, regiaoEm } from '../../engine/mundo.js';
 import { criar } from '../../engine/criatura.js';
+import { ehFeroz } from '../../engine/aparicoes.js';
+import { FEROZ } from '../../content/regras.js';
+import { A_PE } from '../../content/caminhos.js';
 import { virar } from '../sprites/andar.js';
 import { C as CLIMA } from './clima.js';
 
@@ -30,14 +33,17 @@ export function atualizarSelvagens(J, dt, rng) {
     if (cabe(nx, ny, s.reg)) { s.x = nx; s.y = ny; } else if (cabe(nx, s.y, s.reg)) s.x = nx; else if (cabe(s.x, ny, s.reg)) s.y = ny; else return false;
     s.dist = (s.dist || 0) + vel * dt; s.andouEm = J.tempo; if (Math.abs(dx) > 1) s.face = dx < 0 ? -1 : 1; virar(s, dx, dy); return true;
   };
-  let tocou = null; const chuva = CLIMA.forca > 0.5 && CLIMA.tipo === 'chuva', noite = (J.escuro || 0) > K.noite, parado = !eu.andando && J.tempo - (eu.parou || 0) > K.paradoHa;
+  const topo = Math.max(0, ...J.jogador.time.map(q => q.lv), ...J.jogador.armazem.map(q => q.lv)); let tocou = null; const chuva = CLIMA.forca > 0.5 && CLIMA.tipo === 'chuva', noite = (J.escuro || 0) > K.noite, parado = !eu.andando && J.tempo - (eu.parou || 0) > K.paradoHa;
   for (const s of L) {
     const ex = eu.x - s.x, ey = eu.y - s.y, de = Math.hypot(ex, ey); if (de > K.longe) continue;   // longe da tela: fica quieta
     if (s.alerta > 0) s.alerta -= dt; if (s.pulo > 0) s.pulo -= dt; if (s.duvida > 0) s.duvida -= dt; if (s.come > 0) s.come -= dt;
-    if (s.presa) continue; if (de < 11) tocou = s; if (s.dorme) continue;
+    if (s.presa) continue; if (de < 11) tocou = s; const feroz = s.feroz = ehFeroz(topo, s.m.lv, s.reg.id); if (s.dorme && !(feroz && de < FEROZ.ve * T * 0.6)) continue; if (feroz) s.dorme = false;   // quem dorme acorda quando a pessoa chega perto
     const longeDeCasa = Math.hypot(s.x - s.casa[0], s.y - s.casa[1]);
-    if (s.desiste > 0) { s.desiste -= dt; if (longeDeCasa > 4) passo(s, s.casa[0] - s.x, s.casa[1] - s.y, VEL.volta); s.tx = s.x; s.ty = s.y; s.viu = false; continue; }   // saiu do território: volta para o lugar dela
-    if (longeDeCasa > K.territorio && s.viu) { s.desiste = K.desiste; s.viu = false; s.alerta = 0; continue; }
+    if (s.desiste > 0) { s.desiste -= dt; if (feroz && de < 3 * T && J.carencia <= 0 && longeDeCasa < K.territorio) s.desiste = 0; if (longeDeCasa > 4) passo(s, s.casa[0] - s.x, s.casa[1] - s.y, VEL.volta); s.tx = s.x; s.ty = s.y; s.viu = false; continue; }   // saiu do território: volta para o lugar dela
+    if (longeDeCasa > (feroz ? FEROZ.territorio * T : K.territorio) && s.viu) { s.desiste = feroz ? FEROZ.desiste : K.desiste; s.viu = false; s.alerta = 0; continue; }
+    if (feroz && de < (s.viu ? FEROZ.territorio : FEROZ.ve) * T && J.carencia <= 0) {   // 0.24.0: corre mais que a pessoa; contorna o que estiver no caminho
+      if (!s.viu) s.alerta = 0.7; s.viu = true; const v = A_PE.vel * FEROZ.vel, lado = sorte(s.ficha) < 0.5 ? 1 : -1; if (!passo(s, ex, ey, v)) passo(s, -ey * lado, ex * lado, v); s.tx = s.x; s.ty = s.y; continue;
+    }
     if (s.jeito === 'foge' && de < VE) { if (!s.viu) s.alerta = 0.7; s.viu = true; if (!passo(s, -ex, -ey, VEL.foge)) passo(s, -ey, ex, VEL.foge); s.tx = s.x; s.ty = s.y; continue; }
     if (s.jeito === 'persegue' && de < VE * 1.15 && J.carencia <= 0) { if (!s.viu) s.alerta = 0.7; s.viu = true; passo(s, ex, ey, VEL.persegue); s.tx = s.x; s.ty = s.y; continue; }
     s.viu = false;

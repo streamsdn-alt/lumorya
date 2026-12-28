@@ -41,23 +41,28 @@ export function relevo(s, dens = U, o = {}) {
     T[j * n + i] = o.t ? t : Math.max(t, -Y * (o.deita != null ? 1 : 0.85) / S);
   }
   if (!o.t && o.deita == null && !o.quina) { const q = T.slice(); for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) { const k = j * n + i; T[k] = Math.max((q[k] * 2 + q[k - 1] + q[k + 1] + q[k - n] + q[k + n]) / 6, -(H - Math.min(H, j * p)) / dens * E * 0.85 / S); } }
+  // 0.24.0: a peça assenta no chão. Onde o contorno de baixo sobe (os lados de uma pedra, a perna de trás de um arco), a coluna recua na direção da câmera até tocar o chão: de frente o desenho é o mesmo, e nada fica no ar
+  if (!o.t && o.deita == null && !o.quina && !o.solto) {
+    const pe = baseDe(s), S2 = Array.from({ length: n }, (_, i) => pe[Math.min(W - 1, i * p)] / dens * E); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const k = j * n + i, Y = (H - Math.min(H, j * p)) / dens * E; T[k] = Math.max(T[k] - S2[i] / S, -Y / S); }
+  }
   const v = (i, j) => { const k = j * n + i; if (ix[k] < 0) { ix[k] = pos.length / 3; const x = Math.min(W, i * p), y = Math.min(H, j * p), t = T[k]; pos.push((x - W / 2) / dens, Math.max(o.t ? -9 : 0.02, (H - y) / dens * E + t * S), t * C); uv.push(x / W, 1 - y / H); } return ix[k]; };
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let tem = false; for (let y = j * p; y < Math.min(H, j * p + p) && !tem; y++) for (let x = i * p; x < Math.min(W, i * p + p); x++) if (d[(y * W + x) * 4 + 3] > 128) { tem = true; break; } if (tem) { const a = v(i, j), b = v(i + 1, j), c = v(i, j + 1), e = v(i + 1, j + 1); idx.push(a, c, b, b, c, e); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const N = g.attributes.normal, f = o.luz ?? 0.6; for (let i = 0; i < N.count; i++) { const a = N.getX(i) * f, b = N.getY(i) * f + 0.5, c = N.getZ(i) * f + 0.4, m = Math.hypot(a, b, c); N.setXYZ(i, a / m, b / m, c / m); } return g;
 }
-// uma folha de desenho em pé, para capim e flor · grosso: a mesma silhueta em camadas, para placa, ponte e portão
+// quanto o contorno de baixo sobe em cada coluna, em pontos. Só conta o que está perto do chão: copa, arco e beiral herdam a altura do pé mais próximo
+const BASES = new WeakMap();
+export function baseDe(s) {
+  let r = BASES.get(s); if (r) return r; const W = s.width, H = s.height, d = dados(s), lim = Math.min(H * 0.34, 30), v = new Float32Array(W).fill(-1); for (let x = 0; x < W; x++) for (let y = H - 1; y >= 0; y--) if (d[(y * W + x) * 4 + 3] > 128) { if (H - 1 - y <= lim) v[x] = H - 1 - y; break; }
+  r = new Float32Array(W); let tem = false; for (const q of v) if (q >= 0) tem = true; if (tem) for (let x = 0; x < W; x++) { let a = x, b = x; while (a >= 0 && v[a] < 0) a--; while (b < W && v[b] < 0) b++; r[x] = a < 0 ? v[b] : b >= W ? v[a] : a === b ? v[x] : v[a] + (v[b] - v[a]) * (x - a) / (b - a); }
+  const q = r.slice(); for (let x = 0; x < W; x++) { let t = 0, c = 0; for (let k = -3; k <= 3; k++) if (x + k >= 0 && x + k < W) { t += q[x + k]; c++; } r[x] = Math.min(q[x] + 1, t / c); } BASES.set(s, r); return r;
+}
+// onde a peça encosta no chão: [meio, meia largura, quanto o apoio recua], em tiles. Um arco tem dois apoios; uma pedra, um só
+const APOIOS = new WeakMap();
+export function apoiosDe(s, dens) {
+  let r = APOIOS.get(s); if (r) return r; const W = s.width, H = s.height, d = dados(s), lim = Math.min(H * 0.3, 26); r = []; let a = -1, soma = 0;
+  for (let x = 0; x <= W; x++) { let y = H; if (x < W) { y = H - 1; while (y >= 0 && d[(y * W + x) * 4 + 3] <= 128) y--; } const toca = x < W && H - 1 - y <= lim; if (toca) { if (a < 0) { a = x; soma = 0; } soma += H - 1 - y; } else if (a >= 0) { const n = x - a; if (n >= Math.max(3, W * 0.05)) r.push([((a + x) / 2 - W / 2) / dens, n / 2 / dens, soma / n / dens * E / S * C]); a = -1; } }
+  APOIOS.set(s, r); return r;
+}
+// uma folha de desenho em pé, para capim e flor
 export function folha(s, dens = U) { const g = new THREE.PlaneGeometry(s.width / dens, s.height / dens * E); g.translate(0, s.height / dens * E / 2, 0); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0.78, 0.62); return g; }
-// a lateral de uma peça com espessura: o contorno escuro some e a cor de dentro (a madeira, a pedra, a telha) vai até a beira
-const MIOLO = new WeakMap();
-function miolo(s) {
-  let m = MIOLO.get(s); if (m) return m; const w = s.width, h = s.height, c = nova(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(s, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data, n = w * h, dist = new Uint8Array(n).fill(255), R = Math.max(2, Math.round(Math.min(w, h) / 22)); let fila = [];
-  for (let i = 0; i < n; i++) { const X = i % w; if (d[i * 4 + 3] < 128) continue; if (X === 0 || X === w - 1 || i < w || i >= n - w || d[i * 4 - 1] < 128 || d[i * 4 + 7] < 128 || d[(i - w) * 4 + 3] < 128 || d[(i + w) * 4 + 3] < 128) { dist[i] = 0; fila.push(i); } }
-  const camadas = [fila]; for (let k = 1; k <= R; k++) { const q = []; for (const i of fila) for (const v of [i - 1, i + 1, i - w, i + w]) if (v >= 0 && v < n && d[v * 4 + 3] >= 128 && dist[v] === 255) { dist[v] = k; q.push(v); } camadas.push(q); fila = q; }
-  for (let k = R - 1; k >= 0; k--) for (const i of camadas[k]) { let b = -1, L = -1; for (const v of [i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1]) if (v >= 0 && v < n && dist[v] === k + 1) { const l = d[v * 4] + d[v * 4 + 1] + d[v * 4 + 2]; if (l > L) { L = l; b = v; } } if (b >= 0) { d[i * 4] = d[b * 4]; d[i * 4 + 1] = d[b * 4 + 1]; d[i * 4 + 2] = d[b * 4 + 2]; } }
-  x.putImageData(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(52,34,74,.26)'; x.fillRect(0, 0, w, h); MIOLO.set(s, c); return c;
-}
-export function grosso(s, fundo = 0.2, dens = U) {
-  const g = new THREE.Group(), w = s.width / dens, h = s.height / dens * E, m = mat(s), lado = mat(miolo(s)), n = Math.max(2, Math.round(fundo / 0.05));
-  for (let k = 0; k <= n; k++) { const p = painel([[-w / 2, h, 0], [w / 2, h, 0], [w / 2, 0, 0], [-w / 2, 0, 0]], k ? lado : m); p.position.z = -k * fundo / n; g.add(p); } return sombras(g);
-}

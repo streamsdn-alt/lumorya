@@ -2,12 +2,12 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { THREE, tex, veste } from './base.js';
 import { CASAS_DA_LUZ, casaDaLuz, portaoDaLuz, pas, vidro } from './cidade3.js';
-import { corta, mat, relevo, grosso, folha, painel, sombras, bloco, feita, noite } from './volumes.js';
+import { corta, mat, relevo, folha, painel, apoiosDe, sombras, bloco, feita, noite } from './volumes.js';
 import { ACESOS } from '../../content/luz.js';
 import { CAMERA } from '../../content/cena.js';
 import { pontosAcesos } from '../mundo/brilho.js';
 import { larg, arte } from '../mundo/arte.js';
-import { MEDIDA, VIDROS3 } from '../mundo/bonde.js';
+import { MEDIDA, PORTA3, VIDROS3 } from '../mundo/bonde.js';
 import { neveDoTelhado } from '../mundo/natal.js';
 const U = 32, E = CAMERA.emPe, dens = s => s.lw ? s.width / s.lw : 1;
 // o que gira em volta do próprio eixo; o resto que é alto e aberto (palmeira, bambu, galho seco) vira folhas cruzadas
@@ -17,7 +17,7 @@ const COPA = /arvore|poda_|arvoreta|macieira|carvalho|cipreste|salgueiro|pinheir
 const DEITADAS = { poca_lava: 5, relogio_sol: 9, altar: 14, mesa_redonda: 16, banquinho_norte: 17, banquinho_sul: 17, banquinho_leste: 17, banquinho_oeste: 17, rede_pesca: 3, laguinho: 5, canteiro_flores: 12, canteiro_redondo: 10 };
 // casas de esquina: onde fica a quina e quanto cada parede recua, em tiles
 const QUINAS = { forja: [0.6, 1.2, 0.9], parede_vitral: [0.3, 0.2, 0.7] };
-// as peças retas, desenhadas de frente: estas têm espessura de verdade
+// as peças retas, desenhadas de frente: o topo e os lados já estão na arte, então a superfície só arqueia de leve. Uma segunda espessura por trás aparecia como um puxadinho
 const RETAS = /^(mural|caixas|estante_livro|jardineira|feno|placa|terreno|correio|sino|banca|cerca|canteiro$|mesinha|carrinho|ru_(arco|vitral|rosacea)|cerca_porto|placa_dupla)/;
 const VENTO = { copa: 0.0035, fino: 0.004, baixo: 0.05 };
 function materialDe(nome, s, vento) {
@@ -33,7 +33,7 @@ export function formaDe(nome, s) {
     const [o, fim] = materialDe(nome, s), cheia = copa || pedra, fina = alto && !cheia, g = cheia || alto || DEITADAS[nome] ? relevo(s, d * 16, { ...(DEITADAS[nome] ? { deita: DEITADAS[nome] } : fina ? { fundo: 0.22 } : {}), malha: 20 }) : folha(s, d * 16);
     f = { g, m: fim(veste(new THREE.MeshLambertMaterial({ map: tex(s), alphaTest: 0.5, side: THREE.DoubleSide, ...o }), { pe: cheia, vento: pedra || DEITADAS[nome] ? 0 : copa ? VENTO.copa : alto ? VENTO.fino * 0.7 : VENTO.baixo })), baixo: !alto && !cheia, recuo: cheia ? 0.34 : 0.1 };
   }
-  f.alto = H / d / 16 * E; f.larg = W / d / 32; f.aceso = ACESOS[nome]; FORMAS.set(nome, f); return f;
+  f.alto = H / d / 16 * E; f.apoios = f.baixo ? [] : apoiosDe(s, d * 16); f.larg = W / d / 32; f.aceso = ACESOS[nome]; FORMAS.set(nome, f); return f;
 }
 
 // ---------- os vidros do farol ----------
@@ -52,30 +52,51 @@ function prismas(s, D) {
   return g;
 }
 
+// os trilhos dourados e os dormentes: comprimento, meio e largura
+function dormentes(g, w, z, F) {
+  for (const q of [z + F / 2 - 0.12, z - F / 2 + 0.12]) { const t = bloco(w, 0.05, 0.08, feita('tabuas', 32, 8, '#e0a63e')); t.position.set(0, 0.03, q); g.add(t); } const n = Math.floor(w / 1.24); for (let k = -n; k <= n; k++) { const t = bloco(0.16, 0.03, F + 0.25, feita('tabuas', 9, 32, '#6b4636')); t.position.set(k * 0.62, 0.01, z); g.add(t); }
+}
 // ---------- o Bonde de Luz ----------
 // a parada na frente, com colunas dos dois lados e o teto de vidro inclinado; o bonde atrás, sobre os trilhos. Cada parte do desenho recua na direção da câmera, então de frente nada estica
-function bonde3() {
+function bonde3(d) {
   const g = new THREE.Group(), S = Math.sin(CAMERA.inclina), C = Math.cos(CAMERA.inclina), { w: W, h: H, corpo, teto, parada: [pw, ph], vidroDaParada: vp, plataforma: pl } = MEDIDA, aceso = (s, L, forca, base) => { const m = mat(s, { emissiveMap: vidro(s, L), emissive: '#ffffff', emissiveIntensity: 0 }); m.userData.forca = forca; m.userData.base = base; noite.push(m); return m; };
   // chapa: a faixa y0..y1 do desenho, com a beira de baixo em z0 e a de cima em z1; em pé vale z1 = z0
   const chapa = (m, w, h, y0, y1, z0, z1, chao) => { const Y = y => (h - y) / U * E + chao, sobe = (z1 - z0) / C * S, u = y => 1 - y / h; g.add(painel([[-w / U / 2, Y(y0) + sobe, z1], [w / U / 2, Y(y0) + sobe, z1], [w / U / 2, Y(y1), z0], [-w / U / 2, Y(y1), z0]], m, [[0, u(y0)], [1, u(y0)], [1, u(y1)], [0, u(y1)]])); };
-  const par = arte('parada')[0], mp = aceso(par, VIDROS3.parada, 1.6, 0.35), fp = 1.05, Yp = y => (ph - y) / U * E;
+  const fp = d.soVagao ? -0.2 : 1.05; if (!d.soVagao) { const par = arte('parada')[0], mp = aceso(par, VIDROS3.parada, 1.6, 0.35), Yp = y => (ph - y) / U * E;
   chapa(mp, pw, ph, 0, vp, 0, -fp, 0); chapa(mp, pw, ph, vp, pl, 0, 0, 0); chapa(mp, pw, ph, pl, ph, 0.02, 0.02, 0); chapa(mp, pw, ph, vp + 2, pl, -fp, -fp, 0);
-  const piso = bloco((pw - 2) / U, Yp(pl + 4), fp + 0.1, feita('pedras', 128, 40, '#dccfae')); piso.position.set(0, 0, -fp / 2 - 0.05); g.add(piso);
+  const piso = bloco((pw - 2) / U, Yp(pl + 4), fp + 0.1, feita('pedras', 128, 40, '#dccfae')); piso.position.set(0, 0, -fp / 2 - 0.05); g.add(piso); }
   const s = arte('bonde')[0], mb = aceso(s, VIDROS3.bonde, 1.7, 0.15), zb = -fp - 0.28, F = 1.3, chao = 0.06, Y = y => (H - y) / U * E + chao; chapa(mb, W, H, teto, H, zb, zb, chao); chapa(mb, W, H, 0, teto, zb, zb - 0.62, chao);
   const cx = (corpo[0] + corpo[2] / 2 - W / 2) / U, topo = feita('tabuas', 128, 24, '#34365f'), caixa = bloco(corpo[2] / U, Y(teto) - Y(88), F, feita('tabuas', 48, 48, '#e6d9b4'), topo); caixa.position.set(cx, Y(88), zb - F / 2 - 0.02); g.add(caixa); const alto = bloco(corpo[2] / U - 0.5, 0.3, F - 0.35, topo); alto.position.set(cx, Y(teto), zb - F / 2 - 0.25); g.add(alto);
-  for (const z of [zb - 0.12, zb - F + 0.12]) { const t = bloco(W / U + 1.7, 0.05, 0.08, feita('tabuas', 32, 8, '#e0a63e')); t.position.set(0, 0.01, z); g.add(t); } for (let k = -5; k <= 5; k++) { const t = bloco(0.16, 0.03, F + 0.25, feita('tabuas', 9, 32, '#6b4636')); t.position.set(k * 0.62, 0, zb - F / 2); g.add(t); }
+  if (!d.soVagao) dormentes(g, W / U + 1.7, zb - F / 2, F);
+  // a porta desliza para os dois lados; atrás dela, a luz de dentro
+  const [px, py, pw2, ph2] = PORTA3, meia = pw2 / 2 / U, xp = (px - W / 2) / U, y1 = Y(py), y0 = Y(py + ph2), vao = new THREE.Group(), v = document.createElement('canvas'); v.width = pw2; v.height = ph2; const k = v.getContext('2d'), gr = k.createLinearGradient(0, 0, 0, ph2); gr.addColorStop(0, '#6a3a38'); gr.addColorStop(0.55, '#d98a3c'); gr.addColorStop(1, '#ffe09a'); k.fillStyle = gr; k.fillRect(0, 0, pw2, ph2);
+  vao.add(painel([[xp, y1, zb + 0.01], [xp + meia * 2, y1, zb + 0.01], [xp + meia * 2, y0, zb + 0.01], [xp, y0, zb + 0.01]], new THREE.MeshBasicMaterial({ map: tex(v), side: THREE.DoubleSide }))); const folhas = [0, 1].map(n => { const q = new THREE.Group(), o = painel(n ? [[-meia, y1, 0], [0, y1, 0], [0, y0, 0], [-meia, y0, 0]] : [[0, y1, 0], [meia, y1, 0], [meia, y0, 0], [0, y0, 0]], mat(corta(s, px + n * pw2 / 2, py, pw2 / 2, ph2))); q.position.set(n ? xp + meia * 2 : xp, 0, zb + 0.02); q.add(o); vao.add(q); return q; });
+  vao.visible = false; g.add(vao); g.userData.porta = { vao, folhas, a: 0 };
   return g;
 }
 
 // ---------- construções ----------
 const malha = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
 const REDONDAS = { banco_pedra: 0.7, banco_pedra_costas: 0.7, barraca_roxa: 0.9, barraca_coral: 0.9, sebe: 0.7, ru_muro: 0.6, arvore_natal: 1.7, cristal_vitral: 2.4, ru_coluna: 0.7, ru_meia: 0.7, vaso_vitral: 0.7, fonte_vitral: 0.9, poda_bola: 1.2, poda_cone: 1, arvore_poda: 1.3, farol: 1.9, torre_azul: 1.1, torre_vermelha: 0.8, moinho: 1.6 };
+// 0.24.0: o cercado é cerca de verdade nos quatro lados: moirões, duas travessas com espessura e um portãozinho no meio da frente
+function cercado3(e, palha) {
+  const g = new THREE.Group(), w = e.w / 2 - 0.12, f = e.h - 0.24, a = feita('tabuas', 9, 32, '#a8705a'), b = feita('tabuas', 64, 9, '#8e5a45'), topo = feita('tabuas', 9, 9, '#c89a78'), clara = feita('tabuas', 9, 32, '#c08a62'), H = 0.62 * E, poe = (o, x, y, z) => { o.position.set(x, y, z); g.add(o); };
+  const moirao = (x, z) => { poe(bloco(0.2, H, 0.2, a, topo), x, 0, z); poe(bloco(0.13, 0.05, 0.13, topo), x, H, z); }, trave = (x0, z0, x1, z1, m = b) => { for (const y of [0.2, 0.42]) poe(bloco(Math.abs(x1 - x0) || 0.08, 0.1 * E, Math.abs(z1 - z0) || 0.08, m), (x0 + x1) / 2, y * E, (z0 + z1) / 2); };
+  const nx = Math.max(2, Math.round(w * 2)), nz = Math.max(1, Math.round(f)), z1 = -0.12, z0 = z1 - f; for (let k = 0; k <= nx; k++) moirao(-w + 2 * w * k / nx, z0); for (let k = 1; k <= nz; k++) for (const x of [-w, w]) moirao(x, z0 + f * k / nz);
+  trave(-w, z0, w, z0); for (const x of [-w, w]) trave(x, z0, x, z1); for (const s of [-1, 1]) { moirao(s * 0.52, z1); trave(s * w, z1, s * 0.52, z1); }
+  for (const s of [-1, 1]) { trave(s * 0.46, z1 + 0.03, s * 0.04, z1 + 0.03, clara); for (const x of [0.08, 0.25, 0.42]) poe(bloco(0.09, 0.42 * E, 0.05, clara, topo), s * x, 0.12 * E, z1 + 0.09); }
+  if (palha) poe(bloco(w * 2, 0.04, f, feita('tabuas', 64, 64, '#e3b957')), 0, 0, (z0 + z1) / 2); return g;
+}
 export function construcao(e, d, natal) {
   let s = d.q[0]; const tipo = e.tipo, D = dens(s); if (natal && d.telhado) { const n = neveDoTelhado(tipo, d), c = corta(s, 0, 0, s.width, s.height); c.getContext('2d').drawImage(n, 0, 0); s = Object.assign(c, { lw: s.lw, lh: s.lh }); }
   const g = new THREE.Group(), dx = d.eixo != null ? (s.width / D / 2 - d.eixo) / 16 : 0;
   const daLuz = e.fora ? (e.fora.tam ? 'casona' : 'casinha') : CASAS_DA_LUZ[tipo] && d.janelas ? tipo : null;
   if (daLuz) g.add(casaDaLuz(daLuz, { ...d, q: [s] }));
-  else if (d.bonde) g.add(bonde3(d));
+  else if (d.trilhos) dormentes(g, e.w, 0, 1.3);
+  else if (d.bonde) { const b = bonde3(d); g.add(b); g.userData.porta = b.userData.porta; }
+  else if (e.parede && d.sobe != null && d.q.length === 1) {   // o que se pendura fica chapado na parede, nunca atrás dela
+    const w = s.width / U, h = s.height / U * E, y = Math.min((2 - e.y - e.h + d.sobe / 16) * E, 1.86 * E - h); g.add(painel([[-w / 2, y + h, 0], [w / 2, y + h, 0], [w / 2, y, 0], [-w / 2, y, 0]], mat(s)));
+  } else if (d.cercado) g.add(cercado3(e, d.cercado === 'palha'));
   else if (d.arco) g.add(portaoDaLuz(d, s.width > 100));
   else if (/^(poste|lanterna$|jardim_lanterna)/.test(tipo)) {
     const mt = mat(s, { emissiveMap: vidro(s, d.janelas || [], D), emissive: '#ffffff', emissiveIntensity: 0 }); mt.userData.forca = 2.2; noite.push(mt); const w = s.width / D / 16, h = s.height / D / 16 * E; for (let k = 0; k < 4; k++) { const p = painel([[-w / 2, h, 0], [w / 2, h, 0], [w / 2, 0, 0], [-w / 2, 0, 0]], mt); p.position.set(dx, 0, -0.2 - k * 0.05); g.add(p); }
@@ -85,18 +106,21 @@ export function construcao(e, d, natal) {
     else { P(y + 23 * k, z - 0.08, y, z, q(0, 23)); P(y, z, y - 0.03, z + 0.56, q(23, 40)); P(y - 0.03, z + 0.56, 0, z + 0.56, q(40, 52)); for (const x of [-w / 2 + 0.16, w / 2 - 0.16]) { const p = bloco(0.1, y, 0.1, feita('tabuas', 9, 32, '#2f3070')); p.position.set(x, 0, z); g.add(p); } }
   } else if (d.q.length > 1 || d.fundo || d.chao || d.atras || d.frente) return null;                 // o que se mexe continua desenhado quadro a quadro
   else {
-    const L = s.width / D / 16, A = ACESOS[tipo], farol = tipo === 'farol', j = [...(d.janelas || []), ...(d.vidros || [])], m = mat(s); let o;
-    if (RETAS.test(tipo)) { o = grosso(s, Math.min(0.55, 0.14 + L * 0.08), D * 16); o.children[0].material = m; }
-    else o = malha(relevo(s, D * 16, { malha: 46, ...(DEITADAS[tipo] ? { deita: DEITADAS[tipo] } : QUINAS[tipo] ? { quina: QUINAS[tipo] } : REDONDAS[tipo] ? { fundo: REDONDAS[tipo] * 0.6 } : {}) }), m);
-    o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o); if (farol) g.add(prismas(s, D));
+    const A = ACESOS[tipo], farol = tipo === 'farol', j = [...(d.janelas || []), ...(d.vidros || [])], m = mat(s); let o;
+    o = malha(relevo(s, D * 16, { malha: 46, ...(DEITADAS[tipo] ? { deita: DEITADAS[tipo] } : QUINAS[tipo] ? { quina: QUINAS[tipo] } : RETAS.test(tipo) ? { fundo: 0.24 } : REDONDAS[tipo] ? { fundo: REDONDAS[tipo] * 0.6 } : {}) }), m);
+    o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o); if (!DEITADAS[tipo] && !QUINAS[tipo]) g.userData.apoios = apoiosDe(s, D * 16).map(([x, l, r]) => [x + dx, l, r + 0.08]); if (farol) g.add(prismas(s, D));
     if (A || j.length) { const h = A ? pontosAcesos(s, A.parte) : null; m.emissiveMap = h ? tex(h) : vidro(s, j, D); m.emissive.set('#fff'); m.emissiveIntensity = 0; m.userData.forca = farol ? 2.4 : A ? 1.6 : 1.1; m.userData.base = A ? 0.3 : 0; noite.push(m); }
   }
   if (d.pas) { const [eixo, roda] = pas(d); g.add(eixo); g.userData.gira = roda; }
   if (d.porta && !d.semVao && !e.parede) {   // a folha gira para fora em torno da dobradiça; atrás dela, a luz quente de dentro
-    const [px, py, pw, ph] = d.porta, x0 = px / 16 - s.width / D / 32 + dx, alto = (s.height / D - py) / 16 * E, w = pw / 16, h = ph / 16 * E, z = tipo === 'moveis' || d.pedra ? 0.4 : 0.06, y0 = Math.max(0, alto - h), vao = new THREE.Group(), v = document.createElement('canvas'); v.width = 16; v.height = 32; const k = v.getContext('2d'), gr = k.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, '#3a1f1c'); gr.addColorStop(0.55, '#a85a26'); gr.addColorStop(1, '#ffcf7a'); k.fillStyle = gr; k.fillRect(0, 0, 16, 32);
-    const dentro = painel([[x0, alto, z], [x0 + w, alto, z], [x0 + w, y0, z], [x0, y0, z]], new THREE.MeshBasicMaterial({ map: tex(v), side: THREE.DoubleSide })), dob = new THREE.Group(), folha = painel([[0, alto, 0], [w, alto, 0], [w, y0, 0], [0, y0, 0]], mat(corta(s, px * D, py * D, pw * D, ph * D))); dob.position.set(x0, 0, z + 0.02); dob.add(folha); vao.add(dentro, dob); vao.visible = false; g.add(vao); g.userData.porta = { vao, dob, a: 0 };
+    const [px, py, pw, ph] = d.porta, x0 = px / 16 - s.width / D / 32 + dx, alto = (s.height / D - py) / 16 * E, w = pw / 16, h = ph / 16 * E, z = tipo === 'moveis' || d.pedra ? 0.42 : 0.08, y0 = Math.max(0, alto - h), vao = new THREE.Group();
+    // o vão tem o arco da porta: nada passa por cima da moldura
+    const arco = (c, W, H) => { c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.moveTo(0, H); c.lineTo(0, W * 0.44); c.ellipse(W / 2, W * 0.44, W / 2, W * 0.44, 0, Math.PI, Math.PI * 2); c.lineTo(W, H); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over'; };
+    const v = document.createElement('canvas'); v.width = Math.round(pw * 2); v.height = Math.round(ph * 2); const k = v.getContext('2d'), gr = k.createLinearGradient(0, 0, 0, v.height); gr.addColorStop(0, '#4a2530'); gr.addColorStop(0.5, '#b8662c'); gr.addColorStop(1, '#ffdc92'); k.fillStyle = gr; k.fillRect(0, 0, v.width, v.height); k.fillStyle = 'rgba(42,22,48,.55)'; k.fillRect(0, 0, 2, v.height); k.fillRect(v.width - 2, 0, 2, v.height); arco(k, v.width, v.height);
+    const fo = corta(s, px * D, py * D, pw * D, ph * D); arco(fo.getContext('2d'), fo.width, fo.height);
+    const dentro = painel([[x0, alto, z], [x0 + w, alto, z], [x0 + w, y0, z], [x0, y0, z]], new THREE.MeshBasicMaterial({ map: tex(v), alphaTest: 0.5, side: THREE.DoubleSide })), dob = new THREE.Group(), folha = painel([[0, alto, 0], [w, alto, 0], [w, y0, 0], [0, y0, 0]], mat(fo)); dob.position.set(x0, 0, z + 0.03); dob.add(folha); vao.add(dentro, dob); vao.visible = false; g.add(vao); g.userData.porta = { vao, dob, a: 0 };
   }
-  g.position.set(e.x + e.w / 2, 0, e.y + e.h + (e.parede ? 0.62 : 0)); sombras(g); une(g, g.userData.porta ? g.userData.porta.vao : g.userData.gira); const viva = g.userData.porta && g.userData.porta.dob; g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = o === viva || o === g.userData.gira; }); return g;
+  const pende = e.parede && d.sobe != null; g.position.set(e.x + e.w / 2, 0, pende ? 2.08 : e.y + e.h + (e.parede ? 0.62 : 0)); sombras(g); une(g, g.userData.porta ? g.userData.porta.vao : g.userData.gira); const p3 = g.userData.porta, vivas = p3 ? p3.folhas || [p3.dob] : []; g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = vivas.includes(o) || o === g.userData.gira || (o === g && !!e.anda); }); return g;
 }
 // junta as partes que usam o mesmo material numa peça só: a casa inteira vira duas ou três ordens para a placa de vídeo, em vez de vinte
 function une(g, fora) {

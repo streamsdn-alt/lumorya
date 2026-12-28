@@ -27,15 +27,15 @@ export const BAUS2 = [
   { id: 'b_fundas1', lugar: 25, regiao: 'ruinas2', itens: { elixir: 3, caixa_soberana: 1 }, caixotas: 1300 },
   { id: 'b_fundas2', lugar: 22, regiao: 'ruinas2', itens: { elixir: 3, fragmento: 14 }, caixotas: 1500 },
   { id: 'b_fundas3', lugar: 21, especial: true, regiao: 'ruinas2', itens: { caixa_soberana: 4, elixir: 2 }, caixotas: 2000 },
-  { id: 'b_fenda1', regiao: 'fenda', itens: { elixir: 3, fragmento: 16 }, caixotas: 1800 },
-  { id: 'b_fenda2', regiao: 'fenda', itens: { caixa_soberana: 3, elixir: 2 }, caixotas: 2200 },
-  { id: 'b_fenda3', especial: true, regiao: 'fenda', itens: { caixa_soberana: 6, reanimador: 3 }, caixotas: 3000 },
+  { id: 'b_fenda1', lugar: 2, regiao: 'fenda', itens: { elixir: 3, fragmento: 16 }, caixotas: 1800 },
+  { id: 'b_fenda2', lugar: 6, regiao: 'fenda', itens: { caixa_soberana: 3, elixir: 2 }, caixotas: 2200 },
+  { id: 'b_fenda3', lugar: 7, especial: true, regiao: 'fenda', itens: { caixa_soberana: 6, reanimador: 3 }, caixotas: 3000 },
 ];
 export const TODOS_BAUS = [...BAUS, ...BAUS2];
 // Prismas de energia (0.10.0): no lugar das casinhas, das fogueiras e dos portais. Dois por região, longe um do outro. em: onde fica · lugar: o número do lugar na planta.
 const E = (id, regiao, em) => ({ id: 'pe_' + id, regiao, em });
 export const DESCANSOS = [E('campo1', 'campo', [247.5, 150.5]), E('campo2', 'campo', [262, 184]), E('bosque1', 'bosque', [142.5, 92.5]), E('bosque2', 'bosque', [101, 43]), E('lago1', 'lago', [168.5, 200.5]), E('lago2', 'lago', [201, 232]), E('vulcao1', 'vulcao', [93.5, 157.5]), E('vulcao2', 'vulcao', [28, 147])];
-export const DESCANSOS2 = [E('canion1', 'canion', [55.5, 165.5]), E('canion2', 'canion', [37, 213]), E('pico1', 'pico', [108.5, 91.5]), E('pico2', 'pico', [150, 107]), E('ruinas1', 'ruinas', [255.5, 131.5]), E('ruinas2', 'ruinas', [214, 116]), E('fundas1', 'ruinas2', [199.5, 210.5]), E('fundas2', 'ruinas2', [262, 212]), E('fenda1', 'fenda', [300, 256])];
+export const DESCANSOS2 = [E('canion1', 'canion', [55.5, 165.5]), E('canion2', 'canion', [37, 213]), E('pico1', 'pico', [108.5, 91.5]), E('pico2', 'pico', [150, 107]), E('ruinas1', 'ruinas', [255.5, 131.5]), E('ruinas2', 'ruinas', [214, 116]), E('fundas1', 'ruinas2', [199.5, 210.5]), E('fundas2', 'ruinas2', [262, 212]), E('fenda1', 'fenda', [84, 178]), E('fenda2', 'fenda', [196, 58])];
 export const TODOS_DESCANSOS = [...DESCANSOS, ...DESCANSOS2];
 // Chefes: criaturas reforçadas, com muita vida. Quem guarda o mundo sorteia qual aparece, onde e quando (engine/vivo.js). A vida NÃO muda com o número de jogadores.
 const B = (id, nome, sp, est, lv) => ({ id, nome, sp, est, lv });
@@ -71,4 +71,5 @@ export const VIVO = {
 // Dia e noite: um dia de jogo dura 12 minutos reais (6 de dia e 6 de noite). É só visual.
 export const CICLO = { minutosPorDia: 12, noite: [0.75, 0.25] };
 // O que o gerador do mundo esconde em cada mapa (engine/mundo.js)
-export const SEGREDOS = { ilha2: { baus: BAUS2, chefes: CHEFES, passagem: null, descansos: DESCANSOS2, cavaleiro: [] }, ilha1: { baus: BAUS, chefes: CHEFES, passagem: null, descansos: DESCANSOS, cavaleiro: [] } };
+const na = (L, r) => L.filter(q => q.regiao === r);
+export const SEGREDOS = { altar: { baus: [], chefes: [], passagem: null, descansos: [], cavaleiro: [] }, fenda: { baus: na(BAUS2, 'fenda'), chefes: CHEFES, passagem: null, descansos: na(DESCANSOS2, 'fenda'), cavaleiro: [] }, ilha2: { baus: BAUS2.filter(b => b.regiao !== 'fenda'), chefes: CHEFES, passagem: null, descansos: DESCANSOS2.filter(d => d.regiao !== 'fenda'), cavaleiro: [] }, ilha1: { baus: BAUS, chefes: CHEFES, passagem: null, descansos: DESCANSOS, cavaleiro: [] } };

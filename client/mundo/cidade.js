@@ -2,7 +2,7 @@
 // eixo: a coluna do desenho que fica no meio da base · porta e janelas: [x, y, largura, altura] · telhado: { a, b: de onde a onde vai; B: beira; cx, K, g: a empena } para a neve e as luzes de Natal
 import { cercadoFechado } from './cercado.js';
 import { arte, dados, telaDe, larg, alto } from './arte.js';
-import { pecaDoBonde } from './bonde.js';
+import { pecaDoBonde, soOBonde, trilhos } from './bonde.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO } from '../../content/rua.js';
 
 const grande = (nome, eixo, o = {}) => ({ q: arte(nome, { grande: true }), eixo, sombra: true, ...o });
@@ -39,8 +39,8 @@ function portao(l) {
 // tira faixas de uma peça alta demais para o tamanho das pessoas: linhas [de, até] que ficam
 function fatias(nome, L) { const s = arte(nome)[0], h = L.reduce((n, [a, b]) => n + b - a, 0), v = Object.assign(document.createElement('canvas'), { width: s.width, height: h, lw: s.width / 2, lh: h / 2 }), c = v.getContext('2d'); let y = 0; for (const [a, b] of L) { c.drawImage(s, 0, a, s.width, b - a, 0, y, s.width, b - a); y += b - a; } return { q: [v] }; }
 // ---------- as casas de Vitral ----------
-// a mesma pedra lilás e a mesma telha ameixa; o que muda é o vidro. dy: a da chaminé tem o desenho um pouco mais alto
-const casaDeVitral = (nome, corLuz, dy = 0, o = {}) => solto(nome, { eixo: 64, sombra: true, porta: [57, 48 + dy, 14.5, 19.5], janelas: [[16, 37 + dy, 12, 20], [100, 37 + dy, 12, 20]], vidros: [[55, 18 + dy, 18, 19]], corLuz, telhado: teto(2, 126, 32 + dy, 64, 2 + dy, 30), pedra: true, ...o });
+// a mesma pedra lilás e a mesma telha ameixa; o que muda é o vidro. dy: a da chaminé tem o desenho um pouco mais alto · 0.24.0: o telhado cresceu 18 para trás (MAIS, em tools/arte/cenario.py)
+const casaDeVitral = (nome, corLuz, v = 0, o = {}, dy = v + 18) => solto(nome, { eixo: 64, sombra: true, porta: [57, 48 + dy, 14.5, 19.5], janelas: [[16, 37 + dy, 12, 20], [100, 37 + dy, 12, 20]], vidros: [[55, 18 + dy, 18, 19]], corLuz, telhado: teto(2, 126, 32 + dy, 64, 2 + dy, 30), pedra: true, ...o });
 const casasDeVitral = () => ({ vitral_rosacea: casaDeVitral('vitral_rosacea', '110,236,150'), vitral_torre: casaDeVitral('vitral_torre', '255,196,96'), vitral_oficina: casaDeVitral('vitral_oficina', '255,120,64', 3, { fumaca: [21, 1] }), vitral_hera: casaDeVitral('vitral_hera', '255,140,180', -0.5) });
 export function criarCidade() {
   return {
@@ -51,14 +51,14 @@ export function criarCidade() {
     atelie: grande('atelie', 47, { porta: [41, 65, 13, 26], janelas: [[17, 64, 11, 13], [65, 64, 11, 13]], vidros: [[31, 5, 32, 26]], corLuz: '255,140,200', telhado: teto(1, 93, 55, 47, 28, 25) }),
     moveis: grande('moveis', 41.5, { porta: [34, 69, 14, 23], janelas: [], vidros: [[31, 5, 21, 24]], corLuz: '90,235,220', telhado: teto(0, 83, 50, 41, 36, 27) }),
     farol: grande('farol', 27, { porta: [21, 166, 12, 17], janelas: [[12, 32, 30, 18]], vidros: [[8, 74, 37, 26], [6, 114, 39, 28]], clarao: [27, 40, 74, '255,214,120'] }),
-    bonde: pecaDoBonde(),   // 0.21.0: no lugar do portal azul
+    bonde: pecaDoBonde(), bonde_viagem: soOBonde(), trilhos: trilhos(),   // 0.21.0: no lugar do portal azul
     fonte: { q: arte('fonte', { grande: true, corre: 'agua' }), ambiente: 'fonte' }, fontinha: { q: arte('fonte', { corre: 'agua' }), ambiente: 'fonte' },
     torre_azul: solto('torre_azul', { sombra: true, janelas: [[10.5, 2, 5, 5]], vidros: [[2, 26, 22, 7]] }), torre_vermelha: { q: arte('torre_vermelha', { grande: true }), sombra: true },
     // os portões da cidade: um arco ao norte e ao sul, dois pilares a leste e a oeste. Não têm folhas: a passagem está sempre livre
     ...Object.fromEntries(Object.keys(LUZ_DO_PORTAO).map(portao)),
     moinho: solto('moinho', { eixo: 25, pas: { q: arte('moinho_pas')[0], x: 25, y: 44, cx: 43.5, cy: 44 } }),
     // Vitral: medidas tiradas dos desenhos, em pontos da tela
-    cristal_vitral: solto('cristal_vitral', { eixo: 41.7, sombra: true, porta: [37, 85, 9, 12.5], semVao: true, janelas: [], clarao: [41, 34, 104, '226,170,255'] }),
+    cristal_vitral: solto('cristal_vitral', { eixo: 41.7, sombra: true, porta: [34.5, 76.5, 14.5, 20.5], vaoEscuro: true, janelas: [], clarao: [41, 34, 104, '226,170,255'] }),
     ...casasDeVitral(),
     poste_violeta: solto('poste_violeta', { eixo: 5.3, janelas: [[14, 10, 5, 9.5]] }), poste_violeta_e: virado(solto('poste_violeta', { eixo: 5.3, janelas: [[14, 10, 5, 9.5]] })), fonte_vitral: solto('fonte_vitral', { ambiente: 'fonte' }), vagalume: solto('vagalume', { sobe: -8 }),
     naufragio: { q: arte('g_nau') },

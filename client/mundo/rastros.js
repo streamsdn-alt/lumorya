@@ -1,7 +1,8 @@
 // Mundo vivo na tela (fase 8): grama que mexe quando alguém passa, pegadas na neve, reflexo na água e o líder que segue o lumeiro.
 // Só enfeite: nada aqui muda o progresso. As contas não usam a tela, então rodam também nos testes.
 import { PASSEIO } from '../../content/caminhos.js';
-import { CHAO, hash2 } from '../../engine/mundo.js';
+import { CHAO, hash2, plantaEm } from '../../engine/mundo.js';
+import { PASSO_NAS_PLANTAS } from '../../content/variedades.js';
 import { rampa } from '../sprites/pixel.js';
 import { virar } from '../sprites/andar.js';
 
@@ -13,6 +14,9 @@ export function zerarRastros() { R.mexidas.clear(); R.pegadas.length = 0; }
 const nomeEm = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h ? null : CHAO[m.chao[ty * m.w + tx]];
 export const ehGrama = n => n.startsWith('grama');
 export const ehAgua = n => n === 'agua' || n === 'mar';
+export const espelha = n => ehAgua(n) || n === 'luz' || n === 'gelo_liso';   // 0.24.0: a luz roxa e o gelo também refletem
+// quanto do passo sobra no meio das plantas
+export function passoAqui(m, x, y) { const tx = Math.floor(x / T), ty = Math.floor((y - 1) / T), p = plantaEm(m, tx, ty); if (p) return /^(moita_|arbusto)/.test(p) ? PASSO_NAS_PLANTAS.moita : PASSO_NAS_PLANTAS.flor; const mo = moitaEm(m, tx, ty); return mo && Math.abs(mo.x - x) < 6 && Math.abs(mo.y - y) < 6 ? PASSO_NAS_PLANTAS.capim : 1; }
 // Moita: um tufo de capim em parte dos tiles de grama, sempre nos mesmos lugares (fora das trilhas e de onde há árvore ou flor).
 export function moitaEm(m, tx, ty) {
   const n = nomeEm(m, tx, ty); if (!ehGrama(n)) return null; const i = ty * m.w + tx;
@@ -26,6 +30,7 @@ export function pisar(m, a, tempo) {
   u.mx = a.x; u.my = a.y; if (andou < 0.05) return false;
   if (andou > RASTRO.salto) { u.x = a.x; u.y = a.y; return false; }   // chegou de outro lugar: não risca o caminho
   const tx = Math.floor(a.x / T), ty = Math.floor((a.y - 1) / T), n = nomeEm(m, tx, ty);
+  for (let b = 0; b <= 1; b++) for (let c = -1; c <= 1; c++) { const k = (ty + b) * m.w + tx + c; if (Math.abs((tx + c + 0.5) * T - a.x) > 11 || (ty + b + 1) * T - a.y > 13 || !plantaEm(m, tx + c, ty + b)) continue; const t0 = R.mexidas.get(k); if (t0 == null || tempo - t0 > 0.35) R.mexidas.set(k, tempo); }   // flores e moitas
   if (ehGrama(n)) {
     for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
       const mo = moitaEm(m, tx + c, ty + b); if (!mo || Math.abs(mo.x - a.x) > 7 || mo.y - a.y < -5 || mo.y - a.y > 7) continue;
@@ -54,8 +59,8 @@ export function inclina(mo, tempo, vento = 0.55) {
 }
 // há água logo abaixo dos pés? (quem está na margem ou numa ponte aparece refletido)
 export function temReflexo(m, x, y) {
-  const tx = Math.floor(x / T), ty = Math.floor((y - 1) / T);
-  return !ehAgua(nomeEm(m, tx, ty)) && ehAgua(nomeEm(m, tx, ty + 1));
+  const tx = Math.floor(x / T), ty = Math.floor((y - 7) / T); if (ehAgua(nomeEm(m, tx, ty)) || nomeEm(m, tx, ty) === 'luz') return false;
+  for (let b = 0; b <= 2; b++) for (let c = -1; c <= 1; c++) if (espelha(nomeEm(m, tx + c, ty + b) || '')) return true; return false;   // 0.24.0: vale para qualquer beira, também a de lado
 }
 
 // ---------- o líder que segue ----------
@@ -121,26 +126,26 @@ function moitas() {   // uma imagem só (o navegador desenha tudo de uma vez): l
   });
   return MOITAS;
 }
-let AUX = null;
-// O reflexo: o desenho de cabeça para baixo, em faixas que ondulam e somem para longe da margem; só aparece em cima da água.
+// O reflexo: o próprio desenho de cabeça para baixo, em faixas que ondulam e somem para longe da margem; só aparece em cima da água.
+// 0.24.0: cada faixa é recortada nos tiles que refletem (o recorte antigo só valia para um deles no 2.5D). Na luz líquida ele é feito de luz e muda do violeta ao azul.
 function reflexo(c, m, a, ox, oy, tempo) {
-  const W = 72, H = 44; AUX ||= Object.assign(document.createElement('canvas'), { width: W * 2, height: H * 2 }); const g = AUX.getContext('2d');
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W * 2, H * 2); g.imageSmoothingEnabled = false; g.scale(2, 2); g.translate(W / 2, 0); g.scale(1, -1); a.pinta(g, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
-  const tx = Math.floor(a.x / T), ty = Math.floor((a.y - 1) / T), fx = Math.round(a.x + ox), fy = Math.round(a.y + oy);
-  c.save(); c.beginPath();
-  for (let b = 1; b <= 3; b++) for (let k = -2; k <= 2; k++) if (ehAgua(nomeEm(m, tx + k, ty + b))) c.rect((tx + k) * T + ox, (ty + b) * T + oy, T, T);
-  c.clip();
-  for (let k = 0; k < H / 2; k++) {
-    c.globalAlpha = Math.max(0, 0.48 - k * 0.018);
-    c.drawImage(AUX, 0, k * 4, W * 2, 4, fx - W / 2 + Math.round(Math.sin(tempo * 3 + k * 0.8 + a.x * 0.1) * 1.2), fy + k * 2, W, 2);
+  const tx = Math.floor(a.x / T), fx = Math.round(a.x + ox), fy = Math.round(a.y + oy);
+  for (let k = 0; k < 18; k++) {
+    const y = a.y + k * 2, ty = Math.floor((y + 1) / T); let x0 = null;
+    for (let b = -1; b <= 2; b++) {
+      const n = b < 2 ? nomeEm(m, tx + b, ty) || '' : '', tem = espelha(n), roxa = n === 'luz'; if (tem) { x0 ??= tx + b; if (b < 1 && espelha(nomeEm(m, tx + b + 1, ty) || '')) continue; } if (x0 == null || !tem) continue;
+      const onda = Math.round(Math.sin(tempo * (roxa ? 1.8 : 3) + k * (roxa ? 0.45 : 0.8) + a.x * 0.1) * (roxa ? 2 : 1.2)), X = x0 * T + ox - fx - onda, W = (tx + b + 1 - x0) * T; x0 = null;
+      c.save(); c.translate(fx + onda, fy); c.scale(1, -1); c.beginPath(); c.rect(X, -k * 2 - 2, W, 2); c.clip();
+      if (roxa) { const f = 0.5 + 0.5 * Math.sin(k * 0.42 - tempo * 1.6); c.tinge = [0.34 + 0.3 * (1 - f), 0.3 + 0.62 * f, 1.25, 1]; }
+      c.globalAlpha = Math.max(0, (roxa ? 0.92 : 0.6) - k * 0.026); a.pinta(c, 0, 0); c.restore(); if (c.tinge) c.tinge = null;
+    }
   }
-  c.restore();
 }
 // Junta o que o desenho do mapa precisa: moitas (entram na fila de profundidade), pegadas e reflexos (logo acima do chão).
 // andantes: [{ x, y, pinta(c, x, y) }] · vento: quanto o capim pende sozinho
 // leve: aparelho que não está dando conta (client/jogo.js mede): fica sem as moitas e sem os reflexos; as pegadas continuam
 export function vidaDoMundo(m, andantes, tempo, clima = 'limpo', leve = false) {
-  const vento = clima === 'chuva' ? 1.25 : clima === 'limpo' ? 0.55 : 0.4, refl = leve ? [] : andantes.filter(a => a.pinta && temReflexo(m, a.x, a.y)), dura = duraPegada(clima);
+  const vento = clima === 'chuva' ? 1.25 : clima === 'limpo' ? 0.55 : 0.4, refl = andantes.filter(a => a.pinta && temReflexo(m, a.x, a.y)).slice(0, leve ? 1 : 40), dura = duraPegada(clima);
   return {
     leve,
     tile(tx, ty, nome, lista) {

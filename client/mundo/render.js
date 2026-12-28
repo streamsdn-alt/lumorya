@@ -102,7 +102,7 @@ export function entidadesFixas(m, S, tempo, o = {}) {
       }
       if (o.marca === e.id && d.porta) { const [px, py, pw] = d.porta, q = Math.round(Math.abs(Math.sin(tempo * 4)) * 4), x = Math.round(bx + ox + px + pw / 2), y = by + oy + py - 9 - q; c.fillStyle = '#2a1c33'; c.fillRect(x - 4, y - 7, 8, 6); c.fillRect(x - 6, y - 2, 12, 2); c.fillRect(x - 4, y, 8, 2); c.fillRect(x - 2, y + 2, 4, 2); c.fillStyle = '#ffc93c'; c.fillRect(x - 3, y - 6, 6, 5); c.fillRect(x - 4, y - 1, 8, 1); c.fillRect(x - 3, y, 6, 1); c.fillRect(x - 1, y + 1, 2, 2); }   // seta: é aqui
     } });
-    if (d.frente) out.push({ y: pe - 1, desenha: (c, ox, oy) => pinta(c, d.frente, bx + ox, by + oy) });
+    if (d.frente) out.push({ y: pe - 1, so2d: !!d.cercado, desenha: (c, ox, oy) => pinta(c, d.frente, bx + ox, by + oy) });
     if (d.bicho) out.push({ y: pe - 6, desenha: (c, ox, oy) => desenharCriatura(c, { sp: d.bicho[0], est: 0, shiny: false }, e.x * T + e.w * T * d.bicho[1] + ox, e.y * T + e.h * T * d.bicho[2] + oy, tempo + e.x, 0.5) });
   }
   (m.cercados || []).forEach(([sp, x, y, est = 0, shiny = false], k) => out.push({ y: y * T, desenha: (c, ox, oy) => desenharCriatura(c, { sp, est, shiny }, x * T + ox + Math.round(Math.sin(tempo * 0.7 + k * 2) * 5), y * T + oy, tempo + k, 0.5, Math.cos(tempo * 0.7 + k * 2) < 0 ? -1 : 1, tempo * 9 + k * 7) }));

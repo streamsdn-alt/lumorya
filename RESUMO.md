@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.23.0, de 28/12/2026. Atualizar a cada versão nova.
+Versão 0.24.0, de 28/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -14,8 +14,9 @@ RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em
 | Floresta Verdante | 8 a 14 | Pico Boreal | 38 a 46 |
 | Lago Anil | 14 a 20 | Ruínas Altas | 46 a 53 |
 | Vulcão Rubro | 20 a 30 | Ruínas Fundas | 53 a 60 |
-| | | Fenda Sombria | 55 a 60 |
-| | | Enseada do Cais e Altar dos Celestiais | sem nível |
+| | | Enseada do Cais | sem nível |
+
+Duas ilhas à parte, cada uma com o seu mapa: a **Fenda Sombria** (níveis 55 a 60, a maior região do jogo, com sete lugares e um porto seguro) e o **Altar dos Celestiais** (calmo, aberto para visita). O Seu Quirino leva de barco a qualquer uma das quatro terras.
 
 O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). São 33 criaturas de dia e 30 de noite; as 7 da raridade Fulgor andam a qualquer hora. A noite é clara, com um luar azulado, e os menus ficam roxos com borda prateada. Cristais, cogumelos, brasas e flores ficam acesos com um halo suave, e as luzes da margem ondulam na água. Os níveis são misturados dentro de cada região, os moradores têm o nome em cima da cabeça e dá para sentar nos bancos. No chat, `/:nick` manda mensagem só para a pessoa, `/todos` fala com o servidor, `/grupo` com o grupo e `//grupo nick` convida. Há clãs de até 20 pessoas: a Magna, na praça, funda por 1000 de ouro e cuida de vice-líderes e membros; o Cássio mostra o ranking (duelos, Vigília, caçada em grupo e Disputa do Farol); `/clan` fala só com o clã.
 
@@ -34,6 +35,8 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 ## Batalha e captura
 
 - Por turnos, num ritmo só, com energia e 21 misturas de luz. O cenário tem relevo e a luz dos golpes cai nele. Os mestres avisam a grande jogada um turno antes.
+- Criatura de nível maior que a sua mais forte corre atrás e não deixa fugir; na Fenda, todas. As cidades e os Campos Dourados são seguros. Os números ficam em `FEROZ`, em `content/regras.js`.
+- Prismas não se compram: 1 em 250 nas selvagens da mesma luz (nível 14 ou mais) e 1 em 25 nos chefes. Os lendários, 1 em 8, só dos lendários.
 - Conter: golpe que nunca derruba a criatura solta.
 - Formas da Luz: com energia guardada, a criatura acende por 3 turnos e cresce. Brasa (nível 6, +12%), Chama (18, +18%) e Clarão (36, +25%). Não vale em duelo.
 - Captura mais fácil com pouca vida: com 5% ou menos, chance 25% maior; com 1% ou menos, 50% maior.

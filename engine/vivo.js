@@ -48,7 +48,7 @@ const MEMO = new Map(), memo = (chave, f) => { if (!MEMO.has(chave)) { if (MEMO.
 // baús pequenos do dia: de 3 a 5, em lugares sorteados (além dos baús únicos do mapa)
 export function bausDoDia(m, dia, idMundo) {
   return memo(`b|${m.id}|${dia}|${idMundo}`, () => {
-    const rng = criarRng(semente(dia, idMundo, m.id === 'ilha1' ? 11 : 111)), L = lugares(m), fim = m.id === 'ilha1' ? '' : '_' + m.id, regs = Object.keys(ENCONTROS).filter(r => L[r] && L[r].length), [a, b] = VIVO.bausDia, n = a + Math.floor(rng() * (b - a + 1)), out = [];
+    const rng = criarRng(semente(dia, idMundo, m.id === 'ilha1' ? 11 : 111)), L = lugares(m), fim = m.id === 'ilha1' ? '' : '_' + m.id, regs = Object.keys(ENCONTROS).filter(r => L[r] && L[r].length), [a, b] = VIVO.bausDia, n = a + Math.floor(rng() * (b - a + 1)), out = []; if (!regs.length) return out;   // o Altar não tem nada escondido
     for (let k = 0, guarda = 0; k < n && guarda < 60; guarda++) {
       const regiao = regs[Math.floor(rng() * regs.length)], [x, y] = L[regiao][Math.floor(rng() * L[regiao].length)], nivel = REGIAO[regiao].niveis[1], [item, q] = PREMIO_BAU[Math.floor(rng() * Math.min(PREMIO_BAU.length, 3 + Math.floor(nivel / 5)))];
       if (out.some(o => Math.hypot(o.x - x, o.y - y) < 8)) continue;
@@ -60,7 +60,7 @@ export function bausDoDia(m, dia, idMundo) {
 // eventos do dia: o mercador viajante. As aparições são fixas (engine/aparicoes.js), então nenhum evento mexe nelas
 export function eventosDoDia(m, dia, idMundo) {
   return memo(`e|${m.id}|${dia}|${idMundo}`, () => {
-    const E = VIVO.eventos, rng = criarRng(semente(dia, idMundo, m.id === 'ilha1' ? 23 : 123)), L = lugares(m), fim = m.id === 'ilha1' ? '' : '_' + m.id, regs = Object.keys(ENCONTROS).filter(r => L[r] && L[r].length), janela = E.janelaMin * MIN, out = [];
+    const E = VIVO.eventos, rng = criarRng(semente(dia, idMundo, m.id === 'ilha1' ? 23 : 123)), L = lugares(m), fim = m.id === 'ilha1' ? '' : '_' + m.id, regs = Object.keys(ENCONTROS).filter(r => L[r] && L[r].length), janela = E.janelaMin * MIN, out = []; if (!regs.length) return out;
     for (let k = 0; k * janela < DIA; k++) {
       const [vem, qual, onde, quando, x1, x2, x3, x4] = Array.from({ length: 8 }, rng); if (vem >= E.chance) continue;   // sempre 8 sorteios por janela: um evento não muda os seguintes
       const tipo = 'mercador', dura = E[tipo].dura * MIN, de = dia * DIA + k * janela + Math.floor(quando * (janela - dura));

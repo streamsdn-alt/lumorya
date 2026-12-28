@@ -51,7 +51,7 @@ export const PARECIDA = {
   abertura: ['vila', 'campo'], vitral: ['vila', 'campo'], cais: ['lago', 'vila'], canion: ['pedreira', 'campo', 'vila'], ruinas2: ['ruinas', 'pico', 'bosque'], altar: ['pico', 'vitral', 'vila'], fenda: ['ruinas2', 'ruinas', 'vulcao'],
 };
 // 1.16, Ilha do Vitral: ainda sem faixas próprias, cada região toca a da Ilha do Farol que mais combina com ela (e o som de fundo também)
-export const COMO_SOA = { porto_arca: 'vila', praia: 'lago', mangue: 'bosque', bambuzal: 'bosque', dunas: 'pedreira', turbinas: 'campo', sucata: 'vulcao', baia: 'ruinas', vitral: 'vila', cais: 'lago', canion: 'pedreira', ruinas2: 'ruinas', altar: 'pico', fenda: 'ruinas' };
+export const COMO_SOA = { porto_arca: 'vila', praia: 'lago', mangue: 'bosque', bambuzal: 'bosque', dunas: 'pedreira', turbinas: 'campo', sucata: 'vulcao', baia: 'ruinas', vitral: 'vila', cais: 'lago', canion: 'pedreira', ruinas2: 'ruinas', altar: 'pico', fenda: 'ruinas', cais_fenda: 'fenda' };
 const somDe = regiao => COMO_SOA[regiao] || regiao;
 const comArquivo = (id, tem) => [id, ...(PARECIDA[id] || [])].find(f => tem('musicas/' + f)) || null;
 // A música da situação. s = { batalha: null | 'selvagem' | 'mestre' | 'boss', regiao, sala } · tem(nome) diz se o arquivo existe.
@@ -64,7 +64,7 @@ export function faixaPara(s, tem = () => true) {
   return { faixa: comArquivo(FAIXAS[s.regiao] ? s.regiao : FAIXAS[somDe(s.regiao)] ? somDe(s.regiao) : 'vila', tem), ganho: 1, abafada: false };
 }
 // o som de fundo da região (vento, água, mata). Só existe se o arquivo existir; em casa e em batalha, silêncio.
-export const ambientePara = (s, tem = () => true) => (!s.batalha && !s.sala && s.regiao && tem('ambiente/' + somDe(s.regiao)) ? somDe(s.regiao) : null);
+export const ambientePara = (s, tem = () => true) => (!s.batalha && !s.sala && s.regiao && tem('ambiente/' + somDe(somDe(s.regiao))) ? somDe(somDe(s.regiao)) : null);
 // 0.22.0: enquanto a região não tem gravação, o som de fundo é feito na hora: um leito macio (vento, água, brasa) e sons soltos de vez em quando.
 // leito: [filtro, Hz, Q, volume, quantos segundos dura cada onda do vento] · dia e noite: o que se ouve, e de quantos em quantos segundos
 export const FUNDO = {

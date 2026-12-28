@@ -1,7 +1,7 @@
 // Regras da casa do jogador (1.19): onde cada peça cabe, mover, girar, trocar a cor, guardar e aumentar. Puras: quem decide é a Sessao (e, no online, o servidor).
 // casa: { tam, piso, parede, pisos: [os que tem], paredes: [os que tem], itens: [{ n, id, x, y, g, c }], guardados: { peça: quantas }, seq }
 import { foraNova, completarFora } from './rua.js';
-import { MOBILIA, ARRUMACAO, TAMANHOS, PISOS, PAREDES, MAX_PECAS } from '../content/casa.js';
+import { MOBILIA, ARRUMACAO, ARRUMACAO_ANTIGA, TAMANHOS, PISOS, PAREDES, MAX_PECAS } from '../content/casa.js';
 
 const nao = motivo => ({ ok: false, motivo });
 export const casaNova = () => ({ tam: 0, piso: 'assoalho', parede: 'parede', pisos: ['assoalho'], paredes: ['parede'], itens: ARRUMACAO.map(([id, x, y, c], k) => ({ n: k + 1, id, x, y, g: 0, c: c || 0 })), guardados: {}, seq: ARRUMACAO.length, fora: foraNova() });
@@ -12,7 +12,9 @@ export function completarCasa(c) {
   c.tam = TAMANHOS[c.tam] ? c.tam : 0; c.pisos = Array.isArray(c.pisos) ? c.pisos.filter(p => PISOS[p]) : n.pisos; c.paredes = Array.isArray(c.paredes) ? c.paredes.filter(p => PAREDES[p]) : n.paredes;
   if (!c.pisos.includes('assoalho')) c.pisos.push('assoalho'); if (!c.paredes.includes('parede')) c.paredes.push('parede');
   if (!c.pisos.includes(c.piso)) c.piso = 'assoalho'; if (!c.paredes.includes(c.parede)) c.parede = 'parede';
-  c.fora = completarFora(c.fora); c.guardados = c.guardados && typeof c.guardados === 'object' ? c.guardados : {}; c.itens = c.itens.filter(i => i && MOBILIA[i.id]); c.seq = Math.max(c.seq || 0, 0, ...c.itens.map(i => i.n || 0)); return c;
+  c.fora = completarFora(c.fora); c.guardados = c.guardados && typeof c.guardados === 'object' ? c.guardados : {}; c.itens = c.itens.filter(i => i && MOBILIA[i.id]);   // 0.24.0: o mural saiu da casa (as conquistas estão no menu)
+  { const d = TAMANHOS[c.tam].w - TAMANHOS[0].w >> 1, igual = c.itens.length === ARRUMACAO_ANTIGA.length && ARRUMACAO_ANTIGA.every(([id, x, y]) => c.itens.some(i => i.id === id && i.x === x + d && i.y === y)); if (igual) { const velhos = c.itens; c.itens = ARRUMACAO.map(([id, x, y, cor], k) => { const v = velhos.find(i => i.id === id); return { n: velhos[k].n, id, x: x + d, y, g: 0, c: v ? v.c || 0 : cor || 0 }; }); } }
+  c.seq = Math.max(c.seq || 0, 0, ...c.itens.map(i => i.n || 0)); return c;
 }
 export function baseDe(it) { const D = MOBILIA[it.id], v = D.troca && it.g % 2 === 1; return { w: v ? D.h : D.w, h: v ? D.w : D.h }; }
 // os tiles que a peça ocupa (y é a linha de baixo)

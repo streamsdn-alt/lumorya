@@ -68,14 +68,10 @@ const DES = {
   prateleira: (e, sala) => ({ q: [sala === 'atelie' ? lado('costura', 'comoda') : e.x % 2 ? lado('estante_pocao', 'prateleira') : lado('prateleira', 'estante_pocao')] }), vitrine: so('vitrine'),
   caixas: e => ({ q: [quadro(36, 54, c => { poe(c, 'caixa_pata', 2, 54); poe(c, 'm_caixa', e.x % 2 ? 4 : 14, 17); })] }), barril: so('barril'), planta: so('planta'), feno: so('feno'), saco: so('saco'),
   cercado() {
-    const { fundo, frente } = cercadoFechado(100, 84, ['#c9983e', '#e3b957', '#f2d27a', '#c9983e']); return { q: [quadro(100, 84, c => c.drawImage(fundo, 0, 0))], frente: quadro(100, 84, c => c.drawImage(frente, 0, 0)), fundo: true };
+    const { fundo, frente } = cercadoFechado(100, 84, ['#c9983e', '#e3b957', '#f2d27a', '#c9983e']); return { q: [quadro(100, 84, c => c.drawImage(fundo, 0, 0))], frente: quadro(100, 84, c => c.drawImage(frente, 0, 0)), fundo: true, cercado: 'palha' };
   },
   quadro_patas: () => ({ q: [quadro(A('lousa').width, A('lousa').height, c => { c.drawImage(telaDe(dados('lousa'), p => verde(p) ? hex('#f6ead0') : p), 0, 0); pata(c, 16, 24, '#e2553d'); pata(c, 37, 20, '#3f9e6b'); pata(c, 58, 24, '#4a90d9'); for (const x of [10, 31, 52]) ret(c, '#c9b48c', x, 34, 12, 2); })], sobe: 5 }),
   estante: so('estante_livro'),
-  lousa() {   // o ciclo dos elementos: Fogo vence Terra, Terra vence Ar, Ar vence Água, Água vence Fogo
-    const p = [[20, 14, '#ff6a3d'], [52, 14, '#6cc45a'], [52, 34, '#eaf4ff'], [20, 34, '#5db4ff']], s = A('lousa');
-    return { q: [quadro(s.width, s.height, c => { c.drawImage(s, 0, 0); p.forEach(([x, y, cor], i) => { const [nx, ny] = p[(i + 1) % 4], dx = Math.sign(nx - x), dy = Math.sign(ny - y), n = Math.max(Math.abs(nx - x), Math.abs(ny - y)); for (let k = 8; k < n - 7; k++) ret(c, '#f4f7f0', x + dx * k, y + dy * k, 1, 1); const fx = nx - dx * 8, fy = ny - dy * 8; for (let k = 1; k < 4; k++) ret(c, '#f4f7f0', fx - dx * k - (dy ? k : 0), fy - dy * k - (dx ? k : 0), dy ? k * 2 + 1 : 1, dx ? k * 2 + 1 : 1); }); for (const [x, y, cor] of p) { bola(c, TINTA, x, y, 6); bola(c, cor, x, y, 5); ret(c, 'rgba(255,255,255,.6)', x - 2, y - 3, 2, 2); } })], sobe: 4 };
-  },
   bancada: () => ({ q: [lado('bancada', espelha(A('bancada')))] }), telescopio: so('telescopio'), atril: so('atril'), maca: so('maca'), armario: so('armario_cruz'),
   // a mesa da Anselma: a Lumbra e as três pilhas
   mesa_iniciais() { const t = alarga('mesa', 94, 14, 14, 14); return { q: [quadro(94, t.height, c => { c.drawImage(t, 0, 0); const l = A('i_lumbra'); c.drawImage(l, 0, 0, l.width, l.height, 12, 1, 36, 27); ['i_pilha_cobre', 'i_pilha_prata', 'i_pilha_ouro'].forEach((n, i) => { const s = A(n); c.drawImage(s, 0, 0, s.width, s.height, 52 + i * 11, 10, 11, 17); }); })] }; },
@@ -83,7 +79,7 @@ const DES = {
   maquina_cura() { const s = A('cristal_ouro'), W = 64, H = 64; return { q: quadros(6, W, H, (c, k) => { const a = 0.5 + 0.5 * Math.sin(k / 6 * 6.283); for (const [r, t] of [[30, 0.12], [22, 0.16], [14, 0.22]]) { c.fillStyle = `rgba(255,214,90,${(t + a * 0.08).toFixed(2)})`; c.beginPath(); c.ellipse(W / 2, H - 22, r, r * 0.86, 0, 0, 7); c.fill(); } c.drawImage(s, Math.round((W - s.width) / 2), H - s.height); for (let i = 0; i < 3; i++) { const q = ((k / 6) + i / 3) % 1; c.fillStyle = `rgba(255,248,210,${(1 - q).toFixed(2)})`; c.fillRect(W / 2 - 14 + i * 13, Math.round(H - 26 - q * 30), 2, 2); } }) }; },
   terminal: () => ({ q: quadros(12, 33, 47, (c, k) => { c.drawImage(A('terminal'), 0, 0); const n = Math.floor(k / 2); for (let i = 0; i < 4; i++) ret(c, i === n % 4 ? '#ffffff' : '#1d8fa8', 9, 8 + i * 3, 5 + (i * 5 + n) % 10, 1); }) }),
   cruz: () => ({ q: [quadro(30, 30, c => { caixa(c, '#c9d2dc', 0, 0, 30, 30); ret(c, '#ffffff', 3, 3, 24, 24); cruz(c, 15, 15, 9); })], sobe: 1 }),
-  guarda_roupa: so('guarda_roupa'), espelho: so('espelho'), arara: so('arara'), manequim: so('manequim'),
+  guarda_roupa: so('guarda_roupa'), espelho: so('espelho'), arara: so('arara'), manequim: pinte('manequim', p => p[0] > 170 && p[1] > 110 && p[2] < 110, 190),
   // estante de troféus: uma taça para cada mestre vencido, com a pedra na cor do elemento dele; a coroa aparece com o campeonato
   trofeus(e, sala, jog) {
     const v = (jog && jog.vencidos) || {}, t = alarga('trofeus', 92, 20, 20, 8), taca = A('trofeu');
@@ -97,7 +93,6 @@ const DES = {
     const tem = Object.keys((jog && jog.emblemas) || {}).length, cores = ['#6cc45a', '#e6c35a', '#7fe3ff', '#c3cbd5', '#ff8a3d', '#a9c8ff', '#f3a0c0'], s = A('lousa');
     return { q: [quadro(60, s.height, c => { const v = telaDe(dados('lousa'), p => verde(p) ? hex('#a93a46') : p); c.drawImage(v, 0, 0, 30, s.height, 0, 0, 30, s.height); c.drawImage(v, s.width - 30, 0, 30, s.height, 30, 0, 30, s.height); for (let i = 0; i < 7; i++) { const x = i < 4 ? 12 + i * 12 : 18 + (i - 4) * 12, y = i < 4 ? 17 : 32; bola(c, i < tem ? TINTA : '#7a2733', x, y, 5); if (i < tem) { bola(c, cores[i], x, y, 4); ret(c, '#ffffff', x - 2, y - 2, 2, 2); } } })], sobe: 4, chave: String(tem) };
   },
-  mural: so('mural_rua'),
   // ---------- sala ----------
   mesa: () => ({ q: [quadro(52, 52, c => { poe(c, 'mesa', 0, 52); poe(c, 'm_flores', 6, 29); bule(c, 30, 29); })] }), janela: so('janelinha', { sobe: 1, janelas: [[4, 4, 8, 9]] }),
   cadeira: e => { const k = (e.g || 0) & 3, s = tinta(['cadeira', 'cadeira_lado', 'cadeira_costas', 'cadeira_lado'][k], corDe(e), creme, 216); return { q: [k === 1 ? espelha(s) : s] }; },
@@ -122,6 +117,11 @@ const DES = {
   janela_larga: pinte('janela', p => azul(p) && luzDe(p) < 146, 100, { sobe: 2 }), quadro_mar: () => ({ q: [telaDe(dados('quadrinho'), p => verde(p) ? [Math.round(p[0] * 0.5), Math.round(p[1] * 0.85), Math.min(255, p[1] + 40)] : p)], sobe: 11 }), quadro_serra: so('quadro', { sobe: 8 }),
   prateleira_vasos: () => ({ q: [quadro(64, 38, c => { caixa(c, '#b9753f', 0, 29, 64, 6); ret(c, '#dd9c5c', 1, 30, 62, 1); for (const x of [8, 52]) caixa(c, '#7a4630', x, 34, 4, 4); poe(c, 'm_flores', 4, 30); poe(c, 'm_cacto', 24, 30); poe(c, 'm_planta', 42, 30); })], sobe: 8 }),
   bandeirinhas: () => ({ q: quadros(8, 96, 26, (c, q) => { const cai = x => 2 + 8 * (1 - ((x - 48) / 48) ** 2); for (let x = 0; x < 96; x++) ret(c, '#7a5236', x, Math.round(cai(x)), 1, 1); for (let k = 0; k < 7; k++) { const x = 5 + k * 13, y = Math.round(cai(x + 4)) + 1, d = Math.sin(q / 8 * Math.PI * 2 + k) > 0.3 ? 1 : 0; for (let i = 0; i < 12; i++) { const m = Math.max(1, 10 - Math.round(i * 0.8)); ret(c, TINTA, x + (10 - m) / 2 - 1 + (i > 6 ? d : 0), y + i, m + 2, 1); if (i < 11) ret(c, ['#e2553d', '#ffc93c', '#4fa36a', '#4a90d9', '#ff8a3d', '#7fd3ea', '#f3a0c0'][k], x + (10 - m) / 2 + (i > 6 ? d : 0), y + i, m, 1); } } }), sobe: 14 }),
+  // ---------- 0.24.0: as peças de cada sala ----------
+  relogio: so('relogio', { sobe: 3 }), roda: so('x_roda'), maquina_costura: so('costura'), canoa_azul: so('canoa_azul'), rede_pesca: so('rede_pesca'), bau: so('bau'), cesto_fruta: so('cesto_fruta'), cesto_peixe: so('cesto_peixe'), bebedouro: so('bebedouro'), forja: so('forja'), bigorna: so('bigorna'), sucata: so('sucata'), minerio: so('minerio'), tear: so('tear'), comoda: so('comoda'), cristal_violeta: so('cristal_violeta'), cristal_ambar: so('cristal_ambar'), cristal_boreal: so('cristal_boreal'), cristal_lago: so('cristal_lago'), vaso_vitral: so('vaso_vitral'), gato_pedra: so('gato_pedra'), pote: so('pote'), vagonete: so('vagonete'), cristais_prisma: so('cristais_prisma'), ancora: so('ancora'),
+  maquina: () => ({ q: quadros(8, A('x_maquina').width, A('x_maquina').height, (c, k) => c.drawImage(A(k % 8 === 5 ? 'x_maquina' : 'x_maquina1'), 0, 0)) }),
+  tanque: () => ({ q: [tinta('bacia_torre', '#f0a83a', p => p[2] > 170 && p[1] > 150, 190)] }),
+  tintas: () => { const V = ['#4a90d9', '#e2559a', '#ffc93c'].map(cor => { const s = telaDe(dados('pote')), c = s.getContext('2d'); bola(c, TINTA, 14, 4, 9, 3.4); bola(c, cor, 14, 4, 7.5, 2.4); return s; }), w = V[0].width, h = V[0].height; return { q: [quadro(w * 2 + 6, h + 10, c => { c.drawImage(V[0], 0, 0); c.drawImage(V[1], w + 4, 0); c.drawImage(V[2], (w >> 1) + 2, 10); })] }; },
   // ---------- novidades e festas ----------
   trono: so('trono'), estatua: so('estatua'), tenda: pinte('tenda', azul, 96), piano: so('piano'), lua: so('lua', { luz: [7, 8, 38] }), bau_ouro: so('bau_aberto'), arvore_mini: () => ({ q: quadros(6, 32, 56, (c, k) => { c.drawImage(A('arvore_mini'), 0, 0); [[12, 18], [21, 16], [20, 23], [16, 29], [21, 34], [16, 37], [29, 31], [6, 42]].forEach(([x, y], i) => { if ((i + Math.floor(k / 2)) % 3 === 0) ret(c, '#fff6c8', x, y, 2, 2); }); }) }),
   fliperama: () => ({ q: quadros(6, A('fliperama').width, A('fliperama').height, (c, k) => { c.drawImage(A('fliperama'), 0, 0); ret(c, '#6ff0a8', 10 + k * 1.6, 15 + (k % 2), 3, 3); ret(c, '#ffd24a', 20 - k * 1.4, 22, 2, 2); ret(c, '#ff7a9a', 13, 20 - (k % 3), 2, 2); }), luz: [7, 9, 24] }),

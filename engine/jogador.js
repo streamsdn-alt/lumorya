@@ -47,6 +47,7 @@ export function normalizar(j) {
   if (typeof j.galeria !== 'object' || !(j.galeria.feitas >= 0)) j.galeria = n.galeria;
   if (j.sala === 'gal5') { j.sala = 'gal4'; j.onde = null; }   // 0.9.0: quem cai no meio da luta volta para a fogueira
   const o = j.onde; if (o && !(typeof o === 'object' && MAPAS[o.mapa] && Number.isFinite(o.x) && Number.isFinite(o.y))) j.onde = null;   // 0.8.4: gravação sem lugar guardado volta para a praça, como antes
+  if (j.onde && j.onde.mapa === 'ilha2' && !j.onde.sala && j.onde.y > 235 * 16 && (j.onde.x < 58 * 16 || j.onde.x > 268 * 16)) j.onde = null;   // 0.24.0: o Altar e a Fenda viraram mapas próprios; quem saiu do jogo lá volta em Vitral
   return j;
 }
 // ---- tempo do mundo

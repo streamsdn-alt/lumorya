@@ -1,24 +1,32 @@
-// A travessia no Vaga-lume, vista de cima, no próprio mar das duas ilhas: o barco se afasta de uma, a tela escurece e ele chega na outra.
+// A travessia no Vaga-lume, vista de cima, no próprio mar das quatro terras: o barco se afasta de uma, a tela escurece e ele chega na outra.
 // Quem decide se o barco sai é a Sessao (pedido `navegar`); aqui é só a cena. Um toque pula.
 import { J, $, faixa } from './jogo.js';
 import { tocar } from './audio.js';
 import { zerarVivo } from './mundo/vivo.js';
 import { conversar } from './conversa.js';
 import { arte, larg, alto, pinta } from './mundo/arte.js';
-import { ROTAS, AVISO_DA_VIAGEM } from '../content/porto.js';
-import { MAPAS, REGIAO } from '../content/regioes.js';
+import { ROTAS, DESTINOS } from '../content/porto.js';
+import { el } from './ui.js';
+import { escolher } from './batalha/fluxo.js';
+import { BATALHAS } from './pinturas-dados.js';
+import { MAPAS, REGIAO, REGIOES } from '../content/regioes.js';
 import { calmo } from './batalha/efeitos.js';
 
 const T = 16, VAI = 2.6, VEM = 2.8, VEU = 0.45; let V = null;
 export const emViagem = () => !!V;
 export function pularViagem() { if (V && V.t > 0.5) V.t = Math.max(V.t, V.parte ? VEM - VEU : VAI - VEU); }
-export async function embarcar(p) {
-  const volta = J.jogador.mapa !== 'ilha1', lv = (J.jogador.lumeiro || {}).lv || 1, para = MAPAS[volta ? 'ilha1' : 'ilha2'].nome;
-  const linhas = volta ? ['Eu disse que esperava, não disse?', `Vamos para a ${para}?`] : lv < AVISO_DA_VIAGEM ? ['O Vaga-lume está pronto. Mas olhe: do outro lado as criaturas começam no nível 30.', 'O barco volta quando você quiser. Vai mesmo assim?'] : ['O Vaga-lume está pronto, e o mar também.', `Vamos para a ${para}?`];
-  if (await conversar(p, linhas, ['Embarcar', 'Agora não']) !== 0) return; return viajar(p);
+// 0.24.0: o Seu Quirino leva a qualquer uma das outras três terras. Cada escolha mostra a pintura do lugar, os níveis e o que há lá
+function cartao(id, topo) {
+  const D = DESTINOS[id], b = el('div', 'destino'), im = Object.assign(new Image(), { src: 'data:image/webp;base64,' + BATALHAS[D.pinta], alt: '' }), t = el('span', 't'), min = (REGIOES.filter(r => r.mapa === id && r.niveis).map(r => r.niveis[0]).sort((x, y) => x - y)[0]) || 0;
+  t.append(el('b', '', D.nome), el('i', min > topo + 5 ? 'forte' : '', min > topo + 5 ? D.faixa + ' · forte demais para o seu time' : D.faixa), el('span', '', D.diz)); b.append(im, t); return b;
 }
-async function viajar(p) {
-  const de = J.jogador.mapa, r = await J.pedir('navegar', []); if (!r.ok) return conversar(p, [r.motivo]);
+export async function embarcar(p) {
+  const aqui = J.jogador.mapa, topo = Math.max(1, ...J.jogador.time.map(m => m.lv)), ids = Object.keys(DESTINOS).filter(id => id !== aqui);
+  if (await conversar(p, [aqui === 'ilha1' ? 'O Vaga-lume está pronto, e o mar também.' : 'Eu disse que esperava, não disse?'], ['Escolher o destino', 'Agora não']) !== 0) return;
+  const i = await escolher('Para onde vamos?', ids.map(id => ({ no: cartao(id, topo) }))); if (i == null) return; return viajar(p, ids[i]);
+}
+async function viajar(p, destino) {
+  const de = J.jogador.mapa, r = await J.pedir('navegar', [destino]); if (!r.ok) return conversar(p, [r.motivo]);
   tocar('golpe_agua', { vol: 0.6 }); J.rota = null; J.eu.andando = false; J.selvagens = []; $('#acao').hidden = true; $('#app').classList.add('viajando'); J.modo = 'viagem';
   const cena = parte => new Promise(fim => { V = J.viagem = { t: 0, parte, rota: ROTAS[parte ? r.mapa : de], fim, quieto: calmo() }; });
   await cena(0); zerarVivo(); J.chegar(r.x * T, r.y * T); await cena(1);
@@ -28,7 +36,7 @@ async function viajar(p) {
 // onde o barco está agora, em pontos do mapa, e para onde a câmera olha
 export function passoViagem(dt) {
   if (!V) return null; V.t += dt; const D = V.parte ? VEM : VAI, k = Math.min(1, V.t / D), q = V.parte ? 1 - Math.pow(1 - k, 2) : k * k, R = V.rota, u = V.parte ? 1 - q : q;
-  V.x = (R.x + R.dx * u) * T; V.y = R.y * T; V.vel = V.parte ? 1 - k : k; if (V.t >= D) { const f = V.fim; if (f) { V.fim = null; f(); } }
+  V.x = (R.x + R.dx * u) * T; V.y = (R.y + (R.dy || 0) * u) * T; V.vel = V.parte ? 1 - k : k; if (V.t >= D) { const f = V.fim; if (f) { V.fim = null; f(); } }
   return { x: Math.round(V.x - J.vw / 2), y: Math.round(V.y - J.vh * 0.58) };
 }
 export function entidadeDoBarco(tempo) {

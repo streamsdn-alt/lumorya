@@ -1,6 +1,6 @@
 // Aba Mapa (regiões, prismas e o que acontece hoje) e a chave Conquistas do Diário.
 import { colegasNoMapa } from './hud.js';
-import { VIAGEM } from '../content/porto.js';
+import { gerarMundo } from '../engine/mundo.js';
 import { MAPAS } from '../content/regioes.js';
 import { J, faixa } from './jogo.js';
 import { ilhaRevelada, marcas, forma, MARCAS } from './mapa.js';
@@ -19,12 +19,17 @@ import { CLIMA } from '../content/clima.js';
 import { prismasNoMapa } from './mundo/pontos.js';
 import { el, botao, barra, elIcone, recolhido } from './ui.js';
 
-function mapa(L, D, fechar) {
-  const E = 3, m = J.ilha, jog = J.jogador, cv = Object.assign(el('canvas', 'mapa'), { width: m.w * E, height: m.h * E }), c = cv.getContext('2d');
+// 0.24.0: os quatro mapas, um botão para cada; abre no mapa em que a pessoa está
+const CURTO = { ilha1: 'Farol', ilha2: 'Vitral', altar: 'Altar', fenda: 'Fenda' }; let olhando = null;
+function mapa(L, D, fechar, qual) {
+  if (!qual) olhando = null; const id = olhando = qual || J.jogador.mapa, meu = id === J.jogador.mapa, ab = el('div', 'mapas'), outro = q => { L.textContent = D.textContent = ''; mapa(L, D, fechar, q); };
+  for (const M of Object.values(MAPAS)) { const x = el('button', M.id === id ? 'on' : '', CURTO[M.id]); x.type = 'button'; x.setAttribute('aria-pressed', M.id === id); if (M.id === J.jogador.mapa) x.append(el('i', '', 'aqui')); x.onclick = () => outro(M.id); ab.append(x); }
+  L.append(ab);
+  const m = meu ? J.ilha : gerarMundo(id), E = Math.max(2, Math.round(960 / m.w)), jog = J.jogador, cv = Object.assign(el('canvas', 'mapa'), { width: m.w * E, height: m.h * E }), c = cv.getContext('2d');
   c.imageSmoothingEnabled = false; c.drawImage(ilhaRevelada(m, jog), 0, 0, cv.width, cv.height);
   const porta = sala => m.portas.find(p => p.sala === sala || (p.sala === 'rua' && String(sala).startsWith('casa'))) || { x: m.inicio.x, y: m.inicio.y };   // quem está dentro de uma casa aparece na porta dela
   const V = J.vivo, agora = V ? V.agora + (J.tempo - V.em) * 1000 : 0, bosses = V ? V.bosses.filter(b => !b.venci && b.ate > agora) : [], falta = t => { const n = Math.max(1, Math.ceil((t - agora) / 60000)); return n + ' min'; };
-  marcas(c, m, jog.sala ? porta(jog.sala) : { x: J.eu.x / 16, y: J.eu.y / 16 }, [], prismasNoMapa(m), (x, y) => [x * E, y * E], 9, colegasNoMapa());
+  marcas(c, m, !meu ? { x: -99, y: -99 } : jog.sala ? porta(jog.sala) : { x: J.eu.x / 16, y: J.eu.y / 16 }, [], prismasNoMapa(m), (x, y) => [x * E, y * E], 9, meu ? colegasNoMapa() : []);
   const leg = el('div', 'mleg'); for (const [qual, nome] of [['voce', 'Você'], ['portal', 'Prisma de energia']]) { const s = el('span'), q = Object.assign(document.createElement('canvas'), { width: 26, height: 26 }); forma(q.getContext('2d'), qual, 13, 13, 8, MARCAS[qual]); s.append(q, document.createTextNode(nome)); leg.append(s); }
   L.append(cv, leg);
   if (V) {
@@ -44,16 +49,11 @@ function mapa(L, D, fechar) {
     L.append(hoje);
   }
   
-  // 0.20.0: a outra ilha, com o caminho até o barco
-  const outra = MAPAS[VIAGEM[m.id]]; if (outra) {
-    const b = el('div', 'linha lc vr barcoM'), t = el('span', 't'), um = m.id === 'ilha1';
-    t.append(el('b', '', outra.nome), el('span', '', um ? 'De barco, com o Seu Quirino: ao sul da praça do farol' : 'De barco, com o Seu Quirino: no píer da Enseada do Cais')); b.append(elIcone('onda', '#5db4ff'), t);
-    D.append(b);
-  }
+  if (!meu) { const b = el('div', 'linha lc vr barcoM'), t = el('span', 't'); t.append(el('b', '', 'De barco, com o Seu Quirino'), el('span', '', `Ele sai ${MAPAS[J.jogador.mapa].pier}`)); b.append(elIcone('onda', '#5db4ff'), t); D.append(b); }
   for (const r of REGIOES.filter(q => q.mapa === m.id)) {
     const visto = !!jog.descobertas[r.id], breve = EM_BREVE.includes(r.id), aberta = !breve && regiaoAberta(jog, r.id), aqui = J.regiao === r && !jog.sala, dono = TRANCAS[r.id] && DESAFIADORES.find(d => d.id === TRANCAS[r.id]).nome;
     const b = el('div', 'linha lc vr' + (aqui ? ' aqui' : '')), t = el('span', 't');
-    t.append(el('b', '', visto || breve ? r.nome : '???'), el('span', '', breve ? 'Abre na próxima etapa' : !aberta ? `Trancada: vença ${dono}` : !visto ? 'Ainda não visitada' : (r.niveis ? `Níveis ${r.niveis[0]} a ${r.niveis[1]}` : r.id === 'altar' ? 'Raid: 12h, 18h e 21h' : 'Cidade')));
+    t.append(el('b', '', visto || breve ? r.nome : '???'), el('span', '', breve ? 'Abre na próxima etapa' : !aberta ? `Trancada: vença ${dono}` : !visto ? 'Ainda não visitada' : (r.niveis ? `Níveis ${r.niveis[0]} a ${r.niveis[1]}` : r.id === 'altar' ? 'Raid: 12h, 18h e 21h' : r.id === 'cais_fenda' ? 'Lugar seguro' : 'Cidade')));
     b.append(elIcone(!aberta ? 'cadeado' : !visto ? 'lupa' : 'bandeira', aberta && visto ? '#7fe3ff' : '#a79fb3'), t); if (aqui) b.append(el('em', 'ir', 'Aqui')); D.append(b);
   }
 }

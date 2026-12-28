@@ -1,6 +1,8 @@
 // Aparições fixas: que criatura está em que lugar. Uma lista só para todo mundo, guardada por quem manda no jogo (o servidor; ou a Sessao, sozinho).
 // Sair, voltar ou reconectar não troca nada. Quem começa a batalha segura a criatura; vencida ou capturada, outra nasce ali depois de um tempo.
-import { APARICOES as A } from '../content/regras.js';
+import { APARICOES as A, FEROZ } from '../content/regras.js';
+// 0.24.0: ataca e não deixa fugir. topo: nível da criatura mais forte da pessoa (time e armazém)
+export const ehFeroz = (topo, lv, regiao) => regiao !== 'campo' && topo > 0 && (FEROZ.sempre.includes(regiao) || lv >= topo + FEROZ.folga);
 import { ENCONTROS, ESTAGIO_SELVAGEM, JEITO_DE, andaAgora, porRaridade } from '../content/encontros.js';
 import { REGIAO } from '../content/regioes.js';
 import { lugares, semente } from './vivo.js';
@@ -14,7 +16,7 @@ export function pontosDaRegiao(m, regiao) {
   const rng = criarRng(semente(7, regiao, 301)), [ix, iy] = [m.inicio.x, m.inicio.y], dist = p => Math.hypot(p[0] - ix, p[1] - iy), L = [...(lugares(m)[regiao] || [])].map(p => [rng(), p]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
   if (!L.length) return o[regiao] = []; const d0 = L.reduce((a, p) => Math.min(a, dist(p)), 1e9), fora = [];
   const por = (lista, max, folga) => { for (const p of lista) { if (fora.length >= max) return; if (fora.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) >= folga)) fora.push(p); } };
-  por(L.filter(p => dist(p) < d0 + 20), 7, 5); por(L, A.pontos, A.distancia);
+  const G = { ...A, ...(A.porRegiao || {})[regiao] }; por(L.filter(p => dist(p) < d0 + 20), 7, G.distancia); por(L, G.pontos, G.distancia);
   const [a, b] = REGIAO[regiao].niveis, longe = [...fora].sort((p, q) => dist(p) - dist(q));
   return o[regiao] = longe.map((p, k) => ({ n: k, regiao, x: p[0] + 0.5, y: p[1] + 0.9, lv: Math.min(b, a + Math.floor(k / longe.length * (b - a + 1))) }));
 }

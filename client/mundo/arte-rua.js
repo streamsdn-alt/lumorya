@@ -15,7 +15,7 @@ export const DO_JARDIM = {
   bebedouro: agua('bebedouro', 6, 7, 20), laguinho: agua('laguinho', 18, 13, 18), estatua_pata: solto('estatua_pata'),
 };
 export function arteDaRua() {
-  const { fundo, frente } = cercadoFechado(108, 104), lg = c => Object.assign(c, { lw: 54, lh: 52 }), cerca = { q: [lg(fundo)], frente: lg(frente), fundo: true };   // 2.0: fechado dos quatro lados, com portãozinho
+  const { fundo, frente } = cercadoFechado(108, 104), lg = c => Object.assign(c, { lw: 54, lh: 52 }), cerca = { q: [lg(fundo)], frente: lg(frente), fundo: true, cercado: true };   // 2.0: fechado dos quatro lados, com portãozinho
   const F = fogueira(), T = arte('tenda_vermelha')[0], tenda = { q: F.map(f => quadro(T.width + f.width - 4, T.height + 4, c => { c.drawImage(T, 0, 0); c.drawImage(f, T.width - 4, T.height + 4 - f.height); })), luz: [T.width / 2 + 9, 14, 30], clarao: [T.width / 2 + 9, 14, 40, '255,170,80'] };
   const mural = { q: arte('mural_rua') }, terreno = { q: arte('placa_casa') };
   return { cercado_rua: cerca, correio: { q: arte('correio') }, correio_cheio: { q: [cheio()] }, acampamento: tenda, mural_rua: mural, terreno, ...Object.fromEntries(Object.entries(DO_JARDIM).map(([k, d]) => ['jardim_' + k, d])) };

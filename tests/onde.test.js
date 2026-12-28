@@ -35,11 +35,11 @@ test('sair e voltar: a conta recebe o mesmo ponto, e o servidor já sabe a regi�
     const b = await S.ligar(a.token); assert.deepEqual(b.bv.estado.jogador.onde, { mapa: 'ilha1', sala: null, x: CAMPO[0], y: CAMPO[1], dir: 2 }); assert.equal(S.s.hub.sessao(a.conta.id).regiao, 'campo');
   } finally { await S.fim(); }
 });
-test('posição estranha não é guardada: região fechada, sala que não é a da conta, casa dos outros', async () => {
+test('posição estranha não é guardada: fora do mapa, sala que não é a da conta, casa dos outros', async () => {
   const S = await subir(); try {
     const a = await S.conta('ana'), j = () => S.s.hub.sessao(a.conta.id).j, ses = S.s.hub.sessao(a.conta.id); await pos(a.c, ...CAMPO, 'campo'); const bom = structuredClone(j().onde); assert.ok(bom);
     await pos(a.c, 100, 90, 'campo', 'farol'); assert.deepEqual(j().onde, bom); await pos(a.c, 100, 90, 'campo', 'casa:999'); assert.deepEqual(j().onde, bom);
-    const j2 = novoJogador(); j2.mapa = 'ilha2'; const s2 = new Sessao(j2, criarRng(1)), m = s2.m, i = m.reg.findIndex((r, k) => regiao(m, k) === 'altar'); assert.ok(i > 0); assert.equal(s2.guardarLugar((i % m.w) * 16 + 8, Math.floor(i / m.w) * 16 + 8), false); assert.ok(!j2.onde);
+    const j2 = novoJogador(); j2.mapa = 'altar'; const s2 = new Sessao(j2, criarRng(1)); assert.equal(s2.guardarLugar(-5000, -5000), false); assert.ok(!j2.onde);
     assert.equal(ses.guardarLugar(NaN, 3), false); assert.deepEqual(j().onde, bom);
   } finally { await S.fim(); }
 });

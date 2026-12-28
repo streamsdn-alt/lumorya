@@ -14,7 +14,7 @@ export const ASTROS = [
 ];
 export const IDS_ASTROS = ASTROS.map(a => a.id), ehAstro = sp => IDS_ASTROS.includes(sp);
 export const RAID = {
-  regiao: 'altar', lugar: [28.5, 266.9],
+  regiao: 'altar', lugar: [56.5, 52.9],
   horas: [12, 18, 21], fuso: -3, dura: 25,        // abre três vezes por dia (hora de Brasília) e fica 25 minutos: um celestial em cada horário, trocando de lugar a cada dia
   nivel: 60, lumeiroMin: 55,
   vida: 3.4, porPessoa: 2.2, forca: 1.15, ia: 2,  // a vida é uma só para todos e cresce a cada pessoa que entra

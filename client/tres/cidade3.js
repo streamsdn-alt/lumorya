@@ -31,7 +31,7 @@ export const CASAS_DA_LUZ = {
   casona: { cume: 12, beira: 50, corpo: [4, 94], frente: [48.5, 17, 25, 73, 50], alto: [[43, 0, 11, 13, 0], [73, 2, 13, 19, 0]], telha: '#4a78b4', viga: '#6b4636' },
 };
 // Vitral (0.21.0): duas alas e a empena à frente. As medidas são as mesmas nas quatro; a da refinaria desce 3 por causa da chaminé
-for (const [v, dy, alto] of [['vitral_rosacea', 0, []], ['vitral_torre', 0, []], ['vitral_oficina', 3, [[15, 0, 13, 17, 0]]], ['vitral_hera', -0.5, []]]) CASAS_DA_LUZ[v] = { cume: 2 + dy, beira: 32 + dy, corpo: [3, 125.5], frente: [64, 2.5 + dy, 34.5, 93.5, 33 + dy, 36.5, 91.5], alto, telha: '#5a3a5e', viga: '#5b3f86' };
+for (const [v, dy, alto] of [['vitral_rosacea', 0, []], ['vitral_torre', 0, []], ['vitral_oficina', 3, [[15, 0, 13, 17, 0]]], ['vitral_hera', -0.5, []]]) CASAS_DA_LUZ[v] = { cume: 2 + dy, beira: 50 + dy, corpo: [3, 125.5], frente: [64, 20.5 + dy, 34.5, 93.5, 51 + dy, 36.5, 91.5], alto, telha: '#5a3a5e', viga: '#5b3f86' };
 // a parede do lado fica na sombra: um pouco mais viva, para continuar da cor da frente e não virar cinza
 const quente = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), m = (v[0] + v[1] + v[2]) / 3; return '#' + v.map((n, i) => Math.max(0, Math.min(255, Math.round(m + (n - m) * 1.7 + [16, 6, -14][i]))).toString(16).padStart(2, '0')).join(''); };
 const DA_ARTE = new Map(); function daArte(nome, w, h) { let m = DA_ARTE.get(nome); if (!m) DA_ARTE.set(nome, m = mat(corta(arte(nome)[0], 0, 0, w, h))); return m; }
