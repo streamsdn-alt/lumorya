@@ -88,6 +88,7 @@ export function criarContas(db, agora = () => Date.now()) {
     },
     jogador: conta => normalizar(JSON.parse(db.um('SELECT jogador FROM contas WHERE id = ?', conta.id).jogador)),
     gravar(id, jogador) { db.faz('UPDATE contas SET jogador = ? WHERE id = ?', JSON.stringify(jogador), id); },
+    limparTentativas: () => db.faz('DELETE FROM tentativas WHERE quando < ?', agora() - JANELA * 4),
     limparSessoes() { db.faz('DELETE FROM sessoes WHERE expira < ?', agora()); },
   };
 }

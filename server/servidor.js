@@ -220,7 +220,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
     });
     ws.on('error', () => {});
   });
-  const faxina = setInterval(() => { try { contas.limparSessoes(); } catch (e) { console.error('faxina:', e.message); } }, 3600000); faxina.unref();
+  const faxina = setInterval(() => { try { contas.limparSessoes(); contas.limparTentativas(); } catch (e) { console.error('faxina:', e.message); } }, 3600000); faxina.unref();
   // 0.20.0: quem saiu da aba mas segue conectado para de mandar a posição; o servidor conta aos outros que ele está ali, cochilando
   const cochilo = setInterval(() => { const h = Date.now(); for (const c of conexoes.values()) if (c.mundo && c.falou && h - c.falou > AUSENTE.silencio * 1000) { c.pos = { ...c.pos, and: false, aw: true }; espalhar(c); } }, 5000); cochilo.unref();
   const relogio = setInterval(() => { try { social.G.passo(); } catch (e) { console.error('relógio do grupo:', e.message); } }, 5000); relogio.unref();   // 0.11.0: abre e fecha a Vigília e a Disputa

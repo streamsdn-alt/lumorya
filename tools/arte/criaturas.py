@@ -113,14 +113,14 @@ def assa(nome):
         for q in Q:
             A, L = q.shape[:2]; o = q[..., 3] > 0; z = np.zeros((A, L), np.uint8); z[o] = idx[n:n + o.sum()]; n += int(o.sum()); bruto.append(z); meio = o[:, max(0, L // 2 - 7):L // 2 + 7].mean(1); cheio = [y for y in range(A - 3) if meio[y:y + 4].mean() > .8]; med += [L, A, int(cheio[0] if cheio else A // 3)]
         hexa = lambda P: ''.join('%02x%02x%02x' % tuple(int(t) for t in c) for c in P)
-        saida.append((f'{nome}:{i}', [med, hexa(pal), hexa(sh), base64.b64encode(zlib.compress(b''.join(z.tobytes() for z in bruto), 9)[2:-4]).decode()], (bruto, pal, sh)))
+        saida.append((f'{nome}:{i}', [med, hexa(pal), base64.b64encode(zlib.compress(b''.join(z.tobytes() for z in bruto), 9)[2:-4]).decode()], (bruto, pal, sh)))
     return saida
 if __name__ == '__main__':
     import json
     from multiprocessing import Pool
     ativas = open(os.path.join(RAIZ, 'tools/dados.mjs'), encoding='utf8').read().split('const ATIVAS')[1].split(']')[0].lower()   # so vao para o jogo as que ja aparecem nele
     with Pool(6) as P: T = [x for l in P.map(assa, [n for n in ESPELHA if f"'{n}'" in ativas or n in ASTROS]) for x in l]
-    with open(os.path.join(RAIZ, 'client/sprites/vistas-dados.js'), 'w', encoding='utf8', newline='\n') as f: f.write('// Gerado por tools/arte/criaturas.py: as cinco vistas de cada criatura. Não editar à mão.\n// forma: [largura, altura e linha das costas de cada vista (F, D, L, E, C), cores, cores do prismático, pontos]\nexport const VISTAS_DADOS = {\n' + '\n'.join(f"  '{k}': {json.dumps(d, separators=(',', ':'))}," for k, d, _ in T) + '\n};\n')
+    with open(os.path.join(RAIZ, 'client/sprites/vistas-dados.js'), 'w', encoding='utf8', newline='\n') as f: f.write('// Gerado por tools/arte/criaturas.py: as cinco vistas de cada criatura. Não editar à mão.\n// forma: [largura, altura e linha das costas de cada vista (F, D, L, E, C), cores, pontos]\nexport const VISTAS_DADOS = {\n' + '\n'.join(f"  '{k}': {json.dumps(d, separators=(',', ':'))}," for k, d, _ in T) + '\n};\n')
     print(len(T), 'formas')
     if len(sys.argv) > 1:
         T = T[int(sys.argv[2]) if len(sys.argv) > 2 else 0:][:51]; por = 17; W = Image.new('RGB', (80 * 6 * 3 + 20, 80 * por), (120, 180, 110))

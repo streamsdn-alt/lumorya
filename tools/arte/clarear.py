@@ -52,7 +52,7 @@ for k, f in F.items():
     nv = [np.array([[ix[(int(p), 3 if c == 3 else 2)] if p else 0 for p, c in zip(a, b)] for a, b in zip(P, cc)], np.uint8) for P, cc in zip(f['v'], ks)]
     f['n'] = (rgb(np.array([A[0 if t == 3 else 1][p - 1] for p, t in pares])), rgb(np.array([B[0 if t == 3 else 1][p - 1] for p, t in pares])), nv); mudou.append(k)
     co = zlib.compressobj(9, zlib.DEFLATED, -15); z = base64.b64encode(co.compress(b''.join(x.tobytes() for x in nv)) + co.flush()).decode(); hx = lambda c: ''.join('%02x%02x%02x' % tuple(x) for x in c)
-    saida, n = re.subn(r"""(['"]?%s['"]?:\s*\[\[[^\]]*\],)[^\]]*\]""" % re.escape(k), lambda m: m.group(1) + json.dumps(hx(f['n'][0])) + ',' + json.dumps(hx(f['n'][1])) + ',' + json.dumps(z) + ']', saida, count=1); assert n == 1, k
+    saida, n = re.subn(r"""(['"]?%s['"]?:\s*\[\[[^\]]*\],)[^\]]*\]""" % re.escape(k), lambda m: m.group(1) + json.dumps(hx(f['n'][0])) + ',' + json.dumps(z) + ']', saida, count=1); assert n == 1, k
 open(ARQ, 'w', encoding='utf8', newline='\n').write(saida); print(len(F), 'formas;', len(mudou), 'clareadas:', ' '.join(mudou))
 if len(sys.argv) > 1:                                        # antes em cima, depois embaixo
     por = 14; lin = -(-len(mudou) // por); T = Image.new('RGB', (por * 92, lin * 190), (238, 234, 244))

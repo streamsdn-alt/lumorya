@@ -318,7 +318,7 @@ export class Sessao {
   }
   apelidar(id, nome) {
     if (this.b) return nao('Em batalha.'); const m = this.porId(id); if (!m) return nao('Criatura desconhecida.');
-    const a = limparApelido(nome); if (a) m.apelido = a; else delete m.apelido;
+    const a = limparApelido(nome); if (!a && String(nome ?? '').trim()) return nao('Escolha outro apelido.'); if (a) m.apelido = a; else delete m.apelido;
     return { ok: true, apelido: m.apelido || null, nome: nomeProprio(m) };
   }
   // Acariciar, brincar, conversar e alimentar (gasta um Petisco). Vale para quem está no time; o vínculo de cada tipo tem teto por dia,

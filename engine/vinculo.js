@@ -1,6 +1,7 @@
 // Identidade das criaturas (1.13): registro individual, personalidade e vínculo. Regras puras, sem tela e sem relógio próprio.
 // Campos novos numa criatura: apelido · reg { como, regiao, quando, lv, antiga?, troca? } · pers · vinc · evos [{ est, lv, quando }]
 // · bat { n, v, d, cap, ult: [{ q, c, r }] } · hoje { d, ... } (tetos do dia) · presente (a lembrança de Inseparável já foi dada).
+import { semOfensa } from '../content/palavras.js';
 import { PERSONALIDADES, LISTA_PERSONALIDADES, VINCULO, APELIDO_MAX, GESTO_DO_ELEMENTO, REACOES, TOM_DO_VINCULO } from '../content/vinculo.js';
 import { ESPECIES } from '../content/especies.js';
 import { darIdentidade } from './unico.js';
@@ -36,8 +37,9 @@ export function completar(m) {
   return m;
 }
 
+// 0.23.0: os outros veem o apelido na loja, na troca e no duelo; o que ofende não fica (volta o nome da espécie)
 export function limparApelido(txt) {
-  return String(txt ?? '').replace(/[\t\n\r]+/g, ' ').replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, APELIDO_MAX).trim();
+  const a = String(txt ?? '').replace(/[\t\n\r]+/g, ' ').replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, APELIDO_MAX).trim(); return semOfensa(a) ? a : '';
 }
 // o nome que a tela mostra: o apelido, se houver; senão o nome da forma
 export const nomeProprio = m => m.apelido || ESPECIES[m.sp].formas[m.est].nome;

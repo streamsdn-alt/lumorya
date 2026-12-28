@@ -117,15 +117,17 @@ tx = np.asarray(Image.open(os.path.join(ENT, 'luz-texturas.jpg')).convert('RGB')
 for n, (y0, y1, x1, alto) in {'tx_muro': (1, 148, 714, 40), 'tx_passeio': (224, 308, 448, 26), 'tx_pedra': (359, 535, 357, 106), 'tx_laje': (536, 714, 357, 108)}.items(): o = tx[y0:y1, 0:x1]; tudo[n] = peca(o, np.ones(o.shape[:2], bool), n, alto); novas.append(n)
 tx = np.asarray(Image.open(os.path.join(ENT, 'v21-texturas.jpg')).convert('RGB')).astype(int)   # Vitral: o tijolo lilás e a telha ameixa, para os lados e as costas das casas
 for n, x in (('tx_tijolo', 0), ('tx_telha', 688)): o = tx[2:382, x + 2:x + 684]; tudo[n] = peca(o, np.ones(o.shape[:2], bool), n, 106); novas.append(n)
+# 0.23.0: desenhos que nenhum mapa, menu ou sala usa mais
+for n in 'lago_gelado enfermaria_arca estacao mourao bandeirolas cristaleira pilha_caixas tapete_oval brinquedos placa_lisa cerca_canto amarra i_remedio i_essencia i_pergaminho pedra_baixa pilha_menor f_arvore banco_vitral'.split(): tudo.pop(n, None)
 px = base64.b64encode(zlib.compress(b''.join(z.tobytes() for z, _ in tudo.values()), 9)[2:-4]).decode()
 with open(SAIDA, 'w', encoding='utf-8', newline='\n') as f:
     f.write('// Objetos do cenário, casas, móveis e ícones. As peças novas entram por tools/arte/cenario.py. Não editar à mão.\n// nome: [largura, altura, cores]; os pontos vêm em seguida, um objeto depois do outro (0 = vazio).\nexport const CENARIO = {\n')
     for n, (z, pal) in tudo.items(): f.write(f"  {n}: [{z.shape[1]},{z.shape[0]},'{''.join('%02x%02x%02x' % tuple(int(v) for v in c) for c in pal)}'],\n")
     f.write(f"}};\nexport const PONTOS = '{px}';\n")
-print(len(tudo), 'peças;', os.path.getsize(SAIDA) // 1024, 'KB;', {n: tudo[n][0].shape[::-1] for n in novas})
+print(len(tudo), 'peças;', os.path.getsize(SAIDA) // 1024, 'KB;', {n: tudo[n][0].shape[::-1] for n in novas if n in tudo})
 if len(sys.argv) > 1:
     im = Image.new('RGB', (760, 2400), (124, 178, 90)); x = y = alto = 0
-    for n in novas:
+    for n in (q for q in novas if q in tudo):
         z, pal = tudo[n]; h, w = z.shape
         if x + w + 6 > 760: x, y, alto = 0, y + alto + 6, 0
         im.paste(Image.fromarray(np.vstack([[0, 0, 0], pal]).astype(np.uint8)[z]), (x + 3, y + 3), Image.fromarray(((z > 0) * 255).astype(np.uint8))); x += w + 6; alto = max(alto, h)

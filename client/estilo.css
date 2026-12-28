@@ -928,3 +928,4 @@ button.certeza{animation:confirma .7s ease-in-out infinite alternate}@keyframes 
 #bat.pc #bAcende{left:max(16px,calc(50% - 385px*var(--f)))}#bat.caca #bAcende{display:none}
 #app #chat #chPessoa{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#app #chat #chPessoa[hidden]{display:none}#app #chat #chPessoa span{flex:1 1 30%;color:#fff3dc;font-size:14px;font-weight:700}#app #chat #chPessoa span.larga{flex-basis:100%}#app #chat #chPessoa button{background:var(--fundo2);border:2px solid var(--borda);border-radius:9px;box-shadow:none;color:var(--claro,#fff);flex:1 1 40%;width:auto;height:auto;min-height:40px;padding:4px 8px;font-size:13px}
 #app a.regras{display:block;margin:10px auto 0;padding:8px;color:#ffe2a0;font-size:14px;text-align:center;text-decoration:underline}
+#app #painel #pT{font-size:clamp(15px,calc(1.05rem*var(--f,1)),20px);letter-spacing:.02em;text-wrap:balance}

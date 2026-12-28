@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.22.0, de 28/12/2026. Atualizar a cada versão nova.
+Versão 0.23.0, de 28/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -28,6 +28,7 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 - 77 criaturas, mais 3 celestiais, únicos no servidor. Cada celestial fica 30 dias com quem o capturou.
 - Sete luzes, cada uma forte contra a próxima: Rubra, Âmbar, Dourada, Verdante, Boreal, Anil e Violeta.
 - Cinco raridades: Centelha, Lampejo, Brilho, Fulgor e Esplendor.
+- Prismático: a versão rara, com corpo de luz branca e as sete cores.
 - As que evoluem mudam nos níveis 12 e 26. Golpes por forma: 2, 3 e 4.
 
 ## Batalha e captura
@@ -57,7 +58,7 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 - Até 100 pessoas ao mesmo tempo e grupos de até quatro.
 - Caçada em grupo, Vigília (13h, 16h e 20h) e Disputa do Farol (19h e 22h).
 - Chat, amigos, trocas, mercado entre jogadores e casa própria. Visita só se o dono abrir.
-- Conversa segura: palavrão, telefone, e-mail e site viram "•••". No chat, tocar no nome mostra Bloquear e Denunciar. As denúncias ficam no banco com as últimas falas da pessoa e são lidas com `node tools/denuncias.mjs <banco>`. Regras e privacidade em `/regras`.
+- Conversa segura: palavrão, telefone, e-mail e site viram "•••", também nos recados de loja; apelido ofensivo não passa. No chat, tocar no nome mostra Bloquear e Denunciar. As denúncias ficam no banco com as últimas falas da pessoa e são lidas com `node tools/denuncias.mjs <banco>`. Regras e privacidade em `/regras`.
 
 ## Por dentro
 

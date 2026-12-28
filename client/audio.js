@@ -139,8 +139,8 @@ function vivoDeFundo(s, calado) {
   if (quer !== V.de) {
     if (V.no) { const { no, onda, ganho } = V; rampa(ganho.gain, 0, 0.8); setTimeout(() => { try { no.stop(); onda.stop(); ganho.disconnect(); } catch (e) { /* já parou */ } }, 950); } V.no = null; V.de = quer; V.prox = ctx.currentTime + 1.5; if (!quer) return;
     const [tipo, hz, q, vol, dura] = fundoDe(quer).leito, no = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), sopra = ctx.createGain(), onda = ctx.createOscillator(), quanto = ctx.createGain();
-    no.buffer = chiadoLongo(); no.loop = true; f.type = tipo; f.frequency.value = hz; f.Q.value = q; sopra.gain.value = 0.7; onda.frequency.value = 1 / dura; quanto.gain.value = 0.3; onda.connect(quanto); quanto.connect(sopra.gain); g.gain.value = 0;
-    no.connect(f); f.connect(sopra); sopra.connect(g); g.connect(S.bus.ambiente); no.start(); onda.start(); rampa(g.gain, vol * 1.6, 1.6); Object.assign(V, { no, ganho: g, onda });
+    no.buffer = chiadoLongo(); no.loop = true; no.loopStart = 0.4; f.type = tipo; f.frequency.value = hz; f.Q.value = q; sopra.gain.value = 0.7; onda.frequency.value = 1 / dura; quanto.gain.value = 0.3; onda.connect(quanto); quanto.connect(sopra.gain); g.gain.value = 0;
+    no.connect(f); f.connect(sopra); sopra.connect(g); g.connect(S.bus.ambiente); no.start(0, 0.4); onda.start(); rampa(g.gain, vol * 1.6, 1.6); Object.assign(V, { no, ganho: g, onda });
   }
   if (!quer || ctx.currentTime < V.prox) return; const F = fundoDe(quer), [nome, cada] = s.noite ? F.noite : F.dia, n = Math.random(); V.prox = ctx.currentTime + cada * (0.5 + Math.random());
   let saida = S.bus.ambiente; if (ctx.createStereoPanner) { saida = ctx.createStereoPanner(); saida.pan.value = Math.random() * 1.4 - 0.7; saida.connect(S.bus.ambiente); setTimeout(() => saida.disconnect(), 4000); } sintetizar(SOLTOS[nome](n), 1, 1 + Math.random() * 0.6, saida, ctx.currentTime + 0.02);
