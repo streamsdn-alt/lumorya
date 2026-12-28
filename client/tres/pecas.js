@@ -14,6 +14,8 @@ const U = 32, E = CAMERA.emPe, dens = s => s.lw ? s.width / s.lw : 1;
 // o que gira em volta do próprio eixo; o resto que é alto e aberto (palmeira, bambu, galho seco) vira folhas cruzadas
 const FINO = /coqueir|bambu|_seca|carvao|queimada|galhos|mangue$|manguinho|arvore_breu|costelas|canoa|tabuas|vagonete|gato|boneco|ancora|cacto|engrenagem|estatua|lanterna|telesc|trono|arco|placa|cristal|gelinhos|sucata|pneus|b_sucata|taboa|coluna_caida|tronco/;
 const COPA = /arvore|poda_|arvoreta|macieira|carvalho|cipreste|salgueiro|pinheir|chorao|moita|arbusto|b_musgo|vaso_bola/, PEDRA = /pedra|rocha|pico|basalto|obsidiana|toco|tronco|coluna|obelisco|minerio|b_|vulcaozinho|estalagmite|arenito|paredao|blocos|tijolos|recife|monte|barril|runa/;
+// 0.25.1: a copa de quem tem tronco fica em cima dele, e não atrás: o que está depois da árvore não aparece através das folhas
+const MOITA = /moita|arbusto|b_musgo|vaso|poda_/;
 // o que se vê de cima e fica deitado no chão, com a altura da borda em pontos do desenho
 const DEITADAS = { poca_lava: 5, relogio_sol: 9, mesa_redonda: 16, banquinho_norte: 17, banquinho_sul: 17, banquinho_leste: 17, banquinho_oeste: 17, rede_pesca: 3, laguinho: 5, canteiro_flores: 12, canteiro_redondo: 10 };
 // casas de esquina: onde fica a quina e quanto cada parede recua, em tiles
@@ -31,8 +33,8 @@ export function formaDe(nome, s) {
   let f = FORMAS.get(nome); if (f) return f; const W = s.width, H = s.height, d = dens(s), copa = COPA.test(nome) && !FINO.test(nome), pedra = !copa && PEDRA.test(nome) && !FINO.test(nome), alto = H / d >= 18;
   if (nome === 'bloco') f = { g: new THREE.BoxGeometry(2.02, 1.5, 1).translate(0, 0.75, 0), m: feita('pedras', 128, 58, '#9aa0b4') };
   else {
-    const [o, fim] = materialDe(nome, s), cheia = copa || pedra, fina = alto && !cheia, g = cheia || alto || DEITADAS[nome] ? relevo(s, d * 16, { ...(DEITADAS[nome] ? { deita: DEITADAS[nome] } : fina ? { fundo: 0.22 } : {}), malha: 20 }) : folha(s, d * 16);
-    f = { g, m: fim(veste(new THREE.MeshLambertMaterial({ map: tex(s), alphaTest: 0.5, side: THREE.DoubleSide, ...o }), { pe: cheia, vento: pedra || DEITADAS[nome] ? 0 : copa ? VENTO.copa : alto ? VENTO.fino * 0.7 : VENTO.baixo })), baixo: !alto && !cheia, recuo: cheia ? 0.34 : 0.1 };
+    const [o, fim] = materialDe(nome, s), cheia = copa || pedra, fina = alto && !cheia, g = cheia || alto || DEITADAS[nome] ? relevo(s, d * 16, { ...(DEITADAS[nome] ? { deita: DEITADAS[nome] } : fina ? { fundo: 0.22 } : copa && !MOITA.test(nome) ? { fundo: 0.55, solto: true } : {}), malha: 20 }) : folha(s, d * 16);
+    f = { g, m: fim(veste(new THREE.MeshLambertMaterial({ map: tex(s), alphaTest: 0.5, side: THREE.DoubleSide, ...o }), { pe: cheia, raio: DEITADAS[nome] ? true : cheia || alto ? (ACESOS[nome] ? true : 'reta') : false, vento: pedra || DEITADAS[nome] ? 0 : copa ? VENTO.copa : alto ? VENTO.fino * 0.7 : VENTO.baixo })), baixo: !alto && !cheia, recuo: cheia ? 0.34 : 0.1 };
   }
   f.alto = H / d / 16 * E; f.apoios = f.baixo ? [] : apoiosDe(s, d * 16); f.larg = W / d / 32; f.aceso = ACESOS[nome]; FORMAS.set(nome, f); return f;
 }
@@ -108,19 +110,19 @@ export function construcao(e, d, natal) {
     else { P(y + 23 * k, z - 0.08, y, z, q(0, 23)); P(y, z, y - 0.03, z + 0.56, q(23, 40)); P(y - 0.03, z + 0.56, 0, z + 0.56, q(40, 52)); for (const x of [-w / 2 + 0.16, w / 2 - 0.16]) { const p = bloco(0.1, y, 0.1, feita('tabuas', 9, 32, '#2f3070')); p.position.set(x, 0, z); g.add(p); } }
   } else if (d.q.length > 1 || d.fundo || d.chao || d.atras || d.frente) return null;                 // o que se mexe continua desenhado quadro a quadro
   else {
-    const A = ACESOS[tipo], farol = tipo === 'farol', j = [...(d.janelas || []), ...(d.vidros || [])], m = mat(s); let o;
+    const A = ACESOS[tipo], farol = tipo === 'farol', j = [...(d.janelas || []), ...(d.vidros || [])], m = mat(s, {}, { raio: farol ? false : /^(barril|caixas|poda_|arvore_poda|vaso)/.test(tipo) ? 'reta' : true }); let o;
     o = malha(relevo(s, D * 16, { malha: 46, ...(DEITADAS[tipo] ? { deita: DEITADAS[tipo] } : QUINAS[tipo] ? { quina: QUINAS[tipo] } : RETAS.test(tipo) ? { fundo: 0.24 } : REDONDAS[tipo] ? { fundo: REDONDAS[tipo] * 0.6 } : {}) }), m);
     o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o); if (!DEITADAS[tipo] && !QUINAS[tipo]) g.userData.apoios = apoiosDe(s, D * 16).map(([x, l, r]) => [x + dx, l, r + 0.08]); if (farol) g.add(prismas(s, D));
     if (A || j.length) { const h = A ? pontosAcesos(s, A.parte) : null; m.emissiveMap = h ? tex(h) : vidro(s, j, D); m.emissive.set('#fff'); m.emissiveIntensity = 0; m.userData.forca = farol ? 2.4 : A ? 1.6 : 1.1; m.userData.base = A ? 0.3 : 0; noite.push(m); }
   }
   if (d.pas) { const [eixo, roda] = pas(d); g.add(eixo); g.userData.gira = roda; }
-  if (d.porta && !d.semVao && !e.parede) {   // a folha gira para fora em torno da dobradiça; atrás dela, a luz quente de dentro
-    const [px, py, pw, ph] = d.porta, x0 = px / 16 - s.width / D / 32 + dx, alto = (s.height / D - py) / 16 * E, w = pw / 16, h = ph / 16 * E, z = tipo === 'moveis' || d.pedra ? 0.42 : 0.08, y0 = Math.max(0, alto - h), vao = new THREE.Group();
+  if (d.porta && !d.semVao && !e.parede) {   // a folha abre para dentro, encostada na dobradiça; atrás dela, a luz quente da casa
+    const [px, py, pw, ph] = d.porta, x0 = px / 16 - s.width / D / 32 + dx, alto = (s.height / D - py) / 16 * E, w = pw / 16, h = ph / 16 * E, f = tipo === 'moveis' || d.pedra ? 0.52 : 0.1, z = f * Math.cos(CAMERA.inclina), y0 = Math.max(0, alto - h), vao = new THREE.Group();
     // o vão tem o arco da porta: nada passa por cima da moldura
     const arco = (c, W, H) => { c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.moveTo(0, H); c.lineTo(0, W * 0.44); c.ellipse(W / 2, W * 0.44, W / 2, W * 0.44, 0, Math.PI, Math.PI * 2); c.lineTo(W, H); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over'; };
     const v = document.createElement('canvas'); v.width = Math.round(pw * 2); v.height = Math.round(ph * 2); const k = v.getContext('2d'), gr = k.createLinearGradient(0, 0, 0, v.height); gr.addColorStop(0, '#4a2530'); gr.addColorStop(0.5, '#b8662c'); gr.addColorStop(1, '#ffdc92'); k.fillStyle = gr; k.fillRect(0, 0, v.width, v.height); k.fillStyle = 'rgba(42,22,48,.55)'; k.fillRect(0, 0, 2, v.height); k.fillRect(v.width - 2, 0, 2, v.height); arco(k, v.width, v.height);
     const fo = corta(s, px * D, py * D, pw * D, ph * D); arco(fo.getContext('2d'), fo.width, fo.height);
-    const dentro = painel([[x0, alto, z], [x0 + w, alto, z], [x0 + w, y0, z], [x0, y0, z]], new THREE.MeshBasicMaterial({ map: tex(v), alphaTest: 0.5, side: THREE.DoubleSide })), dob = new THREE.Group(), folha = painel([[0, alto, 0], [w, alto, 0], [w, y0, 0], [0, y0, 0]], mat(fo)); dob.position.set(x0, 0, z + 0.03); dob.add(folha); vao.add(dentro, dob); vao.visible = false; g.add(vao); g.userData.porta = { vao, dob, a: 0 };
+    const dentro = painel([[x0, alto, z], [x0 + w, alto, z], [x0 + w, y0, z], [x0, y0, z]], new THREE.MeshBasicMaterial({ map: tex(v), alphaTest: 0.5, side: THREE.DoubleSide })), dob = new THREE.Group(), folha = painel([[0, alto, 0], [w, alto, 0], [w, y0, 0], [0, y0, 0]], mat(fo)); dob.position.set(x0, 0, z + 0.03); dob.add(folha); vao.add(dentro, dob); vao.position.y = f * Math.sin(CAMERA.inclina); vao.visible = false; g.add(vao); g.userData.porta = { vao, folhas: [dob], a: 0 };   // 0.25.1: o vão fica na mesma profundidade da parede em que a porta foi pintada, e a folha abre para dentro: a entrada fica inteira
   }
   const pende = e.parede && d.sobe != null; g.position.set(e.x + e.w / 2, 0, pende ? 2.08 : e.y + e.h + (e.parede ? 0.62 : 0)); sombras(g); une(g, g.userData.porta ? g.userData.porta.vao : g.userData.gira); const p3 = g.userData.porta, vivas = p3 ? p3.folhas || [p3.dob] : []; g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = vivas.includes(o) || o === g.userData.gira || (o === g && !!e.anda); }); return g;
 }

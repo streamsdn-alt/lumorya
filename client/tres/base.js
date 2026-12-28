@@ -41,12 +41,22 @@ const RELEVO = { cabeca: 'uniform float relevo; vec3 nLiso, nRelevo; float altoD
 if(relevo>0.){ vec2 px=1.1/vec2(textureSize(map,0)); vec2 g=vec2(altoDe(map,vMapUv+vec2(px.x,0.))-altoDe(map,vMapUv-vec2(px.x,0.)),altoDe(map,vMapUv+vec2(0.,px.y))-altoDe(map,vMapUv-vec2(0.,px.y)))/(2.*px);
   vec3 sX=dFdx(-vViewPosition), sY=dFdy(-vViewPosition), r1=cross(sY,normal), r2=cross(normal,sX); float det=dot(sX,r1); vec2 dh=vec2(dot(g,dFdx(vMapUv)),dot(g,dFdy(vMapUv)))*${alto.toFixed(3)}*relevo; vec3 inclina=sign(det)*(dh.x*r1+dh.y*r2)/max(abs(det),1e-7); float forte=length(inclina); inclina*=min(1.,1.1/max(forte,1e-4)); nRelevo=normalize(normal-inclina); normal=nRelevo; }
 #endif` };
+// raio (0.25.1): a peça com relevo recua na direção de quem olha, ponto por ponto, e não sempre na do meio da tela. Assim a silhueta é a do desenho em qualquer canto,
+// e o volume continua valendo para o sol, a sombra e quem passa na frente. Nada desce abaixo do chão.
+const RAIO = `
+{ vec3 eixo=vec3(0.,${Math.sin(CAMERA.inclina).toFixed(5)},${Math.cos(CAMERA.inclina).toFixed(5)}); float recua=position.z/eixo.z; mat4 mr=modelMatrix;
+#ifdef USE_INSTANCING
+ mr=modelMatrix*instanceMatrix;
+#endif
+ vec3 chapa=(mr*vec4(transformed-recua*eixo,1.)).xyz, olho=cameraPosition-chapa; olho/=dot(olho,eixo); recua*=length(mr[2].xyz); if(chapa.y>.01&&chapa.y+recua*olho.y<.01) recua=(.01-chapa.y)/olho.y; gl_Position=projectionMatrix*viewMatrix*vec4(chapa+recua*olho,1.); }`;
+// reta: na beira da tela a peça redonda continua em pé, como as pessoas, em vez de pender com a perspectiva
+const RETA = '\n{ mat4 mr=modelMatrix;\n#ifdef USE_INSTANCING\n mr=modelMatrix*instanceMatrix;\n#endif\n vec4 pe=mr*vec4(0.,0.,0.,1.), q=projectionMatrix*viewMatrix*pe; gl_Position.x=gl_Position.w*q.x/q.w+projectionMatrix[0][0]*((mr*vec4(transformed,1.)).x-pe.x); }';
 export function veste(mt, o = {}) {
   const alto = o.relevo ?? (o.chao ? 0.13 : 0.085);
   mt.onBeforeCompile = s => {
     Object.assign(s.uniforms, uLuz, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform float relogio;' + (o.vCabeca || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vCorpo || '') + (o.vento ? `{ vec3 pe=vec3(0.); \n#ifdef USE_INSTANCING\n pe=instanceMatrix[3].xyz;\n#endif\n float ha=max(0.,position.y); transformed.x+=sin(relogio*1.7+pe.x*.9+pe.z*.6)*${o.vento.toFixed(4)}*ha*ha; }` : ''))
-      .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q=instanceMatrix*q;\n#endif\n vMundo=(modelMatrix*q).xyz; }');
+      .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q=instanceMatrix*q;\n#endif\n vMundo=(modelMatrix*q).xyz; }' + (o.raio ? RAIO + (o.raio === 'reta' ? RETA : '') : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform sampler2D luzMapa; uniform vec2 luzCanto; uniform float luzTam; uniform float luzForca; uniform float relogio; uniform vec4 foco; uniform sampler2D nuvemMapa; uniform float nuvem;' + (alto ? RELEVO.cabeca : '') + (o.fCabeca || ''));
     if (alto) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELEVO.corpo(alto));
     if (o.fMapa) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', o.fMapa);
@@ -55,7 +65,7 @@ export function veste(mt, o = {}) {
       L.rgb/=1.+.4*max(L.r,max(L.g,L.b)); outgoingLight+=diffuseColor.rgb*L.rgb*luzForca*sobe*dentro; ${o.chao ? 'outgoingLight*=1.-min(.62,L.a)*dentro;' : o.pe ? 'outgoingLight*=1.-.34*dentro*(1.-smoothstep(0.,.55,vMundo.y));' : ''} ${o.fFim || ''}
       { float d=distance(vMundo.xz,foco.xy), viva=max(1.-smoothstep(foco.z,foco.z*2.3,d),min(1.,max(L.r,max(L.g,L.b))*2.2*dentro)), c=foco.w*(1.-viva), cinza=dot(outgoingLight,vec3(.3,.59,.11)); outgoingLight=mix(outgoingLight,cinza*vec3(.93,.88,1.22),c); } }\n#include <opaque_fragment>`);
   };
-  const chave = JSON.stringify([alto, o.chao, o.pe, o.vento, o.fMapa, o.fFim, o.vCorpo]); mt.customProgramCacheKey = () => chave; return mt;
+  const chave = JSON.stringify([alto, o.chao, o.pe, o.raio, o.vento, o.fMapa, o.fFim, o.vCorpo]); mt.customProgramCacheKey = () => chave; return mt;
 }
 
 // ---------- abrir ----------

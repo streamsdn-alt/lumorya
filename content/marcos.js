@@ -12,7 +12,7 @@ export const BASE = {
 export const SERVICO_DE = { 'ilha1:barraca_pesca': ['loja', 'Barraca do Lago'], 'ilha1:forja': ['oficina', 'Forja dos Antigos'], 'ilha2:tenda_vermelha': ['loja', 'Tenda do Cântaro'], 'ilha2:barraca_vitral': ['loja', 'Barraca do Véu'] };
 export const FORA = new Set(['palafita', 'casinha', 'casa_copa', 'casa_palafita', 'casona']);   // 0.10.0: as casinhas de descanso saíram; no lugar delas há prismas de energia
 // 0.10.0: marcos que abrem uma sala: [sala, nome, quanto a porta fica à direita do meio da base, em tiles]
-export const PORTA_DE = { torre_afundada: ['torre', 'Torre Afundada', -0.72] };
+export const PORTA_DE = { torre_afundada: ['torre', 'Torre Afundada', -0.35] };
 // 0.25.0: quanto fica sem mato nem pedra solta em volta das peças grandes: [esquerda, atrás, direita, frente], em tiles
 export const ESPACO = { altar_celeste: [6, 6, 6, 6], trono_partido: [6, 4, 7, 9], esqueleto: [1, 5, 1, 3] };
 export const EXTRAS = { ilha1: [

@@ -135,6 +135,7 @@ function reflexo(c, m, a, ox, oy, tempo) {
     for (let b = -1; b <= 2; b++) {
       const n = b < 2 ? nomeEm(m, tx + b, ty) || '' : '', tem = espelha(n), roxa = n === 'luz'; if (tem) { x0 ??= tx + b; if (b < 1 && espelha(nomeEm(m, tx + b + 1, ty) || '')) continue; } if (x0 == null || !tem) continue;
       const onda = Math.round(Math.sin(tempo * (roxa ? 1.8 : 3) + k * (roxa ? 0.45 : 0.8) + a.x * 0.1) * (roxa ? 2 : 1.2)), X = x0 * T + ox - fx - onda, W = (tx + b + 1 - x0) * T; x0 = null;
+      if (c.fundura) c.alto = n === 'gelo_liso' ? 0 : -3.2;   // 0.25.1: no 2.5D o reflexo fica no nível da água, e a beira redonda da calçada passa por cima dele
       c.save(); c.translate(fx + onda, fy); c.scale(1, -1); c.beginPath(); c.rect(X, -k * 2 - 2, W, 2); c.clip();
       if (roxa) { const f = 0.5 + 0.5 * Math.sin(k * 0.42 - tempo * 1.6); c.tinge = [0.34 + 0.3 * (1 - f), 0.3 + 0.62 * f, 1.25, 1]; }
       c.globalAlpha = Math.max(0, (roxa ? 0.92 : 0.6) - k * 0.026); a.pinta(c, 0, 0); c.restore(); if (c.tinge) c.tinge = null;

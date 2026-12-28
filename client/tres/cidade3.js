@@ -34,7 +34,7 @@ export const CASAS_DA_LUZ = {
 for (const [v, dy, alto] of [['vitral_rosacea', 0, []], ['vitral_torre', 0, []], ['vitral_oficina', 3, [[15, 0, 13, 17, 0]]], ['vitral_hera', -0.5, []]]) CASAS_DA_LUZ[v] = { cume: 2 + dy, beira: 50 + dy, corpo: [3, 125.5], frente: [64, 20.5 + dy, 34.5, 93.5, 51 + dy, 36.5, 91.5], alto, telha: '#5a3a5e', viga: '#5b3f86' };
 // a parede do lado fica na sombra: um pouco mais viva, para continuar da cor da frente e não virar cinza
 const quente = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), m = (v[0] + v[1] + v[2]) / 3; return '#' + v.map((n, i) => Math.max(0, Math.min(255, Math.round(m + (n - m) * 1.7 + [16, 6, -14][i]))).toString(16).padStart(2, '0')).join(''); };
-const DA_ARTE = new Map(); function daArte(nome, w, h) { let m = DA_ARTE.get(nome); if (!m) DA_ARTE.set(nome, m = mat(corta(arte(nome)[0], 0, 0, w, h))); return m; }
+const DA_ARTE = new Map(); function daArte(nome, w, h) { let m = DA_ARTE.get(nome); if (!m) DA_ARTE.set(nome, m = mat(corta(arte(nome)[0], 0, 0, w, h), nome === 'tx_tijolo' ? { color: new THREE.Color(1.14, 1, 1.3) } : {})); return m; }
 export function casaDaLuz(tipo, d) {
   const q = CASAS_DA_LUZ[tipo], s = d.q[0], W = s.width, H = s.height, F = FUNDO, zc = -F / 2, tc = zc / C, beira = q.beira * 2, cume = q.cume * 2, g = new THREE.Group(), X = x => (x - d.eixo) / 16, Y = y => (H / 2 - y) / 16 * E;
   // quatro folhas no mesmo desenho: parede, telhado, empena e o que sobe do cume
@@ -52,12 +52,12 @@ export function casaDaLuz(tipo, d) {
   parte(0, () => 0, 10); parte(1, (x, y) => sai + (tc - sai) * Math.min(1.04, Math.max(0, (beira - y) / (beira - cume))), 26); if (bico) parte(2, () => sai + 0.14, 16);
   parte(3, (x, y) => { for (const [a, b, w, h, bola] of q.alto) if (x >= a * 2 - 3 && x <= (a + w) * 2 + 3 && y <= (b + h) * 2 + 3) { if (!bola) return tc + 0.3; const u = (x / 2 - a - w / 2) / (w / 2), v = (y / 2 - b - h * 0.55) / (h * 0.55); return tc + w / 32 * Math.sqrt(Math.max(0, 1 - u * u - v * v)); } return tc; }, 34);
   // o corpo atrás da fachada, a água de trás e as pontas do telhado
-  const a = X(q.corpo[0]), b = X(q.corpo[1]), Hp = Y(q.beira), lado = d.pedra ? daArte('tx_tijolo', 56, 72) : feita('reboco', 96, 72, d.cores ? quente(d.cores[0]) : CREME, q.viga || INDIGO), telha = d.pedra ? daArte('tx_telha', 150, 72) : feita('telhas', 96, 72, d.cores ? d.cores[1] : q.telha), pe = feita('pedras', 128, 16, d.pedra ? '#6a5296' : q.viga ? '#a79c92' : INDIGO), corpo = bloco(b - a, Hp, F / 2, lado); corpo.position.set((a + b) / 2, 0, -F / 4 - 0.02); g.add(corpo);
+  const a = X(q.corpo[0]), b = X(q.corpo[1]), Hp = Y(q.beira), lado = d.pedra ? daArte('tx_tijolo', 104, 106) : feita('reboco', 96, 72, d.cores ? quente(d.cores[0]) : CREME, q.viga || INDIGO), telha = d.pedra ? daArte('tx_telha', 150, 72) : feita('telhas', 96, 72, d.cores ? d.cores[1] : q.telha), pe = feita('pedras', 128, 16, d.pedra ? '#6a5296' : q.viga ? '#a79c92' : INDIGO), corpo = bloco(b - a, Hp, F / 2, lado); corpo.position.set((a + b) / 2, 0, -F / 4 - 0.02); g.add(corpo);
   const base = bloco(b - a + 0.16, 0.26, F / 2, pe); base.position.set((a + b) / 2, 0, -F / 4 - 0.05); g.add(base);
   if (q.frente && q.frente[5] != null) { const w1 = X(q.frente[5]), w2 = X(q.frente[6]), n = bloco(w2 - w1 - 0.04, Hp, sai, lado); n.position.set((w1 + w2) / 2, 0, sai / 2 - 0.02); g.add(n); }
   const linha = y => { const f = corta(at, 0, H + y, W, 1).getContext('2d').getImageData(0, 0, W, 1).data; let i = 0, j = W - 1; while (i < W && f[i * 4 + 3] < 128) i++; while (j > 0 && f[j * 4 + 3] < 128) j--; return [X(i / 2), X(j / 2)]; }, [r1, r2] = linha(cume + 4), [e1, e2] = linha(beira - 5), yr = Y(q.cume) + (tc) * Math.sin(CAMERA.inclina), ye = Hp + sai * Math.sin(CAMERA.inclina), zf = sai * C, zb = zc - 0.12;   // atrás do cume a casa desce reta: a câmera nunca vê o outro lado
  
-  g.add(painel([[r2, yr, zc], [r1, yr, zc], [r1, ye, zb], [r2, ye, zb]], telha, [[0, 1], [2, 1], [2, 0], [0, 0]])); for (const [r, e] of [[r1 + 0.09, e1 + 0.09], [r2 - 0.09, e2 - 0.09]]) g.add(painel([[r, yr, zc], [r, yr, zc - 0.01], [r, ye, zb], [e, ye, zf]], telha, [[0.4, 1], [0.6, 1], [1, 0], [0, 0]]));
+  g.add(painel([[r2, yr, zc], [r1, yr, zc], [e1, ye, zb], [e2, ye, zb]], telha, [[0, 1], [2, 1], [2, 0], [0, 0]])); for (const [r, e] of [[r1 + 0.09, e1 + 0.09], [r2 - 0.09, e2 - 0.09]]) g.add(painel([[r, yr, zc], [r, yr, zc - 0.01], [e, ye, zb], [e, ye, zf]], telha, [[0.4, 1], [0.6, 1], [1, 0], [0, 0]]));
   return sombras(g);
 }
 
