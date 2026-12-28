@@ -18,7 +18,7 @@ test('os desenhos novos existem', () => { for (const n of ['presente_vermelho', 
 import { subir } from './_servidor.js'; import { lerAtalho } from '../content/chat.js';
 test('atalhos: cada barra vai para o lugar certo e a desconhecida não vira fala', () => {
   assert.deepEqual(lerAtalho('oi /todos'), { canal: null, texto: 'oi /todos' }); assert.deepEqual(lerAtalho('/:Ana oi'), { canal: 'pessoal', texto: 'Ana oi' }); assert.deepEqual(lerAtalho('/todos oi gente'), { canal: 'todos', texto: 'oi gente' });
-  assert.deepEqual(lerAtalho('/GRUPO vamos'), { canal: 'grupo', texto: 'vamos' }); assert.deepEqual(lerAtalho('//grupo Ana'), { canal: 'convite', texto: 'Ana' }); for (const t of ['/clan oi', '/clã oi', '/xis oi', '/', '//todos oi']) assert.ok(lerAtalho(t).erro, t);
+  assert.deepEqual(lerAtalho('/GRUPO vamos'), { canal: 'grupo', texto: 'vamos' }); assert.deepEqual(lerAtalho('//grupo Ana'), { canal: 'convite', texto: 'Ana' }); assert.deepEqual(lerAtalho('/clã oi'), { canal: 'cla', texto: 'oi' }); for (const t of ['/xis oi', '/', '//todos oi']) assert.ok(lerAtalho(t).erro, t);
 });
 test('mensagem pessoal só chega na pessoa; convite pelo nick; bloqueio vale', async () => {
   const S = await subir(); try {

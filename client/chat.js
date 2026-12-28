@@ -6,11 +6,12 @@ import { el, elIcone } from './ui.js';
 import { tocar } from './audio.js';
 import { meuGrupo } from './grupo.js';
 import { avisar } from './hud.js';
+import { meuCla } from './cla.js';
 import { filaDeGestos } from './vitrine.js';
 import { abrirMenu } from './menu.js';
 import { CHAT, ATALHOS, limparFala, lerAtalho } from '../content/chat.js';
 
-export const C = { falas: [], novas: 0, aberto: false, baloes: new Map() };   // baloes: conta → { texto, ate, no }
+export const C = { falas: [], canal: 'todos', novas: 0, aberto: false, baloes: new Map() };   // baloes: conta → { texto, ate, no }
 const GUARDA = 60, curto = nome => String(nome || '').split('#')[0];
 // o chat existe para quem está jogando online, dentro do mundo, e não o desligou na Config
 export const chatLigado = () => !!(O.conta && O.jogando && !O.portao && O.mundo && J.ses && J.ses.online) && (config().hud || {}).chat !== false;
@@ -20,7 +21,7 @@ function escrever(t) { const i = $('#chTxt'); i.value = t; i.focus({ preventScro
 // ao digitar a barra, os atalhos aparecem para tocar
 function dicas() { const d = $('#chDicas'), v = $('#chTxt').value; d.hidden = !(v[0] === '/' && ATALHOS.some(([a]) => a.startsWith(v))); }
 function linha(f) {
-  const p = el('p', (f.de === (O.conta && O.conta.id) ? 'eu' : '') + (f.grupo ? ' gr' : '') + (f.pessoal ? ' pe' : '')), b = el('b', '', quemFala(f)), id = f.de === (O.conta && O.conta.id) ? f.para : f.de;
+  const p = el('p', (f.de === (O.conta && O.conta.id) ? 'eu' : '') + (f.grupo ? ' gr' : f.cla ? ' cl' : '') + (f.pessoal ? ' pe' : '')), b = el('b', '', quemFala(f)), id = f.de === (O.conta && O.conta.id) ? f.para : f.de;
   if (id) b.onclick = () => escrever(`/:${f.de === id ? f.nome : f.paraNome} `);   // tocar no nome começa uma mensagem só para a pessoa
   p.append(b, ' ', f.texto); return p;
 }
@@ -29,10 +30,11 @@ function desenharLista() {
   if (!C.falas.length) L.append(el('p', 'vazio', 'Ninguém falou ainda.')); else for (const f of C.falas) L.append(linha(f));
   L.scrollTop = L.scrollHeight;
 }
+const canais = () => ['todos', ...(meuGrupo() ? ['grupo'] : []), ...(meuCla() ? ['cla'] : [])];   // com quem dá para falar agora
 function botao() {
   const b = $('#hChat'), n = $('#hChatN'), liga = chatLigado(); b.hidden = !liga;
   n.hidden = !C.novas; n.textContent = C.novas > 9 ? '9+' : String(C.novas);
-  if (!liga && C.aberto) fecharChat(); const q = $('#chCanal'), G = !!meuGrupo(); q.hidden = !G; if (!G) C.grupo = false; q.textContent = C.grupo ? 'Grupo' : 'Todos'; q.classList.toggle('on', !!C.grupo);
+  if (!liga && C.aberto) fecharChat(); const q = $('#chCanal'), l = canais(); q.hidden = l.length < 2; if (!l.includes(C.canal)) C.canal = 'todos'; q.textContent = { todos: 'Todos', grupo: 'Grupo', cla: 'Clã' }[C.canal]; q.classList.toggle('on', C.canal !== 'todos');
 }
 // uma fala chegou (do servidor, ou a minha, na resposta do pedido)
 export function chegouFala(f, quieta = false) {
@@ -61,8 +63,8 @@ export function fecharChat() { C.aberto = false; $('#chTxt').blur(); $('#chat').
 let avisoT = 0;
 async function enviar() {
   const i = $('#chTxt'), t = limparFala(i.value); if (!t) return; const q = lerAtalho(t); i.value = ''; dicas();
-  if (!q.erro && !q.texto && (q.canal === 'todos' || q.canal === 'grupo' && meuGrupo())) { C.grupo = q.canal === 'grupo'; return botao(); }   // só o atalho, sem texto: troca para onde o chat fala
-  const canal = q.canal || (C.grupo && meuGrupo() ? 'grupo' : 'todos'), r = q.erro ? { motivo: q.erro } : await pede('chat.dizer', { texto: q.texto, canal: canal === 'todos' ? undefined : canal });
+  if (!q.erro && !q.texto && canais().includes(q.canal)) { C.canal = q.canal; return botao(); }   // só o atalho, sem texto: troca para onde o chat fala
+  const canal = q.canal || (canais().includes(C.canal) ? C.canal : 'todos'), r = q.erro ? { motivo: q.erro } : await pede('chat.dizer', { texto: q.texto, canal: canal === 'todos' ? undefined : canal });
   if (r.ok && r.convite) avisar(`Convite enviado para ${r.convite}`, 'pessoas', '#4cc356'); else if (r.ok) chegouFala(r.fala);
   else { if (!i.value) i.value = t; const a = $('#chAviso'); a.textContent = r.motivo || 'Não foi possível enviar.'; a.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 2600); }
 }
@@ -83,7 +85,7 @@ export function baloes(cx, mapa, sx, sy) {
 export function iniciarChat() {
   $('#hChat').prepend(elIcone('balao', '#22b8a6')); $('#hChat').onclick = () => { if (C.aberto) fecharChat(); else abrirChat(); };
   $('#chEnviar').append(elIcone('sobe', '#fff')); $('#chFechar').append(elIcone('fechar', '#f5d680')); $('#chFechar').onclick = fecharChat;
-  $('#chCanal').onclick = () => { C.grupo = !C.grupo; botao(); $('#chTxt').focus({ preventScroll: true }); };   // 0.11.0: falar com todos ou só com o grupo
+  $('#chCanal').onclick = () => { const l = canais(); C.canal = l[(l.indexOf(C.canal) + 1) % l.length]; botao(); $('#chTxt').focus({ preventScroll: true }); };   // 0.11.0: falar com todos, só com o grupo ou só com o clã
   for (const [a, nome, para] of ATALHOS) { const b = el('button'); b.type = 'button'; b.append(el('b', '', nome), el('span', '', para)); b.onclick = () => escrever(a); $('#chDicas').append(b); }
   $('#chTxt').oninput = dicas;
   $('#chForm').onsubmit = e => { e.preventDefault(); enviar(); };

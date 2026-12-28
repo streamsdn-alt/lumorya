@@ -32,6 +32,7 @@ import { dicaDaOdila } from '../content/vitral.js';
 
 const menu = aba => { J.modo = 'mundo'; abrirMenu(aba); };   // abre uma aba do menu no lugar da conversa
 import { acaoDaRua } from './rua.js';
+import { falarDoCla, rankingDeClas } from './cla.js';
 const ACOES_DA_RUA = ['terreno', 'bater', 'correio', 'recado', 'enfeitar', 'expedicao', 'ranking'];
 const fala = p => p.fala.replace(/^[^:]+: /, '');
 
@@ -40,6 +41,9 @@ export async function atender(p) {
   const tem = J.jogador.time.length + J.jogador.armazem.length > 0;
   if (!tem && p.id === 'aurelia') return presente();
   if (p.papel === 'morador') return falarComMorador(p, tem);
+  if (tem && p.papel === 'cla') return falarDoCla(p);
+  if (tem && p.papel === 'rankcla') return rankingDeClas(p);
+  if (p.def) return conversar(p, [falaDe(p.def, J.jogador, (J.hora ?? horaDoJogo()) * 24)]);
   if (p.papel === 'mentor') {
     if (p.id !== 'odila') { if (await jeanDoTutorial(p, tem)) return; if (!tem) return conversar(p, ['A Aurélia está na praça, procurando você. Ela disse que é importante.']); }
     const cansadas = J.jogador.time.some(m => m.hp < atributos(m).hp), i = await conversar(p, [cansadas ? 'Que caminhada! Quer deixar o time descansar na luz?' : 'Como vai a jornada?'], [cansadas ? 'Descansar na luz' : 'Pedir uma dica', 'Abrir a Coleção', 'Agora não']);

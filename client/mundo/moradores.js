@@ -7,7 +7,7 @@ import { folhaPessoa, desenharPessoa, quadroAndando, quadroParado } from '../spr
 
 const T = 16, meio = (x, y) => [x * T + 8, y * T + 11];
 class Morador {
-  constructor(def, i) { Object.assign(this, { def, id: def.id, nome: def.nome, papel: 'morador', visual: def.visual, px: 0, py: 0, dir: 0, dist: 0, rota: [], espera: 0, fora: true, ponto: null, fase: i * 1.3, vez: 0, anda: false }); }
+  constructor(def, i) { Object.assign(this, { def, id: def.id, nome: def.nome, papel: def.papel || 'morador', visual: def.visual, px: 0, py: 0, dir: 0, dist: 0, rota: [], espera: 0, fora: true, ponto: null, fase: i * 1.3, vez: 0, anda: false }); }
   get x() { return this.px / T; }   // em tiles, como os outros moradores do mapa
   get y() { return this.py / T; }
 }

@@ -21,6 +21,7 @@ import { receberAstro, nomeDoAstro } from '../engine/raid.js';
 import { ehGaleria } from '../content/galeria.js';
 import { MUNDO } from '../content/grupo.js';
 import { criarGrupos } from './grupo.js';
+import { criarClas } from './clas.js';
 
 const nao = motivo => ({ ok: false, motivo });
 const MAX_AMIGOS = 100, TURNO_MS = 60000;
@@ -126,7 +127,8 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
     },
   };
 
-  const G = criarGrupos({ db, hub, agora, rng, pub, bloqueio, todos: () => hub.noMundo(M.unico()) });   // 0.11.0
+  const Cl = criarClas({ db, hub, agora, pub, bloqueio, achar: (...a) => acharNick(...a) });   // 0.17.0
+  const G = criarGrupos({ feito: Cl.feito, db, hub, agora, rng, pub, bloqueio, todos: () => hub.noMundo(M.unico()) });   // 0.11.0
 
   // ---------- duelo amistoso ----------
   const duelos = new Map();   // conta → duelo
@@ -135,7 +137,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
   function fecharDuelo(d, vencedor, motivo) {
     if (d.fechado) return; d.fechado = true; clearTimeout(d.relogio); for (const id of d.ids) duelos.delete(id);
     db.faz("INSERT INTO historico (tipo, a, b, dados, quando) VALUES ('pvp', ?, ?, ?, ?)", d.ids[0], d.ids[1], JSON.stringify({ vencedor: vencedor == null ? null : d.ids[vencedor], turnos: d.s.turno, motivo }), agora());
-    if (vencedor != null) hub.creditar(d.ids[vencedor], j => { j.cont.pvp = (j.cont.pvp || 0) + 1; });
+    if (vencedor != null) { hub.creditar(d.ids[vencedor], j => { j.cont.pvp = (j.cont.pvp || 0) + 1; }); Cl.duelo(d.ids[vencedor], d.ids[1 - vencedor], motivo, d.s.turno); }
     return vencedor;
   }
   function resolver(d) {
@@ -342,6 +344,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
         const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: q.resto, quando: h, pessoal: true, para: q.p.id, paraNome: q.p.nome }; hub.avisar(q.p.id, { t: 'chat', fala: f }); return { ok: true, fala: f };   // fica só entre os dois: não entra nas últimas falas
       }
       const f = { id: ++nFala, de: eu, nome: pub(eu).nome, texto: t, quando: h }; if (canal === 'grupo') { f.grupo = true; return G.papo(eu, f) ? { ok: true, fala: f } : nao('Você não está em um grupo.'); }
+      if (canal === 'cla') { f.cla = true; return Cl.papo(eu, f) ? { ok: true, fala: f } : nao('Você ainda não tem um clã. Fale com a Magna, ao lado do Farol.'); }
       const l = falas.get(mid) || []; l.push(f); if (l.length > CHAT.guarda) l.splice(0, l.length - CHAT.guarda); falas.set(mid, l);
       for (const c of hub.noMundo(mid)) if (c !== eu && !bloqueio(eu, c)) hub.avisar(c, { t: 'chat', fala: f });
       return { ok: true, fala: f };
@@ -349,5 +352,5 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
     recentes(eu) { const mid = hub.mundoDe(eu); return { ok: true, lista: mid ? (falas.get(mid) || []).filter(f => f.de === eu || !bloqueio(eu, f.de)) : [] }; },
   };
   const L = criarLoja({ db, hub, agora, direitos, bloqueio });
-  return { A, M, G, P, T, B, C, V, L, Rua, perfil, ocupado: id => duelos.has(id) || trocas.has(id) };
+  return { A, M, G, Cl, P, T, B, C, V, L, Rua, perfil, ocupado: id => duelos.has(id) || trocas.has(id) };
 }

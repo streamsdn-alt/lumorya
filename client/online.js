@@ -2,6 +2,7 @@
 // Pelo endereço do servidor a conta é obrigatória: o jogo só abre depois de entrar (o "portão"), e o progresso, os amigos e os convites são da conta.
 // Fora do servidor (o arquivo aberto direto, ou uma cópia da página em outro lugar) não há como ter conta e o jogo segue no modo solo.
 import { chegouJunto, conviteDeGrupo, doGrupo } from './grupo.js';
+import { chegouCla, conviteDeCla } from './cla.js';
 import { J, rng, $, faixa } from './jogo.js';
 import { PortaLocal, PortaRemota } from './porta.js';
 import { painel, escolher, iniciarPvp, abortarBatalha } from './batalha/fluxo.js';
@@ -119,6 +120,8 @@ function aviso(m) {
   else if (m.t === 'chat') chegouFala(m.fala);
   else if (m.t === 'junto') chegouJunto(m);
   else if (m.t === 'grupo.convite') conviteDeGrupo(m);
+  else if (m.t === 'cla') chegouCla(m);
+  else if (m.t === 'cla.convite') conviteDeCla(m);
   else if (m.t === 'gesto') chegouGesto(m.de, m.g);
   else if (m.t === 'raid') { J.vivoJa = true; }
   else if (m.t === 'raid.fim') { J.vivoJa = true; const diz = () => { if (J.modo === 'batalha') return setTimeout(diz, 900); tocar('conquista', { fixo: true }); faixa(m.eu ? `${m.criatura} escolheu você` : `${m.criatura} foi com ${m.nome}`, 'Por um mês. Depois, volta para o céu.'); J.faixaT = 5; }; diz(); }
@@ -131,7 +134,7 @@ function aviso(m) {
   else if (m.t === 'correio') chegouCorreio();
   else if (m.t === 'visita.casa') casaMudou(m.visita);
   else if (m.t === 'visita.fim') { const acaba = () => { if (!O.visita) return; if (J.modo === 'batalha') return setTimeout(acaba, 500); fimDaVisita(m.motivo); }; acaba(); }
-  else if (m.t === 'pvp.recusado' || m.t === 'troca.recusado' || m.t === 'grupo.recusado' || m.t === 'visita.recusado') faixa(m.de.nome, 'Recusou o convite');
+  else if (m.t === 'pvp.recusado' || m.t === 'troca.recusado' || m.t === 'grupo.recusado' || m.t === 'cla.recusado' || m.t === 'visita.recusado') faixa(m.de.nome, 'Recusou o convite');
   else if (m.t === 'pvp.inicio') duelo(m);
   else if (m.t === 'pvp.turno') { if (O.pvp) O.pvp.chegou(m); }
   else if (m.t === 'troca.convite') pergunta(`${m.de.nome} quer trocar uma criatura com você.`, 'Aceitar', async () => { const r = await pede('troca.responder', { de: m.de.id, aceitar: true }); if (r.ok) { O.troca = r.troca; telaTroca(); } else faixa('Troca', r.motivo); }, () => pede('troca.responder', { de: m.de.id, aceitar: false }));

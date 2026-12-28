@@ -12,7 +12,7 @@ export function janelaDe(E, nome, agora) {
   for (let d = d0; d <= d0 + 1; d++) for (const h of E.horas) { const de = d * DIA + (h - E.fuso) * HORA, ate = de + E.dura * 60000; if (agora >= de && agora < ate) return { id: `${nome}${d}-${h}`, de, ate }; if (!prox && de > agora) prox = de; }
   return { prox };
 }
-export function criarGrupos({ db, hub, agora, rng, pub, bloqueio, todos }) {
+export function criarGrupos({ feito = () => {}, db, hub, agora, rng, pub, bloqueio, todos }) {
   const guardado = db.um("SELECT valor FROM meta WHERE chave = 'grupos'"); let E = { n: 0, grupos: {}, vigilia: null, disputa: null, campeao: null }; try { if (guardado) E = { ...E, ...JSON.parse(guardado.valor) }; } catch (e) { /* cópia estragada: começa vazio */ }
   const gravar = () => db.faz("INSERT OR REPLACE INTO meta (chave, valor) VALUES ('grupos', ?)", JSON.stringify(E));
   const curto = id => { const p = pub(id); return p ? p.nome.split('#')[0] : 'Lumeiro'; };
@@ -59,7 +59,7 @@ export function criarGrupos({ db, hub, agora, rng, pub, bloqueio, todos }) {
     entrou(eu) { const G = doJogador(eu); if (G) { delete G.fora[eu]; contar(G); } hub.avisar(eu, { t: 'junto', ...tudo(eu) }); },
     saiu(eu) { const G = doJogador(eu); if (G) { G.fora[eu] = agora(); gravar(); for (const id of ligados(G)) if (id !== eu) hub.avisar(id, { t: 'junto', ...tudo(id) }); } },
   };
-  const premiar = (id, qual, premio) => { const dia = diaReal(agora()); let deu = false; hub.creditar(id, j => { j.cont[qual + 's'] = (j.cont[qual + 's'] || 0) + 1; if (j.junto[qual] === dia) return; j.junto[qual] = dia; deu = true; for (const k in premio) j.itens[k] = (j.itens[k] || 0) + premio[k]; }); return deu; };
+  const premiar = (id, qual, premio) => { const dia = diaReal(agora()); let deu = false; hub.creditar(id, j => { j.cont[qual + 's'] = (j.cont[qual + 's'] || 0) + 1; if (j.junto[qual] === dia) return; j.junto[qual] = dia; deu = true; for (const k in premio) j.itens[k] = (j.itens[k] || 0) + premio[k]; }); if (deu) feito(id, qual); return deu; };
   const doPremio = (deu, premio) => deu ? `+${premio.fragmento} fragmentos de luz` : 'O prêmio de hoje já era seu';
   // ---------- Vigília ----------
   const naSala = () => todos().filter(id => { const s = hub.sessao(id); return s && s.j.sala === 'vigilia'; }), metaDa = () => Math.max(1, naSala().length) * VIGILIA.porPessoa;
@@ -89,7 +89,7 @@ export function criarGrupos({ db, hub, agora, rng, pub, bloqueio, todos }) {
     if (E.vigilia && !E.vigilia.fim && t >= E.vigilia.ate) { E.vigilia.fim = 'tempo'; mudou = true; const q = Object.keys(E.vigilia.quem).map(Number); dizerTodos.push(() => contarTodos(['Vigília', 'A chama se apagou. Ela volta na próxima hora marcada'], q)); }
     if (v.id && (!E.vigilia || E.vigilia.id !== v.id)) { E.vigilia = { ...v, onda: 0, feito: 0, meta: metaDa(), quem: {}, fim: null }; mudou = true; dizerTodos.push(() => contarTodos(['A Vigília começou', 'Toque em Grupo para entrar'])); }
     if (E.disputa && t >= E.disputa.ate) {
-      const D = E.disputa, p = placar(D)[0]; E.disputa = null; mudou = true; if (p) { const ids = D.gente[p.g] || []; E.campeao = { nome: p.nome, ids }; for (const id of ids) hub.creditar(id, j => { j.cont.disputas = (j.cont.disputas || 0) + 1; }); }
+      const D = E.disputa, p = placar(D)[0]; E.disputa = null; mudou = true; if (p) { const ids = D.gente[p.g] || []; E.campeao = { nome: p.nome, ids }; for (const id of ids) hub.creditar(id, j => { j.cont.disputas = (j.cont.disputas || 0) + 1; }); feito(ids, 'disputa'); }
       dizerTodos.push(() => contarTodos(['Disputa do Farol', p ? `${p.nome} venceu! O Farol brilha por eles` : 'Ninguém tomou o Farol desta vez']));
     }
     if (d.id && !E.disputa) { E.disputa = { ...d, dono: null, desde: 0, tempo: {}, nomes: {}, gente: {} }; mudou = true; dizerTodos.push(() => contarTodos(['A Disputa do Farol começou', 'Junte o seu grupo na Cidade'])); }

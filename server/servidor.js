@@ -110,7 +110,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         manda({ t: 'bemvindo', conta: c.conta, estado: ses.estado(), versao: VERSAO_JOGO, tempoJogo: linha.tempo_jogo || 0, agora: agora() });
         if (!velha && agora() - (saiuEm.get(linha.id) || 0) > 120000) for (const p of social.A.lista(linha.id).amigos) if (p.online) hub.avisar(p.id, { t: 'amigo.entrou', id: linha.id, nome: c.conta.nome });   // 1.18: os amigos ficam sabendo (uma queda rápida de conexão não conta)
         social.L.entregar(linha.id); social.B.recados(linha.id);
-        social.M.chegar(linha.id); return void social.G.entrou(linha.id);   // 1.14: todo mundo entra no mundo único ao conectar (quem já está lá recebe o aviso; quem chegou recebe a lista)
+        social.M.chegar(linha.id); social.Cl.avisar(linha.id); return void social.G.entrou(linha.id);   // 1.14: todo mundo entra no mundo único ao conectar (quem já está lá recebe o aviso; quem chegou recebe a lista)
       }
       const eu = c.conta.id;
       if (m.t === 'pos') {   // presença no mundo: só repassa para quem está no mesmo mundo; a posição não vale para regras
@@ -155,6 +155,15 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         else if (m.t === 'banca.comprar') r = S.B.comprar(eu, m.id);
         else if (m.t === 'loja.ver') r = S.L.ver(eu);
         else if (m.t === 'loja.comprar') r = S.L.comprar(eu, m.id);
+        else if (m.t === 'cla.ver') r = S.Cl.ver(eu);
+        else if (m.t === 'cla.criar') r = S.Cl.criar(eu, m.nome);
+        else if (m.t === 'cla.convidar') r = S.Cl.convidar(eu, m.nome);
+        else if (m.t === 'cla.responder') r = S.Cl.responder(eu, m.de, !!m.aceitar);
+        else if (m.t === 'cla.papel') r = S.Cl.papel(eu, m.id, m.papel);
+        else if (m.t === 'cla.passar') r = S.Cl.passar(eu, m.id);
+        else if (m.t === 'cla.tirar') r = S.Cl.tirar(eu, m.id);
+        else if (m.t === 'cla.sair') r = S.Cl.sair(eu);
+        else if (m.t === 'cla.ranking') r = S.Cl.ranking(eu);
         else if (m.t === 'grupo.ver') r = S.G.ver(eu);
         else if (m.t === 'grupo.convidar') r = S.G.convidar(eu, m.id);
         else if (m.t === 'grupo.responder') r = S.G.responder(eu, m.de, !!m.aceitar);
