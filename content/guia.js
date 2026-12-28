@@ -96,13 +96,13 @@ export const GUIA = [
 export const TUTORIAL = {
   presente: ['Aí está você! Sou a Aurélia. Toda noite eu acendo os lampiões desta cidade.', 'Ontem um deles já estava aceso quando cheguei. Tinha uma luz encolhida lá dentro, e um bilhete com o seu nome.', 'Não sei quem deixou. Só sei que ela esperou por você a noite inteira.'],
   lumbra: ['Leve esta lanterna também. Chama-se Lumbra.', 'Toda criatura já foi luz, e algumas se perderam. Você aponta, e a luz chama de volta.', 'Quer que a Anselma ensine o básico, ali no farol? São uns dois minutos.'],
-  pulou: 'Então vá! Os Campos Dourados ficam depois do portão leste, o do cristal amarelo.',
+  pulou: 'Então vá! Siga o fio de luz no chão: ele leva aos Campos Dourados, depois do portão leste.',
   treino: ['Agora uma batalha! Vou soltar uma criatura minha, mansa, só para você aprender.', 'Use o golpe de cima: ele é de graça. Os outros gastam energia.'],
   aposTreino: ['Muito bem! Reparou na seta no botão do golpe? Ela aparece quando a sua luz leva vantagem.'],
   captura: ['Agora aponte a Lumbra. Esta criatura está por um fio: é quando a chance é maior.', 'Toque em Lumbra e escolha a pilha. A cor da luz muda com ela.'],
   aposCaptura: ['Pronto: ela voltou para a luz e agora anda com você!', 'Batalha cansa. Venha até a luz do farol, aqui ao lado: ela cura de graça.'],
   cura: 'Chegue perto da luz do farol e toque em Descansar',
-  fim: ['É isso! Os Campos Dourados ficam depois do portão leste, o do cristal amarelo.', 'As instruções ficam em Menu > Diário > Guia, se quiser rever.'],
+  fim: ['É isso! Siga o fio de luz no chão: ele leva aos Campos Dourados, depois do portão leste.', 'As instruções ficam em Menu > Diário > Guia, se quiser rever.'],
   dicaTreino: ['O primeiro golpe não gasta energia. Toque nele para atacar.', 'Os quadradinhos são a energia: sobem 2 por turno.', 'A seta para cima no botão quer dizer vantagem: o golpe causa 50% a mais.'],
   dicaCaptura: ['Ela está por um fio. Toque em Lumbra: a chance aparece no botão. Se ela se soltar, tente de novo.'],
 };

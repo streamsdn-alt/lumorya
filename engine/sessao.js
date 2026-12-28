@@ -39,6 +39,7 @@ import { MARCOS_BESTIARIO } from '../content/bestiario.js';
 import { TUTORIAL_BICHOS } from '../content/guia.js';
 import { MISSOES, MISSAO, MAX_MISSOES_ATIVAS, PRINCIPAL } from '../content/missoes.js';
 import { MORADORES } from '../content/moradores.js';
+import { HISTORIA, parteDeHoje } from '../content/historias.js';
 import { CLIMA } from '../content/clima.js';
 import { registrarChegada, ganharVinculo, anotarBatalha, anotarEvolucao, limparApelido, nomeProprio, folegoDe, cabeHoje, reacao, progressoDoVinculo } from './vinculo.js';
 import { VINCULO, INTERACOES } from '../content/vinculo.js';
@@ -62,7 +63,7 @@ import { completarFora, premioDaExpedicao } from './rua.js';
 import { semanaAtual } from './semana.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO, PINTURA, CANTEIROS, JARDIM, NO_CERCADO, EXPEDICAO } from '../content/rua.js';
 import { FESTAS, festaDe, presenteDaFesta } from '../content/festas.js';
-export const METODOS = ['galeria', 'entrarGaleria', 'abrirGrupo', 'mexerNaGaleria', 'enfrentarVigia', 'enfrentarGuardiao', 'socorrer', 'enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'receberLuz', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'subirTorre', 'lutarVigilia', 'desafiarFarol', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
+export const METODOS = ['ouvirHistoria', 'galeria', 'entrarGaleria', 'abrirGrupo', 'mexerNaGaleria', 'enfrentarVigia', 'enfrentarGuardiao', 'socorrer', 'enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'receberLuz', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'subirTorre', 'lutarVigilia', 'desafiarFarol', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
 
 // o prêmio de quem ajudou: uma vez por raid
 export function premiarRaid(j, r) { if (!pagar(j, 'raid:' + r.id, { caixotas: RAID.premio.caixotas, itens: { ...RAID.premio.itens } })) return false; mais(j.cont, 'raids'); return true; }
@@ -561,6 +562,12 @@ export class Sessao {
     if (!this.missaoLivre(M)) return nao('Essa pessoa ainda não tem esse pedido para você.');
     if (Object.keys(ms.ativas).length >= MAX_MISSOES_ATIVAS) return nao(`Você já tem ${MAX_MISSOES_ATIVAS} missões. Termine uma antes de aceitar outra.`);
     ms.ativas[M.id] = { n: 0, dia: this.dia() }; return { ok: true, id: M.id };
+  }
+  // 0.26.0: a história de um morador, uma parte por dia. Sem prêmio
+  ouvirHistoria(de) {
+    const j = this.j, H = Object.hasOwn(HISTORIA, String(de)) && HISTORIA[de], M = H && MORADORES.find(q => q.id === H.de), dia = this.dia(); if (!H) return nao('Essa pessoa não tem história para contar.');
+    if (!(j.time.length + j.armazem.length)) return nao('Primeiro encontre a sua criatura.'); if ((M.mapa || 'ilha1') !== j.mapa || j.sala) return nao('Chegue perto para ouvir.');
+    const n = parteDeHoje(j, H.de, dia); if (n == null) return nao('Hoje não. Volte amanhã.'); j.historias[H.de] = { n: n + 1, dia }; return { ok: true, n, fim: n + 1 === H.partes.length };
   }
   entregarMissao(id) {
     const M = MISSAO[String(id)], e = this.comMorador(M), j = this.j, a = M && j.missoes.ativas[M.id]; if (e) return e; if (!M) return nao('Missão desconhecida.');

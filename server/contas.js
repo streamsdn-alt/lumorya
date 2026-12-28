@@ -7,6 +7,7 @@ import { scryptSync, randomBytes, timingSafeEqual, createHash } from 'node:crypt
 import { vestirDaLoja } from '../content/vitrine.js';
 import { criarDireitos } from './loja.js';
 import { novoJogador, normalizar } from '../engine/jogador.js';
+import { apagarDoBanco } from './apagar.js';
 
 const DIA = 86400000, SESSAO_DIAS = 30, JANELA = 15 * 60000, MAX_TENTATIVAS = 5;
 const hashSenha = (senha, sal) => scryptSync(senha, sal, 32, { N: 16384, r: 8, p: 1 }).toString('hex');
@@ -39,7 +40,8 @@ export function criarContas(db, agora = () => Date.now()) {
       let tag; for (let i = 0; i < 40 && !tag; i++) { const t = String(Math.floor(Math.random() * 10000)).padStart(4, '0'); if (!db.um('SELECT 1 x FROM contas WHERE apelido = ? AND tag = ?', apelido, t)) tag = t; }
       if (!tag) return nao('Esse apelido está lotado. Escolha outro.');
       const sal = randomBytes(16).toString('hex'), codigo = novoCodigo();
-      const r = db.faz('INSERT INTO contas (login, senha, sal, recuperacao, apelido, tag, aparencia, jogador, criada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', login, hashSenha(senha, sal), sal, hashSenha(codigo, sal), apelido, tag, JSON.stringify(limparAparencia(aparencia)), JSON.stringify(novoJogador()), agora());
+      const u = Number((db.um("SELECT valor FROM meta WHERE chave = 'ultimaConta'") || {}).valor || 0), n = Math.max(u, db.um('SELECT MAX(id) n FROM contas').n || 0) + 1;   // 0.26.0: o número de uma conta apagada não se repete
+      const r = db.faz('INSERT INTO contas (id, login, senha, sal, recuperacao, apelido, tag, aparencia, jogador, criada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', n, login, hashSenha(senha, sal), sal, hashSenha(codigo, sal), apelido, tag, JSON.stringify(limparAparencia(aparencia)), JSON.stringify(novoJogador()), agora());
       const id = Number(r.lastInsertRowid);
       return { ok: true, token: novaSessao(id), conta: publico(db.um('SELECT * FROM contas WHERE id = ?', id)), recuperacao: codigo };   // o código de recuperação só aparece agora
     },
@@ -64,6 +66,12 @@ export function criarContas(db, agora = () => Date.now()) {
       if (!senhaOk(nova)) return nao('A senha nova precisa ter pelo menos 8 caracteres.');
       db.transacao(() => { db.faz('UPDATE contas SET senha = ? WHERE id = ?', hashSenha(nova, conta.sal), conta.id); db.faz('DELETE FROM sessoes WHERE conta = ?', conta.id); });
       return { ok: true, token: novaSessao(conta.id) };
+    },
+    // 0.26.0: apagar de vez. sairDeTudo roda depois da senha conferida e antes de as linhas sumirem
+    apagar(conta, { senha }, sairDeTudo = () => {}) {
+      const k = 's:' + conta.id; if (bloqueado(k)) return nao('Muitas tentativas. Espere 15 minutos.');
+      if (!igual(hashSenha(String(senha || ''), conta.sal), conta.senha)) { falhou(k); return nao('A senha não confere.'); }
+      sairDeTudo(); apagarDoBanco(db, conta.id); return { ok: true };
     },
     // recuperação: ID de login + código guardado no cadastro. Gera código novo; o antigo deixa de valer.
     recuperar({ login, codigo, nova }, ip = '') {

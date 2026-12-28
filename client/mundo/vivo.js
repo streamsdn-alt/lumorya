@@ -21,6 +21,9 @@ import { MOEDA } from '../../content/regras.js';
 import { CLIMA } from '../../content/clima.js';
 import { oferecerCaca } from '../caca.js';
 import { CACA } from '../../content/segredos.js';
+import { HISTORIA, parteDeHoje } from '../../content/historias.js';
+import { ceuTomado } from './acontecimentos.js';
+import { diaReal, agoraDoJogo } from '../../engine/jogador.js';
 
 const T = 16, INTERVALO = 4, liso = cor => ({ cor, liso: true });
 const nomeDe = id => (REGIOES.find(r => r.id === id) || {}).nome || id, especie = sp => ESPECIES[sp].formas[0].nome;
@@ -83,9 +86,9 @@ function receber(r) {
   avisar(r); oferecerCaca(r.cacas); if (r.raid && r.raid.posso) chamadaDoAltar(r.raid);
 }
 // o clima da região onde o lumeiro está (dentro de casa não chove)
-export const climaAqui = () => J.devClima || ((!J.mundo.sala || J.mundo.rua) && J.regiao && J.vivo && J.vivo.clima && J.vivo.clima[J.regiao.id]) || 'limpo';
+export const climaAqui = () => J.devClima || (ceuTomado() ? 'limpo' : 0) || ((!J.mundo.sala || J.mundo.rua) && J.regiao && J.vivo && J.vivo.clima && J.vivo.clima[J.regiao.id]) || 'limpo';
 // o que o morador tem para o jogador: '!' (um pedido novo), '?' (esperando a entrega) ou nada
-export const sinalDaMissao = q => { const ms = J.vivo && J.vivo.missoes, x = ms && ms.find(k => k.de === q.id); return x ? (x.estado === 'nova' ? '!' : x.estado === 'pronta' ? '?' : null) : null; };
+export const sinalDaMissao = q => { const ms = J.vivo && J.vivo.missoes, x = ms && ms.find(k => k.de === q.id); const s = x ? (x.estado === 'nova' ? '!' : x.estado === 'pronta' ? '?' : null) : null; return s || (HISTORIA[q.id] && J.jogador.time.length && parteDeHoje(J.jogador, q.id, diaReal(agoraDoJogo())) != null ? '…' : null); };   // …: tem uma história para contar (0.26.0)
 // pergunta à Sessao de tempos em tempos (e na hora, quando algo muda: região, fim de batalha, aviso do mundo)
 export function passoVivo(dt) {
   if (!J.ses || !J.jogador.time.length && !J.jogador.armazem.length) return;   // antes da primeira criatura o mundo espera

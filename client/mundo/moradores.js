@@ -52,7 +52,7 @@ export function atualizarMoradores(lista, m, dt, hora, eu, falando, posto = null
   }
 }
 // Balão em cima de quem tem missão: "!" (tem um pedido) ou "?" (está esperando a entrega). Desenhado em pixels, sem fonte.
-const SINAL = { '!': ['11', '11', '11', '11', '00', '11'], '?': ['0110', '1001', '0001', '0010', '0000', '0010'] };
+const SINAL = { '…': ['0000000', '0000000', '0000000', '1101011', '1101011', '0000000'], '!': ['11', '11', '11', '11', '00', '11'], '?': ['0110', '1001', '0001', '0010', '0000', '0010'] };
 export function balao(c, x, y, sinal, tempo) {
   const g = SINAL[sinal]; if (!g) return; const w = g[0].length + 4, bx = Math.round(x - w / 2), by = Math.round(y - 54 - Math.abs(Math.sin(tempo * 3)) * 2);
   c.fillStyle = '#2a1c33'; c.fillRect(bx - 1, by, w + 2, 10); c.fillRect(bx, by - 1, w, 12); c.fillRect(bx + (w >> 1) - 1, by + 11, 2, 2);

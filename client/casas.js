@@ -12,7 +12,8 @@ import { abrirMenu } from './menu.js';
 import { montarPersonagem } from './personagem.js';
 import { conversar } from './conversa.js';
 import { falaDe } from '../content/moradores.js';
-import { horaDoJogo } from '../engine/jogador.js';
+import { HISTORIA, parteDeHoje } from '../content/historias.js';
+import { horaDoJogo, diaReal, agoraDoJogo } from '../engine/jogador.js';
 import { dicaDoJean } from '../content/vila.js';
 import { jeanDoTutorial, presente } from './tutorial.js';
 import { DESAFIADORES, FAGULHAS } from '../content/desafios.js';
@@ -43,7 +44,7 @@ export async function atender(p) {
   if (p.papel === 'morador') return falarComMorador(p, tem);
   if (tem && p.papel === 'cla') return falarDoCla(p);
   if (tem && p.papel === 'rankcla') return rankingDeClas(p);
-  if (p.def) return conversar(p, [falaDe(p.def, J.jogador, (J.hora ?? horaDoJogo()) * 24)]);
+  if (p.def) return comHistoria(p, [falaDe(p.def, J.jogador, (J.hora ?? horaDoJogo()) * 24, p.vez++)], tem);
   if (p.papel === 'mentor') {
     if (p.id !== 'odila') { if (await jeanDoTutorial(p, tem)) return; if (!tem) return conversar(p, ['A Aurélia está na praça, procurando você. Ela disse que é importante.']); }
     const cansadas = J.jogador.time.some(m => m.hp < atributos(m).hp), i = await conversar(p, [cansadas ? 'Que caminhada! Quer deixar o time descansar na luz?' : 'Como vai a jornada?'], [cansadas ? 'Descansar na luz' : 'Pedir uma dica', 'Abrir a Coleção', 'Agora não']);
@@ -62,17 +63,24 @@ export async function atender(p) {
 
 // a luz do farol: cura o time inteiro, de graça
 async function descansar(p) { const r = await J.pedir('curar', []); if (J.aoMudar) J.aoMudar(); const t = r.ok ? 'A luz passou por todos. Estão descansados!' : r.motivo; return p ? conversar(p, [{ txt: t, cara: r.ok ? 'feliz' : 'normal' }]) : faixa(J.jogador.mapa === 'ilha1' ? 'Luz do farol' : 'Luz do Cristal', r.ok ? 'Time descansado' : r.motivo); }
+// 0.26.0: depois da fala de sempre, quem tem uma parte da história para hoje oferece contar
+async function comHistoria(p, falas, tem) {
+  const H = HISTORIA[p.id], n = H && tem ? parteDeHoje(J.jogador, p.id, diaReal(agoraDoJogo())) : null; if (n == null) return conversar(p, falas);
+  if (await conversar(p, [...falas, n ? 'Quer ouvir o resto daquela história?' : 'Tenho uma história. Quer ouvir?'], ['Ouvir', 'Agora não']) !== 0) return;
+  const r = await J.pedir('ouvirHistoria', [p.id]); if (!r.ok) return conversar(p, [r.motivo]);
+  await conversar(p, H.partes[r.n]); tocar('aviso'); faixa(H.titulo, r.fim ? 'História completa, guardada no Diário' : `Parte ${r.n + 1} de ${H.partes.length}. Continua amanhã`);
+}
 // Morador da praça: a fala de sempre e, se a Sessao disser que ele tem uma missão para o jogador, o pedido, o lembrete ou a entrega.
 async function falarComMorador(p, tem) {
   const fala = falaDe(p.def, J.jogador, (J.hora ?? horaDoJogo()) * 24, p.vez++), r = tem ? await J.pedir('missoes', []) : null, q = r && r.ok && r.lista.find(x => x.de === p.id), M = q && MISSAO[q.id];
   if (p.def.barco && tem && !(q && q.estado === 'pronta')) return embarcar(p);
-  if (!M) return conversar(p, [fala]);
+  if (!M) return comHistoria(p, [fala], tem);
   if (q.estado === 'nova') {
     if (await conversar(p, [fala, M.pedido, `Missão: ${M.titulo}. Prêmio: ${MOEDA.texto(M.premio)}.`], ['Aceitar', 'Agora não']) !== 0) return;
     const a = await J.pedir('aceitarMissao', [M.id]); J.vivoJa = true;
     return conversar(p, [a.ok ? { txt: 'Combinado! Volte aqui quando conseguir.', cara: 'feliz' } : a.motivo]);
   }
-  if (q.estado === 'ativa') return conversar(p, [M.lembra, M.tipo === 'trazer' ? `Missão: ${M.titulo}.` : `Missão: ${M.titulo}. Até agora: ${q.n} de ${q.total}.`]);
+  if (q.estado === 'ativa') return comHistoria(p, [M.lembra, M.tipo === 'trazer' ? `Missão: ${M.titulo}.` : `Missão: ${M.titulo}. Até agora: ${q.n} de ${q.total}.`], tem);
   const e = await J.pedir('entregarMissao', [M.id]); J.vivoJa = true; if (J.aoMudar) J.aoMudar();
   if (!e.ok) return conversar(p, [e.motivo]);
   tocar('compra'); return conversar(p, [{ txt: M.obrigado, cara: 'feliz' }, ...e.linhas]);

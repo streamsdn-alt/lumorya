@@ -4,6 +4,8 @@ import { horarioDe } from '../content/encontros.js';
 import { J } from './jogo.js';
 import { MISSOES, MISSAO, PRINCIPAIS, PRINCIPAL, principalAtual, MAX_MISSOES_ATIVAS } from '../content/missoes.js';
 import { MORADORES } from '../content/moradores.js';
+import { HISTORIAS, HISTORIA, PARTES, partesOuvidas } from '../content/historias.js';
+import { LUZES } from '../content/dados.js';
 import { REGIOES, MAPAS } from '../content/regioes.js';
 import { ESPECIES } from '../content/especies.js';
 import { ELEMENTOS, MOEDA } from '../content/regras.js';
@@ -52,6 +54,10 @@ export function desenharDiario(L, D, redesenhar, guia) {
   for (const M of ativas) { const [n, t] = progresso(j, M), pronta = n >= t; linha(L, 's:' + M.id, M.titulo, pronta ? `Pronta: fale com ${quem(M.de)}` : `${quem(M.de)} · ${n}/${t}`, escolher, { icone: pronta ? 'exclama' : 'pessoas', cor: pronta ? '#ffc93c' : '#22b8a6', marca: segue === M.id ? 'Seguindo' : '', on: S.sel === 's:' + M.id }); }
   if (!ativas.length && !novas.length) L.append(el('p', 'nota', j.time.length ? 'Nenhum pedido. Procure o "!" na praça.' : 'Os moradores só pedem ajuda a quem já tem uma criatura.'));
   if (novas.length) L.append(el('p', 'nota', 'Com "!" na praça: ' + novas.map(q => quem(q.de)).join(', ') + '.'));
+  const hs = HISTORIAS.filter(H => (j.historias[H.de] || {}).n); if (hs.length) {   // 0.26.0: as histórias ouvidas, para reler
+    const c = recolhido(`Histórias dos moradores · ${partesOuvidas(j)}/${PARTES}`, 'historias'); if (S.sel && S.sel[0] === 'h') c.open = true;
+    for (const H of hs) linha(c, 'h:' + H.de, H.titulo, `${quem(H.de)} · ${j.historias[H.de].n}/${H.partes.length}`, escolher, { icone: 'livro', cor: LUZES[H.luz].cor, on: S.sel === 'h:' + H.de }); L.append(c);
+  }
   // o que já foi feito fica recolhido: capítulos da história e pedidos pagos
   const nConc = nFeitas + feitas.length;
   if (nConc) {
@@ -66,7 +72,10 @@ export function desenharDiario(L, D, redesenhar, guia) {
   if (!S.sel) return;
   const [tipo, id] = [S.sel[0], S.sel.slice(2)], seguir = async v => { const r = await J.pedir('seguirMissao', [v]); S.aviso = r.ok ? '' : r.motivo; atualizarHud(); if (J.aoMudar) J.aoMudar(); redesenhar(); };
   const ficha = pares => { const f = el('div', 'ficha'); for (const [a, b] of pares) if (b) f.append(el('span', '', a), el('b', '', b)); return f; };
-  if (tipo === 'p') {
+  if (tipo === 'h') {
+    const H = HISTORIA[id], n = (j.historias[id] || {}).n || 0; D.append(el('h3', '', H.titulo), el('p', 'dsub', quem(id)));
+    H.partes.slice(0, n).forEach((p, i) => { D.append(el('h4', '', `Parte ${i + 1}`)); for (const l of p) D.append(el('p', '', l)); }); if (n < H.partes.length) D.append(el('p', 'nota', 'Continua em outro dia.'));
+  } else if (tipo === 'p') {
     const M = PRINCIPAL[id], ok = M.feita(j), pg = M.progresso ? M.progresso(j) : null;
     D.append(el('h3', '', M.titulo), el('p', 'dsub', ok ? 'História · concluída' : 'História'), el('p', '', M.desc));
     if (pg && !ok) { const p = el('div', 'dprog'); p.append(barra(pg[0] / pg[1]), el('b', '', `${pg[0]}/${pg[1]}`)); D.append(p); }

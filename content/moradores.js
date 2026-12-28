@@ -74,7 +74,7 @@ export const MORADORES = [
       { se: { semTime: true }, txt: ['A Aurélia passou a noite do lado de um lampião. Disse que esperava alguém.'] },
       { se: { especies: 11 }, txt: ['Os Campos inteiros na coleção! A Anselma vai emoldurar.'], cara: 'feliz' },
       { se: { noite: true }, txt: ['Eu anoto tudo o que brilha à noite. A lista cresce toda semana.'] },
-      { txt: ['Cada espécie que você registra vem parar nas minhas anotações.', 'Um prismático tem outra cor e uma aura em volta: um em cada dois mil. Se vir um, não deixe escapar.'] },
+      { txt: ['Cada espécie que você registra vem parar nas minhas anotações.', 'Algumas noites chove luz no Lago. Em outras, os bichos da Floresta cantam juntos. Eu nunca perco!', 'Um prismático tem outra cor e uma aura em volta: um em cada dois mil. Se vir um, não deixe escapar.'] },
     ] },
   { id: 'miguel', nome: 'Ivo', vel: 28,
     visual: { pele: '#f2c19a', cabelo: '#a8572e', roupa: '#3f9e6b', calca: '#5a4630', cabeloTipo: 'cacheado', mochila: '#7a5a3a', cachecol: true, laco: '#e23d4b', roupaTipo: 'manto' },

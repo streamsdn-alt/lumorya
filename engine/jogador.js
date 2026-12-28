@@ -6,6 +6,7 @@ export function novoJogador() {
     tutorial: { passo: 'oferta', feito: false }, capturas: {}, capturasParcial: false, premiosBest: {},
     explorados: {},
     galeria: { dia: null, feitas: 0, premio: null, grupo: null },   // 0.9.0: até que sala das Galerias já resolveu hoje, o dia do último prêmio e o grupo
+    historias: {},   // 0.26.0: quem → { n: partes ouvidas, dia: a última }
     lendarios: {}, natal: {}, viagens: 0, afinidade: null,   // viagens de barco entre as ilhas · a luz escolhida depois dos dois Guardiões
     junto: { cacada: null, vigilia: null },   // 0.11.0: o último dia em que cada prêmio de jogar junto foi pago
     torre: 0, expedicao: null, semana: null, recordes: {}, festas: {},   // 1.22: criaturas fora numa expedição { time, h, de, ate } · a semana do ranking (engine/semana.js) · tempo de jogo ao vencer { joao: s } · presentes das festas { festa: { dia, n } }
@@ -30,6 +31,7 @@ export function normalizar(j) {
   const n = novoJogador(); for (const k in n) if (j[k] == null && !['mercado', 'expedicao', 'semana'].includes(k)) j[k] = n[k];
   if (j.afinidade && !Object.hasOwn(ELEMENTOS, j.afinidade)) j.afinidade = null; if (!(j.viagens >= 0)) j.viagens = 0;
   j.casa = completarCasa(j.casa); if (typeof j.roupas !== 'object') j.roupas = {}; if (typeof j.perfil !== 'object' || !Array.isArray(j.perfil.vitrine)) j.perfil = n.perfil;
+  if (typeof j.historias !== 'object' || Array.isArray(j.historias)) j.historias = {};
   if (typeof j.missoes !== 'object' || !j.missoes.ativas || !j.missoes.feitas) j.missoes = { ativas: (j.missoes && j.missoes.ativas) || {}, feitas: (j.missoes && j.missoes.feitas) || {} };
   if (j.missoes.segue === undefined) j.missoes.segue = null;
   // tutorial: quem já tem criatura nunca é mandado refazer; conta nova (ou antiga ainda sem criatura) recebe a oferta
@@ -60,6 +62,7 @@ import { SALAS } from '../content/interiores.js';
 import { completar } from './vinculo.js';
 export const diaReal = (agora = Date.now()) => Math.floor(agora / 86400000);
 let diferenca = 0;   // o navegador acerta o relógio pela hora do servidor (client/mundo/vivo.js): o dia e a noite da tela são os mesmos das criaturas
+export const agoraDoJogo = () => Date.now() + diferenca;   // a hora do servidor, para o que acontece igual para todos
 export const acertarRelogio = d => { if (Math.abs(d - diferenca) > 1500) diferenca = d; };
 export const horaDoJogo = (agora = Date.now() + diferenca) => (agora / 60000 % CICLO.minutosPorDia) / CICLO.minutosPorDia;   // 0 a 1 (0,5 = meio-dia)
 // o período do dia (0 dia, 1 noite): content/regras.js, PERIODOS

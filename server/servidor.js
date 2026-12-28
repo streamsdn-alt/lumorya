@@ -71,6 +71,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         const c = contas.porToken(tokenDe(req)); if (!c) return responder(res, 401, { ok: false, motivo: 'Sessão expirada. Entre de novo.' });
         if (rota === '/api/sair') { r = contas.sair(tokenDe(req)); const k = conexoes.get(c.id); if (k) k.ws.close(4001, 'saiu'); }
         else if (rota === '/api/senha') { r = contas.trocarSenha(c, corpo); if (r.ok) { const k = conexoes.get(c.id); if (k) k.ws.close(4001, 'senha trocada'); } }
+        else if (rota === '/api/apagar') r = contas.apagar(c, corpo, () => largarTudo(c.id));
         else if (rota === '/api/aparencia') { r = contas.aparencia(c, corpo); const k = conexoes.get(c.id); if (k) k.conta = contas.publico(db.um('SELECT * FROM contas WHERE id = ?', c.id)); }
         else return responder(res, 404, { ok: false, motivo: 'Não encontrado.' });
       }
@@ -91,6 +92,11 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
       if (!mudou && perto === r.perto && h - r.t < (perto ? (c.juntos > MUNDO.cheio ? c.juntos * MUNDO.folgaMs : 0) : MUNDO.longeMs)) continue; const sabe = o.curto && r.ws === o.ws && r.quem === quem; rec.set(o.conta.id, { t: h, perto, quem, ws: o.ws }); o.ws.send(sabe ? curta : msg);   // nome, roupa, companheiro e sala só vão de novo quando mudam (ou para página antiga, que não os guarda)
     }
     c.juntos = juntos;
+  }
+  // 0.26.0: quem apaga a conta sai do duelo, da visita, da loja, do grupo e do clã antes, para ninguém ficar esperando por quem não existe mais
+  function largarTudo(id) {
+    const k = conexoes.get(id); if (k) { k.substituida = true; k.ses.largar(); } social.P.saiu(id); social.V.saiu(id); social.Te.sair(id); social.B.esquecer(id); social.Cl.sair(id); social.G.sair(id);
+    if (k) { const mid = k.mundo; conexoes.delete(id); if (mid) hub.avisarTodos(hub.noMundo(mid), { t: 'saiu', id }); k.ws.close(4001, 'conta apagada'); }
   }
   const saiuEm = new Map();   // conta → quando saiu
   wss.on('connection', (ws, req) => {

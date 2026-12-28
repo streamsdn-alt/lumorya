@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.25.1, de 28/12/2026. Atualizar a cada versão nova.
+Versão 0.26.0, de 28/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -25,6 +25,14 @@ O dia do jogo dura 12 minutos: 6 de dia (6h às 18h) e 6 de noite (18h às 6h). 
 As cidades têm ruas com calçada, um caminho até cada porta e a praça das sete luzes. As portas se abrem quando alguém entra. O farol, as casas, a muralha e os bancos seguem a mesma paleta: índigo, creme, latão e vitral. Para ir à outra ilha, fale com o Seu Quirino, ao sul da praça do farol; ele também traz de volta, no cais da Enseada. Vitral tem casas de frente para a rua, cada uma com o seu vitral, e um canal em volta. O Bonde de Luz leva das duas cidades até a rua das casas.
 
 Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde é cuidado, azul é memória, vermelho é coragem, rosa é vínculo e violeta é perda. Longe do jogador a cor fica adormecida; quando a Fagulha da região volta, ela desperta.
+
+## Vida no mundo
+
+- **Começo:** um fio de luz no chão leva à Anselma, depois aos Campos Dourados. Os botões da tela aparecem conforme passam a fazer sentido. A primeira captura segue a tabela normal, sem certeza.
+- **Companheiro:** parado ao seu lado, ele bebe na beira da água, treme na neve, se alegra na região da cor dele, cochila à noite e brinca com a criatura de outra pessoa. Só visual.
+- **Histórias:** Dona Alzira, Flora, Abel, Raul, Celina, Dona Benedita e Seu Amaro contam uma história em três partes, uma por dia. Ficam no Diário. Sem prêmio.
+- **Acontecimentos:** uma noite de cada cinco tem chuva de luz (Lago Anil e Ruínas Altas) e outra tem o canto das criaturas (Floresta Verdante e Pico Boreal), na mesma hora para todos. Sem prêmio.
+- **Conta:** a pessoa apaga a própria conta em Opções, Conta, com a senha. Nada dela fica no banco.
 
 ## Criaturas
 

@@ -281,7 +281,14 @@ function telaConta(L, D, refazer) {
     const a = campo('Senha atual', 'password', { autocomplete: 'current-password' }), n = campo('Senha nova', 'password', { autocomplete: 'new-password' }), ops = el('div', 'ops');
     ops.append(botao('Trocar senha', async () => { const r = await api('/api/senha', { atual: a.valor(), nova: n.valor() }); if (r.ok) { O.tela = 'inicio'; O.aviso = 'Senha trocada.'; O.token = r.token; guarda.set(CHAVE, r.token); if (!O.ws) conectar(r.token); } else O.aviso = r.motivo; refazer(); }, 'pri'), botao('Voltar', () => { O.tela = 'inicio'; O.aviso = ''; refazer(); }));
     L.append(a, n, ops);
-  } else { const ops = el('div', 'ops'); ops.append(botao('Trocar senha', () => { O.tela = 'senha'; O.aviso = ''; refazer(); }), botao('Sair da conta', sairDaConta)); L.append(el('p', 'versao', eu.nome), ops); }
+  } else if (O.tela === 'apagar') {   // 0.26.0
+    const a = campo('Sua senha', 'password', { autocomplete: 'current-password' }), ops = el('div', 'ops');
+    ops.append(botao('Apagar para sempre', async () => {
+      const m = J.modo; J.modo = 'conversa'; const certeza = await painel('Apagar a conta?', [`${eu.nome} some do jogo agora: criaturas, ouro, casa, amigos e recados.`, 'Ninguém consegue trazer de volta.'], ['Voltar', 'Apagar']); J.modo = m; if (certeza !== 1) return;
+      const r = await api('/api/apagar', { senha: a.valor() }); if (!r.ok) { O.aviso = r.motivo; return refazer(); } O.tela = 'inicio'; await sairDaConta(); location.reload();
+    }, 'perigo'), botao('Voltar', () => { O.tela = 'inicio'; O.aviso = ''; refazer(); }));
+    L.append(el('p', '', 'Isto apaga a conta e tudo que está nela. Não dá para desfazer.'), a, ops);
+  } else { const ops = el('div', 'ops'); ops.append(botao('Trocar senha', () => { O.tela = 'senha'; O.aviso = ''; refazer(); }), botao('Sair da conta', sairDaConta)); L.append(el('p', 'versao', eu.nome), ops, botao('Apagar a conta', () => { O.tela = 'apagar'; O.aviso = ''; refazer(); }, 'discreto')); }
   if (O.disponivel) L.append(linkRegras());
   if (!O.disponivel) L.append(el('h4', '', 'Dados deste aparelho'), botao('Apagar o progresso do modo solo', apagarSolo));
   atualizacoes(D, refazer);

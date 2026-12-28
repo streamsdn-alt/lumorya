@@ -67,7 +67,7 @@ export function temReflexo(m, x, y) {
 // O seguidor anda exatamente por onde o dono passou, uns 15 pixels atrás: nunca atravessa parede nem água.
 export const novoSeguidor = () => ({ x: 0, y: 0, face: 1, dist: 0, anda: false, trilha: [], leve: true });
 // dt e podeIr(x, y) (0.20.0): com o dono parado, o companheiro passeia em volta, para, olha e muda de lugar; quando o dono anda, ele corre de volta para a trilha
-const linhaLivre = (x0, y0, x1, y1, podeIr) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 5); for (let i = 1; i <= n; i++) if (!podeIr(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; };
+export const linhaLivre = (x0, y0, x1, y1, podeIr) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 5); for (let i = 1; i <= n; i++) if (!podeIr(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; };
 function passear(s, dono, dt, podeIr, jeito) {
   const [pressa, calma] = PASSEIO.jeito[jeito] || [1, 1]; if (s.pausa > 0) { s.pausa -= dt; s.anda = false; return true; }
   if (!s.alvo) {

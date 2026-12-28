@@ -271,6 +271,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
       const id = Number(db.faz('INSERT INTO banca (dono, tipo, que, q, preco, quando) VALUES (?, ?, ?, ?, ?, ?)', eu, tipo, que, q, preco, agora()).lastInsertRowid);
       l.push({ id, tipo, que, q, preco }); bancas.set(eu, l); return B.ver(eu);
     },
+    esquecer(eu) { bancas.delete(eu); },   // 0.26.0: conta apagada
     tirar(eu, id) { db.faz('DELETE FROM banca WHERE id = ? AND dono = ?', Number(id) || 0, eu); bancas.set(eu, (bancas.get(eu) || []).filter(o => o.id !== id)); return B.ver(eu); },
     comprar(eu, id) {
       const e = noBalcao(eu); if (e) return nao(e); lidos = new Map(); let dono = null, o = null; for (const [d, l] of bancas) { const x = l.find(q => q.id === id && q.tipo !== 'tenda'); if (x) { dono = d; o = x; } }

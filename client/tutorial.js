@@ -15,20 +15,20 @@ import { MOEDA } from '../content/regras.js';
 import { ITENS } from '../content/itens.js';
 
 // Com ?dev (ferramentas de teste) a visita só existe se a URL pedir (&tutorial): os roteiros antigos seguem como eram.
-const desligada = /[?&]dev\b/.test(location.search) && !/[?&]tutorial\b/.test(location.search);
-const emCurso = () => { const t = J.jogador.tutorial; return !desligada && !!t && !t.feito; };
+export const visitaDesligada = /[?&]dev\b/.test(location.search) && !/[?&]tutorial\b/.test(location.search);
+const emCurso = () => { const t = J.jogador.tutorial; return !visitaDesligada && !!t && !t.feito; };
 export const passoDoTutorial = () => (emCurso() ? J.jogador.tutorial.passo : null);
 const premio = P => [MOEDA.texto(P.caixotas), ...Object.entries(P.itens).map(([k, n]) => `${n}× ${ITENS[k].nome}`)].join(', ');
 // o que o HUD mostra como objetivo enquanto a visita está em curso
 export function objetivoDoTutorial() {
   const p = passoDoTutorial();
-  return p === 'treino' ? 'Fale com a Anselma, no farol, para a batalha de treino' : p === 'captura' ? 'Fale com a Anselma para aprender a usar a Lumbra' : p === 'cura' ? TUTORIAL.cura : null;
+  return p === 'treino' ? 'Siga o fio de luz e fale com a Anselma, no farol' : p === 'captura' ? 'Fale com a Anselma para aprender a usar a Lumbra' : p === 'cura' ? TUTORIAL.cura : null;
 }
 // O presente: aparece sozinho quando uma conta sem criatura chega à praça. Vale também para conta antiga que nunca escolheu.
-const semCriatura = () => !(J.jogador.time.length + J.jogador.armazem.length);
+export const semCriatura = () => !(J.jogador.time.length + J.jogador.armazem.length);
 let esperando = false;
 export function agendarOferta() {
-  if (esperando || desligada || !semCriatura()) return; esperando = true;
+  if (esperando || visitaDesligada || !semCriatura()) return; esperando = true;
   const tenta = async () => {
     if (!semCriatura()) { esperando = false; return; }
     if (O.portao || J.modo !== 'mundo' || J.jogador.sala || !$('#painel').hidden || !$('#fala').hidden) return setTimeout(tenta, 400);
@@ -40,7 +40,7 @@ export async function presente() {
   const D = MORADORES.find(m => m.id === 'aurelia'), quem = { nome: D.nome, visual: D.visual }; await conversar(quem, TUTORIAL.presente);
   const r = await J.pedir('receberLuz', []); if (!r || !r.ok) return conversar(quem, [(r && r.motivo) || 'A luz piscou. Fale comigo de novo.']);
   await mostrarPresente(r.sp); if (J.aoMudar) J.aoMudar(); const t = J.jogador.tutorial; if (!t || t.feito) return;
-  if (await conversar(quem, TUTORIAL.lumbra, ['Quero aprender', 'Já sei jogar']) === 0) { await J.pedir('tutorial', ['aceitar']); return avisar('A Anselma espera você no farol', 'bandeira'); }
+  if (await conversar(quem, TUTORIAL.lumbra, ['Quero aprender', 'Já sei jogar']) === 0) { await J.pedir('tutorial', ['aceitar']); return avisar('Siga o fio de luz até o farol', 'bandeira'); }
   const q = await J.pedir('tutorial', ['pular']); await conversar(quem, [{ txt: TUTORIAL.pulou, cara: 'feliz' }]); if (q.ok && q.premio) avisar('Para a viagem: ' + premio(q.premio), 'mochila');
 }
 async function pular(p) {

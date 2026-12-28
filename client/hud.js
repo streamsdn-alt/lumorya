@@ -9,6 +9,7 @@ import { atributos, forma } from '../engine/criatura.js';
 import { REGIOES } from '../content/regioes.js';
 import { MISSAO, PRINCIPAL, principalAtual } from '../content/missoes.js';
 import { objetivoDoTutorial } from './tutorial.js';
+import { objetivoDoComeco, passoComeco } from './comeco.js';
 import { imagemDaIlha, marcas } from './mapa.js';
 import { retrato, corDaVida, elIcone, el } from './ui.js';
 import { abrirCompanheiro, nomeProprio } from './companheiro.js';
@@ -53,7 +54,7 @@ export function avisar(txt, icone = 'exclama', cor = '#ffc93c') {
 // ---------- objetivo ----------
 // A visita guiada vem primeiro; depois a missão que o jogador escolheu acompanhar; sem escolha, a missão principal de agora.
 export function objetivoAtual() {
-  const j = J.jogador, tut = objetivoDoTutorial(); if (tut) return { titulo: 'Visita guiada', txt: tut };
+  const j = J.jogador, tut = objetivoDoTutorial(); if (tut) return { titulo: 'Visita guiada', txt: tut }; const com = objetivoDoComeco(); if (com) return { titulo: 'Primeiros passos', txt: com };
   const id = j.missoes && j.missoes.segue, sec = id && MISSAO[id] && j.missoes.ativas[id];
   if (sec) { const M = MISSAO[id], q = (J.vivo && J.vivo.missoes || []).find(x => x.id === id), n = q ? q.n : sec.n || 0, tot = q ? q.total : M.n || 1; return { titulo: M.titulo, txt: q && q.estado === 'pronta' ? `Pronta: volte à praça da Cidade para entregar` : M.tipo === 'trazer' ? `Leve no time e mostre na praça da Cidade` : `${n} de ${tot}`, id }; }
   const pr = (id && PRINCIPAL[id] && !PRINCIPAL[id].feita(j) && PRINCIPAL[id]) || principalAtual(j); if (!pr) return null;
@@ -70,10 +71,10 @@ export function atualizarHud() {
     const i = L.querySelector('.barra i'); i.style.width = p * 100 + '%'; i.className = corDaVida(p); L.classList.toggle('mal', m.hp <= 0);
   }
   // 1.18: a pilha do objetivo só existe na visita guiada; depois dela, as missões moram no botão da direita e aqui fica o resto do time
-  const tut = objetivoDoTutorial(), o = tut ? { titulo: 'Visita guiada', txt: tut } : null, cx = $('#hObj'), k2 = o ? o.txt : '';
+  const tut = objetivoDoTutorial(), com = tut ? null : objetivoDoComeco(), o = tut ? { titulo: 'Visita guiada', txt: tut } : com ? { titulo: 'Primeiros passos', txt: com } : null, cx = $('#hObj'), k2 = o ? o.txt : '';
   cx.hidden = !o; equipe(j, !o && P.lider); relogioEMissoes(j);
   if (k2 !== chaveObj) { chaveObj = k2; cx.textContent = ''; if (o) { const l = el('span', 'o'); l.append(elIcone('bandeira', '#e23d2f'), el('b', '', o.titulo), el('i', '', o.txt)); cx.append(l); } }
-  lumeiroNoHud(j); minimapa(); passoChat(); passoCasa(); passoRua(); passoGrupo();
+  lumeiroNoHud(j); minimapa(); passoComeco(); passoChat(); passoCasa(); passoRua(); passoGrupo();
 }
 // o nível de Lumeiro, com a barra até o próximo; no teto, um cadeado lembra que falta uma Fagulha
 let chaveLum = '';
