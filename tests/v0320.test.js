@@ -24,8 +24,8 @@ test('conta antiga abre, e a conta nova passa pela versão anterior sem perder n
 test('os moradores da cidade contam a novidade e depois falam de quem voltou', () => {
   for (const v of VOLTAS) { const q = MORADORES.filter(p => p.falas.some(f => f.se && f.se.esperam === v.luz)); assert.equal(q.length, 1, v.luz); const j = novoJogador(); j.time.push(criar('quibo', 5)); const fala = () => falaDe(q[0], j, 12).txt, a = fala(); j.fagulhas[v.luz] = 1; const b = fala(); j.voltas[v.luz] = 1; const c = fala(); assert.equal(new Set([a, b, c]).size, 3, v.luz); assert.ok(c.includes(v.gente.nome), c); }
 });
-test('o mirante abre pela escada do Farol e tem as sete regiões e os sete vidros', () => {
-  const s = SALAS.laboratorio; assert.ok(s.moveis.some(m => m[0] === 'escada_farol')); assert.ok(s.usos.some(u => u.acao === 'mirante')); for (const p of ['mi_arco', 'mi_vidros', 'mi_ilha1', 'mi_ilha1_r', 'mi_ilha2', 'mi_ilha2_r', 'escada_farol']) assert.ok(CENARIO[p], p);
+test('o mirante abre pelo Farol e tem as sete regiões e os sete vidros', () => {
+  const s = SALAS.laboratorio; assert.ok(s.moveis.some(m => m[0] === 'passagem_farol')); assert.ok(s.usos.some(u => u.acao === 'mirante')); for (const p of ['mi_arco', 'mi_vidros', 'mi_ilha1', 'mi_ilha1_r', 'mi_ilha2', 'mi_ilha2_r', 'passagem_farol']) assert.ok(CENARIO[p], p);
   const t = fs.readFileSync('client/mirante.js', 'utf8'); assert.ok(!/J\.pedir|fagulhas\[[^\]]+\]\s*=[^=]/.test(t), 'só mostra'); for (const f of ['mirante', 'mundo/voltas']) assert.ok(!/Math\.random/.test(fs.readFileSync(`client/${f}.js`, 'utf8')));
 });
 test('no servidor: o reencontro fica guardado e não vale dentro de batalha nem de longe', async () => {

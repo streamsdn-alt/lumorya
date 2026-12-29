@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.32.1';
+export const VERSAO_JOGO = '0.33.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.33.0', data: '2026-12-29', itens: ['O Farol ganhou uma torre de verdade: entre pelo arco e suba os degraus até o mirante, com a sua criatura atrás', 'Com pressa? Toque na tela para pular a subida'] },
   { versao: '0.32.1', data: '2026-12-29', itens: ['Os avisos grandes não cobrem mais o seu personagem no celular'] },
   { versao: '0.32.0', data: '2026-12-29', itens: ['Cada Fagulha traz alguém de volta para casa: vá ver quem chegou', 'A região floresce e os moradores comentam', 'Suba a escada do Farol: do mirante dá para ver as ilhas ganhando cor'] },
   { versao: '0.31.0', data: '2026-12-29', itens: ['As ilhas guardam segredos: procure um vidro apagado e aponte a luz da mesma cor', 'Dois deles só acordam com um amigo ao lado', 'O que você achar fica no Diário, em Lembranças da luz'] },

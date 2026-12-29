@@ -1,4 +1,5 @@
 // Quem é quem no cenário: para cada construção, móvel e objeto do mapa, a forma 3D que ele ganha.
+import { passagem3, paredeComVao, vaoDe } from './farol3.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { THREE, tex, veste } from './base.js';
 import { CASAS_DA_LUZ, casaDaLuz, portaoDaLuz, pas, vidro } from './cidade3.js';
@@ -102,6 +103,7 @@ export function construcao(e, d, natal) {
   const g = new THREE.Group(), dx = d.eixo != null ? (s.width / D / 2 - d.eixo) / 16 : 0;
   const daLuz = e.fora ? (e.fora.tam ? 'casona' : 'casinha') : CASAS_DA_LUZ[tipo] && d.janelas ? tipo : null;
   if (daLuz) g.add(casaDaLuz(daLuz, { ...d, q: [s] }));
+  else if (tipo === 'passagem_farol') g.add(passagem3(2.03 - (e.y + e.h + 0.62)));   // 0.33.0: o arco aberto na parede do Farol
   else if (GRANDES[tipo]) { g.add(pecaGrande(tipo, s)); g.userData.apoios = GRANDES[tipo].apoios; }
   else if (d.fundoDaCerca != null) g.add(porteira3(e, d, s));
   else if (d.trilhos) dormentes(g, e.w, 0, 1.3);
@@ -152,8 +154,10 @@ function paredesDePedra(g, m, F) {
 export function paredes(m, tiles, nomeDe) {
   const g = new THREE.Group(), T = 16, faixa = (y0, n, x0, x1) => { const c = document.createElement('canvas'); c.width = (x1 - x0) * T; c.height = n * T; const k = c.getContext('2d'); for (let y = 0; y < n; y++) for (let x = x0; x < x1; x++) k.drawImage(tiles.cv, 0, tiles.pos[nomeDe(x, y0 + y)] * T, T, T, (x - x0) * T, y * T, T, T); return c; };
   const F = m.fundo3 && m.fundo3(); if (F) return paredesDePedra(g, m, F);
-  const alto = 2 * E, w = m.w - 2; g.add(painel([[1, alto, 2.03], [1 + w, alto, 2.03], [1 + w, 0, 2.03], [1, 0, 2.03]], mat(faixa(0, 2, 1, m.w - 1), {}, { pe: true })));
+  const alto = 2 * E, w = m.w - 2, fundo = mat(faixa(0, 2, 1, m.w - 1), {}, { pe: true }), arco = m.estruturas.find(e => e.tipo === 'passagem_farol'), v = arco && vaoDe(arco);
+  g.add(v ? paredeComVao(1, 1 + w, alto, 2.03, fundo, v) : painel([[1, alto, 2.03], [1 + w, alto, 2.03], [1 + w, 0, 2.03], [1, 0, 2.03]], fundo));
   const muro = feita('tabuas', 64, 32, '#5d4436'), tampa = new THREE.MeshLambertMaterial({ color: '#3b2740' }), cx = (x, z, a, b, h) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, h, b), [muro, muro, tampa, tampa, muro, muro]); o.position.set(x + a / 2, h / 2, z + b / 2); g.add(o); };
-  cx(0.7, 1.7, m.w - 1.4, 0.3, alto + 0.12); cx(0.7, 2, 0.3, m.h - 3, 1.1); cx(m.w - 1, 2, 0.3, m.h - 3, 1.1); const p = m.saida ? m.saida[0] : -1; if (p > 0) { cx(0.7, m.h - 1, p - 0.7, 0.3, 0.32); cx(p + 1, m.h - 1, m.w - 1.7 - p, 0.3, 0.32); } else cx(0.7, m.h - 1, m.w - 1.4, 0.3, 0.32);
+  if (v) { cx(0.7, 1.7, v.x0 - 0.7, 0.3, alto + 0.12); cx(v.x1, 1.7, m.w - 0.7 - v.x1, 0.3, alto + 0.12); const o = new THREE.Mesh(new THREE.BoxGeometry(v.x1 - v.x0, alto + 0.12 - v.topo, 0.3), [muro, muro, tampa, tampa, muro, muro]); o.position.set((v.x0 + v.x1) / 2, (alto + 0.12 + v.topo) / 2, 1.85); g.add(o); } else cx(0.7, 1.7, m.w - 1.4, 0.3, alto + 0.12);
+  cx(0.7, 2, 0.3, m.h - 3, 1.1); cx(m.w - 1, 2, 0.3, m.h - 3, 1.1); const p = m.saida ? m.saida[0] : -1; if (p > 0) { cx(0.7, m.h - 1, p - 0.7, 0.3, 0.32); cx(p + 1, m.h - 1, m.w - 1.7 - p, 0.3, 0.32); } else cx(0.7, m.h - 1, m.w - 1.4, 0.3, 0.32);
   return sombras(g);
 }

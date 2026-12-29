@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.32.1, de 29/12/2026. Atualizar a cada versão nova.
+Versão 0.33.0, de 29/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -32,7 +32,7 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 - **Companheiro:** parado ao seu lado, ele bebe na beira da água, treme na neve, se alegra na região da cor dele, cochila à noite e brinca com a criatura de outra pessoa. Só visual.
 - **Histórias:** Dona Alzira, Flora, Abel, Raul, Celina, Dona Benedita e Seu Amaro contam uma história em três partes, uma por dia. Ficam no Diário. Sem prêmio.
 - **Quem voltou** (0.32.0): depois de cada Fagulha a região floresce e, no lugar que estava fechado (forno, árvore das flautas, redes, tina, tear, trenó, escola), alguém volta e reencontra a criatura que ficou esperando. Cada pessoa vê a sua própria história; não dá prêmio (`content/voltas.js`, `client/mundo/voltas.js`, `verVolta`).
-- **Mirante do Farol** (0.32.0): pela escada da sala do Farol. As duas ilhas vistas de cima, com sete vidros que acendem conforme as Fagulhas (`client/mirante.js`).
+- **Mirante do Farol** (0.32.0): pelo arco da sala do Farol. A pessoa sobe a torre em 3D, em volta da coluna, com a criatura atrás, e desce o mesmo caminho; um toque pula e "menos movimento" só escurece (`client/subida.js`, `client/tres/farol3.js`, números em `TORRE3`). As duas ilhas vistas de cima, com sete vidros que acendem conforme as Fagulhas (`client/mirante.js`).
 - **Segredos da lanterna** (0.31.0): onze peças com um vidro apagado, uma em cada região e duas que pedem duas pessoas. Apontar a luz certa (a de uma criatura acordada do time) acorda uma lembrança; não gasta nada e não dá prêmio. As nove primeiras contam a viagem do Miúdo até o Seu Amaro; o que foi achado fica no Diário. Regras em `content/lembrancas.js` e `engine/lembrancas.js`; cenas em `client/mundo/lembrancas.js`.
 - **Acontecimentos:** uma noite de cada cinco tem chuva de luz (Lago Anil e Ruínas Altas) e outra tem o canto das criaturas (Floresta Verdante e Pico Boreal), na mesma hora para todos. Sem prêmio.
 - **Conta:** a pessoa apaga a própria conta em Opções, Conta, com a senha. Nada dela fica no banco.

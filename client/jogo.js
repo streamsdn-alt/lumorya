@@ -21,6 +21,7 @@ import { LUZ, comecarLuz, brilhar, criaturaAcesa } from './mundo/brilho.js';
 import { luzesNaAgua, cintilar } from './mundo/agua.js';
 import { luzesDosPrismas } from './mundo/pontos.js';
 import { atender, usarMovel } from './casas.js';
+import { pintarSubida, veuDaSubida } from './subida.js';
 import { PW, PH, pose, folhaSentada, folhaPessoa, folhaMontada, desenharPessoa, direcaoDoPasso, quadroAndando, quadroParado, quadroDormindo, TREINADOR_PADRAO, visualTreinador } from './sprites/pessoas.js';
 import { criarMoradores, atualizarMoradores, entidadesDosMoradores } from './mundo/moradores.js';
 import { conversar } from './conversa.js';
@@ -350,7 +351,12 @@ function pertoAgora(m, dt) {
 const em3D = () => temTres() && !J.so2D && J.modo !== 'editar';
 const camDoBonde = () => { const p = passoDoBonde(J.mundo, J.troca.t - ABRE - SOME, J.bonde.volta); return { x: Math.round(p.x - J.vw / 2), y: Math.round(p.y - J.vh * 0.5) }; };
 let antesDoQuadro = 0;
+// 0.33.0: ao subir ao mirante, a pessoa é desenhada onde a cena manda; a posição de verdade volta logo depois
 function desenhar(camFixa) {
+  const s = J.subida, eu = J.eu; if (!s) return pintar(camFixa); if (em3D() && pintarSubida(ctx, J.vw, J.vh)) return; if (!s.eu) { pintar(camFixa); return veuDaSubida(ctx, J.vw, J.vh); }
+  const q = { x: eu.x, y: eu.y, alto: eu.alto, dir: eu.dir, vira: eu.vira, andando: eu.andando, dist: eu.dist }; Object.assign(eu, { x: s.eu.x, y: s.eu.y, alto: s.eu.alto, dir: s.eu.dir, vira: null, andando: s.eu.anda, dist: s.dist }); try { pintar(camFixa); } finally { Object.assign(eu, q); } veuDaSubida(ctx, J.vw, J.vh);
+}
+function pintar(camFixa) {
   const eu = J.eu, vw = J.vw, VH = J.vh, m = J.mundo, W = m.w * T, H = m.h * T, tr = J.troca;
   // em pé, o lumeiro fica um pouco acima do meio: os controles cobrem a parte de baixo. Sala menor que a tela fica parada, centrada na parte livre.
   J.cam.x = W <= vw ? (W - vw) / 2 : Math.max(0, Math.min(W - vw, eu.x - vw / 2));

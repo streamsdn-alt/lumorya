@@ -12,7 +12,7 @@ import { abrirMenu } from './menu.js';
 import { montarPersonagem } from './personagem.js';
 import { conversar } from './conversa.js';
 import { falaDe } from '../content/moradores.js';
-import { abrirMirante } from './mirante.js';
+import { subirAoMirante } from './subida.js';
 import { HISTORIA, parteDeHoje } from '../content/historias.js';
 import { horaDoJogo, diaReal, agoraDoJogo } from '../engine/jogador.js';
 import { dicaDoJean } from '../content/vila.js';
@@ -108,7 +108,7 @@ function emblemas() {
 // móveis que fazem algo (os `usos` de content/interiores.js)
 export async function usarMovel(u) {
   if (u.acao === 'torre') return abrirTorre();
-  if (u.acao === 'mirante') return abrirMirante();
+  if (u.acao === 'mirante') return subirAoMirante();
   if (u.acao === 'vigilia') return defenderChama();
   if (u.acao === 'galerias') return portaDasGalerias();
   if (u.acao === 'galeria') return usarGaleria(u);

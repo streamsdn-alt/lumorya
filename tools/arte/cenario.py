@@ -59,7 +59,7 @@ FOLHAS = {
   # 0.25.0: as três peças grandes dos lugares de longe
   'v25-altar.png': ((1, 1), [('altar_celeste', -240)]), 'v25-trono.png': ((1, 1), [('trono_partido', -150)]), 'v25-esqueleto.png': ((1, 1), [('esqueleto', -336)]),
   # 0.32.0: o que floresce na região depois da Fagulha
-  'escada_farol.png': ((1, 1), [('escada_farol', 116)]),
+  'passagem_farol.png': ((1, 1), [('passagem_farol', 63)]),
   'volta_plantas.png': ((7, 1), [('fl_dourada', 34), ('fl_verdante', 32), ('fl_anil', 34), ('fl_rubra', 30), ('fl_ambar', 32), ('fl_boreal', 32), ('fl_violeta', 38)]),
   'torre': (2, [('bacia_torre', 56), ('vigia_pedra', 104), None, None]),
 }
@@ -254,7 +254,7 @@ for quem, rostos in (('guardia', ((0, 0), (7, 1))), ('vigia', ((0, 0), (7, 1))))
         for i, f in rostos:
             if i == k: corpo = abs(xs - cx) < 100; ty = ys[corpo].min(); alto = corpo & (ys < ty + 60); rx = round((xs[alto].min() + xs[alto].max()) / 2); ry = max(0, ty - 6); r = a[ry:ry + 200, rx - 100:rx + 100]; rm = g[ry:ry + 200, rx - 100:rx + 100].copy(); rm[0, 0] = rm[-1, -1] = rm[0, -1] = rm[-1, 0] = True; tudo[f'{quem}_rosto{f}'] = peca(r, rm, 'rosto', 64, True); novas.append(f'{quem}_rosto{f}')
 # 0.23.0: desenhos que nenhum mapa, menu ou sala usa mais
-for n in 'lago_gelado enfermaria_arca estacao mourao bandeirolas cristaleira pilha_caixas tapete_oval brinquedos placa_lisa cerca_canto amarra i_remedio i_essencia i_pergaminho pedra_baixa pilha_menor f_arvore banco_vitral altar'.split(): tudo.pop(n, None)
+for n in 'lago_gelado enfermaria_arca estacao mourao bandeirolas cristaleira pilha_caixas tapete_oval brinquedos placa_lisa cerca_canto amarra i_remedio i_essencia i_pergaminho pedra_baixa pilha_menor f_arvore banco_vitral altar escada_farol'.split(): tudo.pop(n, None)
 px = base64.b64encode(zlib.compress(b''.join(z.tobytes() for z, _ in tudo.values()), 9)[2:-4]).decode()
 with open(SAIDA, 'w', encoding='utf-8', newline='\n') as f:
     f.write('// Objetos do cenário, casas, móveis e ícones. As peças novas entram por tools/arte/cenario.py. Não editar à mão.\n// nome: [largura, altura, cores]; os pontos vêm em seguida, um objeto depois do outro (0 = vazio).\nexport const CENARIO = {\n')

@@ -38,4 +38,6 @@ export const SENTIMENTO = {
 };
 // A região que ainda não recebeu a Fagulha de volta fica com a cor adormecida ao longe; quando recebe, a cor se espalha a partir de você. calma: quanto ela perde · onda: segundos até cobrir tudo
 export const ADORMECIDA = { calma: 0.2, onda: 4.5, alcance: 46 };
+// 0.33.0: a torre do Farol em corte. raio, coluna, degrau e trilha: distâncias do meio, em tiles · andar: quanto sobe numa volta · inicio e fim: ângulos, em radianos · sobe e desce: segundos · olho: a câmera acima do horizonte · atras: a distância da criatura
+export const TORRE3 = { raio: 3.78, parede: 0.62, coluna: 0.54, degrau: 2.55, trilha: 1.75, andar: 4.2, degraus: 18, espessura: 0.27, corrimao: 0.72, janelas: 5, inicio: 0, fim: Math.PI * 3.1, teto: 0, parte: 9, vista: 11, olho: 0.3, sobe: 4.6, desce: 3.2, atras: 1.25 };
 export const AR3 = { pontos: 34, brilho: 0.5 };
