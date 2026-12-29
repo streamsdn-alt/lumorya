@@ -19,7 +19,7 @@ export const EXTRAS = { ilha1: [
   ['moinho', 218, 156], ['relogio_sol', 274, 163], ['arvore_oca', 128, 62], ['barco_abrigo', 172, 262], ['chamine', 28, 116],
   ['tear', 111, 40], ['cesto_fruta', 97, 43], ['escada_corda', 114, 43], ['cristal_mata', 155, 40], ['cristal_mata', 165, 44],
   ['barraca_pesca', 215, 233], ['varal_peixe', 206, 233], ['cesto_peixe', 210, 235], ['rede_pesca', 220, 236], ['poste_lago', 204, 226], ['poste_lago', 213, 227], ['canoa_azul', 226, 206], ['rede_pesca', 237, 210], ['cristal_lago', 115, 240], ['cristal_lago', 168, 262],
-  ['forja', 42, 173], ['bigorna', 47, 176], ['braseiro', 38, 176], ['braseiro', 53, 172], ['cristal_fogo', 57, 175], ['cristal_fogo', 30, 144], ['cristal_fogo', 44, 146],
+  ['forja', 42, 173], ['bigorna', 47, 176], ['braseiro', 43, 179], ['braseiro', 53, 172], ['cristal_fogo', 57, 175], ['cristal_fogo', 30, 144], ['cristal_fogo', 44, 146],
 ], ilha2: [
   ['torre_afundada', 112, 256], ['costado', 91, 257], ['tabuas', 100, 260], ['caixas', 92, 261], ['barril_porto', 101, 256], ['arco_ambar', 76, 140], ['observatorio', 150, 52],
   // Cânion: potes da olaria, cristais âmbar e a tenda do Cântaro
@@ -36,7 +36,7 @@ export const EXTRAS = { ilha1: [
   // Bosque Seco: a lanterna de pedra que alguém deixou acesa
   ['lanterna_pedra', 112, 154], ['tronco_oco', 126, 153], ['gato_pedra', 104, 158], ['pedra_simbolo', 134, 170],
   // Jardim Apagado: só um cristal ainda tem luz
-  ['cristal_violeta', 184, 150], ['cristal_apagado', 178, 147], ['cristal_apagado', 188, 146], ['cristal_apagado', 191, 153], ['cristal_apagado', 175, 154], ['laguinho', 194, 160], ['estalagmite', 170, 148],
+  ['cristal_violeta', 184, 150], ['cristal_apagado', 178, 147], ['cristal_apagado', 188, 146], ['cristal_apagado', 191, 153], ['cristal_apagado', 175, 154], ['estalagmite', 170, 148],
   // Olho da Fenda: o santuário na ilhota
   ['g_santuario', 125, 96], ['pedra_simbolo', 118, 102], ['pedra_simbolo', 133, 102],
   // Escadaria Caída
@@ -51,5 +51,5 @@ export const EXTRAS = { ilha1: [
   // o disco no meio e uma luz em cada raio do chão
   ['altar_celeste', 56, 47], ['pf_dourada', 56, 35.4], ['pf_ambar', 67, 40.4], ['pf_rubra', 69.8, 50.8], ['pf_violeta', 62.1, 59.2], ['pf_anil', 49.9, 59.2], ['pf_boreal', 42.2, 50.8], ['pf_verdante', 45, 40.4],
   // a oeste, a casa de quem olha a lua; a leste, o vitral que ficou em pé
-  ['observatorio', 31, 20], ['telescopio', 36, 24], ['ru_vitral', 78, 19], ['ru_coluna', 73, 20], ['ru_caida', 84, 23], ['fonte_vitral', 92, 44], ['laguinho', 21, 47], ['estatua', 56, 20], ['relogio_sol', 86, 66],
+  ['observatorio', 31, 20], ['telescopio', 36, 24], ['ru_vitral', 78, 19], ['ru_coluna', 73, 20], ['ru_caida', 84, 23], ['fonte_vitral', 92, 44], ['estatua', 56, 20], ['relogio_sol', 86, 66],
 ] };

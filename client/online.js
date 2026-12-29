@@ -17,7 +17,7 @@ import { nomeDoRegistro } from '../content/especies.js';
 import { janela } from './lojas.js';
 import { VERSAO_JOGO, PROTOCOLO, NOVIDADES } from '../content/versao.js';
 import { chegouFala, buscarFalas } from './chat.js';
-import { TREINADOR_PADRAO, folhaPessoa, visualTreinador, PW, PH, Q } from './sprites/pessoas.js';
+import { TREINADOR_PADRAO, visualTreinador, PW, PH, Q } from './sprites/pessoas.js';
 import { montarPersonagem } from './personagem.js';
 import { ausente } from './mundo/ausente.js';
 import { lojaFechou, vendeuNaLoja, chegouRecado } from './tenda.js';

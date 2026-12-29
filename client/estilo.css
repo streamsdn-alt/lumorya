@@ -374,7 +374,7 @@ kbd{font:inherit}
 .aviso-h.some{opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s}
 @keyframes avisoEntra{from{opacity:0;transform:translateY(8px)}}
 #app.vertical #hAvisos{bottom:calc(178px + env(safe-area-inset-bottom));max-width:88%}
-#app.vertical #faixa{top:calc(292px + env(safe-area-inset-top))}
+#app.vertical #faixa{top:calc(184px + env(safe-area-inset-top));right:112px;max-width:none}   /* 0.32.1: no vão à esquerda dos botões; antes cobria o personagem */
 #app.pc #bolsa,#app.pc #btMenu,#app.pc #hLider,#app.pc #hObj,#app.pc #hEquipe,#app.pc #hDir,#app.pc #hNova,#app.pc #hAvisos,#app.pc #acao,#app.pc #faixa{zoom:var(--h)}
 /* controle de toque ajustável */
 #joy{width:var(--joy,112px);height:var(--joy,112px);opacity:var(--joyop,.75)}

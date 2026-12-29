@@ -30,7 +30,7 @@ export const CIDADES = {
     enfeites: [
       ...gira([['poste_violeta', 108, 176], ['poste_violeta', 108, 189], ['poste_violeta', 108, 214], ['poste_violeta', 82, 192], ['poste_violeta', 82, 200], ['poste_violeta', 102, 191], ['poste_violeta', 102, 208],
         ['banco_pedra', 104, 190, 3], ['banco_pedra_costas', 104, 209, 3], ['fonte_vitral', 103, 202, 2, 1],
-        ['vaso_vitral', 100, 193], ['vaso_vitral', 100, 199], ['vaso_vitral', 108, 178], ['canteiro_flores', 104, 214, 3], ['canteiro_redondo', 97, 211, 2], ['poda_cone', 108, 212], ['poda_bola', 102, 213]]),
+        ['vaso_vitral', 100, 193], ['vaso_vitral', 100, 199], ['vaso_vitral', 108, 178], ['canteiro_flores', 104, 214, 3], ['canteiro_redondo', 97, 211, 2], ['poda_cone', 106, 212], ['poda_bola', 102, 213]]),
       // as ruínas da catedral: a parede do fundo, as duas fileiras de colunas e o que caiu
       ['ru_vitral', 93, 170, 2], ['ru_arco', 97, 170, 2], ['ru_rosacea', 101, 170, 3], ['ru_coluna', 91, 172], ['ru_meia', 105, 171], ['ru_muro', 91, 175, 3], ['ru_caida', 96, 176, 3], ['ru_blocos', 102, 175, 2], ['pedra_simbolo', 107, 172],
       ['barraca_roxa', 100, 184, 3], ['barraca_coral', 97, 215, 3], ['carroca_flores', 127, 215, 2], ['estatua', 120, 171, 2], ['banco_pedra', 116, 172, 3], ['banco_pedra', 123, 172, 3], ['arvore_poda', 132, 181, 2], ['canteiro_flores', 104, 186, 3], ['poda_cone', 107, 186],

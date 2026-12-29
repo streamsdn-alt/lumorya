@@ -31,3 +31,7 @@ test('o mirante abre pela escada do Farol e tem as sete regiões e os sete vidro
 test('no servidor: o reencontro fica guardado e não vale dentro de batalha nem de longe', async () => {
   const S = await subir(); try { const a = await S.conta('ana'), s = S.s.hub.sessao(a.conta.id), v = VOLTA.dourada; s.j.time.push(criar('quibo', 5)); assert.equal((await a.c.jogo('verVolta', 'dourada')).ok, false); s.j.fagulhas.dourada = 1; s.j.sala = null; s.j.mapa = 'ilha1'; s.passo = { x: v.x * 16, y: v.y * 16 + 30, k: 'ilha1|', t: 0 }; const r = await a.c.jogo('verVolta', 'dourada'); assert.deepEqual([r.ok, r.nova], [true, true]); assert.ok(s.j.voltas.dourada); await a.c.fecha(); } finally { await S.fim(); }
 });
+test('0.32.1: o aviso grande fica no vão à esquerda dos botões, acima do personagem; enfeites que se tampavam mudaram sem mexer nos sorteios', () => {
+  const css = fs.readFileSync('client/estilo.css', 'utf8'), r = [...css.matchAll(/#app\.vertical #faixa\{([^}]*)\}/g)].at(-1)[1]; assert.ok(+/top:calc\((\d+)px/.exec(r)[1] <= 190 && /right:112px/.test(r), r);
+  const m = gerarMundo('ilha2'), P = m.estruturas.filter(e => /^poste/.test(e.tipo)); for (const c of m.estruturas.filter(e => e.tipo === 'poda_cone' && e.y === 212)) assert.ok(P.every(p => Math.abs(p.x - c.x) > 1 || Math.abs(p.y - c.y) > 3), 'arbusto atrás do poste');
+});
