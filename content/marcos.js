@@ -1,6 +1,6 @@
 // Os marcos de cada bioma. O lugar vem da planta (content/mapas/); aqui ficam o tamanho da base que bloqueia, em tiles, e as peças grandes.
 export const BASE = {
-  g_vulcao: [5, 3], g_lava: [5, 3], g_carvalho: [4, 2], g_mina: [5, 3], g_monte: [5, 3], g_gelo: [5, 3], g_templo: [5, 2], g_cogumelos: [3, 2], g_mangue: [4, 2], g_santuario: [4, 2], g_arco: [5, 2], g_ferro: [4, 2], g_nau: [4, 2],
+  g_vulcao: [5, 3], g_lava: [5, 3], g_carvalho: [4, 2], g_mina: [5, 3], g_monte: [5, 3], g_monte_breu: [5, 3], g_arco_breu: [5, 2], g_gelo: [5, 3], g_templo: [5, 2], g_cogumelos: [3, 2], g_mangue: [4, 2], g_santuario: [4, 2], g_arco: [5, 2], g_ferro: [4, 2], g_nau: [4, 2],
   casa_copa: [4, 2], casa_palafita: [4, 2], barraca_pesca: [4, 2], forja: [4, 3], bigorna: [2, 1], braseiro: [1, 1], varal_peixe: [2, 1], rede_pesca: [2, 1], canoa_azul: [2, 1], escada_corda: [2, 1], tear: [2, 1], cristal_mata: [1, 1], cristal_lago: [1, 1], cristal_fogo: [1, 1], poste_lago: [1, 1],
   casona: [5, 3], cristal_ambar: [1, 1], cristal_boreal: [1, 1], cristal_violeta: [1, 1], cristal_apagado: [1, 1], arco_ruina: [3, 1], altar_celeste: [7, 3], trono_partido: [5, 2], esqueleto: [10, 2], cristal_pedestal: [2, 1], estatua: [2, 1], estante_livro: [2, 1], trono: [2, 1], obelisco: [1, 1], costelas: [2, 1], caveira: [3, 1], coluna_branca: [1, 1], barraca_vitral: [4, 2], parede_vitral: [3, 1], pote: [1, 1],
   moinho: [4, 2], arvore_oca: [4, 2], barco_abrigo: [4, 2], chamine: [4, 3], arco_ambar: [6, 2], observatorio: [4, 2], relogio_sol: [4, 3], torre_afundada: [5, 2],
@@ -42,11 +42,11 @@ export const EXTRAS = { ilha1: [
   // Escadaria Caída
   ['ru_arco', 46, 54], ['ru_meia', 41, 60], ['ru_caida', 58, 53], ['ru_blocos', 60, 66], ['ru_coluna', 52, 50], ['estatua', 38, 68],
   // Biblioteca sem Teto
-  ['ru_rosacea', 124, 28], ['ru_vitral', 117, 29], ['ru_muro', 132, 29], ['estante_livro', 114, 36], ['estante_livro', 134, 37], ['atril', 128, 34], ['globo', 118, 38], ['mesinha', 131, 44],
+  ['ru_rosacea', 124, 28], ['ru_vitral', 117, 29], ['ru_muro', 132, 29], ['estante_livro', 114, 36], ['estante_livro', 134, 37], ['atril', 128, 34], ['globo', 118, 38],
   // Trono Partido
   ['trono_partido', 198, 43], ['braseiro', 193, 45], ['braseiro', 203, 45], ['estatua', 190, 52], ['obelisco', 208, 52],
   // pelo caminho
-  ['g_templo', 224, 86], ['arco_ruina', 212, 112], ['g_arco', 28, 84], ['caveira', 146, 180], ['g_monte', 86, 70], ['tenda', 146, 128], ['fogueira', 150, 131], ['rachadura', 214, 142],
+  ['g_templo', 224, 86], ['arco_ruina', 212, 112], ['g_arco_breu', 28, 84], ['caveira', 146, 180], ['g_monte_breu', 86, 70], ['tenda', 146, 128], ['fogueira', 150, 131], ['rachadura', 214, 142],
 ], altar: [
   // o disco no meio e uma luz em cada raio do chão
   ['altar_celeste', 56, 47], ['pf_dourada', 56, 35.4], ['pf_ambar', 67, 40.4], ['pf_rubra', 69.8, 50.8], ['pf_violeta', 62.1, 59.2], ['pf_anil', 49.9, 59.2], ['pf_boreal', 42.2, 50.8], ['pf_verdante', 45, 40.4],

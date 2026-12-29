@@ -33,7 +33,7 @@ export const MORADORES = [
     ] },
   { id: 'tonho', nome: 'Seu Firmino', vel: 24,
     visual: { pele: '#c98a5e', cabelo: '#8a8f99', roupa: '#d8c9a0', calca: '#5a7a4a', chapeuTipo: 'palha', chapeu: '#d9b45a', laco: '#5a7a4a', roupaTipo: 'macacao', barba: true },
-    rotina: [{ de: 5, ate: 11, em: [170.5, 154.5], anda: 1 }, { de: 11, ate: 18, em: [167.5, 157], anda: 1 }],
+    rotina: [{ de: 5, ate: 11, em: [172.5, 156.5], anda: 1 }, { de: 11, ate: 18, em: [167.5, 157], anda: 1 }],
     falas: [
       { se: { semTime: true }, txt: ['Sem criatura não saia para os Campos. Fale com a Aurélia primeiro.'] },
       { se: { especies: 10 }, txt: ['Dez espécies na sua coleção! A Berga vai querer saber de onde vem tanto bicho.'], cara: 'feliz' },

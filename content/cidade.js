@@ -28,12 +28,12 @@ export const CIDADES = {
       ['calcada_vitral', 117, 181, 9, 9], ['laje_vitral', 92, 171, 14, 4], ['calcada_vitral', 104, 172, 6, 2], ['calcada_vitral', 114, 173, 13, 3],
     ],
     enfeites: [
-      ...gira([['poste_violeta', 108, 176], ['poste_violeta', 108, 189], ['poste_violeta', 108, 214], ['poste_violeta', 82, 192], ['poste_violeta', 82, 200], ['poste_violeta', 102, 191], ['poste_violeta', 102, 208], ['poste_violeta', 90, 200],
+      ...gira([['poste_violeta', 108, 176], ['poste_violeta', 108, 189], ['poste_violeta', 108, 214], ['poste_violeta', 82, 192], ['poste_violeta', 82, 200], ['poste_violeta', 102, 191], ['poste_violeta', 102, 208],
         ['banco_pedra', 104, 190, 3], ['banco_pedra_costas', 104, 209, 3], ['fonte_vitral', 103, 202, 2, 1],
-        ['vaso_vitral', 100, 193], ['vaso_vitral', 100, 199], ['vaso_vitral', 108, 178], ['canteiro_flores', 104, 214, 3], ['canteiro_redondo', 97, 211, 2], ['poda_cone', 108, 212], ['poda_bola', 102, 213], ['poda_cone', 91, 201], ['poda_cone', 98, 201], ['sebe', 93, 201, 3]]),
+        ['vaso_vitral', 100, 193], ['vaso_vitral', 100, 199], ['vaso_vitral', 108, 178], ['canteiro_flores', 104, 214, 3], ['canteiro_redondo', 97, 211, 2], ['poda_cone', 108, 212], ['poda_bola', 102, 213]]),
       // as ruínas da catedral: a parede do fundo, as duas fileiras de colunas e o que caiu
       ['ru_vitral', 93, 170, 2], ['ru_arco', 97, 170, 2], ['ru_rosacea', 101, 170, 3], ['ru_coluna', 91, 172], ['ru_meia', 105, 171], ['ru_muro', 91, 175, 3], ['ru_caida', 96, 176, 3], ['ru_blocos', 102, 175, 2], ['pedra_simbolo', 107, 172],
-      ['barraca_roxa', 100, 184, 3], ['barraca_coral', 97, 215, 3], ['carroca_flores', 127, 215, 2], ['estatua', 120, 171, 2], ['banco_pedra', 116, 172, 3], ['banco_pedra', 123, 172, 3], ['arvore_poda', 132, 181, 2], ['canteiro_flores', 104, 186, 3], ['poda_cone', 107, 186], ['canteiro_redondo', 97, 185, 2],
+      ['barraca_roxa', 100, 184, 3], ['barraca_coral', 97, 215, 3], ['carroca_flores', 127, 215, 2], ['estatua', 120, 171, 2], ['banco_pedra', 116, 172, 3], ['banco_pedra', 123, 172, 3], ['arvore_poda', 132, 181, 2], ['canteiro_flores', 104, 186, 3], ['poda_cone', 107, 186],
     ],
     plantas: [...[[95, 184], [104, 183], [102, 217], [92, 211], [106, 217], [87, 179], [82, 187], [81, 206], [84, 211], [87, 216]]].flatMap(([x, y]) => [['arvore', x, y], ['arvore', 223 - x, y]]).concat(canteiros.flatMap(([x, y]) => [['flor', x, y], ['flor', 223 - x, y]])),
   },
@@ -48,9 +48,9 @@ export const CIDADES = {
       ['calcada', 144, 145, 6, 3], ['calcada', 170, 145, 6, 3], ['calcada', 144, 159, 6, 3], ['calcada', 170, 159, 6, 3], ['calcada', 145, 131, 6, 2], ['calcada', 169, 131, 6, 2], ['calcada', 147, 132, 2, 4], ['calcada', 171, 132, 2, 4],
     ],
     enfeites: [
-      ...espelha([['poste', 156, 127], ['poste', 156, 138], ['poste', 156, 163], ['poste', 156, 174], ['poste', 134, 146], ['poste', 143, 146], ['poste', 134, 153], ['poste', 143, 153], ['banco', 151, 142, 3], ['banco_costas', 152, 159, 3], ['vaso_bola', 155, 141], ['vaso_flor', 152, 161], ['jardineira', 153, 128, 2], ['vaso_flor', 130, 146], ['vaso_flor', 130, 153],
-        ['canteiro_flores', 151, 139, 3], ['poda_cone', 150, 139], ['poda_bola', 149, 141], ['arvore_poda', 133, 143, 2], ['arvore_poda', 133, 157, 2], ['sebe', 152, 130, 3], ['canteiro_redondo', 147, 171, 2]]),
-      ['barraca_coral', 167, 163, 3], ['poco', 180, 162, 2], ['carroca_flores', 150, 162, 2], ...mesa(150, 154), ...mesa(168, 154), ['mural', 164, 172, 2],
+      ...espelha([['poste', 156, 127], ['poste', 156, 138], ['poste', 156, 163], ['poste', 156, 172], ['poste', 134, 146], ['poste', 143, 146], ['poste', 134, 153], ['poste', 143, 153], ['banco', 151, 142, 3], ['banco_costas', 152, 159, 3], ['vaso_bola', 155, 141], ['jardineira', 153, 128, 2], ['vaso_flor', 130, 146], ['vaso_flor', 130, 153],
+        ['canteiro_flores', 151, 139, 3], ['poda_cone', 150, 139], ['arvore_poda', 133, 143, 2], ['arvore_poda', 133, 157, 2], ['sebe', 152, 130, 3], ['canteiro_redondo', 147, 171, 2]]),
+      ['vaso_flor', 152, 161], ['barraca_coral', 167, 163, 3], ['poco', 180, 162, 2], ['carroca_flores', 150, 162, 2], ...mesa(150, 154), ...mesa(168, 154), ['mural', 164, 172, 2],
     ],
     plantas: [...[[139, 131], [135, 137], [131, 142], [130, 158], [134, 164], [139, 169], [149, 175], [153, 126], [154, 134], [142, 168], [151, 137]].flatMap(([x, y]) => [['arvore', x, y], ['arvore', 319 - x, y]]), ...flores.flatMap(([x, y]) => [['flor', x, y], ['flor', 319 - x, y]])],
   },

@@ -103,6 +103,10 @@ function fundo(id) {   // piso, parede e sombras de uma sala, montados uma vez (
   if (g.guardiao) { const s = img.sol; c.globalAlpha = 0.9; c.drawImage(s, MEIO - 38, g.guardiao[1] * T - 40, 77, 75); c.globalAlpha = 1; }
   FUNDOS.set(id, cv); return cv;
 }
+// no 2.5D a parede do fundo sai do mesmo desenho e fica em pé: a tela dela e quanto de luz a sala já tem (client/tres/pecas.js)
+function paredeEmPe() {
+  const id = J.jogador.sala, f = ehGaleria(id) && fundo(id); if (!f) return null; const cv = nova((W - 16) * 2, 96); cv.getContext('2d').drawImage(f, 16, 0, cv.width, 96, 0, 0, cv.width, 96); return { cv, altura: 3, x0: 0.5, x1: W / T - 0.5, luz: () => 0.66 + 0.34 * E.claro };
+}
 function pintarSala(c, ox, oy) {
   const id = J.jogador.sala, f = ehGaleria(id) && fundo(id); if (!f) return; c.drawImage(f, ox, oy, W, H); const n = CORREDORES[id].n, alvo = feita(n) || n >= 4 ? 1 : 0; E.claro += (alvo - E.claro) * 0.04;
   c.fillStyle = `rgba(10,9,34,${(0.4 - 0.3 * E.claro).toFixed(3)})`; c.fillRect(ox, oy, W, H);   // a sala clareia quando fica resolvida
@@ -120,8 +124,8 @@ function porta(c, x, y, n, t) {
   c.drawImage(s, 0, 0, 101, 13, X - 25, pe - h, w, 6.5); c.drawImage(s, 0, 12, 14, 80, X - 25, pe - 40, 7, 40); c.drawImage(s, 87, 12, 14, 80, X + 18, pe - 40, 7, 40);
 }
 export function entidadesDaGaleria(t) {
-  const m = J.mundo; if (!m || !m.galeria || !img.piso) return []; if (!m.pintar) m.pintar = pintarSala; const id = J.jogador.sala, g = CORREDORES[id]; if (!g) return []; const out = [], por = (y, desenha) => out.push({ y, desenha }), claro = E.claro, pulsa = 0.5 + 0.5 * Math.sin(t * 2.4);
-  por(-9e8, (c, ox, oy) => { porta(c, ox, oy, g.n, t); if (g.n !== 5 && claro > 0.05) for (const x of [32, W - 32]) brilho(c, ox + x, oy + 30, 26, OURO, 0.34 * claro); });
+  const m = J.mundo; if (!m || !m.galeria || !img.piso) return []; if (!m.pintar) m.pintar = pintarSala; m.fundo3 ||= paredeEmPe; const id = J.jogador.sala, g = CORREDORES[id]; if (!g) return []; const out = [], por = (y, desenha) => out.push({ y, desenha }), claro = E.claro, pulsa = 0.5 + 0.5 * Math.sin(t * 2.4);
+  por(49, (c, ox, oy) => { porta(c, ox, oy, g.n, t); if (g.n !== 5 && claro > 0.05) for (const x of [32, W - 32]) brilho(c, ox + x, oy + 30, 26, OURO, 0.34 * claro); });
   const sombra = (c, x, y, r) => { c.fillStyle = 'rgba(8,8,26,.4)'; c.beginPath(); c.ellipse(x, y, r, r * 0.34, 0, 0, 7); c.fill(); };
   for (const [n, x, y] of g.enfeites) por((y + 1) * T - 2, (c, ox, oy) => { const X = ox + x * T + 8, Y = oy + (y + 1) * T; if (n !== 'entulho') sombra(c, X, Y - 2, 12); poe(c, n, X, Y); if (n === 'braseiro') { const k = 0.8 + 0.2 * Math.sin(t * 9 + x); if (img.chama) { const q = Math.floor(t * 7 + x), al = 14 + (q % 3 === 1 ? 1 : 0); c.save(); c.translate(X, Y - 27); if (q & 1) c.scale(-1, 1); c.drawImage(img.chama, -6.5, -al, 13, al); c.restore(); } brilho(c, X, Y - 32, 34, '255,160,70', 0.42 * k); } });
   if (g.fogueira) { const [x, y] = g.fogueira; por((y + 1) * T - 3, (c, ox, oy) => { const X = ox + x * T + 8, Y = oy + (y + 1) * T + 2; poe(c, 'fogueira', X, Y); for (let i = 0; i < 4; i++) { const f = (t * 0.8 + i / 4) % 1; c.fillStyle = `rgba(255,190,90,${(1 - f).toFixed(2)})`; c.fillRect(Math.round(X + Math.sin(t * 3 + i * 2) * 5), Math.round(Y - 14 - f * 22), 1, 1); } brilho(c, X, Y - 10, 74 + pulsa * 5, '255,150,70', 0.4); }); }

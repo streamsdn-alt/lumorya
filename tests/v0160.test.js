@@ -10,7 +10,7 @@ test('níveis misturados, sempre dentro da faixa da região', () => {
 });
 test('na saída da primeira cidade ninguém é forte demais para quem está começando', () => { for (let k = 0; k < 8; k++) for (const q of new Aparicoes(M.ilha1, criarRng(k), () => 1e12).passo('campo')) if (q.P.lv <= 2) assert.ok(q.bicho.lv <= 3); });
 test('postes: em pares, espelhados do outro lado, e o cordão de Natal sai de um poste que existe', () => {
-  for (const [id, c] of [['ilha1', 319], ['ilha2', 223]]) { const P = M[id].estruturas.filter(e => /^poste(_violeta)?(_e)?$/.test(e.tipo)); assert.ok(P.length >= 16); for (const e of P) { const meio = c / 2; assert.equal(e.tipo.endsWith('_e'), e.x > meio); assert.ok(P.some(q => q.x === c - e.x && q.y === e.y), `${id} ${e.x},${e.y}`); }
+  for (const [id, c] of [['ilha1', 319], ['ilha2', 223]]) { const P = M[id].estruturas.filter(e => /^poste(_violeta)?(_e)?$/.test(e.tipo)); assert.ok(P.length >= 14); for (const e of P) { const meio = c / 2; assert.equal(e.tipo.endsWith('_e'), e.x > meio); assert.ok(P.some(q => q.x === c - e.x && q.y === e.y), `${id} ${e.x},${e.y}`); }
     for (const [x, y] of NATAL.varal[id]) assert.ok(P.some(q => q.x === x && q.y === y)); }
 });
 test('bancos e mesas: todo lugar de sentar tem chão livre onde a pessoa fica, e cada um olha para o lado certo', () => {

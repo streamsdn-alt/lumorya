@@ -19,8 +19,8 @@ export function cercadoFechado(W, H, chao = null) {
   const vao = Math.min(p.width, W - 40), px = Math.round((W - vao) / 2); fileira(g, 4, px + 4, H); fileira(g, px + vao - 4, W - 4, H); g.drawImage(p, 0, 0, p.width, p.height, px, H - p.height, vao, p.height); moirao(g, 0, H - 28); moirao(g, W - 9, H - 28);
   return { fundo, frente };
 }
-// 0.8.5: a porteira de um atalho, de ponta a ponta: cerca, a folha do portão no meio e moirões nos cantos. sobe = pontos que a lateral da direita sobe, quando o bloqueio tem mais de uma linha
-export function porteiraInteira(W, sobe = 0) {
-  const p = arte('porteira')[0], H = Math.max(34, p.height) + sobe, cv = tela(W, H), g = cv.getContext('2d'), px = Math.round((W - p.width) / 2);
-  if (sobe) lateral(g, W - 9, 0, H - 2); fileira(g, 4, px + 4, H); fileira(g, px + p.width - 4, W - 4, H); g.drawImage(p, px, H - p.height); moirao(g, 0, H - 28); moirao(g, W - 9, H - 28); return cv;
+// 0.8.5: a porteira de um atalho, de ponta a ponta: cerca, a folha do portão no meio e moirões nos cantos. A lateral que vai para o fundo é feita em volume (client/tres/pecas.js)
+export function porteiraInteira(W) {
+  const p = arte('porteira')[0], H = Math.max(34, p.height), cv = tela(W, H), g = cv.getContext('2d'), px = Math.round((W - p.width) / 2);
+  fileira(g, 4, px + 4, H); fileira(g, px + p.width - 4, W - 4, H); g.drawImage(p, px, H - p.height); moirao(g, 0, H - 28); moirao(g, W - 9, H - 28); return cv;
 }

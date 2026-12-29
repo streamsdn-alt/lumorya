@@ -90,12 +90,20 @@ function cercado3(e, palha) {
   for (const s of [-1, 1]) { trave(s * 0.46, z1 + 0.03, s * 0.04, z1 + 0.03, clara); for (const x of [0.08, 0.25, 0.42]) poe(bloco(0.09, 0.42 * E, 0.05, clara, topo), s * x, 0.12 * E, z1 + 0.09); }
   if (palha) poe(bloco(w * 2, 0.04, f, feita('tabuas', 64, 64, '#e3b957')), 0, 0, (z0 + z1) / 2); return g;
 }
+// a porteira de um atalho: a frente pintada e, quando o bloqueio dobra a esquina, a cerca que vai para o fundo do lado direito
+function porteira3(e, d, s) {
+  const g = new THREE.Group(), w = s.width / U, h = s.height / U * E, m = mat(s), a = feita('tabuas', 9, 32, '#a8705a'), b = feita('tabuas', 64, 9, '#8e5a45'), topo = feita('tabuas', 9, 9, '#c89a78'), x = w / 2 - 0.15, F = d.fundoDaCerca, poe = (o, y, z) => { o.position.set(x, y, z); g.add(o); };
+  for (const z of [-0.1, -0.16]) { const p = painel([[-w / 2, h, 0], [w / 2, h, 0], [w / 2, 0, 0], [-w / 2, 0, 0]], m); p.position.z = z; g.add(p); }
+  if (F) { const n = Math.max(1, Math.round(F)); for (let k = 1; k <= n; k++) { const z = -0.13 - F * k / n; poe(bloco(0.24, 0.78 * E, 0.24, a, topo), 0, z); } for (const y of [0.22, 0.5]) poe(bloco(0.09, 0.13 * E, F, b, topo), y * E, -0.13 - F / 2); }
+  return g;
+}
 export function construcao(e, d, natal) {
   let s = d.q[0]; const tipo = e.tipo, D = dens(s); if (natal && d.telhado) { const n = neveDoTelhado(tipo, d), c = corta(s, 0, 0, s.width, s.height); c.getContext('2d').drawImage(n, 0, 0); s = Object.assign(c, { lw: s.lw, lh: s.lh }); }
   const g = new THREE.Group(), dx = d.eixo != null ? (s.width / D / 2 - d.eixo) / 16 : 0;
   const daLuz = e.fora ? (e.fora.tam ? 'casona' : 'casinha') : CASAS_DA_LUZ[tipo] && d.janelas ? tipo : null;
   if (daLuz) g.add(casaDaLuz(daLuz, { ...d, q: [s] }));
   else if (GRANDES[tipo]) { g.add(pecaGrande(tipo, s)); g.userData.apoios = GRANDES[tipo].apoios; }
+  else if (d.fundoDaCerca != null) g.add(porteira3(e, d, s));
   else if (d.trilhos) dormentes(g, e.w, 0, 1.3);
   else if (d.bonde) { const b = bonde3(d); g.add(b); g.userData.porta = b.userData.porta; }
   else if (e.parede && d.sobe != null && d.q.length === 1) {   // o que se pendura fica chapado na parede, nunca atrás dela
@@ -112,7 +120,7 @@ export function construcao(e, d, natal) {
   else {
     const A = ACESOS[tipo], farol = tipo === 'farol', j = [...(d.janelas || []), ...(d.vidros || [])], m = mat(s, {}, { raio: farol ? false : /^(barril|caixas|poda_|arvore_poda|vaso)/.test(tipo) ? 'reta' : true }); let o;
     o = malha(relevo(s, D * 16, { malha: 46, ...(DEITADAS[tipo] ? { deita: DEITADAS[tipo] } : QUINAS[tipo] ? { quina: QUINAS[tipo] } : RETAS.test(tipo) ? { fundo: 0.24 } : REDONDAS[tipo] ? { fundo: REDONDAS[tipo] * 0.6 } : {}) }), m);
-    o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o); if (!DEITADAS[tipo] && !QUINAS[tipo]) g.userData.apoios = apoiosDe(s, D * 16).map(([x, l, r]) => [x + dx, l, r + 0.08]); if (farol) g.add(prismas(s, D));
+    o.position.set(dx, -(d.sobe || 0) / 16, -0.08); g.add(o); if (!DEITADAS[tipo] && tipo !== 'forja') g.userData.apoios = apoiosDe(s, D * 16).map(([x, l, r]) => [x + dx, l, r + 0.08]); if (farol) g.add(prismas(s, D));
     if (A || j.length) { const h = A ? pontosAcesos(s, A.parte) : null; m.emissiveMap = h ? tex(h) : vidro(s, j, D); m.emissive.set('#fff'); m.emissiveIntensity = 0; m.userData.forca = farol ? 2.4 : A ? 1.6 : 1.1; m.userData.base = A ? 0.3 : 0; noite.push(m); }
   }
   if (d.pas) { const [eixo, roda] = pas(d); g.add(eixo); g.userData.gira = roda; }
@@ -133,8 +141,17 @@ function une(g, fora) {
 }
 export function solta(g) { g.traverse(o => { if (!o.isMesh) return; const m = o.material; for (const q of Array.isArray(m) ? m : [m]) { const i = noite.indexOf(q); if (i >= 0 && !q.userData.fica) noite.splice(i, 1); } }); }
 // ---------- as paredes de uma sala ----------
+// as Galerias: a parede do fundo é a pintada, com os nichos; as outras são de pedra índigo, com a beira mais clara por cima
+function paredesDePedra(g, m, F) {
+  const alto = F.altura * E, z = F.altura + 0.01, pm = mat(F.cv, {}, { pe: true }), pano = painel([[F.x0, alto, z], [F.x1, alto, z], [F.x1, 0, z], [F.x0, 0, z]], pm); g.add(pano); g.userData.luz = () => pm.color.setScalar(F.luz());
+  const muro = feita('pedras', 96, 40, '#4a5594'), tampa = new THREE.MeshLambertMaterial({ color: '#5b68ac' }), cx = (x, z0, a, b, h) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, h, b), [muro, muro, tampa, tampa, muro, muro]); o.position.set(x + a / 2, h / 2, z0 + b / 2); g.add(o); };
+  cx(F.x0 - 0.35, z - 0.36, F.x1 - F.x0 + 0.7, 0.35, alto + 0.14); for (const x of [F.x0 - 0.35, F.x1]) cx(x, z, 0.35, m.h - 1 - z, 1.1);
+  const p = m.saida ? m.saida[0] : -1, b = m.h - 1; if (p > 0) { cx(F.x0 - 0.35, b, p - F.x0 + 0.15, 0.3, 0.34); cx(p + 1.2, b, F.x1 + 0.35 - p - 1.2, 0.3, 0.34); } else cx(F.x0 - 0.35, b, F.x1 - F.x0 + 0.7, 0.3, 0.34);
+  return sombras(g);
+}
 export function paredes(m, tiles, nomeDe) {
   const g = new THREE.Group(), T = 16, faixa = (y0, n, x0, x1) => { const c = document.createElement('canvas'); c.width = (x1 - x0) * T; c.height = n * T; const k = c.getContext('2d'); for (let y = 0; y < n; y++) for (let x = x0; x < x1; x++) k.drawImage(tiles.cv, 0, tiles.pos[nomeDe(x, y0 + y)] * T, T, T, (x - x0) * T, y * T, T, T); return c; };
+  const F = m.fundo3 && m.fundo3(); if (F) return paredesDePedra(g, m, F);
   const alto = 2 * E, w = m.w - 2; g.add(painel([[1, alto, 2.03], [1 + w, alto, 2.03], [1 + w, 0, 2.03], [1, 0, 2.03]], mat(faixa(0, 2, 1, m.w - 1), {}, { pe: true })));
   const muro = feita('tabuas', 64, 32, '#5d4436'), tampa = new THREE.MeshLambertMaterial({ color: '#3b2740' }), cx = (x, z, a, b, h) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, h, b), [muro, muro, tampa, tampa, muro, muro]); o.position.set(x + a / 2, h / 2, z + b / 2); g.add(o); };
   cx(0.7, 1.7, m.w - 1.4, 0.3, alto + 0.12); cx(0.7, 2, 0.3, m.h - 3, 1.1); cx(m.w - 1, 2, 0.3, m.h - 3, 1.1); const p = m.saida ? m.saida[0] : -1; if (p > 0) { cx(0.7, m.h - 1, p - 0.7, 0.3, 0.32); cx(p + 1, m.h - 1, m.w - 1.7 - p, 0.3, 0.32); } else cx(0.7, m.h - 1, m.w - 1.4, 0.3, 0.32);

@@ -145,10 +145,10 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   }
   for (const [x, y, regiao] of placas) { const i = y * w + x; if (solido[i]) continue; por({ id: 'placa_' + regiao, tipo: 'placa', x, y, w: 1, h: 1 }); usos.push({ id: 'placa_' + regiao, acao: 'placa', falas: [`${REGIOES.find(r => r.id === regiao).nome}. Este portão ainda não abriu.`], rotulo: 'Ler', x, y: y + 1, alvo: [x, y, 1, 1] }); }
   // 5. mestres: à beira do caminho, no ponto do conteúdo (ou no tile livre mais perto)
-  const perto = (px, py, { regiao = null, folga = 0, foraDaTrilha = true, raio = 9 } = {}) => {
+  const perto = (px, py, { regiao = null, folga = 0, foraDaTrilha = true, raio = 9, vista = null } = {}) => {
     let melhor = null, nota = 1e9; const X = Math.floor(px), Y = Math.floor(py);
     for (let y = Math.max(2, Y - raio); y <= Math.min(h - 3, Y + raio); y++) for (let x = Math.max(2, X - raio); x <= Math.min(w - 3, X + raio); x++) {
-      const i = y * w + x, d = Math.hypot(x - X, y - Y); if (d >= nota || solido[i] || ocupa[i] || (foraDaTrilha && trilha[i] === 1) || (regiao && (REGIOES[reg[i]] || {}).id !== regiao)) continue;
+      const i = y * w + x, d = Math.hypot(x - X, y - Y); if (d >= nota || solido[i] || ocupa[i] || (foraDaTrilha && trilha[i] === 1) || (regiao && (REGIOES[reg[i]] || {}).id !== regiao) || (vista && (!vista[i] || [[-1, 1], [0, 1], [1, 1], [-1, 2], [0, 2], [1, 2], [-1, 3], [0, 3], [1, 3]].some(([a, b]) => solido[i + b * w + a] && obj[i + b * w + a])))) continue;
       let ok = true; for (let b = -folga; b <= folga && ok; b++) for (let a = -folga; a <= folga; a++) if (solido[i + b * w + a] || ocupa[i + b * w + a]) { ok = false; break; } if (ok) { nota = d; melhor = [x, y]; }
     }
     return melhor;
@@ -183,7 +183,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   const chega = new Uint8Array(n), fila = partidas({ inicio: M.inicio, tuneis }); for (const [x, y] of fila) chega[y * w + x] = 1;
   for (let i = 0; i < fila.length; i++) for (const [a, b] of V4) { const x = fila[i][0] + a, y = fila[i][1] + b, k = y * w + x; if (chega[k] || solido[k]) continue; chega[k] = 1; fila.push([x, y]); }
   const ponto = (tipo, def, semente) => {
-    const L = def.em ? { x: def.em[0], y: def.em[1] } : def.lugar && lugares.find(l => l.n === def.lugar), p = L ? (def.em && perto(L.x, L.y, { regiao: def.regiao, folga: 1, raio: 7 })) || perto(L.x, L.y, { regiao: def.regiao }) : sortear(def.regiao, semente); if (!p) return;
+    const L = def.em ? { x: def.em[0], y: def.em[1] } : def.lugar && lugares.find(l => l.n === def.lugar), p = L ? (tipo === 'prisma' && perto(L.x, L.y, { regiao: def.regiao, folga: 1, raio: 7, vista: chega })) || (def.em && perto(L.x, L.y, { regiao: def.regiao, folga: 1, raio: 7 })) || perto(L.x, L.y, { regiao: def.regiao }) : sortear(def.regiao, semente); if (!p) return;
     const i = p[1] * w + p[0]; obj[i] = 0; ocupa[i] = 1; if (tipo !== 'cavaleiro') solido[i] = 1; pontos.push({ tipo, id: def.id, x: p[0] + 0.5, y: p[1] + 0.9, def });
   };
   G.baus.filter(b => b.lugar).forEach(b => ponto('bau', b)); G.baus.forEach((b, k) => { if (!b.lugar) ponto('bau', b, S + 100 + k); });
@@ -191,7 +191,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   G.descansos.forEach((d, k) => ponto('prisma', d, S + 500 + k));
   G.cavaleiro.forEach((r, k) => ponto('cavaleiro', { id: 'cav_' + r, regiao: r }, S + 400 + k));
   // 9. ninhos e achados
-  const cantinho = (tipo, L) => L.flatMap(([x, y], k) => { const c = perto(x, y, { raio: 5 }); if (!c) return []; reservar(...c); return [{ id: `${tipo}_${id}_${k + 1}`, tipo, regiao: (REGIOES[reg[c[1] * w + c[0]]] || {}).id, x: c[0] + 0.5, y: c[1] + 0.9 }]; });
+  const cantinho = (tipo, L) => L.flatMap(([x, y], k) => { const a = perto(x, y, { raio: 5 }), c = (a && chega[a[1] * w + a[0]] && perto(x, y, { raio: 5, vista: chega })) || a; if (!c) return []; reservar(...c); return [{ id: `${tipo}_${id}_${k + 1}`, tipo, regiao: (REGIOES[reg[c[1] * w + c[0]]] || {}).id, x: c[0] + 0.5, y: c[1] + 0.9 }]; });
   const ninhos = cantinho('ninho', P.ninhos), achados = cantinho('achado', [...P.achados, ...(ACHADOS_EXTRAS[id] || [])]);
   const servicos = [];   // as casas das vilas: o que cada uma faz, na porta
   // 10. marcos e peças dos lugares: nunca em cima de trilha, porta, gente ou ponto
@@ -211,7 +211,7 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   // 11. ruas, praça e enfeites das cidades: o que bloqueia nunca cai em porta, gente, uso ou ponto
   if (opcoes.cidade !== false) {
     for (const [k, X, Y, a, b, o] of Z.chao) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x, feito = /^(calcada|rua|laje)/.test(k) && chao[i] === C.luz; if ((reg[i] !== B0 && !feito) || (o && Math.hypot((x + 0.5 - X - a / 2) / (a / 2), (y + 0.5 - Y - b / 2) / (b / 2)) > 1)) continue; chao[i] = C[k]; if (feito) { solido[i] = 0; reg[i] = B0; } }   // 0.24.0: a calçada desenhada por cima do canal é chão de verdade, e dá para chegar até a beira
-    if (Z.fora) for (const [k, X, Y, a, b] of Z.fora.chao) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x; if (chao[i] !== C[Z.fora.base] && !/^(calcada|laje)/.test(CHAO[chao[i]]) || Math.hypot((x + 0.5 - X - a / 2) / (a / 2), (y + 0.5 - Y - b / 2) / (b / 2)) > 1) continue; chao[i] = C[k]; if (OBJ[obj[i]] === 'flor') obj[i] = 0; }   // só a grama e a flor saem; pedra e coluna ficam
+    if (Z.fora) for (const [k, X, Y, a, b] of Z.fora.chao) for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) { const i = y * w + x; if (chao[i] !== C[Z.fora.base] && !/^(calcada|laje)/.test(CHAO[chao[i]]) || Math.hypot((x + 0.5 - X - a / 2) / (a / 2), (y + 0.5 - Y - b / 2) / (b / 2)) > 1) continue; chao[i] = C[k]; if (OBJ[obj[i]] === 'flor') obj[i] = 0; else if (obj[i] && !ocupa[i] && /^(arvore|moita|rocha)/.test(qualDesenho(OBJ[obj[i]], x, y, (REGIOES[reg[i]] || {}).id))) { obj[i] = 0; solido[i] = 0; } }   // a grama, a flor, a árvore e a pedra bruta saem do piso; coluna e entulho ficam
     const fixo = (x, y) => ocupa[y * w + x] || trilha[y * w + x] === 1 || (solido[y * w + x] && chao[y * w + x] !== C.mar && chao[y * w + x] !== C.agua) || chao[y * w + x] === C.luz || portas.some(p => Math.abs(p.x - x - 0.5) < 1.1 && y >= p.y - 0.5 && y < p.y + 1.5) || npcs.some(p => Math.hypot(p.x - x - 0.5, p.y - y - 0.5) < 1.2) || usos.some(u => u.x === x && u.y === y);
     for (const [tipo, X, Y, a = 1, b = 1] of Z.enfeites) { let cabe = true; for (let y = Y; y < Y + b; y++) for (let x = X; x < X + a; x++) if (fixo(x, y)) cabe = false; if (cabe) por({ id: tipo + X + '_' + Y, tipo, x: X, y: Y, w: a, h: b }); }
     for (const [o, x, y] of Z.plantas) { const i = y * w + x; if (fixo(x, y) || reg[i] !== B0 || CALCADO.test(CHAO[chao[i]])) continue; obj[i] = O[o]; solido[i] = SOLIDO_OBJ.has(o) ? 1 : 0; }
@@ -228,6 +228,8 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   // 0.24.0: nenhuma árvore ou coluna solta tampa a frente de uma construção, nem a boca de uma saída da cidade
   const abreVista = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (obj[i] && solido[i] && !ocupa[i] && !['barreira', 'muralha', 'recifes'].includes(OBJ[obj[i]])) { obj[i] = 0; solido[i] = 0; } } };
   for (const e of estruturas) abreVista(e.x - 1, e.y + e.h - 1, e.x + e.w, Math.min(h - 1, e.y + e.h + 2)); for (const [, X, Y, a, b] of Z ? Z.saidas || [] : []) abreVista(Math.max(0, X - 2), Math.max(0, Y - 1), Math.min(w - 1, X + a + 2), Math.min(h - 1, Y + b + 3));
+  for (const p of [...pontos, ...ninhos, ...achados]) abreVista(Math.floor(p.x) - 1, Math.floor(p.y) + 1, Math.floor(p.x) + 1, Math.min(h - 1, Math.floor(p.y) + (p.tipo === 'prisma' ? 4 : 3)));   // 0.27.0: o que se procura não fica atrás de árvore
+  for (const t of tocas) for (const [x, y] of t.tiles) abreVista(x - 1, y + 1, x + 1, Math.min(h - 1, y + 3));
   for (const e of estruturas) if (ESPACO[e.tipo]) { const [a, b, c, d] = ESPACO[e.tipo]; for (let y = Math.max(0, e.y - b); y < Math.min(h, e.y + e.h + d); y++) for (let x = Math.max(0, e.x - a); x < Math.min(w, e.x + e.w + c); x++) { const i = y * w + x; if (obj[i] && !ocupa[i] && OBJ[obj[i]] !== 'barreira') { obj[i] = 0; solido[i] = 0; } } }   // 0.25.0: as peças grandes ficam com o espaço em volta livre
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (solido[i] && obj[i] && plantaEm({ w, h, obj, reg }, x, y)) solido[i] = 0; }   // 0.24.0: por dentro das moitas dá para passar
   return { id, w, h, chao, reg, obj, solido, trilha, estruturas, npcs, pontos, portas, usos, porto, clareiras, tuneis, porteiras, tocas, sinos, esteiras, ninhos, achados, servicos, lugares, reservados, arena: A || null, marSul: porto ? 6 : 0, inicio: M.inicio, cidade: M.cidade, nome: M.nome };

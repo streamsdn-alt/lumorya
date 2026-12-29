@@ -30,7 +30,7 @@ export const temTres = () => P.pronto;
 // ---------- trocar de mapa ----------
 function troca(m, tiles, st) {
   for (const g of V.est.values()) if (g) { P.cena.remove(g); solta(g); } V.est.clear(); for (const l of V.lotes.values()) { P.cena.remove(l.im); l.im.dispose(); } V.lotes.clear(); V.janela = null; if (V.sala) P.cena.remove(V.sala); V.sala = null; if (V.muro) P.cena.remove(V.muro); V.muro = muro(m); if (V.muro) P.cena.add(V.muro);
-  V.mapa = m; V.natal = natalAgora(); trocarMapa(m, tiles, pintarArena); if (m.sala && !m.rua && !m.pintar) { V.sala = paredes(m, tiles, (x, y) => CHAO[m.chao[y * m.w + x]]); P.cena.add(V.sala); } V.seco = true;
+  V.mapa = m; V.pintado = !!m.pintar; V.natal = natalAgora(); trocarMapa(m, tiles, pintarArena); if (m.sala && !m.rua && !(m.galeria && !m.pintar)) { V.sala = paredes(m, tiles, (x, y) => CHAO[m.chao[y * m.w + x]]); P.cena.add(V.sala); } V.seco = true;
 }
 // ---------- objetos do mapa em lote: refeito quando a vista sai da folga ----------
 const TABUA = /^(ponte|deque)/; let MADEIRA = null;   // a beira de madeira das pontes, onde a água fica mais embaixo
@@ -67,10 +67,10 @@ export function noMundo(lx, ly) { const [x, z] = noChao3(lx / V.vw, ly / V.vh); 
 const CORES = new Map(), corDe = t => { const k = Array.isArray(t) ? t.join() : t; let c = CORES.get(k); if (!c) CORES.set(k, c = k.split(',').map(v => (v / 255) ** 1.6)); return c; };
 // ---------- o quadro ----------
 // q: { m, S, tiles, ents, vida, tempo, dt, hora, noite, alvo, perto, vw, vh, calmo, leve, regiao, constr, viagem }
-export function preparar(q) { if (V.mapa !== q.m || (!q.m.sala && V.natal !== natalAgora())) { troca(q.m, q.tiles, q.S); V.perto = q.perto * (q.calmo ? 1 : 1.16); } medidas(); camera(q.alvo, q.perto, q.vw, q.vh, q.dt, q.calmo);   // chegou a um lugar novo: a câmera começa perto e se afasta, como quem olha em volta
+export function preparar(q) { if (V.mapa !== q.m || V.pintado !== !!q.m.pintar || (!q.m.sala && V.natal !== natalAgora())) { troca(q.m, q.tiles, q.S); V.perto = q.perto * (q.calmo ? 1 : 1.16); } medidas(); camera(q.alvo, q.perto, q.vw, q.vh, q.dt, q.calmo);   // chegou a um lugar novo: a câmera começa perto e se afasta, como quem olha em volta
   return visivel(); }
 export function desenhar3(q) {
-  const { m, tempo, noite, tarde } = q, vis = visivel(), lugar = m.sala && !m.rua ? (m.galeria ? 'caverna' : 'sala') : null, piscar = k => q.calmo ? 1 : 0.93 + 0.07 * Math.sin(tempo * 2.6 + k); P.tempo.value = q.calmo ? 0 : tempo;
+  if (V.sala && V.sala.userData.luz) V.sala.userData.luz(); const { m, tempo, noite, tarde } = q, vis = visivel(), lugar = m.sala && !m.rua ? (m.galeria ? 'caverna' : 'sala') : null, piscar = k => q.calmo ? 1 : 0.93 + 0.07 * Math.sin(tempo * 2.6 + k); P.tempo.value = q.calmo ? 0 : tempo;
   // sol: anda com a hora; a noite, o luar vem sempre do mesmo lado
   const dx = lugar ? 0.35 : sol(q.hora).dx, g = 34 / (P.q.sombra || 1024) * 4, r = Math.max(15, (vis[2] - vis[0]) * 0.62), sx = Math.round(V.x / g) * g, sz = Math.round((V.z - 2) / g) * g; P.sol.position.set(sx - dx * 17 - 1.5, 22, sz + 10); P.sol.target.position.set(sx, 0, sz); const sc = P.sol.shadow.camera; if (sc.right !== r) { Object.assign(sc, { left: -r, right: r, top: r * 1.25, bottom: -r * 1.1, near: 1, far: 70 }); sc.updateProjectionMatrix(); }
   ambiente(noite, tarde, lugar); uLuz.foco.value.set(q.eu.x / T, q.eu.y / T, COR_VIVA.raio, lugar ? COR_VIVA.sala : COR_VIVA.dia + (COR_VIVA.noite - COR_VIVA.dia) * noite); uLuz.relevo.value = q.leve || P.nivel > 1 ? 0 : 1; uLuz.luzForca.value = lugar ? 0.8 : 0.1 + 1.05 * noite;

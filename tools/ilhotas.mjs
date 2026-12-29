@@ -29,7 +29,7 @@ function grade(w, h) {
   // o porto, ao sul: chão limpo e seguro
   for (let y = 164; y < 200; y++) for (let x = 56; x < 102; x++) if (Math.hypot((x - 78) / 19, (y - 178) / 13) < 1 && G.chao[i(x, y)] !== 'm') { G.reg[i(x, y)] = '1'; G.muro[i(x, y)] = '.'; if (G.chao[i(x, y)] === 'q') G.chao[i(x, y)] = '.'; }
   const L = (n, x, y, nome) => ({ n, x, y, como: 'pe', regiao: 'fenda', nome, pecas: [] });
-  G.grava('fenda', { regioes: ['fenda', 'cais_fenda'], lugares: [L(1, 50, 146, 'Vale das Costelas'), L(2, 118, 156, 'Bosque Seco'), L(3, 182, 152, 'Jardim Apagado'), L(4, 125, 98, 'Olho da Fenda'), L(5, 52, 56, 'Escadaria Caída'), L(6, 124, 34, 'Biblioteca sem Teto'), L(7, 198, 48, 'Trono Partido')], achados: [[26, 88], [92, 74], [150, 60], [222, 78], [226, 130], [150, 182], [104, 184], [66, 128], [176, 118]], encontros: [[50, 146], [182, 152], [198, 48]], ninhos: [[84, 128], [216, 60], [140, 144]] });
+  G.grava('fenda', { regioes: ['fenda', 'cais_fenda'], lugares: [L(1, 50, 146, 'Vale das Costelas'), L(2, 118, 156, 'Bosque Seco'), L(3, 182, 152, 'Jardim Apagado'), L(4, 125, 98, 'Olho da Fenda'), L(5, 52, 56, 'Escadaria Caída'), L(6, 124, 34, 'Biblioteca sem Teto'), L(7, 198, 48, 'Trono Partido')], achados: [[26, 88], [96, 74], [150, 60], [222, 78], [226, 130], [150, 182], [104, 184], [66, 128], [176, 118]], encontros: [[50, 146], [182, 152], [198, 48]], ninhos: [[84, 128], [216, 60], [140, 144]] });
 }
 
 // ---------- o Altar dos Celestiais: um disco de pedra no meio de um fosso de luz ----------
