@@ -1,5 +1,7 @@
 // Aba Diário do menu: a chave Missões (história, pedidos dos moradores e concluídos) e a chave Guia (o Guia do lumeiro). A chave Conquistas mora em menu2.js.
 // O diário mostra só o que o jogador já sabe: capítulos seguintes da história ficam fechados, e nada aqui aponta segredos, baús ou chefes escondidos.
+import { LEMBRANCAS, LEMBRANCA, achadas, vidrosDe } from '../content/lembrancas.js';
+import { quadroDaLembranca } from './mundo/lembrancas.js';
 import { horarioDe } from '../content/encontros.js';
 import { J } from './jogo.js';
 import { MISSOES, MISSAO, PRINCIPAIS, PRINCIPAL, principalAtual, MAX_MISSOES_ATIVAS } from '../content/missoes.js';
@@ -58,6 +60,10 @@ export function desenharDiario(L, D, redesenhar, guia) {
     const c = recolhido(`Histórias dos moradores · ${partesOuvidas(j)}/${PARTES}`, 'historias'); if (S.sel && S.sel[0] === 'h') c.open = true;
     for (const H of hs) linha(c, 'h:' + H.de, H.titulo, `${quem(H.de)} · ${j.historias[H.de].n}/${H.partes.length}`, escolher, { icone: 'livro', cor: LUZES[H.luz].cor, on: S.sel === 'h:' + H.de }); L.append(c);
   }
+  const lu = achadas(j); if (lu.length) {   // 0.31.0: os segredos da lanterna; só aparece o que já foi achado
+    const c = recolhido(`Lembranças da luz · ${lu.length}/${LEMBRANCAS.length}`, 'lembrancas'); if (S.sel && S.sel[0] === 'l') c.open = true;
+    for (const q of lu) { const v = vidrosDe(q); linha(c, 'l:' + q.id, q.titulo, regiao(q.regiao), escolher, { icone: 'i_luz_' + v[0].luz, cor: LUZES[v[0].luz].cor, on: S.sel === 'l:' + q.id }); } L.append(c);
+  }
   // o que já foi feito fica recolhido: capítulos da história e pedidos pagos
   const nConc = nFeitas + feitas.length;
   if (nConc) {
@@ -72,7 +78,8 @@ export function desenharDiario(L, D, redesenhar, guia) {
   if (!S.sel) return;
   const [tipo, id] = [S.sel[0], S.sel.slice(2)], seguir = async v => { const r = await J.pedir('seguirMissao', [v]); S.aviso = r.ok ? '' : r.motivo; atualizarHud(); if (J.aoMudar) J.aoMudar(); redesenhar(); };
   const ficha = pares => { const f = el('div', 'ficha'); for (const [a, b] of pares) if (b) f.append(el('span', '', a), el('b', '', b)); return f; };
-  if (tipo === 'h') {
+  if (tipo === 'l') { const q = LEMBRANCA[id]; D.append(el('h3', '', q.titulo), el('p', 'dsub', regiao(q.regiao)), quadroDaLembranca(q)); for (const t of q.texto) D.append(el('p', '', t)); }
+  else if (tipo === 'h') {
     const H = HISTORIA[id], n = (j.historias[id] || {}).n || 0; D.append(el('h3', '', H.titulo), el('p', 'dsub', quem(id)));
     H.partes.slice(0, n).forEach((p, i) => { D.append(el('h4', '', `Parte ${i + 1}`)); for (const l of p) D.append(el('p', '', l)); }); if (n < H.partes.length) D.append(el('p', 'nota', 'Continua em outro dia.'));
   } else if (tipo === 'p') {

@@ -57,13 +57,16 @@ const MUNDOS = {}; export const mundoPadrao = (id = 'ilha1') => (MUNDOS[id] ||= 
 const nao = motivo => ({ ok: false, motivo });
 const mais = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 import { obstaculosDe, quemLeva, leva } from './caminhos.js';
+import { LEMBRANCA, LEMBRANCA_REGRA, vidrosDe } from '../content/lembrancas.js';
+import { Pares } from './lembrancas.js';
 import { MONTARIA, OBSTACULO } from '../content/caminhos.js';
 import { ajudou, abrirCaca, cacasVivas, chanceDaCaca } from './caca.js';
 import { completarFora, premioDaExpedicao } from './rua.js';
 import { semanaAtual } from './semana.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO, PINTURA, CANTEIROS, JARDIM, NO_CERCADO, EXPEDICAO } from '../content/rua.js';
 import { FESTAS, festaDe, presenteDaFesta } from '../content/festas.js';
-export const METODOS = ['ouvirHistoria', 'galeria', 'entrarGaleria', 'abrirGrupo', 'mexerNaGaleria', 'enfrentarVigia', 'enfrentarGuardiao', 'socorrer', 'enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'receberLuz', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'subirTorre', 'lutarVigilia', 'desafiarFarol', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
+const COM_LISTA = new Set(['turno', 'ajustarPerfil', 'equipar', 'tocarSinos', 'soltarNoCercado', 'mandarExpedicao']);   // só estes recebem lista ou objeto
+export const METODOS = ['apontarLuz', 'ouvirHistoria', 'galeria', 'entrarGaleria', 'abrirGrupo', 'mexerNaGaleria', 'enfrentarVigia', 'enfrentarGuardiao', 'socorrer', 'enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'receberLuz', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'subirTorre', 'lutarVigilia', 'desafiarFarol', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
 
 // o prêmio de quem ajudou: uma vez por raid
 export function premiarRaid(j, r) { if (!pagar(j, 'raid:' + r.id, { caixotas: RAID.premio.caixotas, itens: { ...RAID.premio.itens } })) return false; mais(j.cont, 'raids'); return true; }
@@ -113,7 +116,7 @@ export class Sessao {
   comprarDoMercador(n) {
     if (this.b) return nao('Em batalha.');
     const ev = eventosAgora(this.m, this.agora(), this.idMundo()).find(e => e.tipo === 'mercador' && e.regiao === this.regiao); if (!ev) return nao('O mercador viajante não está por aqui.');
-    const o = ev.ofertas[n], j = this.j; if (!o) return nao('Ele não tem isso.');
+    const o = Number.isInteger(n) && Object.hasOwn(ev.ofertas, n) && ev.ofertas[n], j = this.j; if (!o) return nao('Ele não tem isso.');
     if (!j.mercador || j.mercador.id !== ev.id) j.mercador = { id: ev.id, comprados: [] };
     if (j.mercador.comprados.includes(n)) return nao('Você já levou esse. Ele só traz um de cada.');
     if (j.caixotas < o.preco) return nao(`Faltam ${MOEDA.texto(o.preco - j.caixotas)}.`); if (!cabe(j, o.item, 1)) return nao('A mochila está cheia.');
@@ -122,6 +125,8 @@ export class Sessao {
   // porta única: confere o nome, executa, e anota conquistas novas
   chamar(metodo, args = []) {
     if (!METODOS.includes(metodo)) return nao('Pedido desconhecido.');
+    // 0.31.0: lista ou objeto no lugar de um nome ou número viraria texto escondido (["__proto__"] -> "__proto__") e escaparia das conferências
+    if (!COM_LISTA.has(metodo) && (!Array.isArray(args) || args.some(x => x !== null && typeof x === 'object'))) return nao('Pedido recusado.');
     const foram = this.b ? [] : devolverAstros(this.j, this.agora());   // o mês com o celestial acabou
     this.fez = []; let r; try { r = this[metodo](...args); } catch (e) { return nao('Pedido inválido.'); }
     if (foram.length) r.astrosForam = foram;
@@ -568,6 +573,15 @@ export class Sessao {
     const j = this.j, H = Object.hasOwn(HISTORIA, String(de)) && HISTORIA[de], M = H && MORADORES.find(q => q.id === H.de), dia = this.dia(); if (!H) return nao('Essa pessoa não tem história para contar.');
     if (!(j.time.length + j.armazem.length)) return nao('Primeiro encontre a sua criatura.'); if ((M.mapa || 'ilha1') !== j.mapa || j.sala) return nao('Chegue perto para ouvir.');
     const n = parteDeHoje(j, H.de, dia); if (n == null) return nao('Hoje não. Volte amanhã.'); j.historias[H.de] = { n: n + 1, dia }; return { ok: true, n, fim: n + 1 === H.partes.length };
+  }
+  // 0.31.0: segredos da lanterna. A luz vem de uma criatura acordada do time e não gasta nada; luz errada só pisca. Com dois vidros são precisas duas pessoas: quem chega por último completa, e as duas guardam a lembrança
+  apontarLuz(id, luz) {
+    const j = this.j, L = Object.hasOwn(LEMBRANCA, String(id)) && LEMBRANCA[id]; if (!L || L.mapa !== j.mapa) return nao('Não há nada aqui.'); if (this.b) return nao('Em batalha.');
+    const V = vidrosDe(L), perto = V.filter(v => !this.longe(v.peca.x, v.peca.y, LEMBRANCA_REGRA.alcance)); if (j.sala || L.regiao !== this.regiao || !perto.length) return nao('Chegue mais perto.');
+    if (!j.time.some(m => m.hp > 0 && ESPECIES[m.sp].el === luz)) return nao('Nenhuma criatura acordada do time tem essa luz.');
+    const base = { ok: true, id: L.id, luz }, fim = r => { if (this.o.aoApontar) this.o.aoApontar(r); return r; }; if (!perto.some(v => v.luz === luz)) return fim({ ...base, certo: false });
+    if (V.length > 1) { const P = this.o.pares || (this.pares ||= new Pares()), outro = P.acender(L.id, luz, this.eu(), this.agora(), this.o.aindaPerto ? q => this.o.aindaPerto(q, L) : undefined); if (outro == null) return fim({ ...base, certo: true, completa: false, dura: LEMBRANCA_REGRA.dura }); if (this.o.aoPar) this.o.aoPar(outro, L.id, this.dia()); }
+    const nova = !j.lembrancas[L.id]; if (nova) j.lembrancas[L.id] = this.dia(); return fim({ ...base, certo: true, completa: true, nova });
   }
   entregarMissao(id) {
     const M = MISSAO[String(id)], e = this.comMorador(M), j = this.j, a = M && j.missoes.ativas[M.id]; if (e) return e; if (!M) return nao('Missão desconhecida.');

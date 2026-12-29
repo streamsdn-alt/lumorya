@@ -24,6 +24,8 @@ import { receberAstro, nomeDoAstro } from '../engine/raid.js';
 import { ehGaleria } from '../content/galeria.js';
 import { MUNDO } from '../content/grupo.js';
 import { criarGrupos } from './grupo.js';
+import { Pares } from '../engine/lembrancas.js';
+import { LEMBRANCA_REGRA } from '../content/lembrancas.js';
 import { criarClas } from './clas.js';
 
 const nao = motivo => ({ ok: false, motivo });
@@ -81,6 +83,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
   const vista = m => { const l = hub.noMundo(m.id); return { id: m.id, nome: m.nome, codigo: m.codigo, dono: m.dono, membros: l.map(pub), presentes: l }; };
   let espera = null; const contarMundo = id => { espera = null; const m = lerMundo(id); if (m) hub.avisarTodos(hub.noMundo(id), { t: 'mundo', mundo: vista(m) }); };
   const avisarMundo = id => { if (hub.noMundo(id).length < MUNDO.cheio) return contarMundo(id); if (!espera) { espera = setTimeout(() => { try { contarMundo(id); } catch (e) { /* o servidor fechou nesse meio tempo */ } }, 1000); espera.unref(); } };
+  const pares = new Pares();
   const M = {
     // 1.14: o Lumorya é um mundo só. Toda conta entra nele sozinha ao conectar; não há mais mundo privado, código de convite nem "sair do mundo".
     // Os pedidos antigos (criar, entrar com código) continuam respondendo, para a página da 1.13 que estiver aberta na hora da troca: caem todos no mundo único.
@@ -95,12 +98,18 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
     criar(eu) { return M.entrar(eu); },
     entrar(eu) { const m = M.chegar(eu); return m ? { ok: true, mundo: m } : nao('O mundo está cheio agora. Tente de novo daqui a pouco.'); },
     sair() { return nao(SO_UM); }, abandonar() { return nao(SO_UM); }, convidar() { return nao(SO_UM); }, pedirEntrada() { return nao(SO_UM); },
+    mostrarLuz(eu, o) { const s = hub.sessao(eu), mid = hub.mundoDe(eu); if (s && mid) for (const c of hub.noMundo(mid)) if (c !== eu && (hub.sessao(c) || { j: {} }).j.mapa === s.j.mapa) hub.avisar(c, { t: 'luz', de: eu, ...o }); },
+    apagarLuzes(eu) { for (const id of pares.apagar(String(eu))) M.mostrarLuz(eu, { id, apaga: true }); },
     // ganchos da Sessao para o mundo vivo: num mundo com amigos, os bosses (e a vida deles) são do mundo, não de cada um
     ganchos(eu) {
       const meu = () => { const mid = hub.mundoDe(eu); return mid ? lerMundo(mid) : null; };
       return {
         quem: eu,
         coletivo: G.ganchos(eu),
+        // 0.31.0: segredos da lanterna. A luz apontada aparece para quem está na mesma terra; as de quem espera um par ficam aqui, na memória
+        pares, aindaPerto(q, L) { const s = hub.sessao(Number(q)); return !!s && !s.b && !s.j.sala && s.j.mapa === L.mapa && s.regiao === L.regiao && L.pecas.some(p => !s.longe(p.x, p.y, LEMBRANCA_REGRA.alcance + 3)); },
+        aoPar(q, id, dia) { hub.creditar(Number(q), j => { j.lembrancas[id] ??= dia; }); },
+        aoApontar(r) { M.mostrarLuz(eu, { id: r.id, luz: r.luz, certo: r.certo, completa: !!r.completa, ...(r.dura ? { dura: r.dura } : {}) }); },
         nome: () => pub(eu).apelido,
         // a raid do Altar: a vida é uma só; quem está nela vê cada golpe dos outros
         aoRaid(r, todos) { for (const c of todos ? hub.noMundo(hub.mundoDe(eu)) : Object.keys(r.nomes).map(Number)) if (c !== eu) hub.avisar(c, { t: 'raid', id: r.id, vida: r.vida, cheia: r.cheia, fase: r.fase }); },

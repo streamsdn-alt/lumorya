@@ -38,6 +38,7 @@ import { NATAL, usoDaArvore } from '../content/natal.js';
 import { VIAGEM_DO_BONDE, LINHA, mapaDaViagem, passoDoBonde, entidadesDoBonde, noEmbarque } from './mundo/bonde.js';
 import { J_NATAL, natalAgora, entidadesDeNatal, luzesDeNatal, neveDeNatal } from './mundo/natal.js';
 import { diaReal, novoJogador, horaDoJogo, escuridao } from '../engine/jogador.js';
+import { zerarLembrancas } from './mundo/lembrancas.js';
 import { entidadesDosPontos, pontoPerto, rotuloDoPonto, usarPonto } from './mundo/pontos.js';
 import { luzesDaExploracao } from './mundo/exploracao.js';
 import { passoLugares, assentoDe } from './mundo/lugares.js';
@@ -457,7 +458,7 @@ async function desafiar(d) {
   tocar('conquista', { fixo: true }); faixa(...(d.fagulha ? [FAGULHAS[d.fagulha], `Agora o nível vai até ${tetoDe(J.jogador)}`] : [d.rotulo, 'O Cristal agora responde a você'])); J.faixaT = 5;
 }
 // troca a porta do jogo (local ↔ online) e o espelho do progresso
-function usarPorta(p) { zerarMoeda(); J.ses = p; J.jogador = p.jogador; J.selvagens = []; zerarVivo(); zerarRastros(); zerarClima(); J.seg = novoSeguidor(); agendarOferta(); }
+function usarPorta(p) { zerarMoeda(); zerarLembrancas(); J.ses = p; J.jogador = p.jogador; J.selvagens = []; zerarVivo(); zerarRastros(); zerarClima(); J.seg = novoSeguidor(); agendarOferta(); }
 J.usarPorta = usarPorta;
 // o som de um pedido atendido (abrir um baú, curar, comprar); recusado, o som de "não"
 const SOM_DO_PEDIDO = { abrirBau: 'bau', curar: 'cura', comprarItem: 'compra', comprarCriatura: 'compra', comprarDoMercador: 'compra', usarItem: 'cura_b', comprarRoupa: 'compra', comprarMovel: 'compra', presenteDaFesta: 'bau', venderMovel: 'moeda', comprarAcabamento: 'compra', crescerCasa: 'compra', venderItem: 'moeda', aumentarMochila: 'compra' };

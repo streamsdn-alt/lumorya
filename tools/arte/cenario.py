@@ -161,6 +161,34 @@ for fl, (k, casas) in FOLHAS.items():
         if d: tudo[d[0]] = peca(a, np.isin(lab, cel[j]), *d); novas.append(d[0])
         if d and d[0].startswith('vitral_') and fl == 'v21-casas.jpg': tudo[d[0]] = telhado_fundo(*tudo[d[0]])
         if d and d[0] == 'farol': tudo['farol'] = sem_listra(*tudo['farol'])
+# ---------- 0.31.0: os pares das lembranças. Cada folha traz a mesma peça apagada e acesa: as duas saem no mesmo quadro, alinhadas, para nada pular quando a luz chega ----------
+PARES = {   # folha: (nome, pontos por pixel da folha, casas na folha, casas do par)
+  'mem_espantalho': [('mem_espantalho', .15, 2, (0, 1))], 'mem_raiz': [('mem_raiz', .18, 2, (0, 1))], 'mem_barco': [('mem_barco', .2, 2, (0, 1))], 'mem_forja': [('mem_forja', .2, 2, (0, 1))], 'mem_jarro': [('mem_jarro', .125, 2, (0, 1))],
+  'mem_gelo': [('mem_gelo', .145, 2, (0, 1))], 'mem_livro': [('mem_livro', .135, 2, (0, 1))], 'mem_poco': [('mem_poco', .16, 2, (0, 1))], 'mem_jardim': [('mem_jardim', .22, 2, (0, 1))], 'mem_janela': [('mem_janela', .2, 2, (0, 1))],
+  'mem_estatuas': [('mem_vigia', .135, 4, (0, 1)), ('mem_filhote', .135, 4, (2, 3))],
+}
+def recorta(a):   # o fundo entra só pela beira: o contorno escuro segura, e o vidro roxo de dentro fica
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]; so = np.minimum(r, b) - g; fundo = (so > 120) & (np.minimum(r, b) > 150); lab, _ = ndimage.label(fundo); t = np.bincount(lab.ravel()); t[0] = 0; pe = np.abs(a - np.median(a[:8, :8].reshape(-1, 3), 0)).sum(-1); perto = np.bincount(lab.ravel(), pe.ravel()) / np.maximum(np.bincount(lab.ravel()), 1); f = np.isin(lab, np.flatnonzero((t > 40) & (perto < 60)))
+    f = ndimage.binary_dilation(f, iterations=40, mask=f | ((so > 34) & (r > 120)))
+    m = ~f; lab, q = ndimage.label(m, np.ones((3, 3))); return np.isin(lab, [i + 1 for i, v in enumerate(ndimage.sum(m, lab, range(1, q + 1))) if v > 700])
+def beiras(a, m): c = np.where(m, a.sum(-1), 0).astype(float); return np.hypot(ndimage.sobel(c, 0), ndimage.sobel(c, 1)).clip(0, 400)
+for fl, L in PARES.items():
+    if (SO[0] and fl not in SO) or not os.path.exists(os.path.join(ENT, fl + '.png')): continue
+    folha = np.asarray(Image.open(os.path.join(ENT, fl + '.png')).convert('RGB')).astype(int); M = recorta(folha); H, W = M.shape
+    lab, q = ndimage.label(M, np.ones((3, 3))); caixas = ndimage.find_objects(lab)
+    for nome, f, casas, par in L:
+        Q = []
+        for c in par:   # cada estado sozinho num quadro largo, para poder deslizar
+            m = np.isin(lab, [n for n, (sy, sx) in enumerate(caixas, 1) if min(casas - 1, int((sx.start + sx.stop) / 2 / (W / casas))) == c]); xs = np.where(m.any(0))[0]; x0 = xs.min(); L2 = xs.max() + 1 - x0; A = np.zeros((H, 900, 3), int); K = np.zeros((H, 900), bool); A[:, 100:100 + L2] = folha[:, x0:x0 + L2]; K[:, 100:100 + L2] = m[:, x0:x0 + L2]; Q.append((A, K))
+        F = [np.fft.rfft2(beiras(*q)) for q in Q]; cor = np.fft.irfft2(F[0] * np.conj(F[1]), (H, 900)); D = np.full_like(cor, -1); R = 95; D[:R, :R], D[:R, -R:], D[-R:, :R], D[-R:, -R:] = cor[:R, :R], cor[:R, -R:], cor[-R:, :R], cor[-R:, -R:]
+        dy, dx = np.unravel_index(D.argmax(), D.shape); dy = dy - H if dy > H / 2 else dy; dx = dx - 900 if dx > 450 else dx
+        def quadro(A, K, dy, dx): B = np.zeros((H + 200, 1100, 3), int); N = np.zeros((H + 200, 1100), bool); B[100 + dy:100 + dy + H, 100 + dx:1000 + dx] = A; N[100 + dy:100 + dy + H, 100 + dx:1000 + dx] = K; return B, N
+        q0, q1 = quadro(*Q[0], 0, 0), quadro(*Q[1], dy, dx); u = q0[1] | q1[1]; ys, xs = np.where(u); s = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1)); print(nome, 'desvio', dy, dx)
+        for n, (B, N) in ((nome, q0), (nome + '1', q1)):
+            b2, n2 = B[s].astype(float), N[s]; h, w = max(1, round(n2.shape[0] * f)), max(1, round(n2.shape[1] * f)); sobra = np.minimum(b2[..., 0], b2[..., 2]) - b2[..., 1]; tira = np.where(ndimage.binary_dilation(~n2, iterations=5) & n2 & (sobra > 24), sobra * .9, 0); b2[..., 0] -= tira; b2[..., 2] -= tira
+            z = lambda v: np.asarray(Image.fromarray(v.astype(np.float32)).resize((w, h), Image.BOX)); peso = z(n2 * 1.); c = np.stack([z(b2[..., k] * n2) for k in range(3)], -1) / np.maximum(peso, .01)[..., None]; ok = peso > .5; c = np.where(ok[..., None], c, 0)
+            suave = np.stack([ndimage.gaussian_filter(c[..., k], .8) for k in range(3)], -1); c = np.clip(c + (c - suave) * .55 * ndimage.binary_erosion(ok)[..., None], 0, 255).astype(np.uint8)
+            im = Image.fromarray(c[ok][None]).quantize(64, method=Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE); idx = np.asarray(im)[0]; o = np.zeros(ok.shape, np.uint8); o[ok] = idx + 1; tudo[n] = o, np.array(im.getpalette()[:192]).reshape(-1, 3)[:int(idx.max()) + 1]; novas.append(n)
 # ---------- a Lumbra: lanterna de mão com visor. O ciano do visor e da lente vira a cor da pilha no jogo ----------
 def magenta(a): r, g, b = a[..., 0], a[..., 1], a[..., 2]; return (np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)
 a = np.asarray(Image.open(os.path.join(ENT, 'lanterna.png')).convert('RGB')).astype(int)

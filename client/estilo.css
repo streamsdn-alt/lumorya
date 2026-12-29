@@ -956,3 +956,6 @@ button.certeza{animation:confirma .7s ease-in-out infinite alternate}@keyframes 
 #painel .caixa.fotoPronta #pC{display:grid;place-items:center}#painel .caixa.fotoPronta img{display:block;max-width:100%;max-height:min(58vh,calc(100vh - 230px));border:3px solid var(--borda);border-radius:10px}
 .comTraco{display:inline-flex;align-items:center;justify-content:center;gap:6px}.comTraco canvas{width:20px;height:20px;image-rendering:pixelated}
 @media (max-height:480px){#foto .ftira{left:auto;margin:0;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}#foto .fbar{justify-content:flex-start;right:100px}#foto .fzoom{display:flex}}
+/* 0.31.0: a escolha da luz e a figura da lembrança */
+.lanterna{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:6px 0}.luzinha{width:84px;min-height:84px;display:grid;place-items:center;align-content:center;gap:6px;border:2px solid var(--cor);border-radius:16px;background:color-mix(in srgb,var(--cor) 24%,#171236);color:#fff;cursor:pointer}.luzinha .ico{width:34px;height:34px}.luzinha b{font-size:13px}.luzinha:active{transform:translateY(2px)}
+.lembra{display:block;margin:6px auto 10px;max-width:100%;image-rendering:pixelated}

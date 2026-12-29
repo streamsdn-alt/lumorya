@@ -116,7 +116,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
         if (m.t !== 'entrar') return; clearTimeout(prazo);
         if (m.protocolo !== PROTOCOLO) { manda({ t: 'recusado', motivo: 'Seu jogo está desatualizado. Atualize para entrar online.', protocolo: PROTOCOLO }); return ws.close(4002, 'protocolo'); }
         const linha = contas.porToken(m.token); if (!linha) { manda({ t: 'recusado', motivo: 'Sessão expirada. Entre de novo.' }); return ws.close(4001, 'token'); }
-        const velha = conexoes.get(linha.id); if (velha) { velha.substituida = true; contas.gravar(linha.id, velha.ses.j); velha.ses.largar(); velha.ws.close(4004, 'entrou em outro lugar'); social.P.saiu(linha.id); }
+        const velha = conexoes.get(linha.id); if (velha) { velha.substituida = true; contas.gravar(linha.id, velha.ses.j); velha.ses.largar(); social.M.apagarLuzes(linha.id); velha.ws.close(4004, 'entrou em outro lugar'); social.P.saiu(linha.id); }
         const ses = new Sessao(contas.jogador(linha), rng, { agora, aparicoes, ...social.M.ganchos(linha.id) });
         c = { ws, conta: contas.publico(linha), ses, curto: m.curto === true, mundo: null, pos: { x: 0, y: 0, dir: 0, and: false, reg: ses.regiao } }; conexoes.set(linha.id, c);
         c.desde = agora();   // 1.14: o tempo de jogo da conta é o tempo ligado ao servidor (somado quando a ligação fecha)
@@ -224,7 +224,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
     ws.on('close', () => {
       clearTimeout(prazo); if (!c) return; const eu = c.conta.id; if (!c.substituida) contas.gravar(eu, c.ses.j);   // quem foi substituído já foi gravado na hora da troca de aparelho
       if (c.desde) db.faz('UPDATE contas SET tempo_jogo = tempo_jogo + ? WHERE id = ?', Math.max(0, Math.round((agora() - c.desde) / 1000)), eu);
-      if (c.substituida) return; c.ses.largar();
+      if (c.substituida) return; c.ses.largar(); social.M.apagarLuzes(eu);
       social.P.saiu(eu); social.Te.sair(eu); saiuEm.set(eu, agora()); const mid = c.mundo; conexoes.delete(eu); if (mid) hub.avisarTodos(hub.noMundo(mid), { t: 'saiu', id: eu }); social.G.saiu(eu);
     });
     ws.on('error', () => {});

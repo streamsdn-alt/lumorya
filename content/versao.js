@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.30.0';
+export const VERSAO_JOGO = '0.31.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.31.0', data: '2026-12-29', itens: ['As ilhas guardam segredos: procure um vidro apagado e aponte a luz da mesma cor', 'Dois deles só acordam com um amigo ao lado', 'O que você achar fica no Diário, em Lembranças da luz'] },
   { versao: '0.30.0', data: '2026-12-29', itens: ['Modo foto: no Perfil, toque em Foto, escolha a pose e a criatura, e guarde ou compartilhe', 'Ícone do jogo na tela do celular, abrindo em tela cheia: fica em Opções'] },
   { versao: '0.29.0', data: '2026-12-29', itens: ['O jogo abre bem mais rápido, e da segunda vez quase não gasta internet', 'Uma tela de abertura mostra quanto falta', 'Menos travadinhas ao encontrar gente nova na cidade'] },
   { versao: '0.28.0', data: '2026-12-29', itens: ['Se a internet cair sem avisar, o jogo percebe em segundos e volta sozinho', 'Quem cai no meio da viagem de barco acorda no píer certo', 'Quem ficou sem internet não vira mais um fantasma parado no mapa', 'A missão da segunda fase não prende mais quem já venceu a Yara'] },

@@ -151,6 +151,7 @@ export const MORADORES = [
   { id: 'amaro', mapa: 'fenda', nome: 'Seu Amaro', papel: 'vigia', vel: 0, visual: { figura: 'vigia' },
     rotina: [{ de: 0, ate: 24, em: [73.5, 179.8], anda: 0 }],
     falas: [
+      { se: { lembranca: 'fenda' }, txt: ['Este aqui é o Miúdo. Chegou andando e sentou do meu lado, como se tivesse saído ontem.', 'Eu deixava a lanterna acesa para ele. E foi a sua que ele viu primeiro. Obrigado.', 'O Miúdo não larga mais do meu casaco. Hoje a ronda é a dois.'], cara: 'feliz' },
       { se: { campeao: true }, txt: ['Quem venceu o Heitor não precisa de vigia. Mas eu fico mais tranquilo olhando.', 'O Trono Partido fica no alto, a nordeste. Quem sentava ali deixou a gema cair.'], cara: 'feliz' },
       { se: { noite: true }, txt: ['Está vendo minha lanterna? Se perder o caminho, volte por ela.', 'Bicho daqui corre atrás da gente. Se ficar feio, corra para o porto: eu fico acordado.', 'De noite o gigante do Vale parece respirar. É só vento. Acho que é só vento.'] },
       { txt: ['Porto Quebrado é o único lugar manso da Fenda. Passou daqui, olho aberto.', 'As criaturas daqui correm atrás de quem chega perto. Leve remédio, e mais um.', 'Siga a trilha para o norte. No Vale das Costelas dorme um gigante. Pode passar, ele não acorda.'] },
@@ -162,7 +163,7 @@ export const ehNoite = hora => hora < 6.5 || hora >= 17.5;
 // a fala de agora: depende da hora e do progresso; `vez` alterna as frases da regra que vale
 export function falaDe(m, jog, hora, vez = 0) {
   const v = jog.vencidos || {}, especies = Object.keys(jog.bestiario || {}).length, semTime = !((jog.time || []).length + (jog.armazem || []).length);
-  const bate = s => !s || ((s.noite == null || s.noite === ehNoite(hora)) && (s.semTime == null || s.semTime === semTime) && (!s.venceu || !!v[s.venceu]) && (!s.falta || !v[s.falta]) && (s.especies == null || especies >= s.especies) && (s.campeao == null || s.campeao === !!v.heitor));   // "venceu" serve para qualquer mestre, das duas ilhas
+  const bate = s => !s || ((s.noite == null || s.noite === ehNoite(hora)) && (s.semTime == null || s.semTime === semTime) && (!s.venceu || !!v[s.venceu]) && (!s.falta || !v[s.falta]) && (s.especies == null || especies >= s.especies) && (s.campeao == null || s.campeao === !!v.heitor) && (!s.lembranca || (s.lembranca === true ? Object.keys(jog.lembrancas || {}).length > 0 : !!(jog.lembrancas || {})[s.lembranca])));   // "venceu" serve para qualquer mestre, das duas ilhas
   const r = m.falas.find(f => bate(f.se));
   return { txt: r.txt[vez % r.txt.length], cara: r.cara || 'normal' };
 }

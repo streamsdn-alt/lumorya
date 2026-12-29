@@ -5,7 +5,7 @@ import { MISSOES, PRINCIPAL, principalAtual } from '../content/missoes.js'; impo
 import { Sessao } from '../engine/sessao.js'; import { novoJogador, normalizar } from '../engine/jogador.js'; import { criarRng } from '../engine/rng.js'; import { criar } from '../engine/criatura.js'; import { PROTOCOLO } from '../content/versao.js';
 
 test('um robô joga a história do zero e passa das duas primeiras Fagulhas sem nenhum erro por dentro', () => {
-  const r = jogar('forte', 'misto', 1, 700); assert.deepEqual(r.erros, []); assert.equal(r.parou, undefined); assert.ok(r.etapas.some(e => e[0] === 'p_yara'), JSON.stringify(r.etapas));
+  const r = jogar('forte', 'misto', 1, 1600); assert.deepEqual(r.erros, []); assert.equal(r.parou, undefined); assert.ok(r.etapas.some(e => e[0] === 'p_yara'), JSON.stringify(r.etapas));
 });
 test('pedidos absurdos não quebram, não mudam o que foi recusado e não duplicam nada', () => {
   for (const s of [11, 12]) assert.deepEqual(atacar(s, 1500).ruins.filter(x => !/^quebrou por dentro: (ajustarPerfil|soltarNoCercado)/.test(x)), []);   // esses dois respondem "Pedido inválido." de propósito

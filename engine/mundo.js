@@ -7,6 +7,7 @@ import { MOBILIA } from '../content/casa.js';
 import { medidas, baseDe, usosDaCasa } from './casa.js';
 import { DESAFIADORES, EM_BREVE } from '../content/desafios.js';
 import { SEGREDOS } from '../content/segredos.js';
+import { LEMBRANCAS } from '../content/lembrancas.js';
 import { BASE, ESPACO, EXTRAS, FORA, SERVICO_DE, PORTA_DE } from '../content/marcos.js';
 import { CIDADES } from '../content/cidade.js';
 import { TUNEIS, PORTEIRAS, ESTEIRAS, SINOS, MARE, PASSO_SECO, ARENA, ACHADOS_EXTRAS } from '../content/lugares.js';
@@ -232,6 +233,10 @@ export function gerarMundo(id = MAPA_INICIAL, opcoes = {}) {
   for (const t of tocas) for (const [x, y] of t.tiles) abreVista(x - 1, y + 1, x + 1, Math.min(h - 1, y + 3));
   for (const e of estruturas) if (ESPACO[e.tipo]) { const [a, b, c, d] = ESPACO[e.tipo]; for (let y = Math.max(0, e.y - b); y < Math.min(h, e.y + e.h + d); y++) for (let x = Math.max(0, e.x - a); x < Math.min(w, e.x + e.w + c); x++) { const i = y * w + x; if (obj[i] && !ocupa[i] && OBJ[obj[i]] !== 'barreira') { obj[i] = 0; solido[i] = 0; } } }   // 0.25.0: as peças grandes ficam com o espaço em volta livre
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (solido[i] && obj[i] && plantaEm({ w, h, obj, reg }, x, y)) solido[i] = 0; }   // 0.24.0: por dentro das moitas dá para passar
+  // 0.31.0: as peças dos segredos da lanterna entram por último, em lugar já vazio, sem mudar nenhum sorteio do mapa
+  if (opcoes.lembrancas !== false) for (const L of LEMBRANCAS) if (L.mapa === id) for (const p of L.pecas) {
+    const x0 = Math.round(p.x - p.w / 2), y0 = p.y - p.h; for (let y = y0 - 1; y < p.y + 3; y++) for (let x = x0 - 1; x <= x0 + p.w; x++) { const i = y * w + x; if (ocupa[i] || OBJ[obj[i]] === 'barreira') continue; if (y >= y0 && obj[i]) { obj[i] = 0; solido[i] = 0; } if (y >= y0 && y < p.y && x >= x0 && x < x0 + p.w) solido[i] = 1; }
+  }
   return { id, w, h, chao, reg, obj, solido, trilha, estruturas, npcs, pontos, portas, usos, porto, clareiras, tuneis, porteiras, tocas, sinos, esteiras, ninhos, achados, servicos, lugares, reservados, arena: A || null, marSul: porto ? 6 : 0, inicio: M.inicio, cidade: M.cidade, nome: M.nome };
 }
 // Uma sala de content/interiores.js, com a mesma forma de um mapa (o cliente anda e desenha do mesmo jeito). A região continua sendo a Cidade.

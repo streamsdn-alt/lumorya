@@ -6,6 +6,7 @@ import { MOTIVOS } from '../content/palavras.js';
 import { chegouJunto, conviteDeGrupo, doGrupo } from './grupo.js';
 import { chegouCla, conviteDeCla } from './cla.js';
 import { desenharLobby } from './lobby.js';
+import { chegouLuz } from './mundo/lembrancas.js';
 import { J, rng, $, faixa } from './jogo.js';
 import { PortaLocal, PortaRemota } from './porta.js';
 import { painel, escolher, iniciarPvp, abortarBatalha } from './batalha/fluxo.js';
@@ -139,6 +140,7 @@ function aviso(m) {
   else if (m.t === 'cla') chegouCla(m);
   else if (m.t === 'cla.convite') conviteDeCla(m);
   else if (m.t === 'gesto') chegouGesto(m.de, m.g);
+  else if (m.t === 'luz') chegouLuz(m, O.outros.get(m.de));
   else if (m.t === 'raid') { J.vivoJa = true; }
   else if (m.t === 'raid.fim') { J.vivoJa = true; const diz = () => { if (J.modo === 'batalha') return setTimeout(diz, 900); tocar('conquista', { fixo: true }); faixa(m.eu ? `${m.criatura} escolheu você` : `${m.criatura} foi com ${m.nome}`, 'Por um mês. Depois, volta para o céu.'); J.faixaT = 5; }; diz(); }
   else if (m.t === 'pvp.convite') pergunta(`${m.de.nome} desafiou você para um duelo amistoso (6 contra 6, sem perdas e sem prêmio).`, 'Aceitar', async () => { const r = await pede('pvp.responder', { de: m.de.id, aceitar: true }); if (r.ok) duelo(r.inicio); else faixa('Duelo', r.motivo); }, () => pede('pvp.responder', { de: m.de.id, aceitar: false }));
