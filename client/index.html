@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1b1430">
+<meta name="theme-color" content="#0b1430">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lumorya">
+<link rel="manifest" href="/lumorya.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="/imagens/icone-48.png?1">
+<link rel="apple-touch-icon" href="/imagens/icone-180.png?1">
 <title>Lumorya</title>
 <meta name="claude:search" content="Lumorya é um RPG 2D em pixel art de explorar, batalhar e capturar criaturas, em português. Você anda por uma ilha com joystick, escolhe um companheiro inicial, enfrenta criaturas selvagens em batalhas por turnos com energia e elementos, e captura com a Lumbra, uma lanterna. Jogo vertical para o celular em pé, que também roda no computador, também chamado de jogo de captura de monstros.">
 <style>
@@ -24,6 +31,8 @@ html,body{margin:0;height:100%;background:#0b1430;overflow:hidden}
 <body>
 <div id="abre"><b>LUMORYA</b><i><u id="abreU"></u></i><span id="abreT">Acendendo o farol...</span></div>
 <script>
+// o aparelho avisa cedo que dá para pôr o ícone na tela: guarda o convite para o botão das Opções
+addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.lyConvite = e; });
 // cada parte que chega enche um pedaço da barra; se uma não chegar, tenta de novo uma vez sozinho e depois espera um toque
 var falta = 0, cheio = 0, visto = 4;
 function abriu(s) { var t = 0, f = 0, l = document.querySelectorAll('script[data-t]'); s.ok = 1; for (var i = 0; i < l.length; i++) { t += +l[i].dataset.t; if (l[i].ok) f += +l[i].dataset.t; } cheio = 100 * f / t; }

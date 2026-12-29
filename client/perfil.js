@@ -13,6 +13,9 @@ import { spriteDe } from './sprites/criaturas.js';
 import { FAGULHAS } from '../content/desafios.js';
 import { ELEMENTOS } from '../content/regras.js';
 import { nomeCompleto } from './companheiro.js';
+import { arquivo, compartilhar, guardar } from './imagem.js';
+import { fecharMenu } from './menu.js';
+import { traco } from './traco.js';
 
 const tempoTxt = s => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.floor(s / 3600)} h`), chao = m => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`);
 const numeros = (p, tempo) => [['livro', '#3f9cf0', `${p.especies}/${p.totalEspecies}`, 'Espécies'], ['caixa', '#d9a05a', p.capturas, 'Capturas'], ['alvo', '#e23d2f', p.taxa == null ? '–' : p.taxa + '%', 'Acerto'],
@@ -33,7 +36,8 @@ export function desenharPerfil(L, D, refazer) {
   ler(); if (!visto || visto.j !== J.ses) return; L.textContent = '';
   const nome = O.conta ? O.conta.nome : 'Lumeiro', tempo = J.tempoJogo || 0, dados = { nome, visual: J.eu.visual, p: visto.perfil, tempo }, ajusta = async o => { const r = await J.pedir('ajustarPerfil', [o]); if (J.aoMudar) J.aoMudar(); if (!r.ok) avisar(r.motivo); meu = r.ok ? { k: '', j: J.ses, ...r } : meu; refazer(); };
   cartao(L, { ...dados, aoTocar: async i => { const m = await escolherBicho('Mostrar no perfil', { tirar: !!visto.perfil.vitrine[i] }); if (m === undefined) return; const v = visto.perfil.vitrine.map(x => x.id); if (m === null) v.splice(i, 1); else v[Math.min(i, v.length)] = m.id; ajusta({ vitrine: v }); } });
-  const ops = el('div', 'ops'); ops.append(botao('Personagem', () => J.abrirPersonagem(), 'pri'), botao('Compartilhar', () => compartilhar(dados))); D.append(ops);
+  const foto = botao('', () => { fecharMenu(); J.abrirFoto(); }, 'comTraco'); foto.append(traco('camera'), el('span', '', 'Foto'));
+  const ops = el('div', 'ops'); ops.append(botao('Personagem', () => J.abrirPersonagem(), 'pri'), foto, botao('Compartilhar', () => compartilharPerfil(dados))); D.append(ops);
   D.append(el('h4', '', 'Título')); const ts = el('div', 'chaves pfTit'), atual = visto.perfil.titulo; for (const [k, t] of visto.titulos) { const b = botao(t, () => ajusta({ titulo: k }), t === atual ? 'on' : ''); ts.append(b); } D.append(ts);
   if (O.conta) { const l = el('label', 'campo'), cb = Object.assign(el('input'), { type: 'checkbox', checked: !!visto.ajustes.soAmigos }); cb.onchange = () => ajusta({ soAmigos: cb.checked }); l.append(cb, el('span', '', 'Só amigos veem meu perfil')); D.append(l); }
 }
@@ -69,9 +73,8 @@ function imagemDoPerfil({ nome, visual, p, tempo }) {
   for (let i = 0; i < 3; i++) { const x = 40 + i * 156, m = p.vitrine[i]; caixa(x, 276, 148, 170, '#ffffff'); if (m) { const s = spriteDe({ sp: m.sp, est: m.est, shiny: m.shiny }, 0), z = 128 / Math.max(s.width, s.height); c.drawImage(s, x + 10, 282, s.width * z, s.height * z); txt(m.nome + (m.shiny ? ' ✦' : ''), x + 74, 426, 17, '#1b1430', 'center', 134); } else txt('?', x + 74, 380, 52, '#cdbf9f', 'center'); }
   numeros(p, tempo).forEach(([, cor, n, t], i) => { const x = 40 + (i % 3) * 156, y = 462 + Math.floor(i / 3) * 66; caixa(x, y, 148, 60, '#fffaf0'); c.fillStyle = cor; c.fillRect(x + 5, y + 14, 6, 32); txt(String(n), x + 80, y + 32, 22, '#1b1430', 'center', 120); txt(t, x + 80, y + 50, 13, '#5d4c58', 'center'); }); return cv;
 }
-async function compartilhar(dados) {
-  const cv = imagemDoPerfil(dados), blob = await new Promise(r => cv.toBlob(r, 'image/png')), arq = new File([blob], 'perfil-lumorya.png', { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [arq] })) { try { await navigator.share({ files: [arq], title: 'Lumorya' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const u = URL.createObjectURL(blob), a = Object.assign(el('a'), { href: u, download: arq.name }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); avisar('Imagem do perfil salva', 'certo', '#4cc356');
+async function compartilharPerfil(dados) {
+  const arq = await arquivo(imagemDoPerfil(dados), 'perfil-lumorya.png'); if (await compartilhar(arq) !== 'nao') return;
+  guardar(arq); avisar('Imagem do perfil salva', 'certo', '#4cc356');
 }
 export { imagemDoPerfil };

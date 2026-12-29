@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.29.0, de 29/12/2026. Atualizar a cada versão nova.
+Versão 0.30.0, de 29/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.
@@ -77,6 +77,7 @@ Cada região tem a cor do que se sente ali: dourado é esperança e casa, verde 
 
 - Motor próprio em JavaScript. O mundo e as batalhas são desenhados em 2.5D com three.js 0.188 (licença MIT); a casa em edição e os aparelhos sem WebGL usam Canvas 2D. Servidor em Node.js, com SQLite e WebSocket.
 - O servidor decide captura, batalha, ouro e prêmios. O navegador só mostra.
+- Modo foto (`client/foto.js`): só desenho no aparelho, nada vai ao servidor. O jogo pode ficar como ícone na tela, em tela cheia, sem guardar página velha (não há service worker).
 - A página sai em partes: a arte e o código ficam guardados no navegador, e uma versão nova só baixa o que mudou.
 - Projeto separado do Box World.
 - Sons feitos na hora, sem arquivo: uma melodia curta por criatura, um golpe por luz e um som de fundo por região, de dia e de noite. Só a música é gravada.

@@ -81,6 +81,8 @@ export function abrirPalco(tela) {
 export function qualidade(n) {
   n = Math.max(0, Math.min(QUALIDADE.length - 1, n)); const q = QUALIDADE[n]; if (P.q === q) return; P.nivel = n; P.q = q; const s = P.sol.shadow; P.sol.castShadow = q.sombra > 0; if (q.sombra && s.mapSize.x !== q.sombra) { s.mapSize.set(q.sombra, q.sombra); if (s.map) { s.map.dispose(); s.map = null; } } P.w = 0;
 }
+// a foto sai com a nitidez cheia mesmo no aparelho em que o jogo desceu de qualidade; logo depois tudo volta
+export function comNitidez(fn) { if (!P.pronto) return fn(); const q = P.q; P.q = { ...q, densidade: 2, brilho: true }; try { return fn(); } finally { P.q = q; } }
 export function medidas() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, P.q.densidade); if (P.w === w && P.h === h && P.d === d) return; P.w = w; P.h = h; P.d = d; P.R.setPixelRatio(d); P.R.setSize(w, h, false); P.cam.aspect = w / h; P.cam.updateProjectionMatrix(); tamanhoDoBrilho(Math.round(w * d), Math.round(h * d)); }
 
 // ---------- brilho e ajuste de cor ----------

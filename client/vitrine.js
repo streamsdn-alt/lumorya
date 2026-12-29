@@ -10,6 +10,7 @@ import { desenharMontado } from './mundo/caminhos.js';
 import { desenharPessoa, folhaPessoa, folhaMontada, visualTreinador, quadroParado } from './sprites/pessoas.js';
 import { quemLeva } from '../engine/caminhos.js';
 import { tocar } from './audio.js';
+import { F as FOTO } from './foto.js';
 import { VITRINE, GRUPOS, GESTOS, GESTO, ASSINATURA, gestoLivre } from '../content/vitrine.js';
 
 let dados = null;   // { aberta, tenho, assina }
@@ -26,8 +27,12 @@ function carinha(c, g, x, y, t) {   // entra com um pulinho, balança e some
 }
 // chamado depois do mapa pintado: segue a cabeça de quem fez o gesto
 export function desenharGestos(c) {
+  if (FOTO.on) { const p = J.eu.tela; if (FOTO.rosto && p && J.tempo - p.t < 0.2) carinhaParada(c, FOTO.rosto, p.x, p.y - 2); return; }
   for (const [id, q] of NO_AR) { const t = J.tempo - q.t, quem = id === 'eu' ? J.eu : O.outros.get(id); if (t > GESTO.dura || t < 0) { NO_AR.delete(id); continue; } const p = quem && quem.tela; if (p && J.tempo - p.t < 0.2) carinha(c, q.g, p.x, p.y - (id === 'eu' ? 2 : 10), t); }
 }
+// 0.30.0: as carinhas da pessoa, para o modo foto. Só neste aparelho: ninguém mais vê
+export const carinhas = () => Object.keys(GESTOS).filter(g => gestoLivre(g) || tem('gesto:' + g));
+export function carinhaParada(c, g, x, y) { const im = arte('g_' + g)[0], w = larg(im), h = alto(im); c.drawImage(im, Math.round(x - w / 2), Math.round(y - h), w, h); }
 const mini = g => { const im = arte('g_' + g)[0], cv = Object.assign(el('canvas', 'gesto'), { width: im.width, height: im.height }); cv.getContext('2d').drawImage(im, 0, 0); return cv; };
 // a fileira de carinhas dentro do chat. aoLoja: abrir a loja, para as que ainda não são da pessoa
 export function filaDeGestos(cx, fechar, aoLoja) {

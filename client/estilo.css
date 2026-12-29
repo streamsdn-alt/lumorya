@@ -937,3 +937,22 @@ button.certeza{animation:confirma .7s ease-in-out infinite alternate}@keyframes 
 .destino{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;text-align:left;width:100%}
 .destino img{width:104px;height:74px;object-fit:cover;image-rendering:pixelated;border:2px solid var(--borda);border-radius:8px}
 .destino .t{display:grid;gap:2px}.destino b{font-size:16px;color:var(--titulo)}.destino i{font-style:normal;font-size:12.5px;opacity:.9}.destino i.forte{color:#ff9a8a;opacity:1}.destino .t>span{font-size:13px;line-height:1.25}
+/* 0.30.0: modo foto. Só o visor e os botões ficam na tela; o resto sai */
+#app.foto>#hud,#app.foto>#nomes{display:none!important}
+#foto{position:absolute;inset:0;z-index:6}
+#foto .fpega{position:absolute;inset:0;touch-action:none;cursor:grab}#foto .fpega:active{cursor:grabbing}
+#foto button{position:relative;color:var(--claro);border:3px solid var(--borda);background:var(--painel);box-shadow:0 3px 0 var(--sombra);border-radius:12px;font-weight:900}
+#foto button:disabled{opacity:.4}
+#foto .fsai{display:grid;place-items:center;padding:0;position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));width:46px;height:46px}#foto .fsai canvas{width:22px;height:22px;image-rendering:pixelated}
+.icj{width:34px;height:34px;border-radius:8px;border:2px solid var(--borda)}#painel .caixa.iconeNaTela img{display:block;width:112px;margin:0 auto 10px;border-radius:24px;border:3px solid var(--borda)}#painel .caixa.iconeNaTela ol{margin:0;padding-left:26px;display:grid;gap:10px;font-size:16px}
+#foto .fzoom{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:grid;gap:8px}
+#foto .fzoom button{width:46px;height:46px;font-size:24px;line-height:1;padding:0}
+#foto .fbar{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px;padding:0 10px;pointer-events:none}
+#foto .fbar button{pointer-events:auto;flex:1 1 0;max-width:92px;min-width:0;min-height:62px;padding:6px 2px 5px;display:grid;justify-items:center;align-content:center;gap:4px;font-size:12px}
+#foto .fbar canvas{width:26px;height:26px;image-rendering:pixelated}
+#foto .ftira{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));width:72px;height:72px;margin-left:-36px;border-radius:50%;background:var(--ouro);border:4px solid var(--claro);box-shadow:0 0 0 3px var(--sombra),0 6px 0 3px var(--sombra);display:grid;place-items:center;padding:0}
+#foto .ftira canvas{width:40px;height:40px;image-rendering:pixelated}#foto .ftira:active{transform:translateY(3px)}
+#foto .fluz{position:absolute;inset:0;background:#fff8e0;pointer-events:none;animation:fluz .26s ease-out forwards}@keyframes fluz{from{opacity:.75}to{opacity:0}}
+#painel .caixa.fotoPronta #pC{display:grid;place-items:center}#painel .caixa.fotoPronta img{display:block;max-width:100%;max-height:min(58vh,calc(100vh - 230px));border:3px solid var(--borda);border-radius:10px}
+.comTraco{display:inline-flex;align-items:center;justify-content:center;gap:6px}.comTraco canvas{width:20px;height:20px;image-rendering:pixelated}
+@media (max-height:480px){#foto .ftira{left:auto;margin:0;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}#foto .fbar{justify-content:flex-start;right:100px}#foto .fzoom{display:flex}}

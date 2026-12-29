@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws';
 import { criarContas } from './contas.js';
 import { criarSocial } from './social.js';
 import { criarAudio } from './audio.js';
-import { servirImagem } from './imagens.js';
+import { servirImagem, CARTAO } from './imagens.js';
 import { criarPagina } from './pagina.js';
 import { Sessao, mundoPadrao } from '../engine/sessao.js';
 import { Aparicoes } from '../engine/aparicoes.js';
@@ -55,6 +55,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
       if (req.method === 'GET' && (rota === '/' || rota === '/index.html')) return responder(res, 200, pagina.casca(), 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP });
       if (req.method === 'GET' && rota === '/regras') return responder(res, 200, PAGINA_REGRAS, 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP });
       if (req.method === 'GET' && rota === '/favicon.ico') { res.writeHead(204, CABECALHOS); return res.end(); }
+      if (req.method === 'GET' && rota === '/lumorya.webmanifest') return responder(res, 200, CARTAO, 'application/manifest+json; charset=utf-8');
       if (req.method === 'GET' && rota === '/saude') return responder(res, 200, { ok: true, online: conexoes.size, avisa: true });
       if (req.method === 'GET' && rota === '/api/versao') return responder(res, 200, versao());
       if (req.method === 'GET' && pagina.servir(req, res, rota, CABECALHOS)) return;

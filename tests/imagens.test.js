@@ -10,7 +10,7 @@ test('as pinturas da entrada têm 4K e chegam com guarda no aparelho; outro cami
   const s = http.createServer((q, r) => { if (!servirImagem(q, r, q.url.split('?')[0], {})) { r.writeHead(500); r.end(); } }); await new Promise(ok => s.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${s.address().port}`;
   try {
-    for (const n of IMAGENS) {
+    for (const n of IMAGENS.filter(n => n.endsWith('.webp'))) {   // os ícones (0.30.0) têm o próprio teste em v0300
       const r = await fetch(`${base}/imagens/${n}?1`), b = Buffer.from(await r.arrayBuffer()); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); assert.ok(b.length < 900 * 1024, n);
       const [w, h] = lado(b); assert.ok(Math.max(w, h) >= 3840 && Math.min(w, h) >= 2160, `${n} ${w}x${h}`);
       assert.equal((await fetch(`${base}/imagens/${n}`, { headers: { 'If-None-Match': r.headers.get('etag') } })).status, 304);

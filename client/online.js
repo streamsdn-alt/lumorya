@@ -13,6 +13,7 @@ import { calmo } from './batalha/efeitos.js';
 import { novoJogador, acertarRelogio } from '../engine/jogador.js';
 import { forma } from '../engine/criatura.js';
 import { nomeDoRegistro } from '../content/especies.js';
+import { janela } from './lojas.js';
 import { VERSAO_JOGO, PROTOCOLO, NOVIDADES } from '../content/versao.js';
 import { chegouFala, buscarFalas } from './chat.js';
 import { TREINADOR_PADRAO, folhaPessoa, visualTreinador, PW, PH, Q } from './sprites/pessoas.js';
@@ -340,12 +341,25 @@ function atualizacoes(D, refazer) {
     if (lista[0]) { const nov = recolhido('Novidades', 'novidades'); nov.append(bloco(lista[0])); if (lista.length > 1) { const mais = recolhido('Versões anteriores', 'novidades-antigas'); for (const nv of lista.slice(1)) mais.append(bloco(nv)); nov.append(mais); } D.append(nov); }
   }
 }
+// 0.30.0: o ícone do jogo na tela do aparelho. Some quando já está lá, e quando o navegador não tem como
+const jaNaTela = () => navigator.standalone === true || ['fullscreen', 'standalone'].some(m => matchMedia(`(display-mode: ${m})`).matches) && !document.fullscreenElement;
+const daApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+function botaoDoIcone(L, refazer) {
+  const toque = navigator.maxTouchPoints > 0; if (jaNaTela() || !(window.lyConvite || toque)) return;
+  const b = botao('', async () => {
+    if (window.lyConvite) { const q = window.lyConvite; window.lyConvite = null; try { await q.prompt(); await q.userChoice; } catch (e) { window.lyConvite = q; } return refazer(); }
+    const passos = daApple() ? ['Toque em Compartilhar, no navegador.', 'Escolha “Adicionar à Tela de Início”.'] : ['Abra o menu do navegador.', 'Escolha “Adicionar à tela inicial”.'];
+    await janela('Ícone na tela', 'iconeNaTela', (c, bs, fecha) => { const im = Object.assign(el('img'), { src: '/imagens/icone-192.png?1', alt: '' }), l = el('ol'); for (const p of passos) l.append(el('li', '', p)); c.append(im, l); bs.append(botao('Fechar', () => fecha(), 'pri')); });
+  }, 'linha lc'), t = el('span', 't'), im = Object.assign(el('img', 'icj'), { src: '/imagens/icone-48.png?1', alt: '' });
+  t.append(el('b', '', 'Ícone na tela'), el('span', '', 'Abre o jogo em tela cheia')); b.append(im, t, el('em', 'ir', 'Colocar')); L.append(b);
+}
 export function desenharConfig(L, D, refazer) {
   const c = config(), so = $('#menu').classList.contains('so');
   const marca = (cx, id, txt, ligado, guardar) => { const l = el('label', 'campo'), cb = Object.assign(el('input'), { type: 'checkbox', checked: ligado }); if (id) cb.id = id; cb.onchange = () => guardar(cb.checked); l.append(cb, el('span', '', txt)); cx.append(l); };
   const regua = (cx, nome, min, max, passo, v, txt, guardar, aoSoltar) => { const l = el('label', 'campo vol'), r = Object.assign(el('input'), { type: 'range', min, max, step: passo, value: v }), n = el('b', '', txt(v)); r.oninput = () => { n.textContent = txt(+r.value); guardar(+r.value); }; if (aoSoltar) r.onchange = aoSoltar; l.append(el('span', '', nome), r, n); cx.append(l); return r; };
   // 1.14: menos texto. Cada controle diz o que é no próprio nome; as explicações longas saíram.
   if (!so) { const b = botao('', () => J.abrirPersonagem(), 'linha lc'), t = el('span', 't'); t.append(el('b', '', 'Personagem'), el('span', '', 'O seu lumeiro e as peças ganhas')); b.append(elIcone('pessoas', '#22b8a6'), t, el('em', 'ir', 'Abrir')); L.append(b); }
+  botaoDoIcone(L, refazer);
   // Som: volume geral, música, efeitos e som de fundo, mais o mudo. Fica guardado neste aparelho e vale na hora.
   L.append(el('h4', '', 'Som'));
   {

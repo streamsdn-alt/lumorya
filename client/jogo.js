@@ -70,6 +70,7 @@ import { iniciarHud, passoHud, atualizarHud, teclaMundo, avisar } from './hud.js
 import { baloes } from './chat.js';
 import { iniciarCasa, camDoEditor, pintarEditor, salaAtual, sairDaVisita, fecharEditor } from './casa.js';
 import { abrirPerfil } from './perfil.js';
+import { F as FOTO, abrirFoto, vigiarFoto, teclaDaFoto, quadroDaFoto, criaturaDaFoto, pertoDaFoto, poseDaFoto } from './foto.js';
 import { montarPersonagem } from './personagem.js';
 import { agendarOferta, depoisDaCura } from './tutorial.js';
 import { entidadeDoFio } from './comeco.js';
@@ -93,7 +94,7 @@ import { reagir, gestoDaReacao, enfeiteDaReacao } from './mundo/reacao.js';
 import { vigiarAusencia, ausente, cochilar, zzz } from './mundo/ausente.js';
 import { R as rastros, pisar, passoRastros, zerarRastros, vidaDoMundo, novoSeguidor, passoSeguidor, moitaEm, mediaDeQuadros, modoLeve, passoAqui } from './mundo/rastros.js';
 import { nuvens } from './mundo/natureza.js';
-import { P as P3 } from './tres/base.js';
+import { P as P3, comNitidez } from './tres/base.js';
 import { abrir3D, temTres, preparar, desenhar3, naTela, noMundo, medir, esconder, V3D } from './tres/mundo3.js';
 import { CAMERA } from '../content/cena.js';
 import { C as climaTela, passoClima, desenharClima, zerarClima } from './mundo/clima.js';
@@ -295,10 +296,10 @@ function atualizarMundo(dt) {
 }
 // ---------- mundo vivo na tela (fase 8) ----------
 // o líder do time anda atrás do lumeiro (dá para desligar em Opções); desmaiado, ele descansa na pilha
-const liderAtual = () => { const m = J.seguir && !J.monta && J.jogador.time[0]; return m && m.hp > 0 ? m : null; };
+const liderAtual = () => { if (FOTO.on) return criaturaDaFoto(); const m = J.seguir && !J.monta && J.jogador.time[0]; return m && m.hp > 0 ? m : null; };
 function passoVida(dt) {
   const m = J.mundo, eu = J.eu, cl = climaAqui(); passoClima(dt, cl); passoAcontecimento(dt);
-  const vaiEm = (x, y) => livre(x, y, true); if (liderAtual()) passoSeguidor(J.seg, eu, dt, vaiEm, liderAtual().pers, ausente()); else J.seg.trilha.length = 0;
+  const vaiEm = (x, y) => livre(x, y, true); if (FOTO.on) { /* na foto a criatura fica onde foi posta */ } else if (liderAtual()) passoSeguidor(J.seg, eu, dt, vaiEm, liderAtual().pers, ausente()); else J.seg.trilha.length = 0;
   for (const o of O.outros.values()) if (o.lider) passoSeguidor(o.seg ||= novoSeguidor(), o, dt, vaiEm, null, o.aw);
   if (dentro(m)) { J.seg.faz = J.seg.vai = null; return; }
   { const outros = [], cena = { m, regiao: J.regiao && J.regiao.id, noite: escuridao(J.hora ?? horaDoJogo()) > 0.5, podeIr: vaiEm, outros };   // 0.26.0: o companheiro repara no lugar
@@ -312,6 +313,7 @@ function passoVida(dt) {
 // o líder atrás de alguém: sombra, um pulinho quando anda e o desenho pela metade do tamanho
 // 1.13: o que o líder faz quando o lumeiro para (só o desenho muda: a posição de verdade continua atrás do dono). Cada personalidade tem o seu jeito.
 function gestoDoLider(s, dono) {
+  if (FOTO.on) return { x: s.x, y: s.y, pulo: poseDaFoto() === 'pulo' ? 6 : 0, face: s.face, anda: false, dir: s.vira ?? 0, feliz: false };
   const m = J.jogador.time[0], P = m && m.pers, parado = dono.andando ? 0 : J.tempo - (dono.parou || 0), t = J.tempo, g = { x: s.x, y: s.y, pulo: 0, face: s.face, anda: s.anda, dir: s.vira ?? 0, feliz: !!(J.afago && t - J.afago.t < 1.8) };
   if (g.feliz) g.pulo = Math.abs(Math.sin((t - J.afago.t) * 7)) * 5;   // acabou de receber carinho, petisco ou brincadeira
   if (parado > 2.5 && !s.anda && P) {   // 0.20.0: passear é com o passoSeguidor; aqui ficam os trejeitos de quando ele para
@@ -322,7 +324,7 @@ function gestoDoLider(s, dono) {
 }
 const olharSelvagem = s => olharParado(s.vira ?? (s.face < 0 ? 4 : 5), J.tempo - (s.andouEm ?? -9));
 function seguidor(ents, andantes, bicho, s, dono) {
-  const meu = dono === J.eu, g = meu ? gestoDoLider(s, dono) : { x: s.x, y: s.y, pulo: 0, face: s.face, anda: s.anda, dir: s.vira ?? 0 }; if (s.anda) s.andouEm = J.tempo; else if (g.dir != null) g.dir = olharParado(g.dir, J.tempo - (s.andouEm ?? -9));
+  const meu = dono === J.eu, g = meu ? gestoDoLider(s, dono) : { x: s.x, y: s.y, pulo: 0, face: s.face, anda: s.anda, dir: s.vira ?? 0 }; if (s.anda || (meu && FOTO.on)) s.andouEm = J.tempo; else if (g.dir != null) g.dir = olharParado(g.dir, J.tempo - (s.andouEm ?? -9));
   const faz = s.faz && !s.anda && !g.feliz ? s.faz : null; if (faz) { const r = gestoDaReacao(s, J.tempo); g.x += r.dx; g.pulo = r.pulo; if (faz === 'bebe' || faz === 'brinca') g.dir = s.vira ?? g.dir; }   // 0.26.0
   if (Math.hypot(g.x - dono.x, g.y - dono.y) < 5) return;   // acabou de chegar: ainda está junto do dono
   const pinta = (c, x, y, vivo = false) => desenharCriatura(c, bicho, x, y - Math.round(g.pulo), faz === 'dorme' ? 0 : J.tempo, 0.5, g.face, g.anda ? s.dist + J.tempo * (meu && !s.anda ? 14 : 0) : null, g.dir, vivo);   // 1.16: andando, usa os quadros de caminhada; só os desenhos de lado se espelham
@@ -339,7 +341,7 @@ const noBanco = (c, visual, b, ox, oy, t, dorme) => {   // 0.16.0: sentado · 0.
 // 2.5D: quanto a câmera se aproxima agora, em volta do zoom escolhido em Opções. Devagar e só nos momentos que pedem; com "menos movimento", fica parada
 let andaHa = 0;
 function pertoAgora(m, dt) {
-  const Z = CAMERA.jogo; if (calmo()) return 1; if (J.eu.andando) andaHa += dt; else andaHa = 0; if (J.viagem) return Z.viagem; if (J.bonde) return Z.bonde; if (J.modo === 'conversa' && J.falando) return Z.conversa; if (J.troca && !J.troca.feita) return Z.porta; if (dentro(m)) return Z.sala; if (J.tremor > 0) return Z.chefe;
+  const Z = CAMERA.jogo; if (FOTO.on) return pertoDaFoto() * (dentro(m) ? Z.sala : 1); if (calmo()) return 1; if (J.eu.andando) andaHa += dt; else andaHa = 0; if (J.viagem) return Z.viagem; if (J.bonde) return Z.bonde; if (J.modo === 'conversa' && J.falando) return Z.conversa; if (J.troca && !J.troca.feita) return Z.porta; if (dentro(m)) return Z.sala; if (J.tremor > 0) return Z.chefe;
   if (J.monta) return J.monta.modo === 'voar' ? Z.voando : Z.montado; return andaHa > 1.2 && J.regiao && J.regiao.niveis ? Z.correndo : Z.normal;
 }
 const em3D = () => temTres() && !J.so2D && J.modo !== 'editar';
@@ -350,6 +352,7 @@ function desenhar(camFixa) {
   // em pé, o lumeiro fica um pouco acima do meio: os controles cobrem a parte de baixo. Sala menor que a tela fica parada, centrada na parte livre.
   J.cam.x = W <= vw ? (W - vw) / 2 : Math.max(0, Math.min(W - vw, eu.x - vw / 2));
   J.cam.y = H <= VH ? Math.min(-24, H / 2 - VH * (J.vertical ? 0.5 : 0.4)) : Math.max(0, Math.min(H + (m.marSul || 0) * T - VH, eu.y - VH * (J.vertical ? 0.46 : 0.55)));   // marSul: a tela mostra mar aberto além da borda sul
+  if (FOTO.on) { J.cam.x += FOTO.dx; J.cam.y += FOTO.dy; }
   if (camFixa) Object.assign(J.cam, camFixa, J.viagem ? { x: Math.max(0, Math.min(W - vw, camFixa.x)), y: Math.max(0, Math.min(H + (m.marSul || 0) * T - VH, camFixa.y)) } : {});
   else if (J.tremor > 0 && !m.sala) { const f = Math.min(1, J.tremor) * 3; J.cam.x += Math.round(Math.sin(J.tempo * 61) * f); J.cam.y += Math.round(Math.cos(J.tempo * 47) * f); }   // um boss apareceu: o chão treme
   const tres = em3D(), hora = J.hora ?? horaDoJogo(), camReal = { ...J.cam }; let vis = null; tela.classList.toggle('vidro', tres); esconder(!tres);
@@ -357,7 +360,7 @@ function desenhar(camFixa) {
     const dt = Math.min(0.1, Math.max(0, J.tempo - antesDoQuadro)); antesDoQuadro = J.tempo; vis = preparar({ m, S: { constr, movel }, tiles, alvo: { x: J.cam.x + vw / 2, y: J.cam.y + VH * (camFixa ? 0.5 : W <= vw && H <= VH ? 0.52 : J.vertical ? 0.46 : 0.55) }, perto: pertoAgora(m, dt), vw, vh: VH, dt, calmo: calmo() });
     J.cam.x = vis[0] * T; J.cam.y = vis[1] * T; J.vw = (vis[2] - vis[0]) * T; J.vh = (vis[3] - vis[1]) * T; ctx.clearRect(0, 0, vw, VH);
   } else if (m.sala) { ctx.fillStyle = '#140d1f'; ctx.fillRect(0, 0, vw, VH); }
-  const dormindo = ausente() && !eu.andando, passo = eu.andando ? quadroAndando(eu.dist) : dormindo ? quadroDormindo(J.tempo) : quadroParado(J.tempo, 0, J.tempo - eu.parou > 1.5), folha = folhaPessoa(visualTreinador(eu.visual));
+  const dormindo = ausente() && !eu.andando && !FOTO.on, passo = FOTO.on ? quadroDaFoto(J.tempo) : eu.andando ? quadroAndando(eu.dist) : dormindo ? quadroDormindo(J.tempo) : quadroParado(J.tempo, 0, J.tempo - eu.parou > 1.5), folha = folhaPessoa(visualTreinador(eu.visual));
   const S = { constr, movel }, semTime = !J.jogador.time.length && !J.jogador.armazem.length, ferido = !m.sala && !O.visita && precisaDeCura(0.5);
   const ents = entidadesFixas(m, S, J.tempo, { semBarco: !!J.viagem, jogador: O.visita || J.jogador, aberta: tr && !dentro(m) && (tr.desce != null || (tr.feita ? tr.t < ABRE + SOME + ESCURO + SOME : true)) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, marca: (semTime || ferido) && !m.sala ? FAROL_DE[J.jogador.mapa] || 'farol' : null, eu, falando: J.falando, leve: J.leve, hora: J.hora ?? horaDoJogo(), vista: vis ? [vis[0] - 5, vis[1] - 2, vis[2] + 5, vis[3] + 9] : [J.cam.x / T - 8, J.cam.y / T - 3, (J.cam.x + vw) / T + 8, (J.cam.y + VH) / T + 13] }).concat(entidadesDosPontos(m, J.tempo), entidadesDeNatal(m, constr, J.tempo, (J.jogador.natal || {}).dia !== diaReal()), entidadesDeFesta(m, J.tempo, ((J.jogador.festas || {})[festaAgora()] || {}).dia !== diaReal()), entidadesDaRua(m, J.tempo), entidadeDoFio(), m.sala ? [] : entidadesDosMoradores(J.moradores, J.tempo, semTime && m.id === 'ilha1' ? null : sinalDaMissao));
   if (m.galeria) ents.push(...entidadesDaGaleria(J.tempo));
@@ -420,6 +423,13 @@ function porCima(vw, VH, tr) {
   desenharGestos(ctx);
   if (J.viagem) { const a = veuDaViagem(); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${Math.min(1, a).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
   if (tr) { const q = tr.t - ABRE - SOME, a = J.bonde ? Math.max(0, 1 - q / 0.25, 1 - (ESCURO - q) / 0.25) : veu(tr); if (a > 0) { ctx.fillStyle = `rgba(16,10,26,${Math.min(1, a).toFixed(3)})`; ctx.fillRect(0, 0, vw, VH); } }
+}
+// 0.30.0: um quadro do mapa numa imagem só, com a nitidez cheia do aparelho. O 3D não guarda o quadro: copia na mesma hora em que pinta
+function fotografar() {
+  const leve = J.leve; J.leve = false;
+  try {
+    return comNitidez(() => { desenhar(); const tres = em3D(), k = tres ? 1 : Math.max(1, Math.round(innerWidth * (devicePixelRatio || 1) / tela.width)), cv = document.createElement('canvas'); cv.width = tres ? $('#palco').width : tela.width * k; cv.height = tres ? $('#palco').height : tela.height * k; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; if (tres) c.drawImage($('#palco'), 0, 0); c.drawImage(tela, 0, 0, cv.width, cv.height); return cv; });
+  } finally { J.leve = leve; }
 }
 function hud() { moedaNoHud(J.jogador.caixotas); $('#hBox').textContent = J.jogador.itens.caixa_comum || 0; }
 // 0.10.0: a Aurélia abre o lampião. As sete cores giram, uma delas fica, e a criatura aparece. Quem sorteou foi a Sessao (receberLuz).
@@ -538,9 +548,10 @@ function umQuadro(agora) {
   const dt = J.devPara ? 0 : Math.min(0.05, (agora - ultimo) / 1000 || 0); ultimo = agora; J.tempo += dt;   // devPara: congela o jogo para uma foto (só existe com ?dev)
   passoOnline(dt); passoMoeda(J.tempo); passoGaleria();
   passoAudio({ abertura: !!O.portao, batalha: J.modo === 'batalha' && batalhaAtual() ? batalhaAtual().musica : null, regiao: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: J.mundo.galeria ? null : J.jogador.sala || null, ...(J.mundo.galeria ? { regiao: 'fenda' } : null), noite: escuridao(J.hora ?? horaDoJogo()) > 0.5 });   // a música acompanha onde o lumeiro está
-  if (O.portao) aquecer();   // sem conta o jogo fica parado atrás da tela de entrada
+  vigiarFoto(); if (O.portao) aquecer();   // sem conta o jogo fica parado atrás da tela de entrada
   else if (J.modo === 'mundo') { atualizarMundo(dt); passoVida(dt); desenhar(); passoHud(dt); }
   else if (J.modo === 'viagem') { const cam = passoViagem(dt); passoVida(0); desenhar(cam); }
+  else if (J.modo === 'foto') { passoVida(dt); desenhar(); }
   else if (J.modo === 'editar') { desenhar(camDoEditor()); }
   else if (J.modo === 'troca') { passoTroca(dt); passoVida(J.bonde ? 0 : dt); desenhar(J.bonde ? camDoBonde() : undefined); }
   else if (J.modo === 'conversa' || J.modo === 'menu') { passoVida(dt); desenhar(); passoHud(dt); }
@@ -554,6 +565,7 @@ function iniciar() {
   J.movelDe = e => movel(e, 'casa', J.jogador); J.cabeAqui = () => livre(J.eu.x, J.eu.y, true); J.noFarol = () => { J.chegar(); };   // depois de uma derrota: acorda dentro do farol (ou do Cristal)
   J.amostraDePiso = nome => { const cv = Object.assign(document.createElement('canvas'), { width: 32, height: 32, className: 'mini' }), c = cv.getContext('2d'); for (let k = 0; k < 4; k++) c.drawImage(tiles.cv, k * T, tiles.pos[nome.startsWith('parede') && k > 1 ? (nome === 'parede_fria' ? 'rodape_frio' : nome.replace('parede', 'rodape')) : nome] * T, T, T, (k % 2) * T, (k >> 1) * T, T, T); return cv; };
   J.pintarSala = (cv, m, cx, cy, marca) => { const c = cv.getContext('2d'), W = m.w * T, H = m.h * T, cam = { x: Math.max(0, Math.min(W - cv.width, cx - cv.width / 2)), y: Math.max(0, Math.min(H - cv.height, cy - cv.height / 2)) }; c.imageSmoothingEnabled = false; c.fillStyle = '#140d1f'; c.fillRect(0, 0, cv.width, cv.height); desenharMundo(c, m, tiles, cam, cv.width, cv.height, J.tempo, entidadesFixas(m, { constr, movel }, J.tempo, { jogador: J.jogador }), null); if (marca && Math.floor(performance.now() / 400) % 2) { c.strokeStyle = '#ffc93c'; c.lineWidth = 1; c.strokeRect(marca[0] - Math.round(cam.x) + 0.5, marca[1] - Math.round(cam.y) + 0.5, marca[2] - 1, marca[3] - 1); } };
+  J.abrirFoto = abrirFoto; J.livreEm = (x, y) => livreAPe(x, y, true); J.fotografar = fotografar;
   J.abrirPersonagem = () => { if (!$('#menu').hidden) $('#mFechar').click(); J.modo = 'conversa'; $('#painel .caixa').className = 'caixa'; $('#pT').textContent = 'Personagem'; $('#pC').textContent = ''; $('#pB').textContent = ''; montarPersonagem($('#pC'), () => { $('#painel').hidden = true; if (J.modo === 'conversa') J.modo = 'mundo'; }); $('#painel').hidden = false; };
   iniciarCasa(); iniciarEntrada($('#zona'), $('#joy'), $('#pino')); iniciarAudio(); J.seguir = config().seguir !== false;
   ajustarTela(); addEventListener('resize', ajustarTela); addEventListener('focusout', () => setTimeout(ajustarTela, 300));
@@ -561,7 +573,7 @@ function iniciar() {
   const salvo = /[?&]novo\b/.test(location.search) ? (apagar(), null) : ler();
   if (salvo) { J.jogador = salvo.jogador; J.eu.visual = salvo.eu.visual || J.eu.visual; J.tempoJogo = salvo.tempoJogo || 0; }
   usarPorta(new PortaLocal(J.jogador, rng)); if (salvo) J.chegar(salvo.eu.x, salvo.eu.y); else J.chegar();
-  vigiarAusencia(); iniciarMenu(); $('#acao').onclick = agir; entrada.acao = agir; entrada.tecla = e => !O.portao && (J.modo === 'batalha' || !$('#painel').hidden ? teclaBatalha(e) : $('#fala').hidden && teclaMundo(e)); entrada.toque = tocarNaTela; hud(); iniciarHud();
+  vigiarAusencia(); iniciarMenu(); $('#acao').onclick = agir; entrada.acao = agir; entrada.tecla = e => !O.portao && (J.modo === 'foto' && $('#painel').hidden ? teclaDaFoto(e) : J.modo === 'batalha' || !$('#painel').hidden ? teclaBatalha(e) : $('#fala').hidden && teclaMundo(e)); entrada.toque = tocarNaTela; hud(); iniciarHud();
   addEventListener('pagehide', () => gravar(J));
   $('#app').addEventListener('pointerdown', e => { if (!e.target.closest('button')) { pularFala(); pularViagem(); pularBonde(); } });   // tocar na tela pula a frase da batalha
   if (/[?&]medir\b/.test(location.search)) iniciarMedida(desenhar);
