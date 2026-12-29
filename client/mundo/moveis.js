@@ -71,7 +71,7 @@ const DES = {
     const { fundo, frente } = cercadoFechado(100, 84, ['#c9983e', '#e3b957', '#f2d27a', '#c9983e']); return { q: [quadro(100, 84, c => c.drawImage(fundo, 0, 0))], frente: quadro(100, 84, c => c.drawImage(frente, 0, 0)), fundo: true, cercado: 'palha' };
   },
   quadro_patas: () => ({ q: [quadro(A('lousa').width, A('lousa').height, c => { c.drawImage(telaDe(dados('lousa'), p => verde(p) ? hex('#f6ead0') : p), 0, 0); pata(c, 16, 24, '#e2553d'); pata(c, 37, 20, '#3f9e6b'); pata(c, 58, 24, '#4a90d9'); for (const x of [10, 31, 52]) ret(c, '#c9b48c', x, 34, 12, 2); })], sobe: 5 }),
-  estante: so('estante_livro'),
+  estante: so('estante_livro'), escada_farol: so('escada_farol'),
   bancada: () => ({ q: [lado('bancada', espelha(A('bancada')))] }), telescopio: so('telescopio'), atril: so('atril'), maca: so('maca'), armario: so('armario_cruz'),
   // a mesa da Anselma: a Lumbra e as três pilhas
   mesa_iniciais() { const t = alarga('mesa', 94, 14, 14, 14); return { q: [quadro(94, t.height, c => { c.drawImage(t, 0, 0); const l = A('i_lumbra'); c.drawImage(l, 0, 0, l.width, l.height, 12, 1, 36, 27); ['i_pilha_cobre', 'i_pilha_prata', 'i_pilha_ouro'].forEach((n, i) => { const s = A(n); c.drawImage(s, 0, 0, s.width, s.height, 52 + i * 11, 10, 11, 17); }); })] }; },

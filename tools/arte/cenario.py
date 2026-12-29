@@ -58,6 +58,9 @@ FOLHAS = {
   '../interface/v21-icones-b.jpg': ((6, 4), [('l_' + n, 22) for n in 'pata ovo fogo folha gota monte raio lua sol gema coracao relogio carta lupa camera nota martelo camisa pergaminho chave bussola barco sobe certo'.split()]),
   # 0.25.0: as três peças grandes dos lugares de longe
   'v25-altar.png': ((1, 1), [('altar_celeste', -240)]), 'v25-trono.png': ((1, 1), [('trono_partido', -150)]), 'v25-esqueleto.png': ((1, 1), [('esqueleto', -336)]),
+  # 0.32.0: o que floresce na região depois da Fagulha
+  'escada_farol.png': ((1, 1), [('escada_farol', 116)]),
+  'volta_plantas.png': ((7, 1), [('fl_dourada', 34), ('fl_verdante', 32), ('fl_anil', 34), ('fl_rubra', 30), ('fl_ambar', 32), ('fl_boreal', 32), ('fl_violeta', 38)]),
   'torre': (2, [('bacia_torre', 56), ('vigia_pedra', 104), None, None]),
 }
 ILHA2 = {'canion', 'pico', 'ruinas', 'ilhotas', 'vitral', 'vitral-pecas', 'cristal', 'barco', 'presentes.jpg', 'miudos.jpg', 'prismas.jpg', 'luz-lojas.jpg', 'luz-casas.jpg', 'luz-farol-cheio.jpg', 'luz-portao.jpg', 'luz-pecas.jpg', 'luz-tenda.png', 'luz-tenda-icone.png'} | {f for f in FOLHAS if 'v21-' in f or 'v25-' in f}   # nestas o roxo e o rosa fazem parte do desenho: so o magenta puro e fundo
@@ -166,6 +169,9 @@ PARES = {   # folha: (nome, pontos por pixel da folha, casas na folha, casas do 
   'mem_espantalho': [('mem_espantalho', .15, 2, (0, 1))], 'mem_raiz': [('mem_raiz', .18, 2, (0, 1))], 'mem_barco': [('mem_barco', .2, 2, (0, 1))], 'mem_forja': [('mem_forja', .2, 2, (0, 1))], 'mem_jarro': [('mem_jarro', .125, 2, (0, 1))],
   'mem_gelo': [('mem_gelo', .145, 2, (0, 1))], 'mem_livro': [('mem_livro', .135, 2, (0, 1))], 'mem_poco': [('mem_poco', .16, 2, (0, 1))], 'mem_jardim': [('mem_jardim', .22, 2, (0, 1))], 'mem_janela': [('mem_janela', .2, 2, (0, 1))],
   'mem_estatuas': [('mem_vigia', .135, 4, (0, 1)), ('mem_filhote', .135, 4, (2, 3))],
+  # 0.32.0: o lugar de quem voltou, antes e depois da Fagulha
+  'volta_forno': [('volta_forno', .2, 2, (0, 1))], 'volta_flautas': [('volta_flautas', .19, 2, (0, 1))], 'volta_rede': [('volta_rede', .165, 2, (0, 1))], 'volta_tina': [('volta_tina', .17, 2, (0, 1))],
+  'volta_tear': [('volta_tear', .19, 2, (0, 1))], 'volta_treno': [('volta_treno', .15, 2, (0, 1))], 'volta_escola': [('volta_escola', .2, 2, (0, 1))],
 }
 def recorta(a):   # o fundo entra só pela beira: o contorno escuro segura, e o vidro roxo de dentro fica
     r, g, b = a[..., 0], a[..., 1], a[..., 2]; so = np.minimum(r, b) - g; fundo = (so > 120) & (np.minimum(r, b) > 150); lab, _ = ndimage.label(fundo); t = np.bincount(lab.ravel()); t[0] = 0; pe = np.abs(a - np.median(a[:8, :8].reshape(-1, 3), 0)).sum(-1); perto = np.bincount(lab.ravel(), pe.ravel()) / np.maximum(np.bincount(lab.ravel()), 1); f = np.isin(lab, np.flatnonzero((t > 40) & (perto < 60)))
@@ -175,6 +181,10 @@ def beiras(a, m): c = np.where(m, a.sum(-1), 0).astype(float); return np.hypot(n
 for fl, L in PARES.items():
     if (SO[0] and fl not in SO) or not os.path.exists(os.path.join(ENT, fl + '.png')): continue
     folha = np.asarray(Image.open(os.path.join(ENT, fl + '.png')).convert('RGB')).astype(int); M = recorta(folha); H, W = M.shape
+    if fl.startswith('volta_'):   # o vapor, a fumaça e o halo pintados em cima do fundo saem: no jogo eles se mexem
+        r, g, b = folha[..., 0], folha[..., 1], folha[..., 2]; M = M & ~((np.minimum(r, b) - g > (90 if fl == 'volta_escola' else 48)) & (r > (190 if fl == 'volta_escola' else 118)))
+        if fl == 'volta_treno': cx = np.zeros_like(M); cx[150:360, 1180:] = True; halo = cx & (b > 222) & (r + g + b > 430); lh, _ = ndimage.label(halo | (~M & cx)); fora = np.unique(lh[~M & cx]); M = M & ~(np.isin(lh, fora[fora > 0]) & halo)
+        lb, qb = ndimage.label(M, np.ones((3, 3))); M = np.isin(lb, [i + 1 for i, v in enumerate(ndimage.sum(M, lb, range(1, qb + 1))) if v > 120])
     lab, q = ndimage.label(M, np.ones((3, 3))); caixas = ndimage.find_objects(lab)
     for nome, f, casas, par in L:
         Q = []
@@ -189,6 +199,30 @@ for fl, L in PARES.items():
             z = lambda v: np.asarray(Image.fromarray(v.astype(np.float32)).resize((w, h), Image.BOX)); peso = z(n2 * 1.); c = np.stack([z(b2[..., k] * n2) for k in range(3)], -1) / np.maximum(peso, .01)[..., None]; ok = peso > .5; c = np.where(ok[..., None], c, 0)
             suave = np.stack([ndimage.gaussian_filter(c[..., k], .8) for k in range(3)], -1); c = np.clip(c + (c - suave) * .55 * ndimage.binary_erosion(ok)[..., None], 0, 255).astype(np.uint8)
             im = Image.fromarray(c[ok][None]).quantize(64, method=Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE); idx = np.asarray(im)[0]; o = np.zeros(ok.shape, np.uint8); o[ok] = idx + 1; tudo[n] = o, np.array(im.getpalette()[:192]).reshape(-1, 3)[:int(idx.max()) + 1]; novas.append(n)
+# ---------- 0.32.0: o mirante do Farol. O arco e as duas ilhas, cada um com a sua máscara: a cor da máscara diz de que luz é o ponto (vermelho = luz x 30) e, no arco, onde fica o símbolo (verde) ----------
+LUZ_N = {'rubra': 1, 'ambar': 2, 'dourada': 3, 'verdante': 4, 'boreal': 5, 'anil': 6, 'violeta': 7}
+def reduz(a, m, w, h):
+    z = lambda v: np.asarray(Image.fromarray(v.astype(np.float32)).resize((w, h), Image.BOX)); peso = z(m * 1.); c = np.stack([z(a[..., k] * m) for k in range(3)], -1) / np.maximum(peso, .01)[..., None]; ok = peso > .5
+    suave = np.stack([ndimage.gaussian_filter(c[..., k], .8) for k in range(3)], -1); c = np.clip(c + (c - suave) * .5 * ndimage.binary_erosion(ok)[..., None], 0, 255); c = np.where(ok[..., None], c, 0).astype(np.uint8)
+    im = Image.fromarray(c[ok][None]).quantize(110, method=Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE); idx = np.asarray(im)[0]; o = np.zeros(ok.shape, np.uint8); o[ok] = idx + 1; return (o, np.array(im.getpalette()[:330]).reshape(-1, 3)[:int(idx.max()) + 1]), ok, c
+def mascara(n, s=None): s = np.zeros_like(n) if s is None else s; o = np.where(n > 0, n + 7 * s, 0).astype(np.uint8); return o, np.array([[k * 30, 0, 0] for k in range(1, 8)] + [[k * 30, 255, 0] for k in range(1, 8)])
+if not SO[0] or 'mirante' in SO:
+    def folha_m(n): a = np.asarray(Image.open(os.path.join(ENT, n + '.png')).convert('RGB')).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]; return a, ~((np.minimum(r, b) - g > 110) & (np.minimum(r, b) > 150))
+    a, m = folha_m('mirante_arco'); roxo = m & (a[..., 0] - a[..., 1] > 45) & (a[..., 2] - a[..., 1] > 45) & (a[..., 1] < 60); a[roxo] = (34, 24, 62); tudo['mi_arco'], ok, c = reduz(a, m, 192, 344); novas.append('mi_arco')
+    P = [((72, 366), (330, 366)), ((106, 238), (340, 330)), ((200, 126), (348, 318)), ((323, 70), (372, 316)), ((445, 70), (396, 316)), ((569, 126), (420, 318)), ((663, 238), (428, 330)), ((696, 366), (438, 366))]
+    n = np.zeros((344, 192), int); yy, xx = np.mgrid[0:344, 0:192]; X, Y = xx * 4 + 2, yy * 4 + 2; raio = np.hypot(X - 384, (Y - 372)); dentro = (raio < 312) & (raio > 58) & (Y < 362)
+    for k in range(7): (ax, ay), (bx, by) = P[k]; (dx, dy), (ex, ey) = P[k + 1]; im = Image.new('L', (192, 344), 0); ds = ImageDraw.Draw(im); ds.polygon([(ax / 4 + (ax - bx) / 4, ay / 4 + (ay - by) / 4), (bx / 4, by / 4), (ex / 4, ey / 4), (dx / 4 + (dx - ex) / 4, dy / 4 + (dy - ey) / 4)], fill=1); n[(np.asarray(im) > 0) & dentro] = k + 1
+    chumbo = (c[..., 0].astype(int) - c[..., 2] > 45); n[chumbo] = 0; escuro = c.sum(-1) < 235; beira = ndimage.binary_dilation(n == 0, iterations=3); tudo['mi_vidros'] = mascara(n, (escuro & ~beira & (n > 0)).astype(int)); novas.append('mi_vidros')
+    def ilha(nome, saida, w, regra):
+        a, m = folha_m(nome); lab, q = ndimage.label(m); t = ndimage.sum(m, lab, range(1, q + 1)); m = lab == int(np.argmax(t)) + 1; m = ndimage.binary_fill_holes(m); ys, xs = np.where(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; h = round((y1 - y0) * w / (x1 - x0))
+        tudo[saida], ok, _ = reduz(a[y0:y1, x0:x1], m[y0:y1, x0:x1], w, h); yy, xx = np.mgrid[0:h, 0:w]; e = (x1 - x0) / w; n = np.where(ok, regra(xx * e + x0, yy * e + y0, a), 0); tudo[saida + '_r'] = mascara(n.astype(int)); novas.extend([saida, saida + '_r'])
+    def r1(X, Y, a):
+        an = np.arctan2(Y - 362, X - 692); q = lambda x, y: np.arctan2(y - 362, x - 692); A, B, D, E = q(410, 188), q(968, 188), q(950, 528), q(428, 528)
+        n = np.where((an >= A) & (an < B), 4, np.where((an >= B) & (an < D), 3, np.where((an >= D) & (an < E), 6, 1))); return np.where(((X - 692) / 100) ** 2 + ((Y - 365) / 66) ** 2 < 1, 0, n)
+    def r2(X, Y, a):
+        im = Image.new('L', (1376, 768), 0); ds = ImageDraw.Draw(im); ds.polygon([(560, 455), (615, 505), (575, 560), (580, 660), (650, 768), (760, 768), (800, 580), (815, 500), (822, 478), (770, 430), (690, 440)], fill=1); v = np.asarray(im)[Y.astype(int).clip(0, 767), X.astype(int).clip(0, 1375)]
+        esq = 208 + (X - 388) * (315 - 208) / (575 - 388); dirr = 215 + (988 - X) * (318 - 215) / (988 - 803); pico = np.where(X < 690, Y < np.minimum(esq, 330), Y < np.minimum(dirr, 330)); n = np.where(pico, 5, np.where(X < 690, 2, 7)); return np.where((v > 0) | (((X - 692) / 124) ** 2 + ((Y - 372) / 80) ** 2 < 1), 0, n)
+    ilha('mirante_ilha1', 'mi_ilha1', 156, r1); ilha('mirante_ilha2', 'mi_ilha2', 112, r2)
 # ---------- a Lumbra: lanterna de mão com visor. O ciano do visor e da lente vira a cor da pilha no jogo ----------
 def magenta(a): r, g, b = a[..., 0], a[..., 1], a[..., 2]; return (np.minimum(r, b) - g > 95) & (np.minimum(r, b) > 120) & (abs(r - b) < 70)
 a = np.asarray(Image.open(os.path.join(ENT, 'lanterna.png')).convert('RGB')).astype(int)

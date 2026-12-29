@@ -959,3 +959,10 @@ button.certeza{animation:confirma .7s ease-in-out infinite alternate}@keyframes 
 /* 0.31.0: a escolha da luz e a figura da lembrança */
 .lanterna{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:6px 0}.luzinha{width:84px;min-height:84px;display:grid;place-items:center;align-content:center;gap:6px;border:2px solid var(--cor);border-radius:16px;background:color-mix(in srgb,var(--cor) 24%,#171236);color:#fff;cursor:pointer}.luzinha .ico{width:34px;height:34px}.luzinha b{font-size:13px}.luzinha:active{transform:translateY(2px)}
 .lembra{display:block;margin:6px auto 10px;max-width:100%;image-rendering:pixelated}
+/* 0.32.0: o mirante do Farol */
+#mirante{position:absolute;inset:0;z-index:7;background:#a8768f;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+#mirante canvas{display:block;image-rendering:pixelated;flex:none}
+#mirante .mpe{width:min(100%,430px);flex:none;min-height:112px;display:flex;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--painel);border-top:3px solid var(--borda);color:var(--claro);box-sizing:border-box}
+#mirante .mtxt{flex:1;display:grid;gap:4px;text-align:left;font-size:16px;line-height:1.25}#mirante .mtxt b{display:flex;align-items:center;gap:6px;color:var(--titulo);font-size:17px}#mirante .mtxt .ico{width:22px;height:22px}
+#mirante button{flex:none;min-height:52px;padding:0 18px;border:3px solid var(--borda);border-radius:11px;box-shadow:0 4px 0 var(--sombra);background:var(--carimbo);color:#fff;font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}#mirante button:active{transform:translateY(4px);box-shadow:none}
+@media (orientation:landscape){#mirante{flex-direction:row;justify-content:center;gap:14px}#mirante .mpe{width:210px;flex-direction:column;align-items:stretch;border:3px solid var(--borda);border-radius:12px;padding:14px}#mirante .mtxt{flex:none;min-height:96px;align-content:start}}

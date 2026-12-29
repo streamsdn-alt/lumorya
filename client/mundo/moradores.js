@@ -2,6 +2,7 @@
 // e eles não aparecem para os outros jogadores (cada navegador anima os seus).
 import { MORADORES, ondeEsta } from '../../content/moradores.js';
 import { ehSolido } from '../../engine/mundo.js';
+import { VOLTAS } from '../../content/voltas.js';
 import { deGorro } from './natal.js';
 import { desenharFigura, luzDaFigura } from '../sprites/figuras.js';
 import { folhaPessoa, desenharPessoa, quadroAndando, quadroParado } from '../sprites/pessoas.js';
@@ -12,7 +13,7 @@ class Morador {
   get x() { return this.px / T; }   // em tiles, como os outros moradores do mapa
   get y() { return this.py / T; }
 }
-export const criarMoradores = (mapa = 'ilha1') => MORADORES.filter(d => (d.mapa || 'ilha1') === mapa).map((d, i) => new Morador(d, i));   // cada ilha tem a sua gente (1.16)
+export const criarMoradores = (mapa = 'ilha1') => [...MORADORES, ...VOLTAS.map(v => v.gente)].filter(d => (d.mapa || 'ilha1') === mapa).map((d, i) => new Morador(d, i));   // cada ilha tem a sua gente (1.16)
 
 // caminho pelos tiles livres (busca em largura numa janela em volta de quem anda)
 function rotaAte(m, [sx, sy], [ax, ay], R = 26) {
@@ -29,9 +30,9 @@ const tile = q => [Math.floor(q.px / T), Math.floor((q.py - 2) / T)];
 const virar = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
 
 // m = mapa da ilha; hora = 0 a 24; eu = lumeiro (em pixels); falando = com quem o jogador conversa agora
-export function atualizarMoradores(lista, m, dt, hora, eu, falando, posto = null) {
+export function atualizarMoradores(lista, m, dt, hora, eu, falando, posto = null, voltou = () => true) {   // voltou(luz): 0.32.0, quem só mora na região depois da Fagulha
   for (const q of lista) {
-    const r = posto && posto[q.id] || ondeEsta(q.def, hora); q.anda = false;   // posto (1.21): quem precisa estar num lugar agora, a qualquer hora
+    const r = q.def.volta && !voltou(q.def.volta) ? null : posto && posto[q.id] || ondeEsta(q.def, hora); q.anda = false;   // posto (1.21): quem precisa estar num lugar agora, a qualquer hora
     if (!r) { q.fora = true; q.ponto = null; continue; }
     if (q.fora) { q.fora = false; q.ponto = r; [q.px, q.py] = [r.em[0] * T, r.em[1] * T]; q.rota = []; q.espera = 1 + Math.random() * 3; }
     else if (q.ponto !== r) { q.ponto = r; q.rota = rotaAte(m, tile(q), r.em.map(Math.floor)) || []; if (!q.rota.length) [q.px, q.py] = [r.em[0] * T, r.em[1] * T]; }

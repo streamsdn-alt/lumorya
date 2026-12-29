@@ -59,6 +59,7 @@ const mais = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 import { obstaculosDe, quemLeva, leva } from './caminhos.js';
 import { LEMBRANCA, LEMBRANCA_REGRA, vidrosDe } from '../content/lembrancas.js';
 import { Pares } from './lembrancas.js';
+import { VOLTA } from '../content/voltas.js';
 import { MONTARIA, OBSTACULO } from '../content/caminhos.js';
 import { ajudou, abrirCaca, cacasVivas, chanceDaCaca } from './caca.js';
 import { completarFora, premioDaExpedicao } from './rua.js';
@@ -66,7 +67,7 @@ import { semanaAtual } from './semana.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO, PINTURA, CANTEIROS, JARDIM, NO_CERCADO, EXPEDICAO } from '../content/rua.js';
 import { FESTAS, festaDe, presenteDaFesta } from '../content/festas.js';
 const COM_LISTA = new Set(['turno', 'ajustarPerfil', 'equipar', 'tocarSinos', 'soltarNoCercado', 'mandarExpedicao']);   // só estes recebem lista ou objeto
-export const METODOS = ['apontarLuz', 'ouvirHistoria', 'galeria', 'entrarGaleria', 'abrirGrupo', 'mexerNaGaleria', 'enfrentarVigia', 'enfrentarGuardiao', 'socorrer', 'enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'receberLuz', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'subirTorre', 'lutarVigilia', 'desafiarFarol', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
+export const METODOS = ['verVolta', 'apontarLuz', 'ouvirHistoria', 'galeria', 'entrarGaleria', 'abrirGrupo', 'mexerNaGaleria', 'enfrentarVigia', 'enfrentarGuardiao', 'socorrer', 'enfrentarCelestial', 'apontarCelestial', 'pintarFora', 'comprarEnfeite', 'porEnfeite', 'soltarNoCercado', 'mandarExpedicao', 'receberExpedicao', 'presenteDaFesta', 'capturarBoss', 'receberLuz', 'entrarRegiao', 'entrarSala', 'sairSala', 'curar', 'selvagens', 'encontrar', 'desafiar', 'subirTorre', 'lutarVigilia', 'desafiarFarol', 'chefe', 'mundoVivo', 'comprarDoMercador', 'turno', 'substituir', 'abrirBau', 'comprarItem', 'venderItem', 'ofertas', 'comprarCriatura', 'venderCriatura', 'usarItem', 'equipar', 'lider', 'guardar', 'levar', 'missoes', 'aceitarMissao', 'entregarMissao', 'tutorial', 'seguirMissao', 'premioBestiario', 'apelidar', 'interagir', 'explorar', 'melhorarLumbra', 'refinar', 'aumentarMochila', 'lendario', 'presenteDeNatal', 'favoritar', 'andar', 'comprarRoupa', 'comprarMovel', 'venderMovel', 'comprarAcabamento', 'crescerCasa', 'porMovel', 'moverMovel', 'guardarMovel', 'usarAcabamento', 'perfil', 'ajustarPerfil', 'montar', 'desmontar', 'quebrar', 'abrirAtalho', 'atravessar', 'pegarAchado', 'tocarSinos', 'navegar', 'escolherAfinidade'];
 
 // o prêmio de quem ajudou: uma vez por raid
 export function premiarRaid(j, r) { if (!pagar(j, 'raid:' + r.id, { caixotas: RAID.premio.caixotas, itens: { ...RAID.premio.itens } })) return false; mais(j.cont, 'raids'); return true; }
@@ -573,6 +574,11 @@ export class Sessao {
     const j = this.j, H = Object.hasOwn(HISTORIA, String(de)) && HISTORIA[de], M = H && MORADORES.find(q => q.id === H.de), dia = this.dia(); if (!H) return nao('Essa pessoa não tem história para contar.');
     if (!(j.time.length + j.armazem.length)) return nao('Primeiro encontre a sua criatura.'); if ((M.mapa || 'ilha1') !== j.mapa || j.sala) return nao('Chegue perto para ouvir.');
     const n = parteDeHoje(j, H.de, dia); if (n == null) return nao('Hoje não. Volte amanhã.'); j.historias[H.de] = { n: n + 1, dia }; return { ok: true, n, fim: n + 1 === H.partes.length };
+  }
+  // 0.32.0: o reencontro de quem voltou depois da Fagulha. Só guarda que a cena foi vista: não dá prêmio nenhum
+  verVolta(luz) {
+    const j = this.j, v = Object.hasOwn(VOLTA, String(luz)) && VOLTA[luz]; if (!v || !j.fagulhas[luz]) return nao('Ainda não.'); if (this.b) return nao('Em batalha.');
+    if (j.sala || v.mapa !== j.mapa || this.longe(v.x, v.y, 14)) return nao('Chegue mais perto.'); const nova = !j.voltas[luz]; if (nova) j.voltas[luz] = this.dia(); return { ok: true, nova };
   }
   // 0.31.0: segredos da lanterna. A luz vem de uma criatura acordada do time e não gasta nada; luz errada só pisca. Com dois vidros são precisas duas pessoas: quem chega por último completa, e as duas guardam a lembrança
   apontarLuz(id, luz) {

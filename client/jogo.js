@@ -39,6 +39,7 @@ import { VIAGEM_DO_BONDE, LINHA, mapaDaViagem, passoDoBonde, entidadesDoBonde, n
 import { J_NATAL, natalAgora, entidadesDeNatal, luzesDeNatal, neveDeNatal } from './mundo/natal.js';
 import { diaReal, novoJogador, horaDoJogo, escuridao } from '../engine/jogador.js';
 import { zerarLembrancas } from './mundo/lembrancas.js';
+import { passoVoltas, voltou, zerarVoltas } from './mundo/voltas.js';
 import { entidadesDosPontos, pontoPerto, rotuloDoPonto, usarPonto } from './mundo/pontos.js';
 import { luzesDaExploracao } from './mundo/exploracao.js';
 import { passoLugares, assentoDe } from './mundo/lugares.js';
@@ -289,7 +290,8 @@ function atualizarMundo(dt) {
     || vagaAoAlcance(eu) || m.usos.find(u => dist(...meio(u.x, u.y)) < 13) || curaNaPorta(m, eu) || portaEm(eu, 13) || pontoPerto(m, eu);
   if (perto !== J.perto) { J.perto = perto; const b = $('#acao'); b.hidden = !perto; if (perto) b.textContent = perto.rotulo || (perto.papel ? 'Falar' : perto.sala ? (perto.nome === 'Sua casa' ? 'Minha casa' : perto.nome || 'Entrar') : perto.tipo ? rotuloDoPonto(perto) : 'Falar'); }
   J.tempoJogo += dt; if ((J.gravaT += dt) > 10) { J.gravaT = 0; gravar(J); }
-  if (!m.sala) atualizarMoradores(J.moradores, J.ilha, dt, (J.hora ?? horaDoJogo()) * 24, eu, J.falando);
+  if (!m.sala) atualizarMoradores(J.moradores, J.ilha, dt, (J.hora ?? horaDoJogo()) * 24, eu, J.falando, null, voltou);
+  passoVoltas();
   if (J.tempo - (J.andouT || 0) > 0.4) { J.andouT = J.tempo; if (J.ses.online) { if (!J.mundo.sala) verDaqui(J.jogador, J.mundo, eu.x / T, eu.y / T); } else J.ses.chamar('andar', [eu.x, eu.y]); }   // a distância andada, para o perfil (no online o servidor mede sozinho)
   passoLugares(dt); passoCaminhos(); passoBotoes(); passoTenda(); passoVivo(dt); if (J.tremor > 0) J.tremor -= dt;
   const tocou = atualizarSelvagens(J, dt, rng);
@@ -458,7 +460,7 @@ async function desafiar(d) {
   tocar('conquista', { fixo: true }); faixa(...(d.fagulha ? [FAGULHAS[d.fagulha], `Agora o nível vai até ${tetoDe(J.jogador)}`] : [d.rotulo, 'O Cristal agora responde a você'])); J.faixaT = 5;
 }
 // troca a porta do jogo (local ↔ online) e o espelho do progresso
-function usarPorta(p) { zerarMoeda(); zerarLembrancas(); J.ses = p; J.jogador = p.jogador; J.selvagens = []; zerarVivo(); zerarRastros(); zerarClima(); J.seg = novoSeguidor(); agendarOferta(); }
+function usarPorta(p) { zerarMoeda(); zerarLembrancas(); zerarVoltas(); J.ses = p; J.jogador = p.jogador; J.selvagens = []; zerarVivo(); zerarRastros(); zerarClima(); J.seg = novoSeguidor(); agendarOferta(); }
 J.usarPorta = usarPorta;
 // o som de um pedido atendido (abrir um baú, curar, comprar); recusado, o som de "não"
 const SOM_DO_PEDIDO = { abrirBau: 'bau', curar: 'cura', comprarItem: 'compra', comprarCriatura: 'compra', comprarDoMercador: 'compra', usarItem: 'cura_b', comprarRoupa: 'compra', comprarMovel: 'compra', presenteDaFesta: 'bau', venderMovel: 'moeda', comprarAcabamento: 'compra', crescerCasa: 'compra', venderItem: 'moeda', aumentarMochila: 'compra' };

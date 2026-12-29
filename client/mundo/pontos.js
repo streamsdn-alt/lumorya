@@ -12,6 +12,7 @@ import { entidadesDosCaminhos, caminhoPerto, rotuloDoCaminho, usarCaminho } from
 import { abrirLoja } from '../comercio.js';
 import { abrirOficina } from '../oficina.js';
 import { debaixoDagua, entidadesDosLugares, lugarPerto, rotuloDoLugar, usarLugar } from './lugares.js';
+import { entidadesDasVoltas, voltaPerto, usarVolta } from './voltas.js';
 import { entidadesDasLembrancas, lembrancaPerto, rotuloDaLembranca, usarLembranca } from './lembrancas.js';
 import { entidadesDaExploracao, exploracaoPerto, rotuloDaExploracao, usarExploracao } from './exploracao.js';
 
@@ -42,16 +43,17 @@ export function entidadesDosPontos(m, tempo) {
     if (p.tipo === 'bau') { if (debaixoDagua(m, p)) continue; const im = s.bau[jog.baus[p.id] ? 1 : 0]; out.push({ y, desenha: (c, ox, oy) => pinta(c, im, Math.round(x + ox - larg(im) / 2), Math.round(y + oy - alto(im) + 2)) }); }
     else if (p.tipo === 'prisma') out.push(...entidadesDoPrisma(p, x, y, tempo));
   }
-  return out.concat(entidadesDoVivo(tempo), entidadesDosCaminhos(m, tempo), entidadesDaExploracao(m, tempo), entidadesDosLugares(m, tempo), entidadesDasLembrancas(m, tempo));   // bosses, baús do dia e mercador: vêm da Sessao, não do mapa. Pontos de exploração (1.13): saem do mapa, sem mexer nele
+  return out.concat(entidadesDoVivo(tempo), entidadesDosCaminhos(m, tempo), entidadesDaExploracao(m, tempo), entidadesDosLugares(m, tempo), entidadesDasLembrancas(m, tempo), entidadesDasVoltas(m, tempo));   // bosses, baús do dia e mercador: vêm da Sessao, não do mapa. Pontos de exploração (1.13): saem do mapa, sem mexer nele
 }
-export const pontoPerto = (m, eu) => m.pontos.find(p => Math.hypot(p.x * T - eu.x, p.y * T - 6 - eu.y) < 26 && !(p.tipo === 'bau' && (J.jogador.baus[p.id] || debaixoDagua(m, p)))) || (m.servicos || []).find(p => Math.abs(p.x * T - eu.x) < 24 && eu.y > p.y * T - 16 && eu.y < p.y * T + 26) || pontoVivoPerto(eu) || exploracaoPerto(m, eu) || lugarPerto(m, eu) || caminhoPerto(m, eu) || lembrancaPerto(m, eu);
+export const pontoPerto = (m, eu) => m.pontos.find(p => Math.hypot(p.x * T - eu.x, p.y * T - 6 - eu.y) < 26 && !(p.tipo === 'bau' && (J.jogador.baus[p.id] || debaixoDagua(m, p)))) || (m.servicos || []).find(p => Math.abs(p.x * T - eu.x) < 24 && eu.y > p.y * T - 16 && eu.y < p.y * T + 26) || pontoVivoPerto(eu) || exploracaoPerto(m, eu) || lugarPerto(m, eu) || caminhoPerto(m, eu) || lembrancaPerto(m, eu) || voltaPerto(m, eu);
 const DO_SERVICO = { loja: 'Comprar', oficina: 'Melhorar' };
-export const rotuloDoPonto = p => (p.tipo === 'servico' && DO_SERVICO[p.servico]) || rotuloDoLugar(p) || rotuloDaLembranca(p) || rotuloDoCaminho(p) || rotuloVivo(p) || rotuloDaExploracao(p) || ({ bau: 'Abrir', prisma: 'Energia' })[p.tipo];
+export const rotuloDoPonto = p => (p.tipo === 'servico' && DO_SERVICO[p.servico]) || rotuloDoLugar(p) || rotuloDaLembranca(p) || rotuloDoCaminho(p) || rotuloVivo(p) || rotuloDaExploracao(p) || ({ bau: 'Abrir', prisma: 'Energia', volta: 'Olhar' })[p.tipo];
 
 export async function usarPonto(p) {
   if (p.tipo === 'servico') { if (p.servico === 'loja') return abrirLoja(p.nome); return abrirOficina('Forja'); }
   if (rotuloDoLugar(p)) return usarLugar(p);
   if (rotuloDaLembranca(p)) return usarLembranca(p);
+  if (p.tipo === 'volta') return usarVolta(p);
   if (rotuloDoCaminho(p)) return usarCaminho(p);
   if (rotuloVivo(p)) return usarPontoVivo(p);
   if (rotuloDaExploracao(p)) return usarExploracao(p);
