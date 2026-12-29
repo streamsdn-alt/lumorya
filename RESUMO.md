@@ -1,6 +1,6 @@
 # Lumorya: resumo do jogo
 
-Versão 0.27.0, de 29/12/2026. Atualizar a cada versão nova.
+Versão 0.28.0, de 29/12/2026. Atualizar a cada versão nova.
 Endereço: https://lumorya.62-238-100-134.sslip.io
 
 RPG em 2.5D com pixel art, online, jogado no navegador e feito para o celular em pé. Você é um **Lumeiro**: explora ilhas, enfrenta criaturas feitas de luz e as captura apontando a **Lumbra**, a sua lanterna.

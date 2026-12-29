@@ -363,7 +363,10 @@ function montar(o) {
   resetCena(); cenario(B.regiao || 'campo'); J.modo = 'batalha'; $('#bat').hidden = false; if (J.ajustar) J.ajustar(); $('#hud').hidden = true; $('#faixa').hidden = true; J.faixaT = 0; fecharHistorico(); $('#bCorte').hidden = true;
   $('#bLog').textContent = ''; dica(); sinais(); telas(); menu(false);
 }
-const abrirCena = async r => { await abrirPintura(r.b.regiao); return cortina(() => { const b = r.b; montar({ s: J.ses.b ? J.ses.b.s : b.s, nome: b.nome, chefeSelvagem: b.chefeSelvagem, lendario: b.lendario || null, regiao: b.regiao, tutorial: b.tutorial || null }); }); };
+// 0.28.0: a conexão pode cair enquanto a batalha ainda está abrindo. `cortes` conta as quedas: a cena que começou antes de uma delas não monta mais nada, e a abertura termina quieta.
+let cortes = 0;
+async function abertura(antes, passos) { const c = cortes; await antes(); const b = B; if (!b || c !== cortes) return null; try { await passos(); } catch (e) { if (B === b) throw e; } if (B !== b) return null; return new Promise(res => { B.res = res; pronto(); }); }
+const abrirCena = async r => { const c = cortes; await abrirPintura(r.b.regiao); return cortina(() => { if (c !== cortes) return; const b = r.b; montar({ s: J.ses.b ? J.ses.b.s : b.s, nome: b.nome, chefeSelvagem: b.chefeSelvagem, lendario: b.lendario || null, regiao: b.regiao, tutorial: b.tutorial || null }); }); };
 // a dica da Anselma no treino e na primeira captura (some fora do tutorial)
 function dica() { const d = $('#bDica'), L = B && B.tutorial ? TUTORIAL[B.tutorial === 'treino' ? 'dicaTreino' : 'dicaCaptura'] : null; d.hidden = !L; $('#bLog').hidden = !!L; if (L) { d.textContent = ''; d.append(el('b', '', 'Anselma'), el('span', '', L[Math.min(B.dica, L.length - 1)])); } }
 // selv: { ficha, m } (selvagem do mapa) — ou r já aberto pela Sessao (fenda da Yurzo, tutorial)
@@ -378,13 +381,13 @@ export async function iniciarBatalha(selv, aberta) {
     try { r = await pedir('encontrar', [selv.ficha]); } catch (e) { r = { ok: false, motivo: 'Sem resposta.' }; }
     if (!r.ok) { J.encontrando = false; if (J.modo === 'conversa' && modo === 'mundo') J.modo = 'mundo'; J.selvagensJa = true; J.carencia = 1.5; if (r.motivo !== 'Já em batalha.') faixa('Agora não', r.motivo); return null; }
   }
-  tocar('encontro'); try { await abrirCena(r); } finally { J.encontrando = false; }
+  tocar('encontro'); return abertura(async () => { try { await abrirCena(r); } finally { J.encontrando = false; } }, async () => {
   B.selv = selv; B.musica = B.lendario ? 'lendario' : 'selvagem'; const m = ativo(B.s, 1);
   if (B.lendario) await surgirLenda(m); else await surgir(false); grito(m.sp, m.est, B.lendario ? { tom: 0.8 } : undefined);
   if (m.shiny) { const P = posicoes(); estouro(P.ini.x, P.ini.y - 28, '#fff', 24, 90); tocar('conquista', { vol: 0.6 }); await dizer('Um brilho diferente... é prismático!', 900); }
   await dizer(B.lendario ? `${nomeDe(m, 1)}, o lendário, olha para você!` : `${nomeDe(m, 1)} apareceu no seu caminho!`, B.lendario ? 900 : undefined);
   await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
-  return new Promise(res => { B.res = res; pronto(); });
+  });
 }
 // Batalha contra lumeiro, chefe selvagem ou o Cavaleiro: metodo = 'desafiar' | 'chefe' | 'cavaleiro' | 'tutorial'. Resolve com o resultado do fim (ou null se não abriu).
 // quem = { nome, fala, cor, visual | imagem }: o mestre entra com faixa diagonal, retrato e uma fala curta.
@@ -392,26 +395,26 @@ export async function iniciarDesafio(metodo, args = [], quem = null) {
   if (B) return null;
   const r = await pedir(metodo, args); if (!r.ok) { await painel('Agora não', [r.motivo]); return null; }
   if (r.b && r.b.s && r.b.s.tipo === 'selvagem') return iniciarBatalha(null, r);   // o tutorial da captura abre um selvagem
-  tocar('encontro'); await abrirCena(r); B.fica = metodo === 'desafiarFarol'; B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : metodo === 'enfrentarCelestial' ? 'lendario' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
-  if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500); if (!B) return null; }
+  tocar('encontro'); return abertura(() => abrirCena(r), async () => { B.fica = metodo === 'desafiarFarol'; B.musica = metodo === 'desafiar' || metodo === 'tutorial' ? 'desafiador' : metodo === 'enfrentarCelestial' ? 'lendario' : 'boss';   // os bosses e o Cavaleiro têm a música mais pesada
+  if (quem) { $('#bLog').textContent = `${B.nome} quer batalhar!`; await entrada(quem, FX.calmo, 1500); }
   const astro = metodo === 'enfrentarCelestial';
   await dizer(astro ? `${B.nome} abre os olhos.` : B.chefeSelvagem ? `${B.nome} bloqueia o caminho!` : `${B.nome} quer batalhar!`, 800);
-  if (B.chefeSelvagem) { await surgir(true); await faixaDoNome(astro ? 'Celestial' : 'Chefe', B.nome, ativo(B.s, 1), astro ? '#8a5cc0' : '#e2553d'); if (!B) return null; grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
+  if (B.chefeSelvagem) { await surgir(true); await faixaDoNome(astro ? 'Celestial' : 'Chefe', B.nome, ativo(B.s, 1), astro ? '#8a5cc0' : '#e2553d'); grito(ativo(B.s, 1).sp, ativo(B.s, 1).est, { tom: 0.8 }); }
   else { await soltar(1); grito(ativo(B.s, 1).sp, ativo(B.s, 1).est); await dizer(`${B.nome} chamou ${nomeDe(ativo(B.s, 1), 1)}!`, 700); }
   await soltar(0); grito(ativo(B.s, 0).sp, ativo(B.s, 0).est); await dizer(`${nomeDe(ativo(B.s, 0), 0)}, é com você!`, 520);
   if (B.s.regra) await dizer(`${B.s.regra.nome}: ${B.s.regra.desc}`, 1500);   // 0.10.0: a regra do andar da Torre
-  return new Promise(res => { B.res = res; pronto(); });
+  });
 }
 // Duelo amistoso contra outro jogador: o servidor resolve o turno quando os dois escolhem. canal = { acao(a), esperar() }.
 export async function iniciarPvp(s, rival, canal) {
-  tocar('encontro'); await abrirPintura('campo'); await cortina(() => montar({ s, nome: rival, regiao: 'campo', pvp: canal, musica: 'desafiador' }));
+  const c = cortes; tocar('encontro'); return abertura(async () => { await abrirPintura('campo'); await cortina(() => { if (c === cortes) montar({ s, nome: rival, regiao: 'campo', pvp: canal, musica: 'desafiador' }); }); }, async () => {
   await dizer(`Duelo amistoso contra ${rival}!`, 900);
   await soltar(1); await soltar(0);
-  return new Promise(res => { B.res = res; pronto(); });
+  });
 }
 function fecharTela() { zerarEfeitos(); const en = $('#bEntrada'); if (en) en.remove(); $('#bat').hidden = true; if (J.ajustar) J.ajustar(); $('#hud').hidden = false; $('#bCorte').hidden = true; fecharHistorico(); }
 // a conexão caiu no meio: fecha a cena sem resultado
-export function abortarBatalha() { if (!B) return; $('#bat').classList.remove('caca'); const res = B.res; B = null; fecharTela(); $('#painel').hidden = true; if (J.modo === 'batalha') J.modo = 'mundo'; if (res) res(null); }
+export function abortarBatalha() { cortes++; if (!B) return; $('#bat').classList.remove('caca'); const res = B.res; B = null; fecharTela(); $('#painel').hidden = true; if (J.modo === 'batalha') J.modo = 'mundo'; if (res) res(null); }
 async function turnoPvp(minha) {
   let r; const manda = async a => { $('#bLog').textContent = 'Esperando o rival escolher...'; const x = await B.pvp.acao(a); if (!B) return null; if (x.ok && x.s) B.s = x.s; return x; };
   r = await manda(minha); if (!r) return; if (!r.ok) { await dizer(r.motivo, 900); return pronto(); }

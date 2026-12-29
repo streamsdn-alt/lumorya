@@ -21,7 +21,7 @@ const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 const MAX_CORPO = 8192, MSG_POR_SEG = 40;
 const LIMITE = 64 * 1024;   // posição máxima em pixels: folga para qualquer ilha (a primeira tem 320 × 288 quadros de 16)
 
-export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya</title>', agora = () => Date.now(), rng = Math.random, confiarProxy = false, audio = null } = {}) {
+export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya</title>', agora = () => Date.now(), rng = Math.random, confiarProxy = false, audio = null, pulsoMs = 25000 } = {}) {
   const som = audio ? criarAudio(audio) : null;   // pasta dos sons (músicas e efeitos); sem ela, o jogo usa só os sons feitos na hora
   const listas = {}, aparicoes = { de: mapa => (listas[mapa] ||= new Aparicoes(mundoPadrao(mapa), rng, agora)) };   // as criaturas de cada ilha: uma lista só, igual para todos
   const contas = criarContas(db, agora), conexoes = new Map();   // conta → { ws, conta, ses, mundo, pos }
@@ -100,6 +100,7 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
   }
   const saiuEm = new Map();   // conta → quando saiu
   wss.on('connection', (ws, req) => {
+    ws.vivo = true; ws.on('pong', () => { ws.vivo = true; });
     const origem = req.headers.origin; if (origem) { try { if (new URL(origem).host !== req.headers.host) return ws.close(4003, 'origem'); } catch (e) { return ws.close(4003, 'origem'); } }
     let c = null, janela = 0, n = 0; const prazo = setTimeout(() => { if (!c) ws.close(4000, 'sem entrada'); }, 8000);
     const manda = o => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
@@ -229,8 +230,10 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
   const faxina = setInterval(() => { try { contas.limparSessoes(); contas.limparTentativas(); } catch (e) { console.error('faxina:', e.message); } }, 3600000); faxina.unref();
   // 0.20.0: quem saiu da aba mas segue conectado para de mandar a posição; o servidor conta aos outros que ele está ali, cochilando
   const cochilo = setInterval(() => { const h = Date.now(); for (const c of conexoes.values()) if (c.mundo && c.falou && h - c.falou > AUSENTE.silencio * 1000) { c.pos = { ...c.pos, and: false, aw: true }; espalhar(c); } }, 5000); cochilo.unref();
+  // 0.28.0: quem perdeu a internet sem avisar não fica de fantasma no mapa, no grupo ou na loja: duas chamadas sem resposta e a ligação é fechada
+  const pulso = setInterval(() => { for (const w of wss.clients) { if (!w.vivo) { w.terminate(); continue; } w.vivo = false; try { w.ping(); } catch (e) { /* fechando */ } } }, pulsoMs); pulso.unref();
   const relogio = setInterval(() => { try { social.G.passo(); } catch (e) { console.error('relógio do grupo:', e.message); } }, 5000); relogio.unref();   // 0.11.0: abre e fecha a Vigília e a Disputa
   const manutencao = seg => { for (const c of conexoes.values()) hub.avisar(c.conta.id, { t: 'manutencao', seg }); return conexoes.size; };   // 1.18: a instalação avisa quem está jogando antes de reiniciar
   let rede0 = 0; const rede = zera => { let t = 0; for (const w of wss.clients) t += w._socket ? w._socket.bytesWritten : 0; if (zera) rede0 = t; return t - rede0; };   // o que saiu de verdade pela rede (tools/carga.mjs)
-  return { rede, http: srv, aparicoes, contas, social, hub, manutencao, fechar: () => new Promise(ok => { clearInterval(faxina); clearInterval(relogio); clearInterval(cochilo); for (const w of wss.clients) w.terminate(); wss.close(() => srv.close(() => ok())); }) };
+  return { rede, http: srv, aparicoes, contas, social, hub, manutencao, fechar: () => new Promise(ok => { clearInterval(faxina); clearInterval(relogio); clearInterval(cochilo); clearInterval(pulso); for (const w of wss.clients) w.terminate(); wss.close(() => srv.close(() => ok())); }) };
 }

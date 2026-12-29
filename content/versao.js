@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.27.0';
+export const VERSAO_JOGO = '0.28.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.28.0', data: '2026-12-29', itens: ['Se a internet cair sem avisar, o jogo percebe em segundos e volta sozinho', 'Quem cai no meio da viagem de barco acorda no píer certo', 'Quem ficou sem internet não vira mais um fantasma parado no mapa', 'A missão da segunda fase não prende mais quem já venceu a Yara'] },
   { versao: '0.27.0', data: '2026-12-29', itens: ['As Galerias do Farol têm parede de pedra, portas e a grade de volta: dá para ver quem dorme atrás dela', 'Porteiras, tocas, prismas e achados que ficavam escondidos agora aparecem', 'O arco, o monte e o templo da Fenda Sombria têm a cor da Fenda', 'No celular pequeno, o Mapa e a Coleção cabem melhor', 'A loja de aparência voltou a mostrar cada peça'] },
   { versao: '0.26.1', data: '2026-12-28', itens: ['As pás do moinho giram inteiras, sem entrar na terra'] },
   { versao: '0.26.0', data: '2026-12-28', itens: ['Quem começa segue um fio de luz no chão, e os botões aparecem aos poucos', 'Seu companheiro repara no lugar: bebe na beira da água, treme na neve, cochila à noite e brinca com a criatura de um amigo', 'Sete moradores têm uma história para contar, uma parte por dia. Procure os três pontinhos; elas ficam no Diário', 'Em algumas noites chove luz no Lago Anil e nas Ruínas Altas; em outras, as criaturas cantam na Floresta Verdante e no Pico Boreal', 'Dá para apagar a própria conta em Opções, Conta'] },

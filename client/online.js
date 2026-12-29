@@ -1,6 +1,7 @@
 // Modo online: conta, conexão com o servidor, amigos, mundo cooperativo, duelo, troca e atualizações.
 // Pelo endereço do servidor a conta é obrigatória: o jogo só abre depois de entrar (o "portão"), e o progresso, os amigos e os convites são da conta.
 // Fora do servidor (o arquivo aberto direto, ou uma cópia da página em outro lugar) não há como ter conta e o jogo segue no modo solo.
+import { abortarViagem } from './viagem.js';
 import { MOTIVOS } from '../content/palavras.js';
 import { chegouJunto, conviteDeGrupo, doGrupo } from './grupo.js';
 import { chegouCla, conviteDeCla } from './cla.js';
@@ -73,22 +74,32 @@ async function oQueMudou() {
   while (J.modo !== 'mundo' || O.portao || !$('#painel').hidden) { if (!O.conta) return; await new Promise(r => setTimeout(r, 400)); }
   J.modo = 'conversa'; await painel('O que mudou', n.itens.slice(0, 3), ['Jogar']); if (J.modo === 'conversa') J.modo = 'mundo';
 }
+// 0.28.0: num túnel ou elevador a internet morre sem avisar. Pedido sem resposta e nenhum sinal do servidor por MUDA ms: a ligação acabou, e o jogo já tenta outra.
+const MUDA = 12000, SILENCIO = 20000;
+function ligacaoMuda(ws) { const f = ws.onclose; ws.onclose = ws.onmessage = null; try { ws.close(); } catch (e) { /* já fechada */ } if (f) f({ code: 4999 }); }
+const conferirLigacao = () => { if (O.ws && O.ws.readyState === 1 && dentro()) pede('visita.quem'); };   // uma pergunta pequena, só para ouvir o servidor
+setInterval(() => { if (!document.hidden && Date.now() - (O.ouvi || 0) > SILENCIO) conferirLigacao(); }, 5000);
+// a internet voltou ou a pessoa reabriu o jogo: não espera a próxima tentativa
+const jaVoltou = () => { if (document.hidden || !O.token) return; if (O.ws) return conferirLigacao(); if (O.portao === 'caiu' || O.portao === 'reconectando') { O.tentativas = 0; abrirPortao('reconectando'); conectar(O.token); } };
+addEventListener('online', jaVoltou); document.addEventListener('visibilitychange', jaVoltou);
 const enviar = msg => new Promise(res => {
   if (!O.ws || O.ws.readyState !== 1) return res({ r: { ok: false, motivo: 'Sem conexão com o servidor.' } });
-  const n = ++O.n, t = setTimeout(() => { O.espera.delete(n); res({ r: { ok: false, motivo: 'O servidor demorou a responder.' } }); }, 75000);
+  const ws = O.ws, enviei = Date.now(), n = ++O.n; if (msg.t !== 'pvp.acao') setTimeout(() => { if (O.espera.has(n) && O.ws === ws && O.ouvi < enviei) ligacaoMuda(ws); }, MUDA);   // no duelo a resposta espera o rival escolher
+  const t = setTimeout(() => { O.espera.delete(n); res({ r: { ok: false, motivo: 'O servidor demorou a responder.' } }); }, 75000);
   O.espera.set(n, m => { clearTimeout(t); res(m); }); O.ws.send(JSON.stringify({ n, ...msg }));
 });
 export const pede = async (t, o = {}) => (await enviar({ t, ...o })).r || { ok: false, motivo: 'Sem resposta.' };
 // A conexão acabou: limpa o que era do mundo online e deixa um jogador vazio no lugar. O portão cobre o jogo até a conta voltar.
 function desligar() {
-  abortarBatalha(); fecharEditor(); O.outros.clear(); O.mundo = null; O.troca = null; O.visita = null; O.pvp = null; if ($('#painel').dataset.troca) { $('#painel').hidden = true; delete $('#painel').dataset.troca; }
+  abortarBatalha(); abortarViagem(); fecharEditor(); O.outros.clear(); O.mundo = null; O.troca = null; O.visita = null; O.pvp = null; if ($('#painel').dataset.troca) { $('#painel').hidden = true; delete $('#painel').dataset.troca; }
   if (!dentro()) return;
   J.usarPorta(new PortaLocal(novoJogador(), rng)); J.chegar(); if (J.aoMudar) J.aoMudar();
 }
 export function conectar(token) {
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); O.ws = ws; O.token = token;
+  const nasci = Date.now(); setTimeout(() => { if (O.ws === ws && (O.ouvi || 0) < nasci) ligacaoMuda(ws); }, MUDA);
   ws.onopen = () => ws.send(JSON.stringify({ t: 'entrar', token, protocolo: PROTOCOLO, curto: true }));
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.n && O.espera.has(m.n)) { const f = O.espera.get(m.n); O.espera.delete(m.n); f(m); } else aviso(m); };
+  ws.onmessage = e => { O.ouvi = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.n && O.espera.has(m.n)) { const f = O.espera.get(m.n); O.espera.delete(m.n); f(m); } else aviso(m); };
   ws.onclose = e => {
     if (O.ws !== ws) return; O.ws = null; for (const f of O.espera.values()) f({ r: { ok: false, motivo: 'Conexão perdida.' } }); O.espera.clear();
     desligar();
@@ -96,7 +107,7 @@ export function conectar(token) {
     if (e.code === 4001 || !O.token) { guarda.set(CHAVE, null); O.token = null; O.conta = null; abrirPortao('conta'); }   // saiu da conta ou a sessão expirou
     else if (e.code === 4002) { O.conta = null; abrirPortao('desatualizado'); }
     else if (e.code === 4004) { O.conta = null; abrirPortao('outro'); }
-    else if (O.tentativas < 4) { abrirPortao('reconectando'); setTimeout(() => { if (!O.ws && O.token) conectar(O.token); }, [1000, 3000, 6000, 12000][O.tentativas++]); }   // reconexão
+    else if (O.tentativas < 4) { abrirPortao('reconectando'); setTimeout(() => { if (!O.ws && O.token && O.portao === 'reconectando') conectar(O.token); }, [1000, 3000, 6000, 12000][O.tentativas++]); }   // reconexão
     else abrirPortao('caiu');
     redesenhar();
   };

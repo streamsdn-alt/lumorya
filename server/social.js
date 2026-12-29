@@ -238,6 +238,7 @@ export function criarSocial({ db, contas, hub, agora, rng }) {
           db.faz("INSERT INTO historico (tipo, a, b, dados, quando) VALUES ('troca', ?, ?, ?, ?)", t.ids[0], t.ids[1], JSON.stringify({ deu: resumo(ma), recebeu: resumo(mb) }), agora());
         });
       } catch (e) { hub.restaurar(t.ids[0], JSON.parse(antes[0])); hub.restaurar(t.ids[1], JSON.parse(antes[1])); return falha('A troca não pôde ser concluída; nada mudou.'); }
+      for (const [d, m] of [[t.ids[0], ma], [t.ids[1], mb]]) if ((bancas.get(d) || []).some(o => o.que === m.id)) { db.faz("DELETE FROM banca WHERE dono = ? AND que = ? AND tipo != 'item'", d, m.id); bancas.set(d, bancas.get(d).filter(o => o.que !== m.id)); }   // 0.28.0: a oferta não volta a valer se a criatura voltar um dia
       for (const id of t.ids) trocas.delete(id);
       for (const l2 of [0, 1]) hub.avisar(t.ids[l2], { t: 'troca.fim', ok: true, recebeu: resumoDe(l2 === 0 ? mb : ma), estado: hub.sessao(t.ids[l2]).estado() });
       return { ok: true, feita: true };

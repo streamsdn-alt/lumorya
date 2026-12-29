@@ -162,7 +162,7 @@ export class Sessao {
   navegar(destino) {
     if (this.b) return nao('Em batalha.'); const j = this.j, M = this.M(), qual = destino == null ? VIAGEM[M.id] : String(destino), para = Object.hasOwn(MAPAS, qual) && qual !== M.id ? MAPAS[qual] : null; if (!para) return nao('O barco não vai para lá.');
     if (j.sala || this.regiao !== M.embarque) return nao(`O barco sai ${M.pier}.`); if (!this.acordado()) return nao(this.tem() ? 'Descanse o time antes de viajar.' : 'Fale com a Anselma primeiro.');
-    const primeira = !j.descobertas[para.embarque]; mais(j, 'viagens'); j.mapa = para.id; this.m = mundoPadrao(para.id); this.regiao = para.embarque; this.passo = null; this.monta = null; const r = this.entrarRegiao(para.embarque);
+    const primeira = !j.descobertas[para.embarque]; mais(j, 'viagens'); j.mapa = para.id; this.m = mundoPadrao(para.id); this.regiao = para.embarque; this.passo = null; this.monta = null; const r = this.entrarRegiao(para.embarque); j.onde = { mapa: para.id, sala: null, x: Math.round(para.chegada.x * 16), y: Math.round(para.chegada.y * 16), dir: 3 };   // 0.28.0: quem cai no meio da viagem acorda no píer
     return { ok: true, primeira, nova: r.nova, mapa: para.id, nome: para.nome, ...para.chegada };
   }
   montar(modo) {

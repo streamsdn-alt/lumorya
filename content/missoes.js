@@ -47,7 +47,7 @@ export const PRINCIPAIS = [
   { id: 'p_bento', titulo: 'A primeira Fagulha', npc: 'Bento Sálvia', regiao: 'campo', desafio: 'guilherme', premio: 'Fagulha Dourada: teto no nível 16',
     desc: 'O Bento Sálvia espera no Templo do Amanhecer, a nordeste dos Campos, com um time de nível 8.', feita: j => !!j.vencidos.guilherme },
   { id: 'p_evolucao', titulo: 'Segunda fase', npc: 'Anselma', regiao: 'campo', premio: 'Uma criatura transformada',
-    desc: 'Leve uma criatura ao nível 12 e veja a primeira evolução dela.', feita: j => ((j.cont || {}).evolucoes || 0) > 0 },
+    desc: 'Leve uma criatura ao nível 12 e veja a primeira evolução dela.', feita: j => ((j.cont || {}).evolucoes || 0) > 0 || !!j.vencidos.yara },
   { id: 'p_luminario', titulo: 'Os Campos inteiros', npc: 'Clarice', regiao: 'campo', premio: 'Prêmio de marco da coleção',
     desc: 'Registre 10 espécies na coleção.', feita: j => especies(j) >= 10, progresso: j => [Math.min(10, especies(j)), 10] },
   { id: 'p_floresta', titulo: 'A mata escura', npc: 'Anselma', regiao: 'bosque', premio: 'Uma região nova',

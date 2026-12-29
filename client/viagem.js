@@ -14,6 +14,8 @@ import { calmo } from './batalha/efeitos.js';
 
 const T = 16, VAI = 2.6, VEM = 2.8, VEU = 0.45; let V = null;
 export const emViagem = () => !!V;
+// a conexão caiu no meio da cena: o barco some e a tela volta ao normal (o servidor já sabe em que ilha a pessoa está)
+export function abortarViagem() { if (!V) return; V = J.viagem = null; $('#app').classList.remove('viajando'); if (J.modo === 'viagem') J.modo = 'mundo'; }
 export function pularViagem() { if (V && V.t > 0.5) V.t = Math.max(V.t, V.parte ? VEM - VEU : VAI - VEU); }
 // 0.24.0: o Seu Quirino leva a qualquer uma das outras três terras. Cada escolha mostra a pintura do lugar, os níveis e o que há lá
 function cartao(id, topo) {
