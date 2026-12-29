@@ -27,7 +27,8 @@ function dobra({ w, h, pal, z }) {
 function tela({ w, h, pal, z }, cor = null) {
   const cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), im = new ImageData(w, h), d = im.data;
   for (let i = 0; i < z.length; i++) if (z[i]) { const p = cor ? cor(pal[z[i] - 1], i % w, Math.floor(i / w)) : pal[z[i] - 1]; d[i * 4] = p[0]; d[i * 4 + 1] = p[1]; d[i * 4 + 2] = p[2]; d[i * 4 + 3] = 255; }
-  cv.getContext('2d').putImageData(im, 0, 0); cv.lw = w / 2; cv.lh = h / 2; return cv;
+  cv.getContext('2d', { willReadFrequently: true }).putImageData(im, 0, 0); cv.lw = w / 2;   // muitas peças são lidas de volta (relevo, recortes): fora da placa de vídeo a leitura é na hora
+  cv.lh = h / 2; return cv;
 }
 // ---------- movimento ----------
 const ehLava = ([r, g, b]) => r > 150 && r - b > 95 && r - g > 30, ehAgua = ([r, g, b]) => b > 110 && b - r > 38 && g > 60, claro = (p, k) => p.map((v, i) => Math.max(0, Math.min(255, Math.round(v + k * [1, 0.9, 0.5][i]))));

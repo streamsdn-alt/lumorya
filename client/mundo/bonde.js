@@ -4,7 +4,7 @@ import { arte, quadro } from './arte.js';
 import { CHAO, OBJ, hash2 } from '../../engine/mundo.js';
 import { REGIOES } from '../../content/regioes.js';
 import { CORES_DA_PAREDE, CORES_DO_TELHADO } from '../../content/rua.js';
-import { PW, PH } from '../sprites/pessoas.js';
+import { pose, PW, PH } from '../sprites/pessoas.js';
 export const VIDRO_DO_BONDE = ['#ff5a5e', '#ff9d3c', '#ffd84a', '#5fdc7a', '#45c8f0', '#5b7cf5', '#b277f2'];
 // medidas do desenho, em pontos (dois por pixel do mundo). O 2.5D usa as mesmas para montar o volume
 export const MEDIDA = { w: 169, h: 99, corpo: [6, 22, 157, 71], teto: 22, parada: [152, 120], vidroDaParada: 24, plataforma: 93 };
@@ -57,7 +57,7 @@ export function passoDoBonde(m, t, volta) {
 // quem está a bordo aparece na janela, e do teto sai uma fita com as sete cores
 export function entidadesDoBonde(m, folha, passo, tempo, calmo) {
   const s = m.carro, pe = (s.y + s.h) * 16, X = s.x * 16 + 40 - MEDIDA.w / 4, topo = pe - MEDIDA.h / 2, f = s.volta ? 1 : -1, out = [];
-  out.push({ y: pe + 3, desenha: (c, ox, oy) => { const [px, py, pw, ph] = [101, 31, 18, 28], dir = s.volta ? 1 : 2, y0 = 7; c.drawImage(folha, passo * PW + (PW - pw) / 2 | 0, dir * PH + y0, pw, ph, X + ox + px / 2, topo + oy + py / 2 + 1, pw / 2, ph / 2); } });
+  out.push({ y: pe + 3, desenha: (c, ox, oy) => { const [px, py, pw, ph] = [101, 31, 18, 28], dir = s.volta ? 1 : 2, y0 = 7; c.drawImage(pose(folha, passo, dir), passo * PW + (PW - pw) / 2 | 0, dir * PH + y0, pw, ph, X + ox + px / 2, topo + oy + py / 2 + 1, pw / 2, ph / 2); } });
   if (!calmo) out.push({ y: pe - 6, desenha: (c, ox, oy) => { c.globalCompositeOperation = 'lighter'; const x0 = X + ox + (f < 0 ? 14 : MEDIDA.w / 2 - 14); VIDRO_DO_BONDE.forEach((cor, i) => { for (let q = 0; q < 15; q++) { c.globalAlpha = (1 - q / 15) * 0.5 * s.vel; c.fillStyle = cor; c.fillRect(x0 + f * q * 7 - (f < 0 ? 7 : 0), topo + oy + 3 + i * 1.5 + Math.sin(tempo * 5 - q * 0.55) * q * 0.55, 7, 1.5); } }); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } });
   return out;
 }

@@ -54,8 +54,8 @@ const RETA = '\n{ mat4 mr=modelMatrix;\n#ifdef USE_INSTANCING\n mr=modelMatrix*i
 export function veste(mt, o = {}) {
   const alto = o.relevo ?? (o.chao ? 0.13 : 0.085);
   mt.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uLuz, o.uniforms || {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform float relogio;' + (o.vCabeca || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vCorpo || '') + (o.vento ? `{ vec3 pe=vec3(0.); \n#ifdef USE_INSTANCING\n pe=instanceMatrix[3].xyz;\n#endif\n float ha=max(0.,position.y); transformed.x+=sin(relogio*1.7+pe.x*.9+pe.z*.6)*${o.vento.toFixed(4)}*ha*ha; }` : ''))
+    Object.assign(s.uniforms, uLuz, { balanca: { value: o.vento || 0 } }, o.uniforms || {});
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform float relogio, balanca;' + (o.vCabeca || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vCorpo || '') + '\n#ifdef USE_INSTANCING\n{ vec3 pe=instanceMatrix[3].xyz; float ha=max(0.,position.y); transformed.x+=sin(relogio*1.7+pe.x*.9+pe.z*.6)*balanca*ha*ha; }\n#endif\n')
       .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q=instanceMatrix*q;\n#endif\n vMundo=(modelMatrix*q).xyz; }' + (o.raio ? RAIO + (o.raio === 'reta' ? RETA : '') : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform sampler2D luzMapa; uniform vec2 luzCanto; uniform float luzTam; uniform float luzForca; uniform float relogio; uniform vec4 foco; uniform sampler2D nuvemMapa; uniform float nuvem;' + (alto ? RELEVO.cabeca : '') + (o.fCabeca || ''));
     if (alto) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELEVO.corpo(alto));
@@ -65,13 +65,13 @@ export function veste(mt, o = {}) {
       L.rgb/=1.+.4*max(L.r,max(L.g,L.b)); outgoingLight+=diffuseColor.rgb*L.rgb*luzForca*sobe*dentro; ${o.chao ? 'outgoingLight*=1.-min(.62,L.a)*dentro;' : o.pe ? 'outgoingLight*=1.-.34*dentro*(1.-smoothstep(0.,.55,vMundo.y));' : ''} ${o.fFim || ''}
       { float d=distance(vMundo.xz,foco.xy), viva=max(1.-smoothstep(foco.z,foco.z*2.3,d),min(1.,max(L.r,max(L.g,L.b))*2.2*dentro)), c=foco.w*(1.-viva), cinza=dot(outgoingLight,vec3(.3,.59,.11)); outgoingLight=mix(outgoingLight,cinza*vec3(.93,.88,1.22),c); } }\n#include <opaque_fragment>`);
   };
-  const chave = JSON.stringify([alto, o.chao, o.pe, o.raio, o.vento, o.fMapa, o.fFim, o.vCorpo]); mt.customProgramCacheKey = () => chave; return mt;
+  const chave = JSON.stringify([alto, !!o.chao, !!o.pe && !o.chao, o.raio || 0, o.fMapa, o.fFim, o.vCorpo]); mt.customProgramCacheKey = () => chave; return mt;
 }
 
 // ---------- abrir ----------
 export function abrirPalco(tela) {
   try {
-    const cv = Object.assign(document.createElement('canvas'), { id: 'palco' }); const R = P.R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); if (!R.capabilities.isWebGL2) return false;
+    const cv = Object.assign(document.createElement('canvas'), { id: 'palco' }); const R = P.R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); if (!R.capabilities.isWebGL2) return false; R.debug.checkShaderErrors = /[?&]dev/.test(location.search);   // conferir cada sombreador custa quase meio segundo na abertura: só em desenvolvimento
     tela.before(cv); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false; P.cv = cv; P.cena = new THREE.Scene(); P.cena.fog = new THREE.Fog('#9ccfe8', 60, 90); P.cam = new THREE.PerspectiveCamera(CAMERA.fov, 1, 1, 160);
     P.ceu = new THREE.HemisphereLight('#fff', '#888', 1.5); P.sol = new THREE.DirectionalLight('#fff', 2.5); P.sol.castShadow = true; Object.assign(P.sol.shadow, { bias: -0.0007, normalBias: 0.035, radius: 2 }); P.cena.add(P.ceu, P.sol, P.sol.target);
     abrirMapaDeLuz(); abrirBrilho(); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); P.pronto = false; cv.style.visibility = 'hidden'; }); cv.addEventListener('webglcontextrestored', () => location.reload());

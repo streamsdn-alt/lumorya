@@ -4,7 +4,7 @@ import { J, $ } from './jogo.js';
 import { el, botao, chaves } from './ui.js';
 import { avisar } from './hud.js';
 import { salvarAparencia } from './online.js';
-import { folhaPessoa, figuraPessoa, visualTreinador, quadroParado, PW, PH, Q } from './sprites/pessoas.js';
+import { folhaPessoa, pose, figuraPessoa, visualTreinador, quadroParado, PW, PH, Q } from './sprites/pessoas.js';
 import { MOEDA } from '../content/regras.js';
 import { PECAS } from '../content/aparencia.js';
 import { ROUPAS, CORES_DO_EXTRA, campoDaRoupa, roupasDaSemana } from '../content/roupas.js';
@@ -44,7 +44,7 @@ export function abrirRoupas(quem = 'Mirela') {
   const comRoupa = (id, k) => { const [campo, t] = campoDaRoupa(id), p = id.split(':')[0]; return { ...J.eu.visual, [campo]: t, ...(k ? { [CAMPO_DA_COR[p]]: k } : p === 'extra' && !J.eu.visual.extra ? { extra: CORES_DO_EXTRA[0] } : {}), ...(p === 'chapeu' ? { bone: '' } : {}) }; };
   return janela('Ateliê da ' + quem, 'loja2', (c, b, fecha, titulo) => {
     const palco = el('div', 'pPalco'), cv = Object.assign(el('canvas', 'pBoneco'), { width: PW, height: PH }), x = cv.getContext('2d'), corpo = el('div', 'lj2');
-    const pinta = () => { x.clearRect(0, 0, PW, PH); x.drawImage(folhaPessoa(visualTreinador(sel ? comRoupa(sel, cor) : J.eu.visual)), quadroParado(performance.now() / 1000, 0, false) * PW, LADOS[lado] * PH, PW, PH, 0, 0, PW, PH); };
+    const pinta = () => { const q = quadroParado(performance.now() / 1000, 0, false); x.clearRect(0, 0, PW, PH); x.drawImage(pose(folhaPessoa(visualTreinador(sel ? comRoupa(sel, cor) : J.eu.visual)), q, LADOS[lado]), q * PW, LADOS[lado] * PH, PW, PH, 0, 0, PW, PH); };
     const rel = setInterval(() => { if (!cv.isConnected) return clearInterval(rel); pinta(); }, 150), gira = d => { lado = (lado + d + 4) % 4; pinta(); };
     const e1 = botao('◀', () => gira(-1), 'pGira'), e2 = botao('▶', () => gira(1), 'pGira'); e1.setAttribute('aria-label', 'Virar para a esquerda'); e2.setAttribute('aria-label', 'Virar para a direita'); cv.onclick = () => gira(1); palco.append(e1, cv, e2);
     const desenha = () => {

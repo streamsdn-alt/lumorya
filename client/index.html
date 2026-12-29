@@ -7,10 +7,34 @@
 <title>Lumorya</title>
 <meta name="claude:search" content="Lumorya é um RPG 2D em pixel art de explorar, batalhar e capturar criaturas, em português. Você anda por uma ilha com joystick, escolhe um companheiro inicial, enfrenta criaturas selvagens em batalhas por turnos com energia e elementos, e captura com a Lumbra, uma lanterna. Jogo vertical para o celular em pé, que também roda no computador, também chamado de jogo de captura de monstros.">
 <style>
+/* a abertura: aparece antes de tudo, com o mesmo fundo da entrada, enquanto o jogo chega */
+html,body{margin:0;height:100%;background:#0b1430;overflow:hidden}
+#abre{position:fixed;inset:0;z-index:99;display:grid;align-content:start;justify-items:center;gap:12px;padding-top:calc(9vh + env(safe-area-inset-top));background:linear-gradient(rgba(8,14,32,.05),rgba(8,14,32,.25)),url(/imagens/entrada-celular.webp?1) 78% 100%/cover no-repeat,linear-gradient(#04123a,#0a4a78 55%,#0d1430);color:#f4c95d;font:800 38px/1 ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;letter-spacing:.08em;transition:opacity .35s}
+@media (orientation:landscape){#abre{background-image:linear-gradient(rgba(8,14,32,.05),rgba(8,14,32,.2)),url(/imagens/entrada-pc.webp?1),linear-gradient(#04123a,#0a4a78 55%,#0d1430);background-position:center}}
+#abre b{text-shadow:0 3px 0 #080f21}
+#abre i{width:min(230px,60vw);height:14px;box-sizing:border-box;padding:2px;border:3px solid #a8843c;border-radius:8px;background:#0b1430;box-shadow:0 3px 0 #080f21}
+#abre i u{display:block;height:100%;width:4%;border-radius:3px;background:linear-gradient(90deg,#ff5a4a,#ffc94a,#54c96a,#2fc4b2,#4a8cff,#9a62e8,#f06ab0) 0 0/min(218px,57vw) 100%;transition:width .5s}
+#abre span{font-size:14px;letter-spacing:0;color:#fdf6e3;text-shadow:0 2px 0 #080f21}
+#abre.sai{opacity:0;pointer-events:none}
+</style>
+<style data-p="estilo">
 /*CSS*/
 </style>
 </head>
 <body>
+<div id="abre"><b>LUMORYA</b><i><u id="abreU"></u></i><span id="abreT">Acendendo o farol...</span></div>
+<script>
+// cada parte que chega enche um pedaço da barra; se uma não chegar, tenta de novo uma vez sozinho e depois espera um toque
+var falta = 0, cheio = 0, visto = 4;
+function abriu(s) { var t = 0, f = 0, l = document.querySelectorAll('script[data-t]'); s.ok = 1; for (var i = 0; i < l.length; i++) { t += +l[i].dataset.t; if (l[i].ok) f += +l[i].dataset.t; } cheio = 100 * f / t; }
+var anda = setInterval(function () { var u = document.getElementById('abreU'); if (!u) return clearInterval(anda); visto = Math.max(cheio, visto + (Math.min(94, cheio + 40) - visto) * .03); u.style.width = Math.round(visto) + '%'; }, 400);
+function falhou() {
+  if (falta++) return; var k = 'ly-abre', n = 0; try { n = Date.now() - (+sessionStorage.getItem(k) || 0); sessionStorage.setItem(k, Date.now()); } catch (e) { n = 0; }
+  if (n > 60000) return setTimeout(function () { location.reload(); }, 1200);
+  document.getElementById('abreT').textContent = 'A internet falhou. Toque para tentar de novo.'; document.getElementById('abre').onclick = function () { location.reload(); };
+}
+</script>
+<!--folha-->
 <div id="app">
   <canvas id="tela"></canvas>
   <div id="nomes"></div>
@@ -74,8 +98,6 @@
   <div id="painel" hidden><div class="caixa"><button type="button" id="pX" class="xis" aria-label="Fechar" title="Fechar (Esc)"></button><h2 id="pT"></h2><div id="pC"></div><div id="pB" class="botoes"></div></div></div>
   <div id="cine" hidden><div class="cx"><h2 id="cT" aria-live="polite"></h2><canvas id="cTela" width="144" height="144"></canvas><div id="cInfo"></div><div id="cB" class="botoes"></div></div></div>
 </div>
-<script>
-/*JS*/
-</script>
+<!--partes-->
 </body>
 </html>

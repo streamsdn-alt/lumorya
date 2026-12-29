@@ -6,7 +6,7 @@ import { FX } from './efeitos.js';
 import { J } from '../jogo.js';
 import { ELEMENTOS } from '../../content/regras.js';
 import { dados, telaDe } from '../mundo/arte.js';
-import { folhaPessoa, PW, PH } from '../sprites/pessoas.js';
+import { folhaPessoa, pose, PW, PH } from '../sprites/pessoas.js';
 import { quadroLanterna, lenteDaPose, POSE } from '../sprites/lumeiro.js';
 
 // [claro, cor, forte] de cada pilha: visor, lente e feixe
@@ -105,7 +105,7 @@ export function desenharFeixe(c, k, P, t) {
 export function desenharLumeiro(c, k, P, t) {
   if (!k || !(k.entra > 0)) return; const { F, x, y, lente } = pontos(k, P), w = Math.round(PW * F), h = Math.round(PH * F), px = Math.round(x + (k.treme || 0) - w / 2), py = Math.round(y - 62 * F), [claro, cor] = COR_DA_PILHA[k.tipo];
   c.save(); c.imageSmoothingEnabled = false; c.fillStyle = 'rgba(27,20,48,.28)'; for (let i = -4; i <= 4; i++) { const l = Math.round(12 * F * Math.sqrt(1 - (i / 4.6) ** 2)); c.fillRect(Math.round(x) - l, Math.round(y) + i, l * 2, 1); }
-  if (k.entra < 1) c.drawImage(folhaPessoa(k.visual), (Math.floor(k.entra * 7) % 8) * PW, 7 * PH, PW, PH, px, py, w, h);
+  if (k.entra < 1) c.drawImage(pose(folhaPessoa(k.visual), Math.floor(k.entra * 7) % 8, 7), (Math.floor(k.entra * 7) % 8) * PW, 7 * PH, PW, PH, px, py, w, h);
   else {
     c.drawImage(telaDaPose(k), px, py, w, h); const f = Math.max(k.luz, k.guarda > 0 ? k.guarda * 0.8 : 0);
     if (f > 0.02) { c.globalCompositeOperation = 'lighter'; const [lx, ly] = lente, r = 6 + 7 * f, g = c.createRadialGradient(lx, ly, 1, lx, ly, r); g.addColorStop(0, rgba('#ffffff', Math.min(1, 0.9 * f))); g.addColorStop(0.4, rgba(claro, 0.6 * Math.min(1, f))); g.addColorStop(1, rgba(cor, 0)); c.fillStyle = g; c.fillRect(lx - r, ly - r, r * 2, r * 2); }

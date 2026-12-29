@@ -64,7 +64,7 @@ export const vistaDaqui = visivel;
 export function naTela(x, y, alto = 0) { const [u, v] = naTela3(x / T, alto / T * E, y / T); return { x: u * V.vw, y: v * V.vh }; }
 export function noMundo(lx, ly) { const [x, z] = noChao3(lx / V.vw, ly / V.vh); return { x: x * T, y: z * T }; }
 
-const CORES = new Map(), corDe = t => { const k = Array.isArray(t) ? t.join() : t; let c = CORES.get(k); if (!c) CORES.set(k, c = k.split(',').map(v => (v / 255) ** 1.6)); return c; };
+const CORES = new Map(), LISTAS = new WeakMap(), corDe = t => { if (typeof t !== 'object') return corDoTexto(t); let c = LISTAS.get(t); if (!c) LISTAS.set(t, c = corDoTexto(t)); return c; }, corDoTexto = t => { const k = Array.isArray(t) ? t.join() : t; let c = CORES.get(k); if (!c) CORES.set(k, c = k.split(',').map(v => (v / 255) ** 1.6)); return c; };
 // ---------- o quadro ----------
 // q: { m, S, tiles, ents, vida, tempo, dt, hora, noite, alvo, perto, vw, vh, calmo, leve, regiao, constr, viagem }
 export function preparar(q) { if (V.mapa !== q.m || V.pintado !== !!q.m.pintar || (!q.m.sala && V.natal !== natalAgora())) { troca(q.m, q.tiles, q.S); V.perto = q.perto * (q.calmo ? 1 : 1.16); } medidas(); camera(q.alvo, q.perto, q.vw, q.vh, q.dt, q.calmo);   // chegou a um lugar novo: a câmera começa perto e se afasta, como quem olha em volta
@@ -76,7 +76,8 @@ export function desenhar3(q) {
   ambiente(noite, tarde, lugar); uLuz.foco.value.set(q.eu.x / T, q.eu.y / T, COR_VIVA.raio, lugar ? COR_VIVA.sala : COR_VIVA.dia + (COR_VIVA.noite - COR_VIVA.dia) * noite); uLuz.relevo.value = q.leve || P.nivel > 1 ? 0 : 1; uLuz.luzForca.value = lugar ? 0.8 : 0.1 + 1.05 * noite;
   for (const mt of acesos) mt.emissiveIntensity = (mt.userData.base || 0) + (lugar ? 0.5 : noite) * (mt.userData.forca || 1.15);
   const [vr, mr] = lugar ? [[1, 1, 1], [0, 0, 0]] : corDaRegiao(q.regiao, m.id, tempo), [hv] = lugar ? [[1, 1, 1]] : corDaHora(q.hora), quente = tarde * 0.3; lugarDaCor(q, lugar, noite); cor.mult(vr.map((v, i) => (1 - (1 - v) * 0.5 - (1 - Math.min(1, hv[i] / Math.max(...hv))) * quente) * V.sente.luz[i])); cor.soma(mr.map((v, i) => (v * 0.5 + V.sente.sombra[i]) / 255 * 0.8));
-  passoDoChao(vis, tempo); objetos(m, vis, tempo); mexe(tempo); comecaFiguras(); luzes.limpa(); papel.novoQuadro();
+  // q.prazo (0.29.0): com a tela de entrada na frente, o lugar é preparado em fatias. Devolve true só quando o quadro saiu inteiro; o que já foi feito fica guardado para a próxima fatia
+  const passou = () => q.prazo && performance.now() > q.prazo; if (!passoDoChao(vis, tempo, q.prazo) || passou()) return false; objetos(m, vis, tempo); if (passou()) return false; mexe(tempo); comecaFiguras(); luzes.limpa(); papel.novoQuadro();
   const luz = (x, y, raio, c, f) => { x /= T; y /= T; if (x > vis[0] - 6 && x < vis[2] + 6 && y > vis[1] - 6 && y < vis[3] + 6) luzes.poe(x, y, raio / T, c, f); };
   // as criaturas: o clarão delas no chão e os pontos de luz do corpo, na cor cheia
   const antes = ACENDE.fn; ACENDE.fn = (b, X, Y, v, esp, s) => { const c = corDoHalo(b, v); if (c) luz(X, papel.pe, 34, corDe(c), 0.34 * (0.25 + noite)); if (noite > 0.05 && s && s.width === TAM) { const p = pontosDeLuz(b, v, s), n = s.width / 2; papel.save(); papel.globalCompositeOperation = 'lighter'; papel.globalAlpha = 0.75 * noite; papel.translate(X, Y); if (esp) papel.scale(-1, 1); papel.drawImage(p, -n / 2, -n + PES / 2, n, n); papel.restore(); } };
@@ -88,6 +89,7 @@ export function desenhar3(q) {
   if (V.muro && noite > 0.03) for (const l of V.muro.userData.luzes) luz(l.x * T, l.z * T, 24, corDe(l.cor), 0.26 * noite);
   // construções
   V.vez = (V.vez || 0) + 1; for (const e of q.ents) {
+    if (passou()) { ACENDE.fn = antes; papel.pula = null; papel.volume = false; return false; }
     if (e.est) {
       const { e: st, d } = e.est; let v = V.est.get(st); if (v === undefined || (v && v.userData.d !== d.q[0])) { if (v) { P.cena.remove(v); solta(v); } v = construcao(st, d, V.natal && !m.sala && q.neva); if (v) { v.userData.d = d.q[0]; P.cena.add(v); } V.est.set(st, v); } if (v) { v.userData.vez = V.vez; v.visible = true; if (st.anda) v.position.set(st.x + st.w / 2, st.sobe || 0, st.y + st.h); if (v.userData.gira) v.userData.gira.rotation.z = q.calmo ? 0.3 : -tempo * 0.55; const p = v.userData.porta; if (p) { const abre = q.aberta === st.id; p.a += ((abre ? 1 : 0) - p.a) * Math.min(1, q.dt * 13); if (abre && p.a > 0.97) p.a = 1; if (p.a < 0.01) p.a = 0; p.vao.visible = p.a > 0; if (p.folhas) for (const o of p.folhas) o.scale.x = 1 - p.a * 0.88; else p.dob.rotation.y = -p.a * 2.72; if (p.a) luz((st.x + (st.px ?? st.w / 2)) * T, (st.y + st.h) * T + 12, 46, corDe('255,190,96'), p.a * (0.5 + noite)); } }
       if (v && v.userData.apoios) { for (const [cx, l, r] of v.userData.apoios) luzes.contato(st.x + st.w / 2 + cx, st.y + st.h - r - Math.min(0.3, l * 0.3), l * 1.06, Math.min(0.6, 0.1 + l * 0.4), 0.5, 1); }
@@ -100,7 +102,9 @@ export function desenhar3(q) {
   }
   for (const v of V.est.values()) if (v) v.visible = v.userData.vez === V.vez; ACENDE.fn = antes;
   if (noite > 0.03 || lugar) { for (const [x, y, raio, c, pe] of fontesDeLuz(m, q.S, tempo, vis)) luz(x, pe ?? y, raio * 1.75, corDe(c), 0.85 * piscar(x)); if (!m.sala) for (const l of lampadasAcesas(m, q.constr, tempo, q.calmo)) { if (l.x / T < vis[0] || l.x / T > vis[2] || l.z / T < vis[1] || l.z / T > vis[3] + 3) continue; papel.comeca(l.z + 7, false, 5); papel.globalCompositeOperation = 'lighter'; papel.fillStyle = `rgba(${l.cor},${(noite * l.k).toFixed(2)})`; papel.fillRect(l.x, l.y, 2, 2); papel.fillStyle = `rgba(${l.cor},${(noite * l.k * 0.28).toFixed(2)})`; papel.fillRect(l.x - 1, l.y - 1, 4, 4); if (l.i % 3 === 0) luz(l.x, l.z + 6, 22, corDe(l.cor), 0.3 * l.k); } }
-  farol(m, q, noite, tempo); ar(q, vis, lugar, noite); fechaFiguras(); luzes.pinta(V.x, V.z - 3); const sm = P.R.shadowMap; sm.autoUpdate = false; sm.needsUpdate = !(V.quadro = (V.quadro || 0) + 1 & 1); mostra();   // a sombra é refeita um quadro sim, um não
+  farol(m, q, noite, tempo); ar(q, vis, lugar, noite); fechaFiguras(); luzes.pinta(V.x, V.z - 3);
+  if (q.prazo && V.compila !== 2) { if (!V.compila) { V.compila = 1; const fim = () => { V.compila = 2; }; P.R.compileAsync(P.cena, P.cam).then(fim, fim); } return false; }   // os sombreadores são montados pela placa sem parar a página
+  const sm = P.R.shadowMap; sm.autoUpdate = false; sm.needsUpdate = !(V.quadro = (V.quadro || 0) + 1 & 1); mostra(); return true;   // a sombra é refeita um quadro sim, um não
 }
 // a cor do lugar: passa de uma região para a outra aos poucos; onde a Fagulha ainda não voltou, a cor dorme ao longe
 const NEUTRO = { luz: [1, 1, 1], sombra: [0, 0, 0], ar: '#ffe9c0', sobe: 0.1, nuvem: 0 };

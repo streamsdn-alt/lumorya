@@ -11,8 +11,9 @@ import { HAB_EXPLORACAO, PONTOS_DE_EXPLORACAO } from '../content/exploracao.js';
 const V4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], CACHE = new WeakMap();
 // distância a pé (em tiles) de um tile a todos os outros
 function distancias(m, sx, sy) {
-  const d = new Int32Array(m.w * m.h).fill(-1), fila = [[sx, sy]]; d[sy * m.w + sx] = 0;
-  for (let i = 0; i < fila.length; i++) { const [x, y] = fila[i]; for (const [a, b] of V4) { const nx = x + a, ny = y + b; if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue; const k = ny * m.w + nx; if (d[k] >= 0 || m.solido[k]) continue; d[k] = d[y * m.w + x] + 1; fila.push([nx, ny]); } }
+  const w = m.w, n = w * m.h, d = new Int32Array(n).fill(-1), fila = new Int32Array(n); let fim = 1; fila[0] = sy * w + sx; d[fila[0]] = 0;
+  const vai = (k, v) => { if (d[k] < 0 && !m.solido[k]) { d[k] = v; fila[fim++] = k; } };
+  for (let i = 0; i < fim; i++) { const k = fila[i], x = k % w, v = d[k] + 1; if (x + 1 < w) vai(k + 1, v); if (x > 0) vai(k - 1, v); if (k + w < n) vai(k + w, v); if (k >= w) vai(k - w, v); }
   return d;
 }
 // Travessia: duas margens da MESMA região, alcançáveis a pé, com 2 a 5 tiles de água em linha reta entre elas e uma boa volta por terra.
@@ -45,7 +46,7 @@ export function pontosDeExploracao(m) {
   PONTOS_DE_EXPLORACAO.forEach((P, k) => {
     if (P.pontas && REGIAO[P.regiao].mapa !== m.id) return; if (P.tipo === 'travessia') { const t = P.pontas ? { ...P, x: P.pontas[0][0], y: P.pontas[0][1], para: P.pontas[1] } : travessia(m, P, k, usados, doInicio); if (t) L.push(t); return; }
     let melhor = null, nota = -1;   // prefere uma clareira (nada sólido em volta nem logo abaixo), para o ponto não ficar escondido atrás de uma árvore
-    for (const [x, y] of livres[P.regiao] || []) { if (usados.some(([ux, uy]) => Math.hypot(ux - x, uy - y) < 7)) continue; const v = hash2(x, y, 9100 + k) + (clareira(m, x, y) ? 1 : 0); if (v > nota) { nota = v; melhor = [x, y]; } }
+    for (const [x, y] of livres[P.regiao] || []) { const h = hash2(x, y, 9100 + k); if (h + 1 <= nota) continue; const v = h + (clareira(m, x, y) ? 1 : 0); if (v > nota && !usados.some(([ux, uy]) => Math.hypot(ux - x, uy - y) < 7)) { nota = v; melhor = [x, y]; } }   // a conta cara só para quem pode ganhar
     if (!melhor) return; usados.push(melhor); L.push({ ...P, x: melhor[0] + 0.5, y: melhor[1] + 0.5 });
   });
   CACHE.set(m, L); return L;

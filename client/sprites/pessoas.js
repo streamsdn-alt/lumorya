@@ -151,16 +151,14 @@ export function retratoPessoa(v, cara = 'normal') {
 }
 
 // ---------- no navegador ----------
-const cache = new Map(), LIMITE = 72;   // cada folha tem 1,5 MB: as que ninguém usa há mais tempo saem
-const guarda = (k, faz) => { let cv = cache.get(k); if (cv) { cache.delete(k); cache.set(k, cv); return cv; } cv = faz(); cache.set(k, cv); if (cache.size > LIMITE) cache.delete(cache.keys().next().value); return cv; };
+const cache = new Map(), LIMITE = 48, FOLGA = 6000;   // cada folha tem 1,5 MB: passando do limite, sai a que ninguém usa há mais tempo, mas nunca uma que está na tela (com a praça cheia, elas seriam refeitas a cada quadro)
+const guarda = (k, faz) => { const t = performance.now(); let cv = cache.get(k); if (cv) { cache.delete(k); cv.uso = t; cache.set(k, cv); return cv; } cv = faz(); cv.uso = t; cache.set(k, cv); if (cache.size > LIMITE) { const [v, q] = cache.entries().next().value; if (t - q.uso > FOLGA) cache.delete(v); } return cv; };
 const tela = (w, h, rgba) => { const t = Object.assign(document.createElement('canvas'), { width: w, height: h }); t.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0); return t; };
-export function folhaPessoa(v) {
-  return guarda(JSON.stringify(v), () => {
-    const cv = Object.assign(document.createElement('canvas'), { width: PW * COLUNAS, height: PH * DIRECOES }), c = cv.getContext('2d');
-    for (let d = 0; d < DIRECOES; d++) for (let q = 0; q < COLUNAS; q++) c.putImageData(new ImageData(quadroPessoa(v, d, q), PW, PH), q * PW, d * PH);
-    return cv;
-  });
-}
+// 0.29.0: a folha nasce vazia e cada pose é desenhada quando aparece pela primeira vez (montar todas de uma vez parava o jogo um instante a cada pessoa nova).
+// Quem recorta a folha direto pede a pose antes: pose(folha, quadro, direção) devolve a mesma folha, já com ela.
+const folhaVazia = faz => { const cv = Object.assign(document.createElement('canvas'), { width: PW * COLUNAS, height: PH * DIRECOES }); cv.faz = faz; cv.tem = new Uint8Array(COLUNAS * DIRECOES); cv.c = cv.getContext('2d', { willReadFrequently: true }); return cv; };
+export function pose(folha, q, d) { const k = d * COLUNAS + q; if (folha.tem && !folha.tem[k]) { folha.tem[k] = 1; folha.c.putImageData(new ImageData(folha.faz(d, q), PW, PH), q * PW, d * PH); } return folha; }
+export const folhaPessoa = v => guarda(JSON.stringify(v), () => folhaVazia((d, q) => quadroPessoa(v, d, q)));
 // só a pessoa parada de frente, para as miniaturas dos menus
 // sentado e montado (0.20.0): as pernas dobradas são desenhos de verdade, um para cada lado; da cintura para cima é a própria pessoa.
 // De frente as coxas passam por cima da roupa; de costas a roupa cai por cima delas.
@@ -177,14 +175,14 @@ export function quadroSentado(v, dir, q = Q.PARADO, montado = false) {
 }
 export const quadroMontado = (v, dir) => quadroSentado(v, dir, Q.PARADO, true);
 export const folhaMontada = v => guarda('m' + JSON.stringify(v), () => { const b = new Uint8ClampedArray(PW * DIRECOES * PH * 4); for (let d = 0; d < DIRECOES; d++) { const q = quadroMontado(v, d); for (let y = 0; y < PH; y++) b.set(q.subarray(y * PW * 4, (y + 1) * PW * 4), (y * PW * DIRECOES + d * PW) * 4); } return tela(PW * DIRECOES, PH, b); });
-export const folhaSentada = v => guarda('s' + JSON.stringify(v), () => { const cv = Object.assign(document.createElement('canvas'), { width: PW * COLUNAS, height: PH * DIRECOES }), c = cv.getContext('2d'); for (let d = 0; d < DIRECOES; d++) for (const q of [Q.PARADO, Q.RESPIRA, Q.PISCA, Q.DORME]) c.putImageData(new ImageData(quadroSentado(v, d, q), PW, PH), q * PW, d * PH); return cv; });
+export const folhaSentada = v => guarda('s' + JSON.stringify(v), () => folhaVazia((d, q) => quadroSentado(v, d, q)));
 export const figuraPessoa = v => guarda('f' + JSON.stringify(v), () => tela(PW, PH, quadroPessoa(v, 0, Q.PARADO)));
 export const retrato = (v, cara = 'normal') => guarda('r' + cara + JSON.stringify(v), () => tela(64, 64, retratoPessoa(v, cara)));
 // desenha a pessoa com os pés em (x, y); quadro = coluna da folha
 export function desenharPessoa(c, folha, x, y, dir, quadro = Q.PARADO) {
   const px = Math.round(x), py = Math.round(y);
   c.fillStyle = 'rgba(20,10,40,.25)'; c.fillRect(px - 6, py - 2, 12, 3); c.fillRect(px - 4, py - 3, 8, 5);
-  c.drawImage(folha, quadro * PW, dir * PH, PW, PH, px - PW / 4, py - PH / 2 + 1, PW / 2, PH / 2);
+  c.drawImage(pose(folha, quadro, dir), quadro * PW, dir * PH, PW, PH, px - PW / 4, py - PH / 2 + 1, PW / 2, PH / 2);
 }
 // a direção do desenho, com as diagonais: a do jogo continua com quatro (é a que vai para o servidor)
 export function direcaoDoPasso(mx, my, dir) {

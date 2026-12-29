@@ -10,7 +10,9 @@ const MAX_PARTES = 90;   // teto de partículas: celular simples não pode engas
 
 // "Reduzir tremor e flashes" (Config). Sem escolha guardada, vale o que o aparelho pede (movimento reduzido).
 export const calmoDe = (conf, aparelhoPede) => typeof (conf || {}).calmo === 'boolean' ? conf.calmo : !!aparelhoPede;
-export function calmo() {
+let calmoEra = false, calmoEm = -1;   // é perguntado dezenas de vezes por quadro: a resposta vale por um quarto de segundo
+export function calmo() { const t = Date.now(); if (t - calmoEm > 250 || t < calmoEm) { calmoEm = t; calmoEra = perguntaCalmo(); } return calmoEra; }
+function perguntaCalmo() {
   try { return calmoDe(JSON.parse(localStorage.getItem('lumorya-config') || '{}'), globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
   catch (e) { return false; }
 }

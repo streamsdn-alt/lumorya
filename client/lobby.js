@@ -3,7 +3,7 @@ import { J } from './jogo.js';
 import { O } from './online.js';
 import { el, botao, iconeDoElemento } from './ui.js';
 import { traco } from './traco.js';
-import { folhaPessoa, visualTreinador, quadroParado, PW, PH } from './sprites/pessoas.js';
+import { folhaPessoa, pose, visualTreinador, quadroParado, PW, PH } from './sprites/pessoas.js';
 import { desenharCriatura } from './sprites/criaturas.js';
 import { ESPECIES, nomeDoRegistro } from '../content/especies.js';
 import { ELEMENTOS } from '../content/regras.js';
@@ -17,7 +17,7 @@ function cena(c, t, lider) {
   SETE.forEach((cor, i) => { const a = i / 7 * Math.PI * 2 + 0.06, b = (i + 1) / 7 * Math.PI * 2 - 0.06, k = Math.max(0, 1 - Math.abs(((t * 0.9 - i) % 7 + 7) % 7 - 0.5) * 1.2); c.beginPath(); c.ellipse(CX, CY, 70, 21, 0, a, b); c.lineWidth = 6; c.strokeStyle = '#1b1740'; c.stroke(); c.lineWidth = 3.4; c.strokeStyle = cor; c.globalAlpha = 0.7 + k * 0.3; c.stroke(); if (k > 0) { c.globalAlpha = k * 0.35; c.lineWidth = 9; c.stroke(); } c.globalAlpha = 1; });
   c.beginPath(); c.ellipse(CX, CY, 62, 18, 0, 0, 7); c.fillStyle = 'rgba(38,30,86,.55)'; c.fill();
   for (let i = 0; i < 12; i++) { const f = (t * 0.12 + i * 0.37) % 1, x = CX + Math.sin(i * 2.4 + t * 0.35) * (24 + i * 4), y = CY - f * 84; c.globalAlpha = Math.sin(f * Math.PI) * 0.9; c.fillStyle = SETE[i % 7]; c.fillRect(Math.round(x), Math.round(y), 2, 2); } c.globalAlpha = 1;
-  const x = lider ? CX - 24 : CX; c.fillStyle = 'rgba(14,8,34,.42)'; c.beginPath(); c.ellipse(x, CY + 1, 15, 4.5, 0, 0, 7); c.fill(); c.drawImage(folhaPessoa(visualTreinador(J.eu.visual)), quadroParado(t, 0) * PW, 0, PW, PH, x - PW / 2, CY + 3 - PH, PW, PH);
+  const x = lider ? CX - 24 : CX; c.fillStyle = 'rgba(14,8,34,.42)'; c.beginPath(); c.ellipse(x, CY + 1, 15, 4.5, 0, 0, 7); c.fill(); c.drawImage(pose(folhaPessoa(visualTreinador(J.eu.visual)), quadroParado(t, 0), 0), quadroParado(t, 0) * PW, 0, PW, PH, x - PW / 2, CY + 3 - PH, PW, PH);
   if (lider) { c.fillStyle = 'rgba(14,8,34,.42)'; c.beginPath(); c.ellipse(CX + 30, CY + 4, 18, 5, 0, 0, 7); c.fill(); const p = t % 6 < 0.45 ? Math.sin(t % 6 / 0.45 * Math.PI) * 7 : 0; desenharCriatura(c, lider, CX + 30, CY + 6 - Math.round(p), t, 1, -1, null, 0); }
 }
 export function desenharLobby(c, faz) {

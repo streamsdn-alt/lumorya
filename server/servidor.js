@@ -2,12 +2,12 @@
 // Sem segredo no código: porta, arquivo do banco e caminho do HTML vêm do ambiente (ver server/iniciar.js e .env.exemplo).
 import { PAGINA_REGRAS } from './pagina-regras.js';
 import http from 'node:http';
-import { createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { criarContas } from './contas.js';
 import { criarSocial } from './social.js';
 import { criarAudio } from './audio.js';
 import { servirImagem } from './imagens.js';
+import { criarPagina } from './pagina.js';
 import { Sessao, mundoPadrao } from '../engine/sessao.js';
 import { Aparicoes } from '../engine/aparicoes.js';
 import { regiaoAberta } from '../content/desafios.js';
@@ -48,15 +48,16 @@ export function criarServidor({ db, html = () => '<!DOCTYPE html><title>Lumorya<
   const responder = (res, status, corpo, tipo = 'application/json; charset=utf-8', extra = {}) => { const b = typeof corpo === 'string' ? corpo : JSON.stringify(corpo); res.writeHead(status, { ...CABECALHOS, 'Content-Type': tipo, 'Content-Length': Buffer.byteLength(b), 'Cache-Control': 'no-store', ...extra }); res.end(b); };
   const lerCorpo = req => new Promise((ok, erro) => { let n = 0; const p = []; req.on('data', d => { n += d.length; if (n > MAX_CORPO) { erro(new Error('grande')); req.destroy(); } else p.push(d); }); req.on('end', () => { try { ok(JSON.parse(Buffer.concat(p).toString('utf8') || '{}')); } catch (e) { erro(e); } }); req.on('error', erro); });
   const tokenDe = req => { const a = String(req.headers.authorization || ''); return a.startsWith('Bearer ') ? a.slice(7) : ''; };
-  const versao = () => { const h = html(); return { ok: true, versao: VERSAO_JOGO, protocolo: PROTOCOLO, novidades: NOVIDADES, tamanho: Buffer.byteLength(h), sha256: createHash('sha256').update(h).digest('hex') }; };
+  const pagina = criarPagina(html), versao = () => { return { ok: true, versao: VERSAO_JOGO, protocolo: PROTOCOLO, novidades: NOVIDADES, tamanho: pagina.tamanho(), sha256: pagina.soma() }; };
   const srv = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x'), rota = url.pathname;
-      if (req.method === 'GET' && (rota === '/' || rota === '/index.html')) return responder(res, 200, html(), 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP });
+      if (req.method === 'GET' && (rota === '/' || rota === '/index.html')) return responder(res, 200, pagina.casca(), 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP });
       if (req.method === 'GET' && rota === '/regras') return responder(res, 200, PAGINA_REGRAS, 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP });
       if (req.method === 'GET' && rota === '/favicon.ico') { res.writeHead(204, CABECALHOS); return res.end(); }
       if (req.method === 'GET' && rota === '/saude') return responder(res, 200, { ok: true, online: conexoes.size, avisa: true });
       if (req.method === 'GET' && rota === '/api/versao') return responder(res, 200, versao());
+      if (req.method === 'GET' && pagina.servir(req, res, rota, CABECALHOS)) return;
       if (req.method === 'GET' && servirImagem(req, res, rota, CABECALHOS)) return;
       if (req.method === 'GET' && som && som.servir(req, res, rota, CABECALHOS)) return;
       if (req.method === 'GET' && rota === '/api/eu') { const c = contas.porToken(tokenDe(req)); return c ? responder(res, 200, { ok: true, conta: contas.publico(c) }) : responder(res, 401, { ok: false, motivo: 'Sessão expirada. Entre de novo.' }); }

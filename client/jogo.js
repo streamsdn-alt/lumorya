@@ -21,7 +21,7 @@ import { LUZ, comecarLuz, brilhar, criaturaAcesa } from './mundo/brilho.js';
 import { luzesNaAgua, cintilar } from './mundo/agua.js';
 import { luzesDosPrismas } from './mundo/pontos.js';
 import { atender, usarMovel } from './casas.js';
-import { PW, PH, folhaSentada, folhaPessoa, folhaMontada, desenharPessoa, direcaoDoPasso, quadroAndando, quadroParado, quadroDormindo, TREINADOR_PADRAO, visualTreinador } from './sprites/pessoas.js';
+import { PW, PH, pose, folhaSentada, folhaPessoa, folhaMontada, desenharPessoa, direcaoDoPasso, quadroAndando, quadroParado, quadroDormindo, TREINADOR_PADRAO, visualTreinador } from './sprites/pessoas.js';
 import { criarMoradores, atualizarMoradores, entidadesDosMoradores } from './mundo/moradores.js';
 import { conversar } from './conversa.js';
 import { iniciarEntrada, lerEntrada, entrada } from './entrada.js';
@@ -93,6 +93,7 @@ import { reagir, gestoDaReacao, enfeiteDaReacao } from './mundo/reacao.js';
 import { vigiarAusencia, ausente, cochilar, zzz } from './mundo/ausente.js';
 import { R as rastros, pisar, passoRastros, zerarRastros, vidaDoMundo, novoSeguidor, passoSeguidor, moitaEm, mediaDeQuadros, modoLeve, passoAqui } from './mundo/rastros.js';
 import { nuvens } from './mundo/natureza.js';
+import { P as P3 } from './tres/base.js';
 import { abrir3D, temTres, preparar, desenhar3, naTela, noMundo, medir, esconder, V3D } from './tres/mundo3.js';
 import { CAMERA } from '../content/cena.js';
 import { C as climaTela, passoClima, desenharClima, zerarClima } from './mundo/clima.js';
@@ -333,7 +334,7 @@ ACENDE.fn = criaturaAcesa;
 const viradoPara = q => q.vira != null && q.virou === q.dir ? q.vira : q.dir;
 const noBanco = (c, visual, b, ox, oy, t, dorme) => {   // 0.16.0: sentado · 0.24.0: na altura do assento; de costas no banquinho, as pernas ficam para lá dele
   let q = quadroParado(t, 0, false); const x = Math.round(b.ax + ox), y = Math.round(b.pe + oy) - (b.sobe || 0), corta = (b.corta || 0) * 2; if (dorme) q = quadroDormindo(t);
-  c.drawImage(folhaSentada(visualTreinador(visual)), q * PW, b.dir * PH, PW, PH - corta, x - PW / 4, y - PH / 2 + 2, PW / 2, (PH - corta) / 2);
+  c.drawImage(pose(folhaSentada(visualTreinador(visual)), q, b.dir), q * PW, b.dir * PH, PW, PH - corta, x - PW / 4, y - PH / 2 + 2, PW / 2, (PH - corta) / 2);
 };
 // 2.5D: quanto a câmera se aproxima agora, em volta do zoom escolhido em Opções. Devagar e só nos momentos que pedem; com "menos movimento", fica parada
 let andaHa = 0;
@@ -391,7 +392,7 @@ function desenhar(camFixa) {
   } });
   if (tres) {
     Object.assign(J.cam, camReal); J.vw = vw; J.vh = VH; const esc = dentro(m) ? 0 : escuridao(hora), tarde = dentro(m) ? 0 : Math.max(0, 1 - Math.abs(hora - 0.73) / 0.032); J.escuro = esc;
-    desenhar3({ m, S, constr, ents, eu, vida: dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), tempo: J.tempo, dt: Math.min(0.1, J.tempo - (J.antes3 ?? J.tempo)), aberta: tr && !dentro(m) && (tr.desce != null || !tr.feita || tr.t < ABRE + SOME + ESCURO + SOME) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, hora, noite: esc, tarde, calmo: calmo(), leve: J.leve, regiao: J.regiao && J.regiao.id, dorme: id => { const l = (REGIAO[id] || {}).luz; return !!l && !O.visita && !(J.jogador.fagulhas || {})[l]; }, neva: NATAL.neve.includes(m.id) });
+    J.saiu3 = desenhar3({ prazo: J.prazo || 0, m, S, constr, ents, eu, vida: dentro(m) || J.devSemVida ? null : vidaDoMundo(m, andantes, J.tempo, climaTela.forca > 0.5 ? climaTela.tipo : 'limpo', J.leve), tempo: J.tempo, dt: Math.min(0.1, J.tempo - (J.antes3 ?? J.tempo)), aberta: tr && !dentro(m) && (tr.desce != null || !tr.feita || tr.t < ABRE + SOME + ESCURO + SOME) ? (m.portas.find(p => p.sala === tr.porta) || {}).id : null, hora, noite: esc, tarde, calmo: calmo(), leve: J.leve, regiao: J.regiao && J.regiao.id, dorme: id => { const l = (REGIAO[id] || {}).luz; return !!l && !O.visita && !(J.jogador.fagulhas || {})[l]; }, neva: NATAL.neve.includes(m.id) });
     for (const q of [eu, ...O.outros.values(), ...J.selvagens]) if (q.tela && q.tela.t === J.tempo) Object.assign(q.tela, naTela(q.x, q.y, q.y - q.tela.y));
     const c2 = { x: J.cam.x, y: J.cam.y * 0.674 }; if (!dentro(m)) { desenharClima(ctx, vw, VH, c2, J.tempo, J.regiao && J.regiao.id, J.leve); neveDeNatal(ctx, vw, VH, c2, J.tempo, m, J.regiao, J.leve); desenharAcontecimento(ctx, vw, VH, c2, J.tempo, J.leve); }
     J.antes3 = J.tempo; porCima(vw, VH, tr); return;
@@ -521,6 +522,13 @@ function quadro(agora) {
   requestAnimationFrame(quadro);
   try { umQuadro(agora); } catch (e) { const k = String(e && e.message); if (!errosDoQuadro.has(k) && errosDoQuadro.size < 20) { errosDoQuadro.add(k); console.error('quadro:', e); } }
 }
+// 0.29.0: a tela de entrada cobre o mapa. Ela aparece logo, e o lugar onde a pessoa está é montado atrás dela, um pouco por quadro; depois de pronto, nada mais é desenhado até ela entrar
+let aquecido = { k: '', n: 0, ok: false };
+function aquecer() {
+  if (!em3D()) return desenhar();
+  const k = [J.mundo.id, J.mundo.sala, Math.round(J.eu.x / 32), Math.round(J.eu.y / 32), innerWidth, innerHeight].join(); if (aquecido.k !== k) aquecido = { k, n: 0, ok: false }; if (aquecido.ok || ++aquecido.n < 5) return;
+  J.prazo = performance.now() + 12; try { J.saiu3 = false; desenhar(); aquecido.ok = J.saiu3; } finally { J.prazo = 0; }
+}
 function umQuadro(agora) {
   if (J.medida) { J.medida(agora); return; }   // só com ?medir
   if (ultimo && J.modo === 'mundo') {   // aparelho que não dá conta: o mapa fica sem capim, sem reflexo e com metade da chuva (por pelo menos um minuto)
@@ -530,7 +538,7 @@ function umQuadro(agora) {
   const dt = J.devPara ? 0 : Math.min(0.05, (agora - ultimo) / 1000 || 0); ultimo = agora; J.tempo += dt;   // devPara: congela o jogo para uma foto (só existe com ?dev)
   passoOnline(dt); passoMoeda(J.tempo); passoGaleria();
   passoAudio({ abertura: !!O.portao, batalha: J.modo === 'batalha' && batalhaAtual() ? batalhaAtual().musica : null, regiao: J.regiao ? J.regiao.id : J.ilha ? J.ilha.cidade : 'vila', sala: J.mundo.galeria ? null : J.jogador.sala || null, ...(J.mundo.galeria ? { regiao: 'fenda' } : null), noite: escuridao(J.hora ?? horaDoJogo()) > 0.5 });   // a música acompanha onde o lumeiro está
-  if (O.portao) desenhar();   // sem conta o jogo fica parado atrás da tela de entrada
+  if (O.portao) aquecer();   // sem conta o jogo fica parado atrás da tela de entrada
   else if (J.modo === 'mundo') { atualizarMundo(dt); passoVida(dt); desenhar(); passoHud(dt); }
   else if (J.modo === 'viagem') { const cam = passoViagem(dt); passoVida(0); desenhar(cam); }
   else if (J.modo === 'editar') { desenhar(camDoEditor()); }
@@ -558,7 +566,7 @@ function iniciar() {
   $('#app').addEventListener('pointerdown', e => { if (!e.target.closest('button')) { pularFala(); pularViagem(); pularBonde(); } });   // tocar na tela pula a frase da batalha
   if (/[?&]medir\b/.test(location.search)) iniciarMedida(desenhar);
   if (/[?&]dev\b/.test(location.search)) {   // diagnóstico: só com ?dev na URL
-    globalThis.__BW = J; J.livreAPe = livreAPe; globalThis.__BWO = O; J.tocar = tocarNaTela; J.devBatalha = batalhaAtual; J.devSprite = sp => [0, 1, 2].map(e => spriteCriatura(sp, e, false, 0)); J.devPontos = () => pontosDeExploracao(J.mundo); J.devCochilar = cochilar; J.devFx = { carga, batida, FX, A: cenaA, posicoes, lancar, impacto, estrelas, entrada: entradaDoDesafio, VISUAIS, desenhar: dt => desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt) }; J.devVida = { rastros, clima: climaTela, moitaEm, desenhar: () => desenhar() }; J.devSom = estadoAudio; J.devSomTocar = tocar; J.devGrito = grito; J.devVolumes = ajustarVolumes; J.devMedirSom = medirSom;
+    globalThis.__BW = J; J.devP3 = P3; J.livreAPe = livreAPe; globalThis.__BWO = O; J.tocar = tocarNaTela; J.devBatalha = batalhaAtual; J.devSprite = sp => [0, 1, 2].map(e => spriteCriatura(sp, e, false, 0)); J.devPontos = () => pontosDeExploracao(J.mundo); J.devCochilar = cochilar; J.devFx = { carga, batida, FX, A: cenaA, posicoes, lancar, impacto, estrelas, entrada: entradaDoDesafio, VISUAIS, desenhar: dt => desenharCena(ctx, J.vw, J.vh, batalhaAtual(), J.tempo, dt) }; J.devVida = { rastros, clima: climaTela, moitaEm, desenhar: () => desenhar() }; J.devSom = estadoAudio; J.devSomTocar = tocar; J.devGrito = grito; J.devVolumes = ajustarVolumes; J.devMedirSom = medirSom;
     J.devSala = async id => { const r = await J.pedir(id ? 'entrarSala' : 'sairSala', id ? [id] : []); if (r.ok) J.chegar(); return r; };   // entra direto numa sala (o pedido passa pela Sessao como qualquer outro)
     J.devVista = (sp, est, v) => spriteCriatura(sp, est, false, 0, null, v);   // tools/encara.mjs
     J.devPontos = m => pontosDeExploracao(m);   // tools/toca-tudo.mjs
@@ -579,3 +587,5 @@ function iniciar() {
 }
 export { J, rng, $, faixa };
 iniciar();
+// 0.29.0: a abertura (index.html) sai quando a entrada já está na tela, ou logo que o jogo sozinho começa
+{ const a = $('#abre'), t0 = performance.now(), sai = () => { if ($('#portao').hidden && location.protocol !== 'file:' && performance.now() - t0 < 6000) return setTimeout(sai, 60); a.classList.add('sai'); setTimeout(() => a.remove(), 400); }; if (a) sai(); }

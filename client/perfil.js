@@ -8,7 +8,7 @@ import { el, botao, retrato, elIcone } from './ui.js';
 import { avisar } from './hud.js';
 import { janela } from './lojas.js';
 import { doGrupo, convidar } from './grupo.js';
-import { folhaPessoa, visualTreinador, quadroParado, PW, PH, Q } from './sprites/pessoas.js';
+import { folhaPessoa, pose, visualTreinador, quadroParado, PW, PH, Q } from './sprites/pessoas.js';
 import { spriteDe } from './sprites/criaturas.js';
 import { FAGULHAS } from '../content/desafios.js';
 import { ELEMENTOS } from '../content/regras.js';
@@ -18,7 +18,7 @@ const tempoTxt = s => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : `${
 const numeros = (p, tempo) => [['livro', '#3f9cf0', `${p.especies}/${p.totalEspecies}`, 'Espécies'], ['caixa', '#d9a05a', p.capturas, 'Capturas'], ['alvo', '#e23d2f', p.taxa == null ? '–' : p.taxa + '%', 'Acerto'],
   ['brilho', '#ffc93c', p.shinies, 'Prismáticos'], ['trofeu', '#ffb52e', p.lendarios, 'Lendários'], ['espada', '#e23d2f', p.vitorias, 'Vitórias'], ['garra', '#b06cf0', p.bosses, 'Chefes'], ['punho', '#ff8a3d', p.duelos, 'Duelos'],
   ['bandeira', '#22b8a6', `${(p.fagulhas || []).length}/${Object.keys(FAGULHAS).length}`, 'Fagulhas'], ['globo', '#7fc46a', chao(p.metros), 'Andou'], ['relogio', '#8a7f99', tempoTxt(tempo), 'Jogando'], ['estrela', '#ffc93c', p.conquistas, 'Conquistas']];
-export function boneco(visual, cls = '') { const cv = Object.assign(el('canvas', 'bon ' + cls), { width: PW, height: PH }), x = cv.getContext('2d'), pinta = () => { x.clearRect(0, 0, PW, PH); x.drawImage(folhaPessoa(visualTreinador(visual)), quadroParado(performance.now() / 1000, 0, false) * PW, 0, PW, PH, 0, 0, PW, PH); }; pinta(); const r = setInterval(() => { if (!cv.isConnected) return clearInterval(r); pinta(); }, 180); return cv; }
+export function boneco(visual, cls = '') { const cv = Object.assign(el('canvas', 'bon ' + cls), { width: PW, height: PH }), x = cv.getContext('2d'), pinta = () => { const q = quadroParado(performance.now() / 1000, 0, false); x.clearRect(0, 0, PW, PH); x.drawImage(pose(folhaPessoa(visualTreinador(visual)), q, 0), q * PW, 0, PW, PH, 0, 0, PW, PH); }; pinta(); const r = setInterval(() => { if (!cv.isConnected) return clearInterval(r); pinta(); }, 180); return cv; }
 function cartao(c, { nome, visual, p, tempo, aoTocar }) {
   const topo = el('div', 'pfTopo'), t = el('div'); t.append(el('b', '', nome.split('#')[0]), el('i', '', (p.campeao ? '★ ' : '') + p.titulo)); if (nome.includes('#')) t.append(el('span', '', nome)); topo.append(boneco(visual), t); c.append(topo);
   const lum = el('div', 'pfLum'); lum.append(elIcone('i_lumbra' + (p.lumbra >= 10 ? '10' : p.lumbra >= 5 ? '5' : ''), '#ffd23e'), el('b', '', `Lumeiro ${p.lumeiro || 1}`), el('span', '', `Lumbra +${p.lumbra || 0}`)); for (const k in FAGULHAS) { const s = el('i', 'fag' + ((p.fagulhas || []).includes(k) ? ' on' : '')); s.style.setProperty('--luz', (ELEMENTOS[k] || { cor: '#fff4d0' }).cor); s.title = FAGULHAS[k]; lum.append(s); } c.append(lum);
@@ -64,7 +64,7 @@ export async function abrirPerfil(id, modo = 'conversa') {
 function imagemDoPerfil({ nome, visual, p, tempo }) {
   const W = 540, H = 760, cv = Object.assign(el('canvas'), { width: W, height: H }), c = cv.getContext('2d'), caixa = (x, y, w, h, cor) => { c.fillStyle = '#1b1430'; c.beginPath(); c.roundRect(x, y, w, h, 18); c.fill(); c.fillStyle = cor; c.beginPath(); c.roundRect(x + 5, y + 5, w - 10, h - 10, 13); c.fill(); };
   const txt = (s, x, y, tam, cor = '#1b1430', al = 'left', max) => { c.font = `900 ${tam}px "Trebuchet MS","Segoe UI",sans-serif`; c.fillStyle = cor; c.textAlign = al; c.fillText(s, x, y, max); };
-  c.fillStyle = '#d9a866'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = false; caixa(20, 20, 500, 720, '#fff4dc'); caixa(40, 40, 180, 216, '#bfe3f2'); c.fillStyle = '#a9d68a'; c.fillRect(45, 200, 170, 51); c.drawImage(folhaPessoa(visualTreinador(visual)), Q.PARADO * PW, 0, PW, PH, 58, 52, 144, 192);
+  c.fillStyle = '#d9a866'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = false; caixa(20, 20, 500, 720, '#fff4dc'); caixa(40, 40, 180, 216, '#bfe3f2'); c.fillStyle = '#a9d68a'; c.fillRect(45, 200, 170, 51); c.drawImage(pose(folhaPessoa(visualTreinador(visual)), Q.PARADO, 0), Q.PARADO * PW, 0, PW, PH, 58, 52, 144, 192);
   txt('LUMORYA', 240, 78, 26, '#e23d2f'); txt(nome.split('#')[0], 240, 130, 40, '#1b1430', 'left', 265); txt(p.titulo, 240, 168, 22, '#5d4c58', 'left', 265); if (p.campeao) txt('★ Campeão', 240, 204, 22, '#c98a00');
   for (let i = 0; i < 3; i++) { const x = 40 + i * 156, m = p.vitrine[i]; caixa(x, 276, 148, 170, '#ffffff'); if (m) { const s = spriteDe({ sp: m.sp, est: m.est, shiny: m.shiny }, 0), z = 128 / Math.max(s.width, s.height); c.drawImage(s, x + 10, 282, s.width * z, s.height * z); txt(m.nome + (m.shiny ? ' ✦' : ''), x + 74, 426, 17, '#1b1430', 'center', 134); } else txt('?', x + 74, 380, 52, '#cdbf9f', 'center'); }
   numeros(p, tempo).forEach(([, cor, n, t], i) => { const x = 40 + (i % 3) * 156, y = 462 + Math.floor(i / 3) * 66; caixa(x, y, 148, 60, '#fffaf0'); c.fillStyle = cor; c.fillRect(x + 5, y + 14, 6, 32); txt(String(n), x + 80, y + 32, 22, '#1b1430', 'center', 120); txt(t, x + 80, y + 50, 13, '#5d4c58', 'center'); }); return cv;

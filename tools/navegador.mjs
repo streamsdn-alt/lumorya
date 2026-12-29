@@ -24,14 +24,14 @@ export async function abrirJogo({ largura = 390, altura = 844, porta = 8799, env
   if (!dev) throw new Error('O Chrome não abriu a porta de depuração.');
   const alvo = (await (await fetch(`http://127.0.0.1:${dev}/json/list`)).json()).find(t => t.type === 'page');
   const ws = new WebSocket(alvo.webSocketDebuggerUrl); await new Promise((ok, erro) => { ws.once('open', ok); ws.once('error', erro); });
-  let n = 0; const espera = new Map(), erros = [];
-  ws.on('message', d => { const m = JSON.parse(d); if (m.id && espera.has(m.id)) { const [ok, erro] = espera.get(m.id); espera.delete(m.id); m.error ? erro(new Error(m.error.message)) : ok(m.result); }
+  let n = 0; const espera = new Map(), erros = [], ouvintes = {};
+  ws.on('message', d => { const m = JSON.parse(d); if (m.method && ouvintes[m.method]) ouvintes[m.method](m.params); if (m.id && espera.has(m.id)) { const [ok, erro] = espera.get(m.id); espera.delete(m.id); m.error ? erro(new Error(m.error.message)) : ok(m.result); }
     else if (m.method === 'Runtime.exceptionThrown') erros.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
     else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') erros.push(m.params.args.map(a => a.value ?? a.description).join(' ')); });
   const cdp = (method, params = {}) => new Promise((ok, erro) => { const id = ++n; espera.set(id, [ok, erro]); ws.send(JSON.stringify({ id, method, params })); });
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Page.setBypassCSP', { enabled: true });
   const J = {
-    base, erros, cdp, banco: de ? de.banco : path.join(tmp, 't.db'),
+    base, erros, cdp, ouvir(evento, fn) { ouvintes[evento] = fn; }, banco: de ? de.banco : path.join(tmp, 't.db'),
     // abre o arquivo do jogo direto do disco, sem servidor (modo solo, sem conta): node tools/build.mjs antes
     async irArquivo(busca = '?dev&novo') { await cdp('Page.navigate', { url: 'file:///' + path.join(RAIZ, 'dist/Lumorya.html').replace(/\\/g, '/') + busca }); await J.esperar('globalThis.__BW && __BW.tempo > 0.3'); },
     // pc = true: janela de computador (sem toque, um pixel por pixel)

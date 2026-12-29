@@ -55,15 +55,17 @@ export function trocarMapa(m, tl, pintaArena) {
 }
 export function aguaMudou() { mapaDaAgua(mapa); }
 // vis: [x0, y0, x1, y1] em tiles; o que está na tela é pintado já, o resto aos poucos
-export function passoDoChao(vis, tempo) {
-  if (mapa.pintar) return chaoInteiro(); const x0 = Math.max(0, Math.floor(vis[0] / Q)), y0 = Math.max(0, Math.floor(vis[1] / Q)), x1 = Math.min(Math.ceil(mapa.w / Q) - 1, Math.floor(vis[2] / Q)), y1 = Math.min(Math.ceil(mapa.h / Q) - 1, Math.floor(vis[3] / Q)); let mudou = false;
+// prazo (0.29.0): atrás da tela de entrada nada tem pressa; pinta em fatias até essa hora e devolve true quando o que se vê está pronto
+export function passoDoChao(vis, tempo, prazo = 0) {
+  if (mapa.pintar) { chaoInteiro(); return true; } let falta = 0; const x0 = Math.max(0, Math.floor(vis[0] / Q)), y0 = Math.max(0, Math.floor(vis[1] / Q)), x1 = Math.min(Math.ceil(mapa.w / Q) - 1, Math.floor(vis[2] / Q)), y1 = Math.min(Math.ceil(mapa.h / Q) - 1, Math.floor(vis[3] / Q)); let mudou = false;
   for (let y = Math.max(0, y0 - 1); y <= Math.min(Math.ceil(mapa.h / Q) - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(Math.ceil(mapa.w / Q) - 1, x1 + 1); x++) {
-    const k = x + ',' + y, perto = x >= x0 && x <= x1 && y >= y0 && y <= y1; let p = pedacos.get(k); if (p && tempo >= p.visto && tempo - p.visto < 3) { p.uso = tempo; if (perto && !p.feito && !p.malha) { while (!p.faz.next().done); p.feito = true; pronto(p); const i = fila.indexOf(p); if (i >= 0) fila.splice(i, 1); } continue; }
-    const s = assina(x, y); if (p && p.s === s) { p.visto = p.uso = tempo; continue; } if (p) mudou = true; else pedacos.set(k, p = { x, y, cv: nova(PX * 2, PX * 2) }); Object.assign(p, { s, visto: tempo, uso: tempo, feito: false }); p.faz = pinta(p); if (!fila.includes(p)) fila.push(p); if (perto && !p.malha) { while (!p.faz.next().done); p.feito = true; pronto(p); fila.splice(fila.indexOf(p), 1); }
+    const k = x + ',' + y, perto = x >= x0 && x <= x1 && y >= y0 && y <= y1; let p = pedacos.get(k); if (p && tempo >= p.visto && tempo - p.visto < 3) { p.uso = tempo; if (perto && !p.feito && !p.malha && prazo) falta++; else if (perto && !p.feito && !p.malha) { while (!p.faz.next().done); p.feito = true; pronto(p); const i = fila.indexOf(p); if (i >= 0) fila.splice(i, 1); } continue; }
+    const s = assina(x, y); if (p && p.s === s) { p.visto = p.uso = tempo; continue; } if (p) mudou = true; else pedacos.set(k, p = { x, y, cv: nova(PX * 2, PX * 2) }); Object.assign(p, { s, visto: tempo, uso: tempo, feito: false }); p.faz = pinta(p); if (!fila.includes(p)) perto && prazo ? fila.unshift(p) : fila.push(p); if (perto && !p.malha && prazo) falta++; else if (perto && !p.malha) { while (!p.faz.next().done); p.feito = true; pronto(p); fila.splice(fila.indexOf(p), 1); }
   }
-  if (mudou) aguaMudou(); const ate = performance.now() + 2.5; while (fila.length && performance.now() < ate) { const p = fila[0]; if (p.faz.next().done) { p.feito = true; pronto(p); fila.shift(); break; } }
+  if (mudou) aguaMudou(); const ate = prazo || performance.now() + 2.5; while (fila.length && performance.now() < ate) { const p = fila[0]; if (p.faz.next().done) { p.feito = true; pronto(p); fila.shift(); if (!falta) break; } }
   if (pedacos.size > GUARDA) { const v = [...pedacos].sort((a, b) => a[1].uso - b[1].uso)[0]; if (v[1].uso < tempo - 0.5) { if (v[1].malha) solta(v[1]); const i = fila.indexOf(v[1]); if (i >= 0) fila.splice(i, 1); pedacos.delete(v[0]); } }
   if (agua.visible) { agua.position.x = (vis[0] + vis[2]) / 2; agua.position.z = (vis[1] + vis[3]) / 2; agua.scale.set(vis[2] - vis[0] + 24, 1, vis[3] - vis[1] + 24); }
+  return !falta;
 }
 // as Galerias têm o chão pintado inteiro (m.pintar)
 function chaoInteiro() {

@@ -21,12 +21,13 @@ export function lugares(m) {
   const { w, h } = m, alc = new Uint8Array(w * h), fila = partidas({ inicio: m.inicio || INICIO, tuneis: m.tuneis }); for (const [x, y] of fila) alc[y * w + x] = 1;   // a partir da praça da cidade deste mapa
   for (let i = 0; i < fila.length; i++) { const [x, y] = fila[i]; for (const [a, b] of V4) { const nx = x + a, ny = y + b; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const k = ny * w + nx; if (alc[k] || m.solido[k]) continue; alc[k] = 1; fila.push([nx, ny]); } }
   const fixos = [...m.npcs.map(n => [n.x, n.y, 5]), ...m.pontos.map(p => [p.x, p.y, 4]), ...m.portas.map(p => [p.x, p.y, 4]), ...(m.reservados || []).map(p => [...p, 3])];
+  const perto = new Uint8Array(w * h); for (const [fx, fy, d] of fixos) for (let y = Math.max(0, Math.floor(fy - d)); y <= Math.min(h - 1, Math.ceil(fy + d)); y++) for (let x = Math.max(0, Math.floor(fx - d)); x <= Math.min(w - 1, Math.ceil(fx + d)); x++) if (Math.hypot(fx - x, fy - y) < d) perto[y * w + x] = 1;
   for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) {
     const i = y * w + x; if (!alc[i] || m.solido[i] || m.trilha[i] || CHAO[m.chao[i]] === 'areia' || CHAO[m.chao[i]] === 'banco') continue;
     const r = REGIOES[m.reg[i]]; if (!r || !BOSSES[r.id]) continue;
     let ok = true;
     for (let b = -2; b <= 2 && ok; b++) for (let a = -2; a <= 2; a++) { const k = (y + b) * w + x + a; if (m.trilha[k] || (Math.abs(a) < 2 && Math.abs(b) < 2 && (m.solido[k] || m.reg[k] !== m.reg[i]))) { ok = false; break; } }
-    if (!ok || fixos.some(([fx, fy, d]) => Math.hypot(fx - x, fy - y) < d)) continue;
+    if (!ok || perto[i]) continue;
     (L[r.id] ||= []).push([x, y]);
   }
   LUG.set(m, L); return L;

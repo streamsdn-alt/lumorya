@@ -4,7 +4,7 @@
 import { J } from './jogo.js';
 import { GORRO_DE_NATAL, PECAS, ORDEM_DAS_PECAS, aparenciaSorteada } from '../content/aparencia.js';
 import { EMBLEMAS } from '../content/segredos.js';
-import { folhaPessoa, figuraPessoa, visualTreinador, quadroParado, PW, PH, Q } from './sprites/pessoas.js';
+import { folhaPessoa, pose, figuraPessoa, visualTreinador, quadroParado, PW, PH, Q } from './sprites/pessoas.js';
 import { salvarAparencia, visualFixo, O } from './online.js';
 import { NATAL } from '../content/natal.js';
 import { ROUPAS, CORES_DO_EXTRA, campoDaRoupa } from '../content/roupas.js';
@@ -26,7 +26,7 @@ export function montarPersonagem(c, pronto) {
   const fixo = visualFixo(), criando = !!O.conta && !fixo; let peca = fixo ? 'chapeu' : 'cabelo', lado = 0, grava = 0, certeza = false;
   const raiz = el('div', 'pers'), palco = el('div', 'pPalco'), cv = Object.assign(el('canvas', 'pBoneco'), { width: PW, height: PH }), ctx = cv.getContext('2d');
   const abas = el('div', 'pAbas'), tipos = el('div', 'pTipos'), cores = el('div', 'pCores'), pe = el('div', 'botoes');
-  const pinta = () => { ctx.clearRect(0, 0, PW, PH); ctx.drawImage(folhaPessoa(visualTreinador(atual())), quadroParado(performance.now() / 1000, 0, false) * PW, LADOS[lado] * PH, PW, PH, 0, 0, PW, PH); };
+  const pinta = () => { const q = quadroParado(performance.now() / 1000, 0, false); ctx.clearRect(0, 0, PW, PH); ctx.drawImage(pose(folhaPessoa(visualTreinador(atual())), q, LADOS[lado]), q * PW, LADOS[lado] * PH, PW, PH, 0, 0, PW, PH); };
   const relogio = setInterval(() => { if (!cv.isConnected) return clearInterval(relogio); pinta(); }, 150);   // o boneco respira e pisca; o relógio para sozinho quando a tela fecha
   const guardar = () => { if (criando) { certeza = false; if (fim) { fim.textContent = 'Pronto'; fim.classList.remove('certeza'); } } clearTimeout(grava); grava = setTimeout(() => salvarAparencia({}), 500); }; let fim = null;
   const muda = v => { J.eu.visual = { ...atual(), ...v }; guardar(); pinta(); opcoes(); };
