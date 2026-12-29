@@ -38,6 +38,16 @@ function portao(l) {
 }
 // tira faixas de uma peça alta demais para o tamanho das pessoas: linhas [de, até] que ficam
 function fatias(nome, L) { const s = arte(nome)[0], h = L.reduce((n, [a, b]) => n + b - a, 0), v = Object.assign(document.createElement('canvas'), { width: s.width, height: h, lw: s.width / 2, lh: h / 2 }), c = v.getContext('2d'); let y = 0; for (const [a, b] of L) { c.drawImage(s, 0, a, s.width, b - a, 0, y, s.width, b - a); y += b - a; } return { q: [v] }; }
+// 0.26.1: no desenho as pás formam um X; em pé, elas passavam da altura do eixo e entravam na terra. Aqui cada pá perde k pontos do meio da lona, na diagonal: a ponta e o cubo ficam iguais
+export const PAS = { meio: [87, 87.5], corte: 104, tira: 17 };   // corte: onde a lona é emendada, somando a distância de lado e de altura até o cubo
+export function pasCurtas(k) {
+  const s = arte('moinho_pas')[0], W = s.width, H = s.height, [mx, my] = PAS.meio, w = W - 2 * k, h = H - 2 * k, a = s.getContext('2d').getImageData(0, 0, W, H).data, v = Object.assign(document.createElement('canvas'), { width: w, height: h, lw: w / 2, lh: h / 2 }), c = v.getContext('2d'), im = c.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = x + k - mx, dy = y + k - my, fora = Math.abs(dx) + Math.abs(dy) > PAS.corte - k, X = x + k + (fora ? Math.sign(dx) * k : 0), Y = y + k + (fora ? Math.sign(dy) * k : 0), i = (Y * W + X) * 4, o = (y * w + x) * 4;
+    for (let n = 0; n < 4; n++) im.data[o + n] = a[i + n];
+  }
+  c.putImageData(im, 0, 0); return { q: v, x: 25, y: 44, cx: mx / 2 - k / 2, cy: my / 2 - k / 2 };
+}
 // ---------- as casas de Vitral ----------
 // a mesma pedra lilás e a mesma telha ameixa; o que muda é o vidro. dy: a da chaminé tem o desenho um pouco mais alto · 0.24.0: o telhado cresceu 18 para trás (MAIS, em tools/arte/cenario.py)
 const casaDeVitral = (nome, corLuz, v = 0, o = {}, dy = v + 18) => solto(nome, { eixo: 64, sombra: true, porta: [57, 48 + dy, 14.5, 19.5], janelas: [[16, 37 + dy, 12, 20], [100, 37 + dy, 12, 20]], vidros: [[55, 18 + dy, 18, 19]], corLuz, telhado: teto(2, 126, 32 + dy, 64, 2 + dy, 30), pedra: true, ...o });
@@ -56,7 +66,7 @@ export function criarCidade() {
     torre_azul: solto('torre_azul', { sombra: true, janelas: [[10.5, 2, 5, 5]], vidros: [[2, 26, 22, 7]] }), torre_vermelha: { q: arte('torre_vermelha', { grande: true }), sombra: true },
     // os portões da cidade: um arco ao norte e ao sul, dois pilares a leste e a oeste. Não têm folhas: a passagem está sempre livre
     ...Object.fromEntries(Object.keys(LUZ_DO_PORTAO).map(portao)),
-    moinho: solto('moinho', { eixo: 25, pas: { q: arte('moinho_pas')[0], x: 25, y: 44, cx: 43.5, cy: 44 } }),
+    moinho: solto('moinho', { eixo: 25, pas: pasCurtas(PAS.tira) }),
     // Vitral: medidas tiradas dos desenhos, em pontos da tela
     cristal_vitral: solto('cristal_vitral', { eixo: 41.7, sombra: true, porta: [34.5, 76.5, 14.5, 20.5], vaoEscuro: true, janelas: [], clarao: [41, 34, 104, '226,170,255'] }),
     ...casasDeVitral(),

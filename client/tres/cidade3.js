@@ -99,5 +99,5 @@ export function muro(m) {
   const g = new THREE.Group(); [mp, ml].forEach((mt, k) => { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos[k], 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv[k], 2)); G.setAttribute('normal', new THREE.Float32BufferAttribute(no[k], 3)); G.setIndex(idx[k]); g.add(new THREE.Mesh(G, mt)); });
   g.userData.luzes = luzes; return sombras(g);
 }
-// as pás do moinho: giram na frente da torre
-export function pas(d) { const p = d.pas, s = p.q, w = s.width / U, h = s.height / U, o = painel([[-w / 2, h / 2, 0], [w / 2, h / 2, 0], [w / 2, -h / 2, 0], [-w / 2, -h / 2, 0]], mat(s, { color: new THREE.Color(1.25, 1.25, 1.25) })), g = new THREE.Group(); g.scale.y = E; g.position.set(0, (d.q[0].height / 2 - p.y) / 16 * E, 0.5); o.castShadow = true; g.add(o); return [g, o]; }
+// as pás do moinho: giram rente à torre, com o cubo em cima da roseta (o que vem para a frente desce na tela, então o eixo sobe o mesmo tanto)
+export function pas(d) { const z = 0.12, p = d.pas, s = p.q, w = s.width / U, h = s.height / U, o = painel([[-w / 2, h / 2, 0], [w / 2, h / 2, 0], [w / 2, -h / 2, 0], [-w / 2, -h / 2, 0]], mat(s, { color: new THREE.Color(1.25, 1.25, 1.25) })), g = new THREE.Group(); g.scale.y = E; g.position.set(0, (d.q[0].height / 2 - p.y) / 16 * E + (z + 0.08) * Math.tan(CAMERA.inclina), z); o.castShadow = true; g.add(o); return [g, o]; }
