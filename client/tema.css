@@ -179,12 +179,12 @@ input,select,textarea{color:var(--tinta)}
 #app.curto #menu .rosto{height:60px}#app.curto #menu .rosto .bicho{width:38px!important;height:38px!important}
 #app.curto #menu .palco h3{font-size:20px}
 #app.vertical.curto #menu[data-aba=inv] .mcorpo{grid-template-rows:minmax(0,1fr) auto}#app.curto #menu .vaga{min-height:88px}
-#app.vertical #menu[data-aba=mapa] canvas.mapa{max-height:min(43vh,calc(var(--alt,844px) - 440px))}
+#app.vertical #menu[data-aba=mapa] canvas.mapa{max-height:min(43vh,calc(var(--alt,844px) - 480px))}
 /* a ficha completa usa as mesmas placas */
 #app #painel .fichaToda :is(.fm,details.mais){border:1px solid rgba(140,172,240,.26)!important;border-radius:9px;background:linear-gradient(#24407c,#1c3163);box-shadow:none}#app #painel .fichaToda .fm.on{border-color:var(--titulo)!important;background:linear-gradient(#5b4a1f,#3a3324)}#app #painel .fichaToda .fm.nao{background:rgba(8,15,38,.55)}
 #app #painel .fichaToda .golpe.mg{border:1px solid color-mix(in srgb,var(--luz,#8a7f99) 60%,transparent)!important;border-image:none!important;border-radius:10px!important;background:linear-gradient(100deg,color-mix(in srgb,var(--luz,#8a7f99) 34%,#14224a),#17274f 78%)!important}#app #painel .fichaToda .golpe .gi{border:0;background:rgba(6,10,28,.5)!important}
 #app.vertical.curto #menu .mcab:not(.sem){display:block;margin-right:104px;height:42px}#app.vertical.curto #menu .mcab:not(.sem) h2{display:none}#app.vertical.curto #menu #mSub button{padding:0 2px!important;font-size:12px}#app.vertical.curto #menu[data-aba=diario] #mSub button{font-size:10.5px;letter-spacing:-.01em}
-#app.vertical.curto #menu[data-aba=best] .mcorpo{grid-template-rows:minmax(0,1fr) 262px}
+#app.vertical.curto #menu[data-aba=best] .mcorpo{grid-template-rows:minmax(0,1fr) 236px}#app.vertical.curto #menu[data-aba=best] #mDet .bf canvas{width:46px!important;height:46px!important}#app.vertical.curto #menu .marco.pode{min-height:34px;padding:3px 8px;margin:0}#app.vertical.curto #menu[data-aba=best] .bbl :is(input,button){min-height:36px;height:36px}#app.vertical.curto #menu[data-aba=best] #mDet .bf{min-height:0;padding:2px;gap:0}
 #app.vertical.curto #menu .chaves.sub{grid-auto-columns:auto}#app.vertical.curto #menu[data-aba=diario] #mSub button{font-size:11px}
 #app.curto #menu .vaga{min-height:74px;padding:3px}#app.curto #menu .socorro h4{margin:0 0 4px}#app.curto #menu .vaga .bicho{width:36px!important;height:36px!important}#app.curto #menu .socorro .vagas{gap:6px}#app.vertical.curto #menu[data-aba=inv] .nota.esp{position:absolute;top:18px;right:122px;font-size:12px;z-index:1}
 /* 0.9.0: o botão do grupo, nas Galerias do Farol */
@@ -280,3 +280,19 @@ input,select,textarea{color:var(--tinta)}
 #portao:not([data-e=lobby]):not([data-e=personagem]) button.pri{min-height:56px;font-size:18px;border:3px solid #fff0b8!important;border-image:none!important;border-radius:15px!important;color:#2a1a48!important;background:linear-gradient(#ffe89a,#ffc845 52%,#f0a02e)!important;box-shadow:0 4px 0 #8a4a1c!important}
 #app .pers .pPalco{border:2px solid rgba(190,180,255,.45);border-radius:14px;background:radial-gradient(46% 16% at 50% 88%,rgba(255,226,160,.5),transparent),radial-gradient(70% 60% at 50% 55%,#5a4bb0,#231c58)}
 #app:not(.vertical) #painel .caixa.pvM{width:min(100%,740px)}#app:not(.vertical) .pvM .pvC{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:8px 12px}#app:not(.vertical) .pvM .pvC>.palco{grid-row:1/span 2;height:100%!important;min-height:190px}#app:not(.vertical) .pvM .pvN{grid-column:1/-1}
+/* a loja de aparência (0.7.0) e as suas prévias: as regras tinham sumido na 0.8.2 e a tela ficou com os botões crus do navegador */
+#app #menu .vtGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
+#app #menu .vtItem{position:relative;display:grid;justify-items:center;align-content:space-between;gap:5px;min-height:96px;padding:8px 4px 7px;text-align:center;border:1px solid var(--fio)!important;border-radius:10px;background:var(--placa);box-shadow:none;color:var(--tinta)}
+#app #menu .vtItem.on{border-color:#ffc93c!important;box-shadow:inset 0 0 0 1px #ffc93c}#menu .vtItem b{font-size:12px;line-height:1.1}
+#menu .vtItem canvas{height:46px;width:auto;max-width:72px;object-fit:contain;image-rendering:pixelated}#menu .vtItem .vtTem{position:absolute;right:4px;top:4px;width:18px;height:18px}
+.vtCor{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.vtCor.manto.sol{background:linear-gradient(135deg,#fff8e0,#f0a92c 55%,#4a2a12)}.vtCor.manto.lua{background:linear-gradient(135deg,#fff,#93b8dc 55%,#1c2744)}.vtCor.manto.noite{background:linear-gradient(135deg,#e6d8ff,#4f3f96 55%,#0f0b24)}
+.vtCor.tecido.estrelas{background:radial-gradient(circle at 30% 30%,#ffe9a0 0 2px,transparent 3px),radial-gradient(circle at 65% 45%,#ffe9a0 0 2px,transparent 3px),radial-gradient(circle at 42% 72%,#ffe9a0 0 2px,transparent 3px),#28337a}.vtCor.tecido.aurora{background:linear-gradient(#2fae8c,#7a4cc0)}.vtCor.tecido.sol{background:linear-gradient(135deg,#ffe08a,#f0a92c)}
+.vtPalco{display:block;margin:0 auto;height:min(44vh,calc(var(--alt,844px) - 530px),300px);min-height:104px;width:auto;max-width:100%;aspect-ratio:104/84;object-fit:contain;image-rendering:pixelated;border:1px solid var(--fio);border-radius:12px;background:radial-gradient(46% 14% at 50% 90%,rgba(255,226,160,.45),transparent),radial-gradient(70% 60% at 50% 55%,#5a4bb0,#231c58)}
+#app:not(.vertical) .vtPalco{height:min(calc(var(--alt,844px) - 300px),300px)}
+.vtPalco.movel{display:grid;place-items:center}.vtPalco.movel canvas{width:auto;height:62%;object-fit:contain;image-rendering:pixelated}
+.vtDesc{margin:6px 0;text-align:center;font-weight:700}
+.vtAssina{display:grid;justify-items:center;gap:6px;padding:12px;text-align:center;border:1px solid var(--fio);border-radius:12px;background:var(--placa)}.vtAssina>.ico{width:48px;height:48px}.vtAssina :is(h3,p){margin:0}.vtAssina ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-weight:700}
+/* a personalidade não estica no computador; no ranking estreito os três nomes cabem */
+.cinfo .chips{justify-content:flex-start}#app .cinfo .chips .pers{display:inline-block;width:auto}
+@media (max-width:380px){#app.vertical #menu[data-aba=diario][data-sub=rank] .mcorpo .chaves button{padding:0 2px!important;font-size:11.5px!important;gap:3px}#app.vertical #menu[data-aba=diario][data-sub=rank] .mcorpo .chaves .ico{width:16px;height:16px}}

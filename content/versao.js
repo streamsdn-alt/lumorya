@@ -1,7 +1,8 @@
 // Versão do jogo e do protocolo cliente ↔ servidor. Protocolo diferente = o cliente precisa ser atualizado antes de entrar online.
-export const VERSAO_JOGO = '0.26.1';
+export const VERSAO_JOGO = '0.27.0';
 export const PROTOCOLO = 2;
 export const NOVIDADES = [
+  { versao: '0.27.0', data: '2026-12-29', itens: ['As Galerias do Farol têm parede de pedra, portas e a grade de volta: dá para ver quem dorme atrás dela', 'Porteiras, tocas, prismas e achados que ficavam escondidos agora aparecem', 'O arco, o monte e o templo da Fenda Sombria têm a cor da Fenda', 'No celular pequeno, o Mapa e a Coleção cabem melhor', 'A loja de aparência voltou a mostrar cada peça'] },
   { versao: '0.26.1', data: '2026-12-28', itens: ['As pás do moinho giram inteiras, sem entrar na terra'] },
   { versao: '0.26.0', data: '2026-12-28', itens: ['Quem começa segue um fio de luz no chão, e os botões aparecem aos poucos', 'Seu companheiro repara no lugar: bebe na beira da água, treme na neve, cochila à noite e brinca com a criatura de um amigo', 'Sete moradores têm uma história para contar, uma parte por dia. Procure os três pontinhos; elas ficam no Diário', 'Em algumas noites chove luz no Lago Anil e nas Ruínas Altas; em outras, as criaturas cantam na Floresta Verdante e no Pico Boreal', 'Dá para apagar a própria conta em Opções, Conta'] },
   { versao: '0.25.1', data: '2026-12-28', itens: ['Árvores, barris e pedras inteiros em qualquer canto da tela', 'As casas têm telhado também dos lados', 'As portas abrem a entrada toda, e a da Torre Afundada fica no lugar certo', 'Quem senta de costas fica atrás do encosto do banco', 'O reflexo aparece só na água e na luz'] },

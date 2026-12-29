@@ -91,7 +91,7 @@ function aparencia() {
   return new Promise(res => { $('#painel .caixa').className = 'caixa'; $('#pT').textContent = 'Personagem'; const c = $('#pC'); c.textContent = ''; $('#pB').textContent = ''; montarPersonagem(c, () => { $('#painel').hidden = true; res(); }); $('#painel').hidden = false; });
 }
 function trofeus() {
-  const v = J.jogador.vencidos, linhas = DESAFIADORES.map(d => v[d.id] ? `${d.nome}, mestre da luz ${ELEMENTOS[d.el].nome}: ${v[d.id] === 1 ? 'vencido uma vez' : `vencido ${v[d.id]} vezes`}.` : 'Lugar vazio: um mestre ainda espera por você.');
+  const v = J.jogador.vencidos, faltam = DESAFIADORES.filter(d => !v[d.id]).length, linhas = DESAFIADORES.filter(d => v[d.id]).map(d => `${d.nome}, mestre da luz ${ELEMENTOS[d.el].nome}: ${v[d.id] === 1 ? 'vencido uma vez' : `vencido ${v[d.id]} vezes`}.`); if (faltam) linhas.push(faltam === 1 ? 'Um lugar vazio: falta um mestre.' : `${faltam} lugares vazios: um para cada mestre que você ainda não venceu.`);
   const n = DESAFIADORES.filter(d => v[d.id]).length;
   for (const k in FAGULHAS) linhas.push(J.jogador.fagulhas[k] ? `★ ${FAGULHAS[k]}` : `☆ ${FAGULHAS[k]}`);
   return painel(`Troféus ${n}/${DESAFIADORES.length}`, linhas);
@@ -99,7 +99,7 @@ function trofeus() {
 export const temOsSete = j => Object.keys(EMBLEMAS).every(r => j.emblemas && j.emblemas[r]);
 function emblemas() {
   const jog = J.jogador, ids = Object.keys(EMBLEMAS), tem = ids.filter(r => jog.emblemas[r]).length, nomeR = id => REGIOES.find(r => r.id === id).nome;
-  const linhas = ids.map(r => jog.emblemas[r] ? `★ ${EMBLEMAS[r]}: ${nomeR(r)}.` : `☆ Lugar vazio: ${nomeR(r)}.`);
+  const linhas = ids.map(r => jog.emblemas[r] ? `★ ${EMBLEMAS[r]}: ${nomeR(r)}.` : `☆ ${nomeR(r)}`);
   linhas.push(temOsSete(jog) ? `Quadro completo! Você é ${TITULO_EMBLEMAS}. O boné dos emblemas está no guarda-roupa.` : 'Vença um chefe de cada região. Com todos, vêm um título e um boné só seu.');
   for (const o of jog.ovos || []) linhas.push(`${ESPECIES[o.sp].formas[0].nome} descansa na sua mochila: ${o.vitorias} de ${BOSS.ovo.vitorias} vitórias para acordar.`);
   return painel(`Emblemas ${tem}/${ids.length}`, linhas);

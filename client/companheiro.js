@@ -88,7 +88,7 @@ export function abrirCompanheiro(abrirFicha, id) {   // id: outra criatura do ti
     const g = el('div', 'cacoes');
     for (const [tipo, I] of Object.entries(INTERACOES)) {
       const n = contagem(m, tipo), teto = VINCULO.porDia[tipo], tem = I.item ? jog.itens[I.item] || 0 : null, bt = botao('', () => agir(tipo), 'cacao', m.hp <= 0 || (I.item && (!tem || n >= teto)));
-      const t = el('span', 't'); t.append(el('b', '', I.nome), el('i', '', I.item ? (tem ? `Petisco ×${tem}${n >= teto ? ' · chega por hoje' : ''}` : 'sem petisco') : n >= teto ? 'vínculo de hoje completo' : `vínculo hoje ${n}/${teto}`));
+      const t = el('span', 't'); t.append(el('b', '', I.nome), el('i', '', I.item ? (tem ? `Petisco ×${tem}${n >= teto ? ' · chega por hoje' : ''}` : 'sem petisco') : n >= teto ? 'hoje completo' : `hoje ${n}/${teto}`));
       bt.append(elIcone(I.icone, tipo === 'comida' ? '#e2a23d' : tipo === 'carinho' ? '#e2553d' : tipo === 'brincar' ? '#22b8a6' : '#3f9cf0'), t); g.append(bt);
     }
     c.append(g);

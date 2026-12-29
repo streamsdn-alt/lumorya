@@ -12,7 +12,7 @@ export const R = { mexidas: new Map(), pegadas: [] };   // mexidas: tile → qua
 export function zerarRastros() { R.mexidas.clear(); R.pegadas.length = 0; }
 
 const nomeEm = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h ? null : CHAO[m.chao[ty * m.w + tx]];
-export const ehGrama = n => n.startsWith('grama');
+export const ehGrama = n => !!n && n.startsWith('grama');   // fora do mapa não há chão (null)
 export const ehAgua = n => n === 'agua' || n === 'mar';
 export const espelha = n => ehAgua(n) || n === 'luz' || n === 'gelo_liso';   // 0.24.0: a luz roxa e o gelo também refletem
 // quanto do passo sobra no meio das plantas
